@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="650" viewBox="0 0 1200 650" role="img" aria-labelledby="title desc">
+<title id="title">One module. Four attachment points. Explicit release gates.</title>
+<desc id="desc">The Rust Wasm module attaches to a sidecar, ingress gateway, egress gateway, or ambient waypoint. Loading and denial passed in isolated tests. Full-body inspection is demonstrated locally with an enabled Envoy option, but the tested WasmPlugin integration cannot enable it. Identity profiles now pass with a TLS-resumption caveat. Ambient ztunnel is not an HTTP Wasm host.</desc>
+<defs>
+<linearGradient id="bg" x2="1" y2="1"><stop stop-color="#0d202c"/><stop offset="1" stop-color="#183a43"/></linearGradient>
+<marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0L8 4L0 8" fill="none" stroke="#73d8c2"/></marker>
+</defs>
+<rect width="1200" height="650" rx="24" fill="url(#bg)"/>
+<g font-family="system-ui, sans-serif" fill="#eff8fa">
+<text x="48" y="54" fill="#73d8c2" font-size="14" letter-spacing="3">VEILGUARD / PHASE 1</text>
+<text x="48" y="98" font-size="32" font-weight="700">Prove the boundary before adding detectors.</text>
+<text x="48" y="129" font-size="17" fill="#b6cbd3">Real attachment evidence. Synthetic traffic. No production compatibility claim.</text>
+<rect x="360" y="165" width="480" height="86" rx="16" fill="#244850" stroke="#73d8c2"/>
+<text x="600" y="199" text-anchor="middle" font-size="21" font-weight="650">Rust → Proxy-Wasm → OCI digest</text>
+<text x="600" y="229" text-anchor="middle" font-size="16" fill="#c2d8df">extensions.istio.io/v1alpha1 · WasmPlugin</text>
+<g fill="none" stroke="#73d8c2" stroke-width="2">
+<path d="M600 251V274H180V299" marker-end="url(#arrow)"/>
+<path d="M600 274H460V299" marker-end="url(#arrow)"/>
+<path d="M600 274H740V299" marker-end="url(#arrow)"/>
+<path d="M600 274H1020V299" marker-end="url(#arrow)"/>
+</g>
+<g fill="#19333f" stroke="#4e727a"><rect x="50" y="305" width="260" height="106" rx="14"/><rect x="330" y="305" width="260" height="106" rx="14"/><rect x="610" y="305" width="260" height="106" rx="14"/><rect x="890" y="305" width="260" height="106" rx="14"/></g>
+<g text-anchor="middle" font-size="21" font-weight="650"><text x="180" y="343">Sidecar</text><text x="460" y="343">Ingress gateway</text><text x="740" y="343">Egress gateway</text><text x="1020" y="343">Ambient waypoint</text></g>
+<g text-anchor="middle" font-size="16" fill="#a7e5d7"><text x="180" y="378">Loaded · denial verified</text><text x="460" y="378">Loaded · denial verified</text><text x="740" y="378">Loaded · denial verified</text><text x="1020" y="378">Loaded · denial verified</text></g>
+<rect x="50" y="443" width="1100" height="127" rx="16" fill="#3b3430" stroke="#d9a374"/>
+<text x="77" y="479" fill="#f4c79d" font-size="20" font-weight="700">OPEN GATE · complete inspection through WasmPlugin</text>
+<text x="77" y="511" font-size="17">Hold headers + receive body callbacks requires a host option absent from the tested integration.</text>
+<text x="77" y="542" font-size="17">Local option enabled: synthetic body tests pass. Cluster option absent: timeout denies traffic.</text>
+<text x="50" y="611" font-size="16" fill="#b6cbd3">Identity profiles exercised · TLS resumption caveat · full mesh inspection and bypass gates remain open</text>
+</g>
+</svg>

@@ -1,35 +1,27 @@
-# DESIGN TEMPLATE ONLY. No VeilGuard Wasm module has been released yet.
-# Replace every REPLACE_* placeholder; validate against your installed CRD.
-# Never apply this file as-is. pluginConfig is proposed, not implemented.
+# EXPERIMENTAL DENY-ONLY LAB TEMPLATE. Never target production workloads.
+# Replace every REPLACE_* value and verify the installed CRD before applying.
 apiVersion: extensions.istio.io/v1alpha1
 kind: WasmPlugin
 metadata:
-  name: veilguard
-  namespace: REPLACE_NAMESPACE
+  name: veilguard-phase1
+  namespace: REPLACE_LAB_NAMESPACE
 spec:
   selector:
     matchLabels:
-      app: REPLACE_CANARY_WORKLOAD
-  url: oci://registry.example.invalid/veilguard@sha256:REPLACE_OCI_DIGEST
+      app: REPLACE_SIDECAR_CANARY
+  match:
+    - mode: SERVER
+  url: oci://quay.io/arencloud/veilguard@sha256:b1e4ec49cf8bc7f9d64a644e04b0d254680c329f8f2860a912bd4562c42a2345
   type: HTTP
   phase: STATS
   priority: 100
   failStrategy: FAIL_CLOSE
-  match:
-    - mode: SERVER
   pluginConfig:
-    schema_version: "v1alpha1"
-    mode: enforce
-    policy_revision: "synthetic-demo-1"
-    default_action: block
-    limits:
-      max_body_bytes: 65536
-      max_json_depth: 32
-      max_findings: 128
-    routes:
-      - id: synthetic-api
-        path: /demo
-        direction: response
-        content_types: [application/json]
-        action: redact
-        remove_json_pointers: [/customer/email]
+    schema_version: phase1.v1alpha1
+    mode: deny
+    direction: both
+    max_body_bytes: 65536
+    max_active_streams: 128
+    buffer_timeout_ms: 1000
+    require_peer_identity: true
+    identity_source: downstream_tls

@@ -8,6 +8,8 @@
 /coverage/
 *.profraw
 *.profdata
+__pycache__/
+*.py[cod]
 lcov.info
 
 # Local editors and operating systems.

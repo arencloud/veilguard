@@ -1,0 +1,25 @@
+[package]
+name = "veilguard-wasm"
+description = "Experimental fail-closed Proxy-Wasm host adapter for VeilGuard"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[features]
+# Never enable on a promoted artifact. Used only for isolated failure injection.
+lab-faults = []
+
+[dependencies]
+serde = { version = "=1.0.229", features = ["derive"] }
+serde_json = "=1.0.154"
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+proxy-wasm = "=0.2.5"
+
+[lints]
+workspace = true

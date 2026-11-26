@@ -17,6 +17,8 @@
 
 # Part III — Build and operate
 
+- [Phase 1: host evidence](phase1.md)
+- [Host integration and identity](host-integration.md)
 - [Development phases](roadmap.md)
 - [Testing and acceptance](testing.md)
 - [Operations and incidents](operations.md)

@@ -1,0 +1,346 @@
+#!/usr/bin/env python3
+"""Isolated Docker/Envoy tests. All input is synthetic; host logs stay in tmp/.
+
+No Kubernetes configuration is read. Use --image to test a particular host build.
+The Rust application is independent of this standard-library Python test runner.
+"""
+import argparse
+import http.client
+import json
+import socket
+import ssl
+from pathlib import Path
+import subprocess
+import tempfile
+import time
+import traceback
+import urllib.request
+import uuid
+
+ROOT = Path(__file__).resolve().parents[1]
+FIXTURE = b'{"fixture":"veilguard-phase1"}'
+
+
+def config(direction="both", **overrides):
+    result = dict(schema_version="phase1.v1alpha1", mode="synthetic_probe",
+                  direction=direction, max_body_bytes=64, max_active_streams=8,
+                  buffer_timeout_ms=500, require_peer_identity=False,
+                  acknowledge_lab_only=True)
+    result.update(overrides)
+    return result
+
+
+def envoy_config(policy, stop_iteration=True):
+    return {
+        "admin": {"address": {"socket_address": {"address": "0.0.0.0", "port_value": 9901}}},
+        "static_resources": {
+            "listeners": [{"name": "lab", "address": {"socket_address": {
+                "address": "0.0.0.0", "port_value": 8080}}, "per_connection_buffer_limit_bytes": 8192,
+                "filter_chains": [{"filters": [{"name": "envoy.filters.network.http_connection_manager",
+                    "typed_config": {"@type": "type.googleapis.com/envoy.extensions.filters.network.http_connection_manager.v3.HttpConnectionManager",
+                        "stat_prefix": "lab", "stream_idle_timeout": "5s",
+                        "route_config": {"name": "lab", "virtual_hosts": [{"name": "lab", "domains": ["*"],
+                            "routes": [{"match": {"prefix": "/"}, "route": {"cluster": "fixture", "timeout": "5s"}}]}]},
+                        "http_filters": [
+                            {"name": "envoy.filters.http.wasm", "typed_config": {
+                                "@type": "type.googleapis.com/envoy.extensions.filters.http.wasm.v3.Wasm",
+                                "config": {"name": "veilguard", "root_id": "veilguard", "fail_open": False,
+                                    "allow_on_headers_stop_iteration": stop_iteration,
+                                    "vm_config": {"vm_id": "veilguard", "runtime": "envoy.wasm.runtime.v8",
+                                        "code": {"local": {"filename": "/lab/module.wasm"}}},
+                                    "configuration": {"@type": "type.googleapis.com/google.protobuf.StringValue",
+                                        "value": json.dumps(policy)}}}},
+                            {"name": "envoy.filters.http.router", "typed_config": {
+                                "@type": "type.googleapis.com/envoy.extensions.filters.http.router.v3.Router"}}]}}]}]}],
+            "clusters": [{"name": "fixture", "connect_timeout": "1s", "type": "STRICT_DNS",
+                "load_assignment": {"cluster_name": "fixture", "endpoints": [{"lb_endpoints": [{"endpoint": {
+                    "address": {"socket_address": {"address": "fixture", "port_value": 8080}}}}]}]}}]}}
+
+
+class Lab:
+    def __init__(self, image):
+        self.image = image
+        self.name = "veilguard-host-" + uuid.uuid4().hex[:10]
+        self.containers = []
+        self.temp = Path(tempfile.mkdtemp(prefix="host-", dir=ROOT / "tmp"))
+        self.temp.chmod(0o700)
+        self.log = self.temp / "docker.log"
+
+    def docker(self, *args, check=True):
+        result = subprocess.run(["docker", *map(str, args)], capture_output=True, timeout=120)
+        with self.log.open("ab") as f:
+            f.write(result.stdout + result.stderr)
+        if check and result.returncode:
+            raise RuntimeError("Docker operation failed; inspect the private local host-test log.")
+        return result.stdout.decode().strip()
+
+    def start(self):
+        self.docker("network", "create", self.name)
+        name = self.name + "-fixture"
+        self.containers.append(name)
+        self.docker("run", "-d", "--name", name, "--network", self.name, "--network-alias", "fixture",
+                    "-p", "127.0.0.1::8080", "-v", str(ROOT / "tests/host/fixture.py") + ":/fixture.py:ro",
+                    "python:3.13-alpine@sha256:9ef1a599f863231c3d91e941389bfdc4a2d6070557243d54df1a4e57015b960e",
+                    "python", "/fixture.py")
+        self.fixture_port = self.port(name, 8080)
+        self.wait_ready(self.fixture_port, "/stats")
+
+    def port(self, name, port):
+        return int(self.docker("port", name, str(port)).rsplit(":", 1)[1])
+
+    def wait_ready(self, port, path):
+        for _ in range(100):
+            try:
+                with urllib.request.urlopen(f"http://127.0.0.1:{port}{path}", timeout=0.3) as response:
+                    if response.status == 200:
+                        return
+            except Exception:
+                time.sleep(0.1)
+        raise RuntimeError("Lab service did not become ready; private logs retained locally.")
+
+    def certificates(self):
+        """Short-lived synthetic PKI, used only on the private Docker lab network."""
+        directory = self.temp / "tls"
+        directory.mkdir(mode=0o700)
+
+        def openssl(*args):
+            result = subprocess.run(["openssl", *args], cwd=directory,
+                                    capture_output=True, timeout=30)
+            if result.returncode:
+                raise RuntimeError("Synthetic certificate generation failed")
+
+        openssl("req", "-x509", "-newkey", "rsa:2048", "-nodes", "-days", "1",
+                "-subj", "/CN=VeilGuard synthetic lab CA", "-keyout", "ca.key", "-out", "ca.pem")
+        for name, san, usage in [
+            ("server", "IP:127.0.0.1", "serverAuth"),
+            ("client", "URI:spiffe://example.invalid/ns/synthetic/sa/client", "clientAuth"),
+            ("no-spiffe", "DNS:example.invalid", "clientAuth"),
+        ]:
+            (directory / (name + ".ext")).write_text(
+                "basicConstraints=CA:FALSE\nsubjectAltName=" + san + "\nextendedKeyUsage=" + usage + "\n")
+            openssl("req", "-newkey", "rsa:2048", "-nodes", "-subj", "/CN=synthetic",
+                    "-keyout", name + ".key", "-out", name + ".csr")
+            openssl("x509", "-req", "-in", name + ".csr", "-CA", "ca.pem", "-CAkey", "ca.key",
+                    "-CAcreateserial", "-days", "1", "-extfile", name + ".ext", "-out", name + ".pem")
+        self.tls = directory
+
+    def tls_client(self, name=None):
+        context = ssl.create_default_context(cafile=self.tls / "ca.pem")
+        if name:
+            context.load_cert_chain(self.tls / (name + ".pem"), self.tls / (name + ".key"))
+        return context
+
+    def proxy(self, policy, wasm, stop_iteration=True, tls=False, disable_resumption=False):
+        name = self.name + "-" + str(len(self.containers))
+        self.containers.append(name)
+        path = self.temp / (name + ".json")
+        configuration = envoy_config(policy, stop_iteration)
+        extra_mounts = []
+        if tls:
+            configuration["static_resources"]["listeners"][0]["filter_chains"][0]["transport_socket"] = {
+                "name": "envoy.transport_sockets.tls",
+                "typed_config": {
+                    "@type": "type.googleapis.com/envoy.extensions.transport_sockets.tls.v3.DownstreamTlsContext",
+                    # Optional at TLS so missing certificates reach the Wasm deny guard.
+                    "require_client_certificate": False,
+                    "disable_stateless_session_resumption": disable_resumption,
+                    "disable_stateful_session_resumption": disable_resumption,
+                    "common_tls_context": {
+                        "tls_certificates": [{"certificate_chain": {"filename": "/tls/server.pem"},
+                                              "private_key": {"filename": "/tls/server.key"}}],
+                        "validation_context": {"trusted_ca": {"filename": "/tls/ca.pem"}}}}}
+            # Only the server key and public certificates enter the proxy container.
+            for file in ("server.key", "server.pem", "ca.pem"):
+                extra_mounts.extend(["-v", str(self.tls / file) + ":/tls/" + file + ":ro"])
+        path.write_text(json.dumps(configuration))
+        # Container runs as its default user and only receives these two lab files.
+        path.chmod(0o644)
+        self.docker("run", "-d", "--name", name, "--network", self.name,
+                    "-p", "127.0.0.1::8080", "-p", "127.0.0.1::9901",
+                    "-v", str(path) + ":/lab/envoy.json:ro",
+                    "-v", str(wasm.resolve()) + ":/lab/module.wasm:ro",
+                    *extra_mounts,
+                    "--entrypoint", "/usr/local/bin/envoy", self.image,
+                    "-c", "/lab/envoy.json", "--concurrency", "1", "--log-level", "critical")
+        port, admin = self.port(name, 8080), self.port(name, 9901)
+        try:
+            self.wait_ready(admin, "/ready")
+        except RuntimeError:
+            self.docker("logs", name, check=False)
+            raise
+        return port
+
+    def received(self):
+        with urllib.request.urlopen(f"http://127.0.0.1:{self.fixture_port}/stats") as response:
+            return json.load(response).get("received_headers", 0)
+
+    def close(self):
+        for name in reversed(self.containers):
+            self.docker("logs", name, check=False)
+            self.docker("rm", "-f", name, check=False)
+        self.docker("network", "rm", self.name, check=False)
+
+
+def request(port, path="/safe", body=None, headers=None, chunked=False, tls_context=None):
+    connection = (http.client.HTTPSConnection("127.0.0.1", port, timeout=4, context=tls_context)
+                  if tls_context else http.client.HTTPConnection("127.0.0.1", port, timeout=4))
+    try:
+        values = {"Content-Type": "application/json", **(headers or {})}
+        payload = [body[:1], body[1:]] if chunked and body else body
+        connection.request("POST" if body is not None else "GET", path,
+                           body=payload, headers=values, encode_chunked=chunked)
+        response = connection.getresponse()
+        return response.status, dict(response.getheaders()), response.read()
+    except (http.client.HTTPException, ConnectionError):
+        return 0, {}, b""
+    finally:
+        connection.close()
+
+
+def denied(result):
+    status, headers, body = result
+    assert status != 200, "Expected denial"
+    assert FIXTURE not in body and b"synthetic-header-sentinel" not in body, "Protected body escaped"
+    assert not any(k.lower() == "x-lab-protected" for k in headers), "Protected header escaped"
+    assert body in (b"", b"veilguard: blocked\n", b"wasm fail closed"), "Unexpected denial body or leaked prefix"
+
+
+def request_with_session(port, context, session=None):
+    """Force TLS 1.2 resumption explicitly; no session material leaves memory."""
+    raw = socket.create_connection(("127.0.0.1", port), timeout=4)
+    try:
+        tls = context.wrap_socket(raw, server_hostname="127.0.0.1", session=session)
+    except Exception:
+        raw.close()
+        raise
+    connection = http.client.HTTPConnection("127.0.0.1", port, timeout=4)
+    connection.sock = tls
+    try:
+        reused, next_session = tls.session_reused, tls.session
+        connection.request("POST", "/safe", body=FIXTURE, headers={"Content-Type": "application/json"})
+        response = connection.getresponse()
+        return (response.status, dict(response.getheaders()), response.read()), next_session, reused
+    finally:
+        connection.close()
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--image", required=True, help="Exact proxy host image or digest to evaluate")
+    parser.add_argument("--wasm", type=Path, default=ROOT / "dist/veilguard.wasm")
+    parser.add_argument("--fault-wasm", type=Path)
+    args = parser.parse_args()
+    (ROOT / "tmp").mkdir(exist_ok=True)
+    lab = Lab(args.image)
+    passed = []
+    try:
+        lab.start()
+        port = lab.proxy(config(), args.wasm)
+        assert request(port, body=FIXTURE)[0] == 200
+        assert request(port, body=FIXTURE, chunked=True)[2] == FIXTURE
+        passed.append("request/response fixture and chunked buffering")
+        count = lab.received()
+        for body in (FIXTURE[:-1] + b"!", b"Z" * 100, b""):
+            denied(request(port, body=body))
+        denied(request(port, body=FIXTURE, headers={"Content-Type": "text/plain"}))
+        assert lab.received() == count, "Blocked request reached upstream"
+        passed.append("request denial before upstream receives headers or body")
+        port = lab.proxy(config("request", max_active_streams=2, buffer_timeout_ms=2000), args.wasm)
+        held = []
+        before = lab.received()
+        try:
+            for _ in range(2):
+                connection = socket.create_connection(("127.0.0.1", port), timeout=4)
+                held.append(connection)
+                connection.sendall(b"POST /safe HTTP/1.1\r\nHost: lab\r\nContent-Type: application/json\r\nContent-Length: 30\r\n\r\n{")
+            time.sleep(0.15)
+            denied(request(port, body=FIXTURE))
+            assert lab.received() == before, "Pending request headers escaped"
+        finally:
+            for connection in held:
+                connection.close()
+        time.sleep(0.2)
+        assert request(port, body=FIXTURE)[2] == FIXTURE, "Cancelled streams did not release capacity"
+        passed.append("active-stream cap denies overload; cancellation releases capacity")
+        port = lab.proxy(config("response"), args.wasm)
+        assert request(port)[2] == FIXTURE
+        assert request(port, "/chunked-safe")[2] == FIXTURE
+        for path in ("/blocked", "/chunked-blocked", "/oversized", "/empty", "/slow"):
+            denied(request(port, path))
+        passed.append("response denial preserves neither original body nor headers; timeout closes")
+        port = lab.proxy(config(mode="deny"), args.wasm)
+        denied(request(port, body=FIXTURE))
+        port = lab.proxy(config(require_peer_identity=True), args.wasm)
+        denied(request(port, body=FIXTURE, headers={"x-tenant-id": "synthetic", "x-forwarded-client-cert": "synthetic"}))
+        passed.append("default deny and spoofed headers cannot establish peer identity")
+        lab.certificates()
+        port = lab.proxy(config(require_peer_identity=True), args.wasm, tls=True)
+        assert request(port, body=FIXTURE, tls_context=lab.tls_client("client"))[2] == FIXTURE
+        before = lab.received()
+        for client in (None, "no-spiffe"):
+            result = request(port, body=FIXTURE, tls_context=lab.tls_client(client),
+                             headers={"x-forwarded-client-cert": "synthetic"})
+            denied(result)
+            assert result[1].get("x-veilguard-reason") == "request-rejected"
+        assert lab.received() == before
+        passed.append("validated SPIFFE peer accepted; missing certificate and non-SPIFFE peer denied")
+        context = lab.tls_client("client")
+        context.minimum_version = context.maximum_version = ssl.TLSVersion.TLSv1_2
+        result, session, reused = request_with_session(port, context)
+        assert result[2] == FIXTURE and not reused
+        result, _, reused = request_with_session(port, context, session)
+        assert reused, "Resumption experiment did not actually resume a TLS session"
+        # Pinned Envoy loses the certificate-valid property on resumed sessions.
+        # Preserve fail-closed behavior rather than dropping the validation check.
+        denied(result)
+        assert result[1].get("x-veilguard-reason") == "request-rejected"
+        port = lab.proxy(config(require_peer_identity=True), args.wasm, tls=True, disable_resumption=True)
+        result, session, reused = request_with_session(port, context)
+        assert result[2] == FIXTURE and not reused
+        result, _, reused = request_with_session(port, context, session)
+        assert result[2] == FIXTURE and not reused
+        passed.append("resumed TLS fails closed on pinned host; disabling resumption restores validated handshakes")
+        port = lab.proxy(config(require_peer_identity=True, identity_source="istio_peer_principal"), args.wasm)
+        result = request(port, body=FIXTURE, headers={
+            "io.istio.peer_principal": "spiffe://example.invalid/ns/forged/sa/forged",
+            "x-forwarded-client-cert": "spiffe://example.invalid/ns/forged/sa/forged"})
+        denied(result)
+        assert result[1].get("x-veilguard-reason") == "request-rejected"
+        passed.append("waypoint identity source cannot be forged through HTTP headers")
+        port = lab.proxy(config(), args.wasm, stop_iteration=False)
+        before = lab.received()
+        result = request(port, body=FIXTURE)
+        denied(result)
+        assert result[1].get("x-veilguard-reason") == "timeout"
+        assert lab.received() == before
+        passed.append("missing host pause option times out closed without forwarding")
+        # Install a deny guard rather than NACKing back to a filter-free listener.
+        port = lab.proxy(config(unrecognized=True), args.wasm)
+        result = request(port, body=FIXTURE)
+        denied(result)
+        assert result[1].get("x-veilguard-reason") == "request-rejected"
+        passed.append("invalid configuration installs a deny guard")
+        if args.fault_wasm:
+            port = lab.proxy(config(lab_fault="trap_on_request"), args.fault_wasm)
+            denied(request(port, body=FIXTURE))
+            denied(request(port, body=FIXTURE))
+            passed.append("VM trap and subsequent request fail closed")
+        print("Host checks passed:")
+        for result in passed:
+            print("- " + result)
+        (lab.temp / "summary.json").write_text(json.dumps({"passed": passed}, indent=2))
+    except Exception:
+        # Keep diagnostics useful locally without exposing host details in CI.
+        (lab.temp / "failure.log").write_text(traceback.format_exc())
+        raise
+    finally:
+        lab.close()
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except Exception as error:
+        # Never print subprocess outputs or potentially private image names.
+        print("Host tests failed:", type(error).__name__, "(inspect local tmp/ host logs)")
+        raise SystemExit(1) from None

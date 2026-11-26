@@ -1,0 +1,12 @@
+{
+  "@type": "type.googleapis.com/envoy.extensions.filters.http.wasm.v3.Wasm",
+  "config": {
+    "name": "synthetic-veilguard",
+    "allow_on_headers_stop_iteration": true,
+    "failure_policy": "FAIL_CLOSED",
+    "vm_config": {
+      "runtime": "envoy.wasm.runtime.v8",
+      "code": {"local": {"filename": "/lab/module.wasm"}}
+    }
+  }
+}

@@ -15,7 +15,21 @@ Changes are recorded here before a tagged release. Dates use ISO 8601.
 - Apache-2.0 license, contribution guidance, and private reporting guidance.
 - Git ignore rules, checksum-pinned Gitleaks, local commit hook, and GitHub CI.
 
+- Experimental Proxy-Wasm adapter with strict Phase 1 configuration, immutable
+  stream snapshots, bounded buffering, timeout/capacity denial, and silent panic handling.
+- Single-layer OCI packaging for the public Quay repository, ABI/memory inspection,
+  synthetic Envoy host tests, fault injection, and a pinned host CI job.
+- Four scoped WasmPlugin attachment experiments and a documented buffering
+  compatibility blocker; deny-only templates and a host evidence chapter.
+
+- Rust `host-check` CLI with bounded private input and fixed capability reports.
+- Explicit waypoint identity source, bounded SPIFFE syntax validation, local mutual-TLS
+  tests, resumption reproduction/mitigation tests, and follow-up identity evidence.
+
 ### Limitations
 
-- No DLP detector, redactor, policy loader, Wasm plugin, or deployment is implemented.
-- No release has been published; no production compatibility is claimed.
+- No DLP detector, redactor, or general DLP policy loader is implemented.
+- Experimental images exist, but the Phase 1 exit gate remains open: the tested
+  WasmPlugin integration cannot enable the required header/body buffering option,
+  and TLS resumption needs a production-safe host profile. Positive identity checks
+  passed under documented lab conditions. No production compatibility is claimed.

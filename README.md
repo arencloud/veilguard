@@ -12,18 +12,21 @@ contract is **`apiVersion: extensions.istio.io/v1alpha1`, `kind: WasmPlugin`**.
 The planned actions are **allow, block, redact, and audit**, evaluated locally
 against an explicit policy.
 
-**Status: design and development foundation · `0.1.0-dev.0` · Apache-2.0**
+**Status: Phase 1 host experiment · `0.1.0-dev.0` · Apache-2.0**
 
-> This repository is not yet a working DLP filter. It contains an executable Rust
-> decision contract, a development CLI, architecture and delivery plans, a book,
-> and repository safeguards. Detectors, redaction, policy parsing, the Proxy-Wasm
-> adapter, and a deployable OCI artifact are planned. Do not use it to protect
-> production traffic yet.
+> The Rust Proxy-Wasm adapter and experimental OCI image now exist. The adapter
+> defaults to denial; its optional lab mode accepts exactly one synthetic body.
+> Loading and denial were exercised at sidecar, ingress, egress, and ambient
+> waypoint attachments. Full-body inspection needs an Envoy option absent from
+> the tested WasmPlugin integration, so the Phase 1 exit gate remains open.
+> Detectors and redaction are not implemented. No production use is supported.
 
 [Read the book](docs/src/README.md) ·
 [Architecture](docs/src/architecture.md) ·
 [WasmPlugin deployment](docs/src/wasmplugin.md) ·
 [Roadmap](docs/src/roadmap.md) ·
+[Phase 1 evidence](docs/src/phase1.md) ·
+[Host integration](docs/src/host-integration.md) ·
 [Security](SECURITY.md)
 
 ## The idea
@@ -91,11 +94,12 @@ personal or confidential data is absent. See [repository security](docs/src/repo
 | Location | Purpose |
 | --- | --- |
 | `crates/veilguard-core` | Payload-free decision types and fail-closed semantics |
-| `crates/veilguard-cli` | Development help, version, and synthetic demo |
+| `crates/veilguard-cli` | Development demo and bounded private host-setting check |
+| `crates/veilguard-wasm` | Experimental ABI adapter, strict configuration, bounded stream lifecycle |
 | `docs/src` | The VeilGuard Book and diagrams |
-| `deploy/istio` | Explicitly non-deployable WasmPlugin design template |
+| `deploy/istio` | Scoped Phase 1 deny-only WasmPlugin templates |
 | `.github/workflows` | Rust, documentation, and data leak checks |
-| `scripts` / `.githooks` | Local repository safeguards |
+| `scripts` / `.githooks` | Repository safeguards, Wasm packaging, synthetic host tests |
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) before contributing and
 [CHANGELOG.md](CHANGELOG.md) for changes. Code and original documentation/artwork

@@ -9,14 +9,16 @@ apiVersion: extensions.istio.io/v1alpha1
 kind: WasmPlugin
 ```
 
-VeilGuard will ship a Rust Proxy-Wasm HTTP filter in an OCI artifact. It will not
+VeilGuard provides an experimental Rust Proxy-Wasm HTTP filter in an OCI artifact. It does not
 require the deprecated ServiceMeshExtension resource or an application sidecar
 server of its own. The proxy host remains Envoy; "fully Rust" describes our
 application implementation, not the implementation language of Istio or Envoy.
 
-> **Design only:** no `.wasm` module or OCI image has been released. The following
-> template intentionally contains invalid placeholders. It documents the desired
-> contract and is not ready to apply to a cluster.
+> **Laboratory only:** the following template uses a published experimental
+> digest and implemented Phase 1 schema. It denies traffic. Replace the scoped
+> placeholders before use; never apply it to production. Full-body inspection
+> through the tested WasmPlugin integration is blocked by a host option gap.
+> Read the [Phase 1 evidence](phase1.md) first.
 
 ## A deliberately scoped template
 
@@ -63,9 +65,9 @@ They must also be validated against the CRD installed in the target cluster.
 
 Never omit the selector casually: namespace/root-namespace scope can expand the
 blast radius. Do not combine `selector` and `targetRefs`. Keep a canary deployment
-and revision-specific rollout plan. The exact OpenShift Service Mesh 3 minor,
-Istio revision, Envoy image digest, and gateway/sidecar topology are still open
-deployment inputs. This repository claims no tested matrix yet.
+and revision-specific rollout plan. Record the exact mesh, Istio revision, and Envoy digest in private deployment
+evidence. The [Phase 1 matrix](phase1.md) records attachment/denial experiments;
+it does not establish production support or successful whole-body inspection.
 
 ## Compatibility spike: 0.1 acceptance gate
 
@@ -81,10 +83,33 @@ deployment inputs. This repository claims no tested matrix yet.
    and proxy restart. Confirm the intended blocking behavior at the wire.
 7. Record the complete tested matrix and promotion/rollback procedure.
 
-A core-only Wasm compilation in current CI is useful portability evidence; it
-does not validate the ABI, host imports, or deployment.
+Current CI builds and inspects the Wasm module, tests real Envoy with synthetic
+traffic, and verifies the local OCI layout. Its host option is explicitly enabled;
+this does not resolve the missing option in Istio-generated configuration.
 
-## Future installation procedure
+## Gateway and ambient templates
+
+For an isolated ingress or egress gateway workload:
+
+```yaml
+{{#include ../../deploy/istio/gateway.yaml.example}}
+```
+
+For a service enrolled in an ambient waypoint:
+
+```yaml
+{{#include ../../deploy/istio/waypoint.yaml.example}}
+```
+
+Create/enroll the waypoint separately and verify that traffic actually traverses
+it. `targetRefs` attaches to the Gateway; it does not enroll services. Consult the
+[Istio waypoint extension guide](https://istio.io/latest/docs/ambient/usage/extend-waypoint-wasm/).
+The gateway workload template uses the CLIENT match exercised in the lab. Validate
+filter placement against your proxy build and both directions; do not infer forced
+egress routing from an attachment alone. In multi-revision meshes, select a
+revision that understands `targetRefs` before applying the waypoint resource.
+
+## Future production installation procedure
 
 Once a compatible release exists, choose its immutable artifact, replace the
 template placeholders, validate against the actual CRD with server-side dry run,

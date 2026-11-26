@@ -4,8 +4,9 @@
 
 Use Git and rustup on Linux or macOS. Rust 1.100.0 and edition 2024 are pinned in
 the repository. Rustup installs missing components when Cargo is invoked. Initial
-tool installation requires network access; the current CLI itself has no network
-or payload-reading behavior. Windows application development is not yet tested;
+tool installation requires network access. The CLI makes no network calls; its
+`host-check` command reads one bounded host configuration from standard input
+and emits fixed checks. It never scans application payloads. Windows application development is not yet tested;
 the repository scripts require Bash and Unix utilities.
 
 From the project root:
@@ -23,9 +24,22 @@ veilguard 0.1.0-dev.0
 Synthetic decision: Block (incomplete inspection)
 ```
 
+For a private host-setting check, see [host integration](host-integration.md).
+
 The demo evaluates a fixed metadata-only input. It does not accept a file, scan
 a message, or load the example policy. Unknown arguments produce a generic error
 and exit status 2 without echoing the argument.
+
+## Build the experimental Wasm adapter
+
+```sh
+bash scripts/build-wasm.sh
+python3 scripts/inspect-wasm.py
+```
+
+The module is written to ignored `dist/veilguard.wasm`. See the
+[Phase 1 guide](phase1.md) for Docker host tests, OCI packaging, configuration,
+and the current Istio buffering limitation.
 
 ## Read the local book
 
@@ -71,4 +85,4 @@ does not print findings or retain its temporary log. See
 | Documentation tool not found | Use `.tools/bin/mdbook`, or install the pinned version as above |
 | Filename guard rejects a commit | Inspect your index locally; remove private/generated paths from Git tracking |
 | Scanner fails without findings | Check the pinned binary version and config locally; do not paste raw output |
-| The deployment example does not work | It is a design template; no deployable Wasm artifact exists yet |
+| The deployment example does not work | Replace scoped lab placeholders; it denies by design. Read the [Phase 1 host limitation](phase1.md) |

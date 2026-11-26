@@ -1,0 +1,30 @@
+# LAB ONLY: mitigation for the reproduced peer_certificate_valid/resumption issue.
+# Requires an existing explicit ISTIO_MUTUAL DestinationRule for this destination.
+# Verify the active merged UpstreamTlsContext retains certificate validation/SDS.
+# This changes only the selected lab client and exact destination cluster.
+apiVersion: networking.istio.io/v1alpha3
+kind: EnvoyFilter
+metadata:
+  name: veilguard-lab-disable-resumption
+  namespace: REPLACE_LAB_CLIENT_NAMESPACE
+spec:
+  workloadSelector:
+    labels:
+      app: REPLACE_LAB_CLIENT
+      veilguard.dev/lab: REPLACE_LAB_RUN_ID
+  priority: 100
+  configPatches:
+    - applyTo: CLUSTER
+      match:
+        context: SIDECAR_OUTBOUND
+        cluster:
+          service: REPLACE_DESTINATION_SERVICE_FQDN
+          portNumber: 8080
+      patch:
+        operation: MERGE
+        value:
+          transport_socket:
+            name: envoy.transport_sockets.tls
+            typed_config:
+              "@type": type.googleapis.com/envoy.extensions.transport_sockets.tls.v3.UpstreamTlsContext
+              max_session_keys: 0

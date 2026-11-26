@@ -8,7 +8,9 @@ cargo clippy --workspace --all-targets --locked -- -D warnings
 cargo test --workspace --locked
 RUSTDOCFLAGS='-D warnings' cargo doc --workspace --no-deps --locked
 rustup target add wasm32-unknown-unknown
-cargo check -p veilguard-core --target wasm32-unknown-unknown --locked
+bash scripts/build-wasm.sh
+python3 scripts/inspect-wasm.py
+cargo test --workspace --all-features --locked
 .tools/bin/mdbook build
 bash scripts/check-repository.sh
 bash scripts/scan-secrets.sh worktree
@@ -18,10 +20,10 @@ bash scripts/test-safeguards.sh
 
 The core tests enumerate all four obligations in enforce/observe mode, with both
 complete and incomplete inspection. They establish that incomplete enforcement
-blocks and observation never claims to enforce. They do not test data detection,
-HTTP interception, or redaction; those components do not exist yet.
+blocks and observation never claims to enforce. They do not test data detection or redaction. The separate Wasm crate and
+[synthetic host suite](phase1.md) now test the experimental interception path.
 
-## Test layers to add with implementation
+## Test layers and remaining acceptance work
 
 | Layer | What it proves | Required examples |
 | --- | --- | --- |

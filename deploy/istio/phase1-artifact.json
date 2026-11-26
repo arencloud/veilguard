@@ -1,0 +1,8 @@
+{
+  "experimental": true,
+  "tag": "quay.io/arencloud/veilguard:0.1.0-phase1-2d27c43e7b8e",
+  "wasm_sha256": "303e9cf8860f46f58895da22da96f2008bc41d05cc22099828e20fa1416a81dd",
+  "layout": "single-layer-compat",
+  "published": true,
+  "image": "quay.io/arencloud/veilguard@sha256:b1e4ec49cf8bc7f9d64a644e04b0d254680c329f8f2860a912bd4562c42a2345"
+}

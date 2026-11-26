@@ -23,6 +23,7 @@ jobs:
       - run: cargo fmt --all -- --check
       - run: cargo clippy --workspace --all-targets --locked -- -D warnings
       - run: cargo test --workspace --locked
+      - run: cargo test --workspace --all-features --locked
       - run: cargo doc --workspace --no-deps --locked
         env:
           RUSTDOCFLAGS: -D warnings
@@ -30,6 +31,26 @@ jobs:
         run: |
           rustup target add wasm32-unknown-unknown
           cargo check -p veilguard-core --target wasm32-unknown-unknown --locked
+  host:
+    name: Experimental Wasm host contract
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: bash scripts/build-wasm.sh
+      - run: python3 scripts/inspect-wasm.py dist/veilguard.wasm
+      - run: cargo clippy -p veilguard-wasm --target wasm32-unknown-unknown --locked --all-features -- -D warnings
+      - run: bash scripts/build-wasm.sh --lab-faults
+      - run: python3 scripts/inspect-wasm.py dist/veilguard-fault.wasm
+      - name: Test pinned Envoy 1.40.2 with synthetic data
+        run: >-
+          python3 scripts/test-host.py
+          --image envoyproxy/envoy@sha256:8de97e654644827d62afdbf7e1d3dc9fee01a8690d410dd1c63a30dc6b6cecbb
+          --fault-wasm dist/veilguard-fault.wasm
+      - name: Verify local OCI layout without publishing
+        run: python3 scripts/package-wasm.py
   book:
     name: Documentation build
     runs-on: ubuntu-24.04

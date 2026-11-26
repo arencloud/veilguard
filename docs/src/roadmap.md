@@ -9,7 +9,7 @@ release; the version number does not relax the requirement.
 
 ![Roadmap: foundation, host proof, bounded JSON DLP, AI egress, tenant-aware MCP, hardening, and production release.](assets/roadmap.svg)
 
-## Phase 0 — Foundation · current development tree
+## Phase 0 — Foundation · implemented
 
 **Deliver:** product boundaries, book, decision contracts, Rust pins, license,
 repository checks, architecture decisions, and the WasmPlugin design template.
@@ -19,9 +19,16 @@ documentation distinguishes proposals from implementation. Configure repository
 administration controls before accepting external contributions.
 
 **Current implementation:** decision core, help/version/demo CLI, docs, scripts,
-and CI definitions. No DLP processing or host deployment.
+and CI definitions. The following phase adds the experimental host adapter.
 
-## Phase 1 — Prove the host · 0.1.0-alpha.1 → 0.1.0
+## Phase 1 — Prove the host · in progress · 0.1.0-alpha.1 → 0.1.0
+
+**Current evidence:** adapter, strict configuration, bounded lifecycle, OCI image,
+native tests and real Envoy tests implemented. WasmPlugin loading and denial were
+verified at four isolated attachment points. Full-body inspection is blocked by
+a missing host setting in the tested Istio integration. Positive identity profiles
+now pass, with a reproduced TLS-resumption caveat and lab mitigation; see
+[host integration](host-integration.md). See [Phase 1 evidence and remaining gates](phase1.md).
 
 **Depends on:** foundation and access to a chosen test cluster/proxy image.
 

@@ -1,0 +1,152 @@
+//! Small, strict configuration for the host compatibility experiment.
+
+use serde::Deserialize;
+
+/// Maximum serialized configuration size, checked before parsing or host copying.
+pub const MAX_CONFIG_BYTES: usize = 4096;
+/// The only body accepted by explicitly enabled lab probe mode.
+pub const FIXTURE: &[u8] = b"{\"fixture\":\"veilguard-phase1\"}";
+
+/// Protected HTTP direction, independent of sidecar/gateway traffic direction.
+#[derive(Clone, Copy, Debug, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum Direction {
+    /// Inspect the request before forwarding to the upstream.
+    Request,
+    /// Inspect the response before forwarding to the downstream.
+    Response,
+    /// Inspect both halves of the stream.
+    Both,
+}
+
+/// This phase deliberately has no unrestricted forwarding mode.
+#[derive(Clone, Copy, Debug, Deserialize, PartialEq, Eq, Default)]
+#[serde(rename_all = "snake_case")]
+pub enum Mode {
+    /// Deny immediately; this is the default.
+    #[default]
+    Deny,
+    /// Lab-only compatibility probe accepting exactly [`FIXTURE`].
+    SyntheticProbe,
+}
+
+/// Host identity contract. Selection must match the reviewed listener topology.
+#[derive(Clone, Copy, Debug, Default, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum IdentitySource {
+    /// A directly validated downstream mutual-TLS certificate.
+    #[default]
+    DownstreamTls,
+    /// Istio's authenticated HBONE peer, propagated through trusted filter state.
+    /// Only select this on a verified waypoint profile; never derive it from headers.
+    IstioPeerPrincipal,
+}
+
+/// Runtime configuration; callers must validate through [`Config::parse`].
+#[derive(Clone, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Config {
+    schema_version: String,
+    /// Requested mode; defaults to deny.
+    #[serde(default)]
+    pub mode: Mode,
+    /// Which HTTP messages this instance protects.
+    pub direction: Direction,
+    /// Cap on the cumulative buffered body, at most 64 KiB.
+    pub max_body_bytes: usize,
+    /// Cap on live HTTP contexts per plugin root, at most 128.
+    pub max_active_streams: usize,
+    /// Deadline for each buffered message, between 100 and 30,000 milliseconds.
+    pub buffer_timeout_ms: u64,
+    /// Require a peer identity from the explicitly selected trusted host source.
+    #[serde(default = "require_identity")]
+    pub require_peer_identity: bool,
+    /// Explicit host identity source; defaults to direct downstream mutual TLS.
+    #[serde(default)]
+    pub identity_source: IdentitySource,
+    /// Explicit acknowledgment required for synthetic probe mode.
+    #[serde(default)]
+    pub acknowledge_lab_only: bool,
+    /// Fault injection is rejected unless built with the `lab-faults` feature.
+    #[serde(default)]
+    pub lab_fault: Option<String>,
+}
+
+const fn require_identity() -> bool {
+    true
+}
+
+/// An intentionally payload-free configuration error.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct InvalidConfig;
+
+impl Config {
+    /// Parse strictly, including rejecting duplicate fields and unknown keys.
+    pub fn parse(bytes: &[u8]) -> Result<Self, InvalidConfig> {
+        if bytes.is_empty() || bytes.len() > MAX_CONFIG_BYTES {
+            return Err(InvalidConfig);
+        }
+        let config: Self = serde_json::from_slice(bytes).map_err(|_| InvalidConfig)?;
+        if config.schema_version != "phase1.v1alpha1"
+            || !(1..=65536).contains(&config.max_body_bytes)
+            || !(1..=128).contains(&config.max_active_streams)
+            || !(100..=30000).contains(&config.buffer_timeout_ms)
+            || (config.mode == Mode::SyntheticProbe && !config.acknowledge_lab_only)
+            || (config.lab_fault.is_some()
+                && (!cfg!(feature = "lab-faults")
+                    || !config.acknowledge_lab_only
+                    || config.lab_fault.as_deref() != Some("trap_on_request")))
+        {
+            return Err(InvalidConfig);
+        }
+        Ok(config)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const VALID: &str = r#"{"schema_version":"phase1.v1alpha1","direction":"both","max_body_bytes":64,"max_active_streams":8,"buffer_timeout_ms":1000}"#;
+
+    #[test]
+    fn defaults_require_identity_and_deny() {
+        let config = Config::parse(VALID.as_bytes()).unwrap();
+        assert_eq!(config.mode, Mode::Deny);
+        assert!(config.require_peer_identity);
+        assert_eq!(config.identity_source, IdentitySource::DownstreamTls);
+    }
+
+    #[test]
+    fn rejects_ambiguous_unknown_and_out_of_range_configuration() {
+        for input in [
+            VALID.replace("\"both\"", "\"request\",\"direction\":\"both\""),
+            VALID.replace("\"both\"", "\"both\",\"secret\":\"not-logged\""),
+            VALID.replace(":64", ":0"),
+            VALID.replace(":64", ":65537"),
+            VALID.replace(":8", ":129"),
+            VALID.replace(":1000", ":0"),
+            VALID.replace("phase1.v1alpha1", "v1"),
+            VALID.replace(
+                "\"both\"",
+                "\"both\",\"identity_source\":\"request_header\"",
+            ),
+            VALID.replace("\"both\"", "\"both\",\"mode\":\"synthetic_probe\""),
+        ] {
+            assert!(Config::parse(input.as_bytes()).is_err());
+        }
+        assert!(Config::parse(&vec![b' '; MAX_CONFIG_BYTES + 1]).is_err());
+    }
+
+    #[test]
+    fn fault_injection_is_a_separate_build_and_requires_acknowledgment() {
+        let config = VALID.replace(
+            "\"both\"",
+            "\"both\",\"lab_fault\":\"trap_on_request\",\"acknowledge_lab_only\":true",
+        );
+        assert_eq!(
+            Config::parse(config.as_bytes()).is_ok(),
+            cfg!(feature = "lab-faults")
+        );
+    }
+}

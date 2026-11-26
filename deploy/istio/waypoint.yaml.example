@@ -1,0 +1,26 @@
+# EXPERIMENTAL DENY-ONLY LAB TEMPLATE. Never target production workloads.
+# Replace every REPLACE_* value and verify the installed CRD before applying.
+apiVersion: extensions.istio.io/v1alpha1
+kind: WasmPlugin
+metadata:
+  name: veilguard-phase1
+  namespace: REPLACE_LAB_NAMESPACE
+spec:
+  targetRefs:
+    - group: gateway.networking.k8s.io
+      kind: Gateway
+      name: REPLACE_WAYPOINT_GATEWAY
+  url: oci://quay.io/arencloud/veilguard@sha256:b1e4ec49cf8bc7f9d64a644e04b0d254680c329f8f2860a912bd4562c42a2345
+  type: HTTP
+  phase: STATS
+  priority: 100
+  failStrategy: FAIL_CLOSE
+  pluginConfig:
+    schema_version: phase1.v1alpha1
+    mode: deny
+    direction: both
+    max_body_bytes: 65536
+    max_active_streams: 128
+    buffer_timeout_ms: 1000
+    require_peer_identity: true
+    identity_source: istio_peer_principal

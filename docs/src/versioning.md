@@ -1,13 +1,19 @@
 # 11. Versioning and releases
 
-## Four contracts, four explicit versions
+## Independently versioned contracts
 
 | Contract | Initial value | Meaning |
 | --- | --- | --- |
-| Application/workspace | `0.1.0-dev.0` | Current unreleased foundation |
-| Policy schema | Proposed `v1alpha1` | VeilGuard's own pluginConfig format, not implemented |
+| Application/workspace | `0.1.0-dev.0` | Current development tree; experimental host image exists |
+| Lab configuration | `phase1.v1alpha1` | Implemented deny/synthetic-probe contract, not a DLP policy |
+| DLP policy schema | Proposed `v1alpha1` | Future policy format, not implemented |
 | Kubernetes resource | `extensions.istio.io/v1alpha1` | Istio's WasmPlugin API, independently maintained |
 | Event schema | Proposed `v1alpha1` | Closed metadata-only telemetry format, not implemented |
+
+The Phase 1 schema remains experimental. Pair configuration with its exact
+module digest. Older experimental images reject the new `identity_source` field;
+rollback must restore the older configuration as well as the image. Do not mix
+example manifests across development snapshots.
 
 The matching alpha names do not couple these contracts. A policy schema change
 does not change Istio's `apiVersion`. A Rust SDK upgrade does not establish proxy
@@ -57,8 +63,9 @@ Rust; documentation tooling and deployment YAML are not runtime services.
 7. Validate install, synthetic enforcement probes, upgrades, and rollback from the book.
 8. Have a maintainer approve publication; publish release notes and support policy.
 
-This checklist is planned release work. No release/publish workflow currently
-exists, and this repository does not auto-publish binaries, pages, or images.
+This checklist is planned release work. The [experimental packager](phase1.md)
+can publish manually with `--push`. No automatic publication or signed release
+workflow exists; experimental images are not promoted releases.
 
 ## Support policy
 

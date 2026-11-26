@@ -1,0 +1,161 @@
+# Host integration · Turning findings into release gates
+
+**Investigation update · 2026-11-26 · experimental only**
+
+The second host experiment establishes authenticated identity on all four lab
+attachment types. It also reproduces a TLS session-resumption limitation. The
+whole-body buffering gate remains open: the tested WasmPlugin API cannot enable
+the needed Envoy option. This chapter separates those independent contracts.
+
+## Check the actual host setting locally
+
+The Rust CLI now accepts one Envoy HTTP Wasm `typed_config` JSON object through
+standard input. It checks the host option, fail-closed settings, and V8 selection.
+It emits only fixed field names and booleans, never configuration content.
+
+```sh
+cargo run -p veilguard-cli --locked -- host-check \
+  < tests/host/fixtures/host-contract.json
+```
+
+```json
+{"buffering_option_enabled":true,"failure_policy_closed":true,"v8_runtime_selected":true,"identity_verified":false,"deployment_certified":false}
+```
+
+Exit `0` means these static settings passed; `3` means a required setting failed;
+`2` means unreadable, malformed, ambiguous, unsupported, or oversized input.
+Input is limited to 64 KiB. Duplicate fields affecting a check are rejected.
+Unknown host fields are ignored, so this is not a complete Envoy schema validator.
+The synthetic fixture above describes a contract, not a runnable proxy bootstrap.
+
+For a real deployment, save the selected **active** ECDS Wasm `typed_config`
+locally under ignored `tmp/`, then pass that object to the command. Keep the
+complete admin dump private; do not upload it to CI, an issue, or a hosted tool.
+The CLI cannot establish that a configuration is active, attached to the intended
+route, compatible with a particular binary, or backed by the approved module.
+It also cannot authenticate a live connection. The two final report fields stay
+false because those checks were not performed, not because identity was observed
+to be invalid. All four saved cluster configurations failed the buffering check.
+
+## Buffering integration decision
+
+| Candidate | Finding | Decision |
+| --- | --- | --- |
+| Put the option in WasmPlugin `pluginConfig` | This is guest JSON, not Envoy `PluginConfig` | Rejected; the guest's strict parser denies unknown keys |
+| Merge the generated ECDS config through EnvoyFilter | The reviewed implementation processes `EXTENSION_CONFIG` patches only for `ADD` | Not a working merge path |
+| Replace the filter with separately generated configuration | Duplicates the deployment/configuration contract and needs separate topology proof | Not adopted as a portable solution |
+| Forward the setting through Istio's extension API | Preserves attachment, OCI fetching and configuration ownership | Preferred upstream integration requirement |
+
+The source check uses the [WasmPlugin API](https://github.com/istio/api/blob/master/extensions/v1alpha1/wasm.proto)
+and [ECDS patch implementation](https://github.com/istio/istio/blob/master/pilot/pkg/networking/core/envoyfilter/extension_configuration_patch.go).
+The absence of an ECDS merge path is a source finding; no production patch or
+control-plane upgrade was performed. An EnvoyFilter that modifies a TLS cluster
+is a different operation and does not solve the ECDS buffering problem.
+
+### Reviewable upstream change specification
+
+This is an integration proposal, **not an existing API field or a submitted PR**.
+A compatible Istio implementation would need to:
+
+1. Introduce an optional host-level setting on the extension API, preserving
+   absence/default behavior for existing users. For WasmPlugin, a proposed JSON
+   name is `allowOnHeadersStopIteration`; its final name requires upstream review.
+2. Forward the optional value into Envoy's
+   `PluginConfig.allow_on_headers_stop_iteration`, including any compatibility
+   conversion from WasmPlugin to the current internal extension representation.
+3. Preserve the value for sidecar, ingress/egress gateway, and waypoint ECDS
+   generation without copying it into the guest's policy JSON.
+4. Add API/schema conversion and control-plane tests for unset, false, and true;
+   verify unknown-field behavior against older CRDs and revision-specific rollout.
+5. Run VeilGuard's option-on/option-off wire tests through each topology, including
+   a mismatch in the final byte, headers, chunking, timeout, rollback and restart.
+
+No application change can turn an unknown guest policy key into this host field.
+Keep `Pause` and bounded timeout denial until a supported integration passes the
+wire tests. No blanket host default change or ABI-version spoofing is proposed.
+See [Envoy's host contract](https://www.envoyproxy.io/docs/envoy/latest/api-v3/extensions/wasm/v3/wasm.proto.html).
+
+## Explicit identity sources
+
+`require_peer_identity` remains enabled by default. The new `identity_source`
+field selects exactly one contract; there is no automatic fallback.
+
+| Value | Required host evidence | Lab result |
+| --- | --- | --- |
+| `downstream_tls` (default) | mTLS present, certificate validation true, bounded SPIFFE URI SAN | Full handshakes accepted in local Envoy and sidecar/gateway labs |
+| `istio_peer_principal` | Authenticated HBONE peer propagated as `filter_state["io.istio.peer_principal"]` | Waypoint positive and wrong-source negative tests passed |
+
+The URI checker rejects malformed/oversized identities, URI escapes, ports,
+queries and fragments. It is a conservative syntax subset, not authorization.
+Trust-domain allowlists, caller-to-tenant mapping, and entitlement checks remain
+future policy work. A valid peer identity does not imply permission to receive
+sensitive data.
+
+The waypoint setting is appropriate only after reviewing the listener chain:
+HBONE termination must require and validate client certificates, set the principal
+from the peer certificate SAN, and propagate that state to the internal HTTP
+listener. No header-to-state writer may replace it. The lab verified the
+certificate-required context and certificate-SAN writer in active configuration.
+The [Istio waypoint implementation](https://github.com/istio/istio/blob/master/pilot/pkg/networking/core/listener_waypoint.go)
+and [identity propagation issue](https://github.com/istio/istio/issues/62852)
+explain why direct downstream TLS properties are insufficient at the internal
+HTTP listener. This internal contract requires revalidation on mesh upgrades.
+
+The sidecar lab used explicit `STRICT` PeerAuthentication and `ISTIO_MUTUAL`
+DestinationRule. Gateway listeners used `HTTPS` / `ISTIO_MUTUAL`, with matching
+service protocol and client SNI. These were internal gateway hops, not public
+Internet ingress or mandatory external egress routes. The ambient fixture also
+used strict peer authentication to reject an unmeshed caller. Forged identity
+headers from that caller did not release the fixture at any of the four targets.
+This does not exhaustively prove resistance to every alternate route or bypass.
+After those identity checks, authenticated body probes still timed out closed at
+all four attachments, isolating the missing host buffering option. All three
+follow-up lab namespaces were removed after ownership verification.
+
+## TLS resumption: an additional host gate
+
+The pinned local Envoy 1.40.2 accepted the fixture after a full mutual-TLS handshake.
+When the same authenticated TLS 1.2 session was explicitly resumed,
+`peer_certificate_valid` did not satisfy the adapter and the request was denied.
+The test checks `session_reused` so an ordinary second handshake cannot be mistaken
+for resumption. The sidecar lab also reported certificate presence and a valid URI
+shape while the certificate-valid property became false on subsequent connections.
+The local reproduction supports session resumption as the explanation for that
+cluster behavior; it is not a claim about every TLS version or host build.
+
+The adapter retains the validation check and fails closed. There is no fallback
+to certificate presence alone. The local suite also demonstrates that disabling
+both stateful and stateless server resumption restores repeated full-handshake
+success. This is an availability mitigation with a handshake cost, not a claim
+that resumed connections are unauthenticated.
+
+For the cluster experiment, an EnvoyFilter set `UpstreamTlsContext.max_session_keys`
+to `0` only on the lab client's three exact destination clusters. The merged TLS
+certificate contexts remained present. Three successive identity checks then
+passed at each of the four attachment types, including the waypoint's separate
+identity source. The lab-only template below
+requires an existing explicit mutual-TLS destination rule and active-configuration
+verification. It is not a production recommendation or a fix for every caller.
+See [Envoy's TLS settings](https://github.com/envoyproxy/data-plane-api/blob/main/envoy/extensions/transport_sockets/tls/v3/tls.proto).
+
+```yaml
+{{#include ../../deploy/istio/lab/disable-client-resumption.yaml.example}}
+```
+
+A production profile must either demonstrate correct validation evidence across
+resumption in its host build or explicitly disable resumption at the relevant
+boundary and measure the operational cost. Do not infer success from one request.
+
+## Acceptance ledger
+
+- Implemented: bounded Rust host-setting check; explicit waypoint identity source;
+  conservative URI validation; local TLS positive/negative and resumption tests.
+- Verified in isolated cluster profiles: authenticated full handshakes, waypoint
+  filter-state provenance, repeated identity checks with the lab mitigation,
+  wrong-source denial, and unmeshed forged-header rejection.
+- Still open: WasmPlugin host-option propagation, whole-body mesh wire tests,
+  production-safe resumption behavior, all bypass paths, continuous rollout
+  coverage, and the remaining [Phase 1 gates](phase1.md).
+
+No production support or Phase 1 completion is claimed. Application code remains
+Rust; Python/OpenSSL are synthetic test and packaging tools.

@@ -1,5 +1,8 @@
 # 6. Policy and detection
 
+The implemented lab configuration uses `phase1.v1alpha1`; see the
+[Phase 1 contract](phase1.md). The DLP policy below is a separate future schema.
+
 ## A small language with explicit semantics
 
 The proposed policy is a strict, versioned configuration passed through

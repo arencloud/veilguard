@@ -13,10 +13,11 @@ apply the right policy, and release only what that policy permits. This book
 explains the product, its security assumptions, the architecture, and the work
 required to earn confidence in it.
 
-> **Edition 0 · 2026-11-26 · Architecture and foundation**
+> **Edition 1 · 2026-11-26 · The host experiment**
 > The application is not production-ready. Unless marked **implemented**, runtime
-> behavior in this book is a design requirement. Example policies and deployment
-> files are proposals, not runnable protection. No Wasm module is published.
+> behavior in this book is a design requirement. The experimental Wasm adapter and
+> image exist; full DLP remains planned. Read the [Phase 1 evidence](phase1.md)
+> before using the deny-only laboratory templates.
 
 ## Choose a reading path
 
@@ -32,15 +33,15 @@ required to earn confidence in it.
 
 ## What exists today
 
-The Rust workspace contains a dependency-free decision core and a CLI that shows
-help, version, and a synthetic fail-closed decision. Tests cover the mode and
-completeness contract. Repository checks and the documentation build are defined
+The Rust workspace contains a dependency-free decision core, a small developer
+CLI, and an experimental Proxy-Wasm adapter. Native and real Envoy tests cover
+configuration, bounded buffering, synthetic decisions, denial, and host failures. Repository checks and the documentation build are defined
 in GitHub Actions. The diagrams are local SVG files, with explanatory prose so
 their meaning is available without relying on color or visual layout.
 
-The core is deliberately small. It cannot inspect bytes, authenticate a caller,
-load a policy, mutate an HTTP body, or intercept traffic. Those capabilities have
-explicit milestones and acceptance tests in this book.
+The adapter can deny traffic or inspect one exact synthetic fixture. Real DLP
+policy, detectors, and redaction remain planned. Its current host integration
+limitations and outstanding acceptance gates are recorded in [Phase 1](phase1.md).
 
 ## How to read the diagrams
 

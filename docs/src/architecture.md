@@ -14,16 +14,16 @@ inspection state; the adapter translates host callbacks into a shared Rust engin
 Only a validated result may leave the proxy. Sanitized operational events take a
 separate path.
 
-## Proposed crate boundaries
+## Crate boundaries
 
 | Crate | Responsibility | State |
 | --- | --- | --- |
 | `veilguard-core` | Decisions, limits, findings, engine contracts | Decision subset implemented |
-| `veilguard-cli` | Help/demo now; validation and synthetic simulation later | Minimal entry point implemented |
+| `veilguard-cli` | Help/demo and host-setting check; policy simulation later | Developer tools implemented |
 | `veilguard-policy` | Strict schema, compiled selectors, immutable policy snapshots | Planned |
 | `veilguard-detectors` | Bounded matching and identifier validation | Planned |
 | `veilguard-redaction` | Typed JSON transformations and validation | Planned |
-| `veilguard-wasm` | Proxy-Wasm ABI, stream lifecycle, host identity and telemetry | Planned |
+| `veilguard-wasm` | Proxy-Wasm ABI, bounded lifecycle, strict configuration and peer checks | Experimental adapter implemented; see [evidence](phase1.md) |
 | `veilguard-testkit` | Synthetic fixtures, host tests, parity checks, fault injection | Planned |
 
 Dependencies flow from adapters into the engine. The core must never depend on
@@ -62,7 +62,8 @@ start; failed reloads must not produce partial policy state.
 ## Capacity planning, not performance promises
 
 Candidate starting limits are 64 KiB body size, JSON depth 32, and 128 findings.
-They are design inputs, not defaults in a working filter. At 128 concurrent
+JSON depth and findings are design inputs. Phase 1 enforces body and active-stream
+limits but has no JSON parser or findings engine. At 128 concurrent
 streams, raw 64 KiB buffers alone consume 8 MiB per worker; parsing, output copies,
 VM memory, and host buffering increase that substantially. Measure amplification
 and derive limits from a documented memory budget before expanding body sizes.

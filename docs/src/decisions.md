@@ -19,7 +19,7 @@ memory safety. Wasm target restrictions limit library choices.
 
 ## ADR-002 · Istio WasmPlugin is the integration surface
 
-**Status:** accepted; adapter planned. **Date:** 2026-11-26.
+**Status:** accepted; experimental adapter implemented, host gate open. **Date:** 2026-11-26.
 
 Target `extensions.istio.io/v1alpha1`, `kind: WasmPlugin`, using the Proxy-Wasm Rust
 SDK and an OCI-delivered HTTP module. Do not introduce a custom Kubernetes CRD
@@ -76,3 +76,48 @@ events, app releases, and host compatibility independently.
 The book has no added analytics, external font dependency, or remote diagram
 renderer. Static SVGs render without a Mermaid plugin and include text alternatives;
 diagram edits must be reviewed alongside the corresponding prose.
+
+
+## ADR-007 · Fail closed at the host compatibility boundary
+
+**Status:** accepted; experimental implementation. **Date:** 2026-11-26.
+
+Keep request and response headers held until a whole-body decision exists. Local
+Envoy tests enable `allow_on_headers_stop_iteration`; the tested WasmPlugin
+integration cannot set it. The experiment times out closed when it is absent.
+The Phase 1 release gate stays open until a supported integration is proven for
+sidecars, ingress/egress gateways, and ambient waypoints. Ztunnel alone cannot host
+this HTTP filter. See [the evidence](phase1.md).
+
+For this phase, invalid configuration installs a deny guard for new streams;
+it does not return a configuration failure that might retain a filter-free
+listener. Existing contexts keep their immutable snapshot. This is a deliberate
+Phase 1 refinement of ADR-005: retaining a last-known-good policy with explicit
+validity windows remains future policy-engine work. Availability is reduced when
+configuration is invalid, but traffic does not silently bypass the adapter.
+
+The OCI compatibility image has one layer containing the module and licenses.
+Only that minimal context reaches the builder. Experimental artifacts are not
+signed releases and do not establish a vendor support contract.
+
+
+## ADR-008 · Explicit host identity sources and resumption evidence
+
+**Status:** implemented experimentally; production profile pending. **Date:** 2026-11-26.
+
+Keep direct validated downstream mutual TLS as the default identity source.
+Allow an explicit `istio_peer_principal` source only for a reviewed waypoint
+HBONE chain that propagates authenticated certificate identity through filter
+state. Never fall back to a caller header when a required property is absent.
+URI shape validation is bounded and does not replace authorization.
+
+A reproduced host limitation makes the certificate-valid property unsuitable
+for accepting resumed TLS connections in the tested profile. Keep denying those
+connections. Disabling resumption was tested as a scoped lab mitigation; it adds
+handshake cost and requires operator configuration or an upstream host fix before
+production support. The [host integration chapter](host-integration.md) records
+positive, negative, repeat-connection, and topology evidence.
+
+The Rust `host-check` command reads bounded local host configuration and emits
+only fixed checks. It deliberately cannot certify attachment, live identity,
+module provenance, or the complete deployment from a JSON object alone.
