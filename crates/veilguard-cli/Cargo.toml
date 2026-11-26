@@ -1,0 +1,18 @@
+[package]
+name = "veilguard-cli"
+description = "Development entry point for VeilGuard (not a traffic scanner)"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "veilguard"
+path = "src/main.rs"
+
+[dependencies]
+veilguard-core = { path = "../veilguard-core" }
+
+[lints]
+workspace = true

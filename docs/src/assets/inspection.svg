@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="740" viewBox="0 0 1280 740" role="img" aria-labelledby="title desc">
+<title id="title">Inspect completely. Release once.</title><desc id="desc">Enforcement progresses through scope and identity, bounded buffering, strict parsing, policy evaluation, transformation, and validation. Any required step failing goes to block. Observe mode instead forwards unchanged data and records the would-be action.</desc>
+<rect width="1280" height="740" rx="24" fill="#f7f6f1"/>
+<defs><marker id="arrow" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0 0 L9 4.5 L0 9" fill="none" stroke="#536b70" stroke-width="1.5"/></marker></defs>
+<style>text{font-family:system-ui,-apple-system,BlinkMacSystemFont,Segoe UI,sans-serif} .title{font-family:Georgia,serif;font-size:40px;fill:#18383d} .label{font-size:15px;letter-spacing:2px;font-weight:700;fill:#126e64} .head{font-size:22px;font-weight:650;fill:#18383d} .body{font-size:17px;fill:#536b70} .small{font-size:15px;fill:#536b70}</style>
+<text x="48" y="48" class="label">VEILGUARD / DESIGN BLUEPRINT</text>
+<text x="48" y="104" class="title">Inspect completely. Release once.</text>
+<text x="48" y="140" class="body">Enforcement lifecycle / protected HTTP streams</text>
+<text x="48" y="190" class="label">01</text>
+<rect x="48" y="210" width="272" height="139" rx="14" fill="#ffffff" stroke="#d0ddd7"/>
+<rect x="48" y="226" width="4" height="30" rx="2" fill="#126e64"/>
+<text x="68" y="249" class="head">Establish scope</text>
+<text x="68" y="280" class="body">Route + direction</text>
+<text x="68" y="305" class="body">Trusted identity</text>
+<path d="M320 279 H342" fill="none" stroke="#536b70" stroke-width="2" marker-end="url(#arrow)"/>
+<text x="352" y="190" class="label">02</text>
+<rect x="352" y="210" width="272" height="139" rx="14" fill="#ffffff" stroke="#d0ddd7"/>
+<rect x="352" y="226" width="4" height="30" rx="2" fill="#126e64"/>
+<text x="372" y="249" class="head">Hold and bound</text>
+<text x="372" y="280" class="body">Headers + body</text>
+<text x="372" y="305" class="body">Limits before append</text>
+<path d="M624 279 H646" fill="none" stroke="#536b70" stroke-width="2" marker-end="url(#arrow)"/>
+<text x="656" y="190" class="label">03</text>
+<rect x="656" y="210" width="272" height="139" rx="14" fill="#ffffff" stroke="#d0ddd7"/>
+<rect x="656" y="226" width="4" height="30" rx="2" fill="#126e64"/>
+<text x="676" y="249" class="head">Parse strictly</text>
+<text x="676" y="280" class="body">Complete UTF-8 JSON</text>
+<text x="676" y="305" class="body">Reject ambiguity</text>
+<path d="M928 279 H950" fill="none" stroke="#536b70" stroke-width="2" marker-end="url(#arrow)"/>
+<text x="960" y="190" class="label">04</text>
+<rect x="960" y="210" width="272" height="139" rx="14" fill="#ffffff" stroke="#d0ddd7"/>
+<rect x="960" y="226" width="4" height="30" rx="2" fill="#126e64"/>
+<text x="980" y="249" class="head">Decide</text>
+<text x="980" y="280" class="body">Rules + precedence</text>
+<text x="980" y="305" class="body">One policy revision</text>
+<rect x="656" y="429" width="280" height="139" rx="14" fill="#ffffff" stroke="#d0ddd7"/>
+<rect x="656" y="445" width="4" height="30" rx="2" fill="#126e64"/>
+<text x="676" y="468" class="head">Transform + validate</text>
+<text x="676" y="499" class="body">Apply all required edits</text>
+<text x="676" y="524" class="body">Verify output and headers</text>
+<rect x="1000" y="429" width="232" height="139" rx="14" fill="#ffffff" stroke="#d0ddd7"/>
+<rect x="1000" y="445" width="4" height="30" rx="2" fill="#a65930"/>
+<text x="1020" y="468" class="head">Release once</text>
+<text x="1020" y="499" class="body">Permitted original</text>
+<text x="1020" y="524" class="body">or validated output</text>
+<path d="M1096 349 V389 H796 V419" fill="none" stroke="#536b70" stroke-width="2" marker-end="url(#arrow)"/>
+<text x="814" y="382" class="small">redact</text>
+<path d="M936 498 H990" fill="none" stroke="#536b70" stroke-width="2" marker-end="url(#arrow)"/>
+<path d="M1201 349 V419" fill="none" stroke="#536b70" stroke-width="2" marker-end="url(#arrow)"/>
+<text x="1115" y="382" class="small">allow / audit</text>
+<rect x="48" y="429" width="488" height="139" rx="14" fill="#fff2e6" stroke="#d0ddd7"/>
+<rect x="48" y="445" width="4" height="30" rx="2" fill="#a65930"/>
+<text x="68" y="468" class="head">Block before protected bytes escape</text>
+<text x="68" y="499" class="body">Missing context, unsupported input, limit, parse error,</text>
+<text x="68" y="524" class="body">policy block, or failed transformation → fixed denial</text>
+<path d="M184 349 V365 H292 V419" fill="none" stroke="#536b70" stroke-width="2" marker-end="url(#arrow)" stroke-dasharray="6 6"/>
+<path d="M488 349 V365 H292 V419" fill="none" stroke="#536b70" stroke-width="2" marker-end="url(#arrow)" stroke-dasharray="6 6"/>
+<path d="M792 349 V365 H292 V419" fill="none" stroke="#536b70" stroke-width="2" marker-end="url(#arrow)" stroke-dasharray="6 6"/>
+<path d="M656 524 H546" fill="none" stroke="#536b70" stroke-width="2" marker-end="url(#arrow)" stroke-dasharray="6 6"/>
+<path d="M1020 349 V365 H292 V419" fill="none" stroke="#536b70" stroke-width="2" marker-end="url(#arrow)" stroke-dasharray="6 6"/>
+<text x="48" y="622" class="label">OBSERVE MODE: unchanged traffic + would-be decision. No disclosure prevention.</text>
+<path d="M48 683 H1232" stroke="#d0ddd7"/>
+<text x="48" y="712" class="small">Request decode and response encode must each prove this lifecycle on the real proxy host.</text>
+</svg>

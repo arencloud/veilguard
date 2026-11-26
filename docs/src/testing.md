@@ -1,0 +1,81 @@
+# 9. Testing and acceptance
+
+## Current checks
+
+```sh
+cargo fmt --all -- --check
+cargo clippy --workspace --all-targets --locked -- -D warnings
+cargo test --workspace --locked
+RUSTDOCFLAGS='-D warnings' cargo doc --workspace --no-deps --locked
+rustup target add wasm32-unknown-unknown
+cargo check -p veilguard-core --target wasm32-unknown-unknown --locked
+.tools/bin/mdbook build
+bash scripts/check-repository.sh
+bash scripts/scan-secrets.sh worktree
+bash scripts/scan-secrets.sh history
+bash scripts/test-safeguards.sh
+```
+
+The core tests enumerate all four obligations in enforce/observe mode, with both
+complete and incomplete inspection. They establish that incomplete enforcement
+blocks and observation never claims to enforce. They do not test data detection,
+HTTP interception, or redaction; those components do not exist yet.
+
+## Test layers to add with implementation
+
+| Layer | What it proves | Required examples |
+| --- | --- | --- |
+| Unit | One bounded operation's semantics | Checksums, selectors, overlap, precedence, byte limits |
+| Property | Invariants across generated inputs | Redaction idempotence, valid JSON, no forbidden selected field |
+| Fuzz | Parser and lifecycle robustness | Invalid UTF-8, nesting, duplicate keys, cancellation, callback order |
+| Native/Wasm parity | Same input and policy yield equivalent decisions | Complete synthetic corpus on both runtimes |
+| Host integration | Real ABI and filter behavior | Buffer pause/resume, chunking, empty body, response denial |
+| End-to-end | Protected data never reaches mock recipient | API response, AI egress, MCP result, tenant confusion |
+| Fault and load | Bounded work and recovery | OOM pressure, traps, missing config, concurrent streams, rollback |
+| Privacy | Observability cannot become an exfiltration path | Capture logs, traces, metrics, errors, crash diagnostics |
+
+All fixtures are synthetic and local. Keep a separate false-positive corpus and
+false-negative corpus per detector, with coverage and known gaps. Do not tune a
+detector only against examples used to implement it.
+
+## Security acceptance cases
+
+Split each candidate match at every byte boundary, including multibyte UTF-8.
+Test chunk extensions and ambiguous HTTP framing at the proxy boundary, even if
+Envoy rejects them before the module. Exercise malformed JSON, duplicate keys,
+surrogate escapes, confusable characters, exponential-looking inputs, empty bodies,
+and nested arrays. Test a block on the last byte and verify that no earlier byte
+or sensitive header was forwarded.
+
+For redaction, assert both absence of protected fields and validity of the entire
+output. Check retained types and unchanged permitted values. On any transformation
+failure, assert a denial rather than a fallback to the original content.
+
+For tenant isolation, reuse connections and interleave streams with different
+identities, policy revisions, and cancellations. A snapshot or buffer from one
+request must not become visible to another.
+
+## Performance evidence
+
+Measure baseline proxy versus proxy plus module. Report p50/p95/p99 latency,
+throughput, RSS/VM memory, allocations where observable, and failure rates. Include
+body sizes of 1, 8, and 64 KiB, multiple rule counts, concurrency, and negative
+adversarial inputs. Record hardware, runtime digest, compiler, and build profile.
+There are no current benchmark results. The architecture's 2 ms p95 target is a
+hypothesis until measured.
+
+## Documentation and workflow evidence
+
+Build the book and Rust docs, check local links/assets, and inspect diagrams in
+light and dark themes. Keep examples synchronized with manifests. A successful
+mdBook build alone does not prove links or technical claims are correct.
+
+`scripts/test-safeguards.sh` exercises the scanner in an isolated temporary Git
+repository with a deliberately synthetic marker, including a marker deleted in
+a later commit. It checks rejection, suppressed output, staged changes before
+the first commit, private filenames, and refusal to follow symlinks. This test
+runs in the security workflow. Never introduce real credentials for these tests.
+
+Workflows are repository files until they run on GitHub. Local command success
+does not establish that remote branch protection, push protection, or schedules
+have been enabled.

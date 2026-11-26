@@ -1,0 +1,35 @@
+# DESIGN TEMPLATE ONLY. No VeilGuard Wasm module has been released yet.
+# Replace every REPLACE_* placeholder; validate against your installed CRD.
+# Never apply this file as-is. pluginConfig is proposed, not implemented.
+apiVersion: extensions.istio.io/v1alpha1
+kind: WasmPlugin
+metadata:
+  name: veilguard
+  namespace: REPLACE_NAMESPACE
+spec:
+  selector:
+    matchLabels:
+      app: REPLACE_CANARY_WORKLOAD
+  url: oci://registry.example.invalid/veilguard@sha256:REPLACE_OCI_DIGEST
+  type: HTTP
+  phase: STATS
+  priority: 100
+  failStrategy: FAIL_CLOSE
+  match:
+    - mode: SERVER
+  pluginConfig:
+    schema_version: "v1alpha1"
+    mode: enforce
+    policy_revision: "synthetic-demo-1"
+    default_action: block
+    limits:
+      max_body_bytes: 65536
+      max_json_depth: 32
+      max_findings: 128
+    routes:
+      - id: synthetic-api
+        path: /demo
+        direction: response
+        content_types: [application/json]
+        action: redact
+        remove_json_pointers: [/customer/email]

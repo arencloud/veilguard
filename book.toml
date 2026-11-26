@@ -1,0 +1,22 @@
+[book]
+title = "The VeilGuard Book"
+authors = ["VeilGuard contributors"]
+description = "A practical guide to designing private, predictable data loss prevention in Rust."
+language = "en"
+src = "docs/src"
+
+[build]
+build-dir = "book"
+create-missing = false
+
+[output.html]
+default-theme = "light"
+preferred-dark-theme = "navy"
+additional-css = ["docs/theme/veilguard.css"]
+smart-punctuation = true
+
+[output.html.search]
+enable = true
+
+[output.html.print]
+enable = true

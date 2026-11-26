@@ -1,0 +1,15 @@
+:root { --content-max-width: 900px; }
+.light { --bg: #faf9f5; --fg: #172c31; --links: #08685e; --sidebar-bg: #f0f1eb; --quote-bg: #eaf3ef; --quote-border: #258776; }
+.navy { --bg: #101d25; --fg: #e0e8e6; --links: #7edbc9; --sidebar-bg: #0b161e; --quote-bg: #172c32; --quote-border: #65c4b1; }
+.content main { line-height: 1.75; }
+.content h1 { font-family: Georgia, 'Times New Roman', serif; font-size: 2.8em; letter-spacing: -.035em; line-height: 1.15; margin-bottom: .7em; }
+.content h2 { margin-top: 2em; letter-spacing: -.02em; }
+.content p, .content li { max-width: 78ch; }
+.content img { display: block; max-width: 100%; height: auto; border-radius: 12px; margin: 1.8rem auto; }
+.content blockquote { border-radius: 0 8px 8px 0; padding: .5em 1.2em; }
+.content table { display: block; overflow-x: auto; width: 100%; font-size: .94em; }
+.content table td, .content table th { padding: .7em 1em; }
+.content pre { border-radius: 8px; padding: 1em; }
+a:focus-visible, button:focus-visible { outline: 3px solid #c17b45; outline-offset: 3px; }
+@media (max-width: 600px) { .content h1 { font-size: 2.1em; } }
+@media print { .content h1 { break-before: page; } .content img { max-height: 80vh; } }

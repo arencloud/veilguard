@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="700" viewBox="0 0 1280 700" role="img" aria-labelledby="title desc">
+<title id="title">Trust the boundary, not the input.</title><desc id="desc">Untrusted messages and spoofable headers enter an authorized proxy. Reviewed policy and authenticated identity control local inspection. Validated content may reach an authorized recipient; telemetry contains only bounded metadata.</desc>
+<rect width="1280" height="700" rx="24" fill="#f7f6f1"/>
+<defs><marker id="arrow" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0 0 L9 4.5 L0 9" fill="none" stroke="#536b70" stroke-width="1.5"/></marker></defs>
+<style>text{font-family:system-ui,-apple-system,BlinkMacSystemFont,Segoe UI,sans-serif} .title{font-family:Georgia,serif;font-size:40px;fill:#18383d} .label{font-size:15px;letter-spacing:2px;font-weight:700;fill:#126e64} .head{font-size:22px;font-weight:650;fill:#18383d} .body{font-size:17px;fill:#536b70} .small{font-size:15px;fill:#536b70}</style>
+<text x="48" y="48" class="label">VEILGUARD / DESIGN BLUEPRINT</text>
+<text x="48" y="104" class="title">Trust the boundary, not the input.</text>
+<text x="48" y="140" class="body">Threat model / trust and disclosure paths</text>
+<rect x="48" y="202" width="290" height="172" rx="14" fill="#ffffff" stroke="#d0ddd7"/>
+<rect x="48" y="218" width="4" height="30" rx="2" fill="#126e64"/>
+<text x="68" y="241" class="head">Untrusted inputs</text>
+<text x="68" y="272" class="body">Bodies and headers</text>
+<text x="68" y="297" class="body">Prompt and tool content</text>
+<text x="68" y="322" class="body">Spoofed tenant claims</text>
+<rect x="48" y="408" width="290" height="172" rx="14" fill="#ffffff" stroke="#d0ddd7"/>
+<rect x="48" y="424" width="4" height="30" rx="2" fill="#126e64"/>
+<text x="68" y="447" class="head">Authorized control</text>
+<text x="68" y="478" class="body">Reviewed policy + module</text>
+<text x="68" y="503" class="body">Authenticated identity</text>
+<text x="68" y="528" class="body">RBAC + artifact promotion</text>
+<rect x="408" y="194" width="427" height="386" rx="20" fill="#e6f2ec" stroke="#71a99b" stroke-width="2"/>
+<text x="433" y="233" class="label">TRUSTED HOST + LOCAL MODULE</text>
+<rect x="433" y="258" width="377" height="126" rx="14" fill="#ffffff" stroke="#d0ddd7"/>
+<rect x="433" y="274" width="4" height="30" rx="2" fill="#126e64"/>
+<text x="453" y="297" class="head">Establish context</text>
+<text x="453" y="328" class="body">Identity is verified, not asserted</text>
+<text x="453" y="353" class="body">Choose one policy snapshot</text>
+<rect x="433" y="416" width="377" height="126" rx="14" fill="#ffffff" stroke="#d0ddd7"/>
+<rect x="433" y="432" width="4" height="30" rx="2" fill="#a65930"/>
+<text x="453" y="455" class="head">Enforce before release</text>
+<text x="453" y="486" class="body">Strict parsing + bounded work</text>
+<text x="453" y="511" class="body">Any incomplete step → block</text>
+<path d="M338 285 H423" fill="none" stroke="#536b70" stroke-width="2" marker-end="url(#arrow)"/>
+<path d="M338 490 H390 V331 H423" fill="none" stroke="#536b70" stroke-width="2" marker-end="url(#arrow)" stroke-dasharray="6 6"/>
+<path d="M621 384 V406" fill="none" stroke="#536b70" stroke-width="2" marker-end="url(#arrow)"/>
+<rect x="908" y="220" width="324" height="139" rx="14" fill="#ffffff" stroke="#d0ddd7"/>
+<rect x="908" y="236" width="4" height="30" rx="2" fill="#126e64"/>
+<text x="928" y="259" class="head">Authorized recipient</text>
+<text x="928" y="290" class="body">Only validated content</text>
+<text x="928" y="315" class="body">Network paths must be scoped</text>
+<rect x="908" y="416" width="324" height="139" rx="14" fill="#ffffff" stroke="#d0ddd7"/>
+<rect x="908" y="432" width="4" height="30" rx="2" fill="#126e64"/>
+<text x="928" y="455" class="head">Restricted telemetry</text>
+<text x="928" y="486" class="body">Decisions + fixed categories</text>
+<text x="928" y="511" class="body">Never values, headers, or hashes</text>
+<path d="M835 476 H868 V290 H898" fill="none" stroke="#536b70" stroke-width="2" marker-end="url(#arrow)"/>
+<path d="M835 509 H898" fill="none" stroke="#536b70" stroke-width="2" marker-end="url(#arrow)" stroke-dasharray="6 6"/>
+<path d="M48 643 H1232" stroke="#d0ddd7"/>
+<text x="48" y="672" class="small">Outside the guarantee: compromised host, opaque encryption, unsupported formats, or traffic bypassing the proxy.</text>
+</svg>

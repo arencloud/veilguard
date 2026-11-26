@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="780" viewBox="0 0 1280 780" role="img" aria-labelledby="title desc">
+<title id="title">Earn each release with evidence.</title><desc id="desc">The roadmap proceeds from the current foundation to host proof in 0.1, JSON DLP in 0.2, AI egress in 0.3, tenant-aware MCP in 0.4, hardening in 0.5 through 0.9, and stable contracts in 1.0. Dates depend on passing each gate.</desc>
+<rect width="1280" height="780" rx="24" fill="#f7f6f1"/>
+<defs><marker id="arrow" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0 0 L9 4.5 L0 9" fill="none" stroke="#536b70" stroke-width="1.5"/></marker></defs>
+<style>text{font-family:system-ui,-apple-system,BlinkMacSystemFont,Segoe UI,sans-serif} .title{font-family:Georgia,serif;font-size:40px;fill:#18383d} .label{font-size:15px;letter-spacing:2px;font-weight:700;fill:#126e64} .head{font-size:22px;font-weight:650;fill:#18383d} .body{font-size:17px;fill:#536b70} .small{font-size:15px;fill:#536b70}</style>
+<text x="48" y="48" class="label">VEILGUARD / DESIGN BLUEPRINT</text>
+<text x="48" y="104" class="title">Earn each release with evidence.</text>
+<text x="48" y="140" class="body">Milestone targets / no calendar dates or production claims</text>
+<text x="48" y="189" class="label">NOW</text>
+<rect x="48" y="207" width="370" height="137" rx="14" fill="#ffffff" stroke="#d0ddd7"/>
+<rect x="48" y="223" width="4" height="30" rx="2" fill="#126e64"/>
+<text x="68" y="246" class="head">Foundation</text>
+<text x="68" y="277" class="body">Book · Rust core · CI</text>
+<text x="68" y="302" class="body">State: 0.1.0-dev.0</text>
+<path d="M418 275 H445" fill="none" stroke="#536b70" stroke-width="2" marker-end="url(#arrow)"/>
+<text x="455" y="189" class="label">0.1</text>
+<rect x="455" y="207" width="370" height="137" rx="14" fill="#ffffff" stroke="#d0ddd7"/>
+<rect x="455" y="223" width="4" height="30" rx="2" fill="#126e64"/>
+<text x="475" y="246" class="head">Prove the host</text>
+<text x="475" y="277" class="body">Wasm ABI + OCI loading</text>
+<text x="475" y="302" class="body">Gate: no early release</text>
+<path d="M825 275 H852" fill="none" stroke="#536b70" stroke-width="2" marker-end="url(#arrow)"/>
+<text x="862" y="189" class="label">0.2</text>
+<rect x="862" y="207" width="370" height="137" rx="14" fill="#ffffff" stroke="#d0ddd7"/>
+<rect x="862" y="223" width="4" height="30" rx="2" fill="#126e64"/>
+<text x="882" y="246" class="head">Bounded JSON DLP</text>
+<text x="882" y="277" class="body">Policy + detection + edits</text>
+<text x="882" y="302" class="body">Gate: parity and privacy</text>
+<text x="48" y="387" class="label">0.3</text>
+<rect x="48" y="405" width="370" height="137" rx="14" fill="#ffffff" stroke="#d0ddd7"/>
+<rect x="48" y="421" width="4" height="30" rx="2" fill="#126e64"/>
+<text x="68" y="444" class="head">API + AI egress</text>
+<text x="68" y="475" class="body">Routes + destination policy</text>
+<text x="68" y="500" class="body">Gate: end-to-end evidence</text>
+<path d="M418 473 H445" fill="none" stroke="#536b70" stroke-width="2" marker-end="url(#arrow)"/>
+<text x="455" y="387" class="label">0.4</text>
+<rect x="455" y="405" width="370" height="137" rx="14" fill="#ffffff" stroke="#d0ddd7"/>
+<rect x="455" y="421" width="4" height="30" rx="2" fill="#126e64"/>
+<text x="475" y="444" class="head">Tenant-aware MCP</text>
+<text x="475" y="475" class="body">Identity + export thresholds</text>
+<text x="475" y="500" class="body">Gate: isolation and coverage</text>
+<path d="M825 473 H852" fill="none" stroke="#536b70" stroke-width="2" marker-end="url(#arrow)"/>
+<text x="862" y="387" class="label">0.5–0.9</text>
+<rect x="862" y="405" width="370" height="137" rx="14" fill="#ffffff" stroke="#d0ddd7"/>
+<rect x="862" y="421" width="4" height="30" rx="2" fill="#126e64"/>
+<text x="882" y="444" class="head">Hardening</text>
+<text x="882" y="475" class="body">Fuzzing + load + review</text>
+<text x="882" y="500" class="body">Gate: security and operations</text>
+<path d="M1230 344 V374 H34 V473 H38" fill="none" stroke="#536b70" stroke-width="2" marker-end="url(#arrow)"/>
+<rect x="48" y="609" width="1184" height="91" rx="14" fill="#fff2e6" stroke="#d0ddd7"/>
+<rect x="48" y="625" width="4" height="30" rx="2" fill="#a65930"/>
+<text x="68" y="648" class="head">1.0  /  Stable contracts, documented limits, operational ownership</text>
+<text x="68" y="679" class="body">Release only after host compatibility, security review, migration, and rollback gates pass.</text>
+<path d="M48 723 H1232" stroke="#d0ddd7"/>
+<text x="48" y="752" class="small">Every milestone includes implementation, synthetic tests, documentation, and an explicit acceptance gate.</text>
+</svg>

@@ -1,0 +1,33 @@
+name: Data leak prevention
+on:
+  push:
+  pull_request:
+  merge_group:
+  workflow_dispatch:
+  schedule:
+    - cron: '23 5 * * 1'
+permissions:
+  contents: read
+concurrency:
+  group: leaks-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  secrets:
+    name: Secret and sensitive-file scan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - run: bash scripts/check-repository.sh
+      - run: bash scripts/install-gitleaks.sh
+      - name: Verify safeguards using synthetic data
+        run: bash scripts/test-safeguards.sh
+      - name: Scan all fetched history
+        run: bash scripts/scan-secrets.sh history
+      - name: Scan current source tree
+        run: bash scripts/scan-secrets.sh worktree
+      # No reports, payloads, caches, artifacts, PR comments, or credentials.
+      # Administrators must separately configure required checks/push protection.

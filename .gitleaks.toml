@@ -1,0 +1,12 @@
+title = "VeilGuard repository secret detection"
+
+[extend]
+useDefault = true
+
+# Deliberately no path or fixture allowlists. Generated art is still reviewed
+# manually: text-based secret scanners do not inspect image pixels.
+[[rules]]
+id = "veilguard-private-key-marker"
+description = "Private key material is forbidden, even in examples"
+regex = '''-----BEGIN (?:RSA |EC |OPENSSH |DSA |ENCRYPTED )?PRIVATE KEY-----'''
+keywords = ["PRIVATE KEY"]

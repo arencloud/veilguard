@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+set -euo pipefail
+bash scripts/check-repository.sh
+bash scripts/scan-secrets.sh staged
