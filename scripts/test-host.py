@@ -148,7 +148,8 @@ class Lab:
 
     def proxy(self, policy, wasm, stop_iteration=True, tls=False, disable_resumption=False,
               dynamic=False, workers=1, code=None, initial_extension=True, fixed_ports=False,
-              http_wasm=None, http_filters=None, dynamic_index=0):
+              http_wasm=None, http_filters=None, dynamic_index=0,
+              require_client_certificate=False, memory_limit=None, cpu_limit=None):
         if workers not in (1, 2):
             raise ValueError("Lab worker count must be one or two")
         name = self.name + "-" + str(len(self.containers))
@@ -195,7 +196,7 @@ class Lab:
                 "typed_config": {
                     "@type": "type.googleapis.com/envoy.extensions.transport_sockets.tls.v3.DownstreamTlsContext",
                     # Optional at TLS so missing certificates reach the Wasm deny guard.
-                    "require_client_certificate": False,
+                    "require_client_certificate": require_client_certificate,
                     "disable_stateless_session_resumption": disable_resumption,
                     "disable_stateful_session_resumption": disable_resumption,
                     "common_tls_context": {
@@ -219,6 +220,8 @@ class Lab:
                 bindings = [f"127.0.0.1:{http_slot.getsockname()[1]}:8080",
                             f"127.0.0.1:{admin_slot.getsockname()[1]}:9901"]
         self.docker("run", "-d", "--name", name, "--network", self.name,
+                    *(["--memory", memory_limit, "--memory-swap", memory_limit] if memory_limit else []),
+                    *(["--cpus", str(cpu_limit)] if cpu_limit else []),
                     "-p", bindings[0], "-p", bindings[1],
                     "-v", str(path) + ":/lab/envoy.json:ro",
                     "-v", str(wasm.resolve()) + ":/lab/module.wasm:ro",

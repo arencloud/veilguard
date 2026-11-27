@@ -41,6 +41,10 @@ pub enum IdentitySource {
     /// Istio's authenticated HBONE peer, propagated through trusted filter state.
     /// Only select this on a verified waypoint profile; never derive it from headers.
     IstioPeerPrincipal,
+    /// Certificate identity on a listener requiring and validating client TLS.
+    /// Requires separate active-listener preflight; unlike `downstream_tls`,
+    /// this contract remains valid when the host resumes an authenticated session.
+    ValidatedMtlsListener,
 }
 
 /// Runtime configuration; callers must validate through [`Config::parse`].
@@ -123,6 +127,8 @@ impl Config {
             || !(1..=128).contains(&config.max_active_streams)
             || !(100..=30000).contains(&config.buffer_timeout_ms)
             || (config.mode == Mode::SyntheticProbe && !config.acknowledge_lab_only)
+            || (config.identity_source == IdentitySource::ValidatedMtlsListener
+                && (config.pair.is_none() || !config.acknowledge_lab_only))
             || (config.lab_fault.is_some()
                 && (!faults
                     || !config.acknowledge_lab_only
@@ -206,6 +212,25 @@ mod tests {
         );
         #[cfg(not(target_arch = "wasm32"))]
         assert!(Config::parse_for_review(paired.as_bytes()).is_ok());
+        let listener = paired.replace(
+            "\"direction\"",
+            "\"identity_source\":\"validated_mtls_listener\",\"direction\"",
+        );
+        assert_eq!(
+            Config::parse(listener.as_bytes()).is_ok(),
+            cfg!(feature = "paired-filter")
+        );
+        assert!(
+            Config::parse(
+                VALID
+                    .replace(
+                        "\"direction\"",
+                        "\"identity_source\":\"validated_mtls_listener\",\"direction\""
+                    )
+                    .as_bytes()
+            )
+            .is_err()
+        );
         #[cfg(not(target_arch = "wasm32"))]
         assert!(
             Config::parse_for_review(

@@ -70,6 +70,7 @@ impl Binding {
         bytes.push(match config.identity_source {
             IdentitySource::DownstreamTls => 1,
             IdentitySource::IstioPeerPrincipal => 2,
+            IdentitySource::ValidatedMtlsListener => 3,
         });
         bytes.extend_from_slice(&(config.max_body_bytes as u64).to_le_bytes());
         bytes.extend_from_slice(&(config.max_active_streams as u64).to_le_bytes());

@@ -1,0 +1,75 @@
+# INGRESS OR EGRESS GATEWAY HOP: gatewayClassName istio; mandatory client mTLS.
+# Use a unique pair name for each gateway in a shared test namespace.
+# EXPERIMENTAL DENY-ONLY PAIR. Isolated synthetic lab only; not a release manifest.
+# Use the experimental pin in phase1-paired-artifact.json; never a normal build.
+# Replace every REPLACE_* value. Keep both targets/match/configurations identical.
+# Requires STRICT client-certificate authentication and passing tls-check.
+# See docs/src/mesh-acceptance.md before installation, removal, or policy updates.
+# Apply the back instance first; resource creation order is not an activation ACK.
+apiVersion: extensions.istio.io/v1alpha1
+kind: WasmPlugin
+metadata:
+  name: REPLACE_PAIR_NAME-back
+  namespace: REPLACE_LAB_NAMESPACE
+spec:
+  targetRefs:
+    - group: gateway.networking.k8s.io
+      kind: Gateway
+      name: REPLACE_GATEWAY
+  match:
+    - mode: CLIENT_AND_SERVER
+      ports:
+        - number: 8080
+  url: oci://quay.io/arencloud/veilguard@sha256:REPLACE_PAIRED_IMAGE_DIGEST
+  type: HTTP
+  phase: STATS
+  priority: 100
+  pluginName: veilguard-back
+  failStrategy: FAIL_CLOSE
+  pluginConfig:
+    schema_version: phase1.v1alpha2
+    mode: deny
+    direction: both
+    max_body_bytes: 64
+    max_active_streams: 8
+    buffer_timeout_ms: 1500
+    require_peer_identity: true
+    identity_source: validated_mtls_listener
+    acknowledge_lab_only: true
+    pair:
+      role: back
+      revision: lab-1
+---
+apiVersion: extensions.istio.io/v1alpha1
+kind: WasmPlugin
+metadata:
+  name: REPLACE_PAIR_NAME-front
+  namespace: REPLACE_LAB_NAMESPACE
+spec:
+  targetRefs:
+    - group: gateway.networking.k8s.io
+      kind: Gateway
+      name: REPLACE_GATEWAY
+  match:
+    - mode: CLIENT_AND_SERVER
+      ports:
+        - number: 8080
+  url: oci://quay.io/arencloud/veilguard@sha256:REPLACE_PAIRED_IMAGE_DIGEST
+  type: HTTP
+  phase: STATS
+  priority: 110
+  pluginName: veilguard-front
+  failStrategy: FAIL_CLOSE
+  pluginConfig:
+    schema_version: phase1.v1alpha2
+    mode: deny
+    direction: both
+    max_body_bytes: 64
+    max_active_streams: 8
+    buffer_timeout_ms: 1500
+    require_peer_identity: true
+    identity_source: validated_mtls_listener
+    acknowledge_lab_only: true
+    pair:
+      role: front
+      revision: lab-1

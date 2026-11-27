@@ -282,6 +282,18 @@ fn verified_peer(source: IdentitySource) -> bool {
             property(vec!["filter_state", "io.istio.peer_principal"])
                 .is_some_and(|principal| is_spiffe_id(&principal))
         }
+        IdentitySource::ValidatedMtlsListener => {
+            // Explicitly selected host trust contract, never an automatic fallback.
+            // The active listener MUST require client certificates, validate their
+            // chain against the approved CA, and reject untrusted certificates.
+            // On resumed sessions Envoy preserves the authenticated peer identity
+            // but its per-handshake peer_certificate_valid flag can be false.
+            // Certificate presence alone is NOT proof of a correctly configured
+            // listener: tls-check and negative wire probes are mandatory.
+            property(vec!["connection", "mtls"]).as_deref() == Some(&[1])
+                && property(vec!["connection", "uri_san_peer_certificate"])
+                    .is_some_and(|san| is_spiffe_id(&san))
+        }
     }
 }
 

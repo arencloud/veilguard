@@ -1,7 +1,8 @@
 # EXPERIMENTAL DENY-ONLY PAIR. Isolated synthetic lab only; not a release manifest.
 # Use the experimental pin in phase1-paired-artifact.json; never a normal build.
 # Replace every REPLACE_* value. Keep both targets/match/configurations identical.
-# See docs/src/paired-filter.md before installation, removal, or policy updates.
+# Requires STRICT client-certificate authentication and passing tls-check.
+# See docs/src/mesh-acceptance.md before installation, removal, or policy updates.
 # Apply the back instance first; resource creation order is not an activation ACK.
 apiVersion: extensions.istio.io/v1alpha1
 kind: WasmPlugin
@@ -14,6 +15,8 @@ spec:
       app: REPLACE_LAB_CANARY
   match:
     - mode: SERVER
+      ports:
+        - number: 8080
   url: oci://quay.io/arencloud/veilguard@sha256:REPLACE_PAIRED_IMAGE_DIGEST
   type: HTTP
   phase: STATS
@@ -24,11 +27,11 @@ spec:
     schema_version: phase1.v1alpha2
     mode: deny
     direction: both
-    max_body_bytes: 65536
-    max_active_streams: 128
-    buffer_timeout_ms: 1000
+    max_body_bytes: 64
+    max_active_streams: 8
+    buffer_timeout_ms: 1500
     require_peer_identity: true
-    identity_source: downstream_tls
+    identity_source: validated_mtls_listener
     acknowledge_lab_only: true
     pair:
       role: back
@@ -45,6 +48,8 @@ spec:
       app: REPLACE_LAB_CANARY
   match:
     - mode: SERVER
+      ports:
+        - number: 8080
   url: oci://quay.io/arencloud/veilguard@sha256:REPLACE_PAIRED_IMAGE_DIGEST
   type: HTTP
   phase: STATS
@@ -55,11 +60,11 @@ spec:
     schema_version: phase1.v1alpha2
     mode: deny
     direction: both
-    max_body_bytes: 65536
-    max_active_streams: 128
-    buffer_timeout_ms: 1000
+    max_body_bytes: 64
+    max_active_streams: 8
+    buffer_timeout_ms: 1500
     require_peer_identity: true
-    identity_source: downstream_tls
+    identity_source: validated_mtls_listener
     acknowledge_lab_only: true
     pair:
       role: front

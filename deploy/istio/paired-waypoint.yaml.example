@@ -1,0 +1,66 @@
+# AMBIENT: enroll the selected Service in an istio-waypoint Gateway first.
+# EXPERIMENTAL DENY-ONLY PAIR. Isolated synthetic lab only; not a release manifest.
+# Use the experimental pin in phase1-paired-artifact.json; never a normal build.
+# Replace every REPLACE_* value. Keep both targets/match/configurations identical.
+# Requires reviewed authenticated HBONE provenance and passing tls-check.
+# See docs/src/mesh-acceptance.md before installation, removal, or policy updates.
+# Apply the back instance first; resource creation order is not an activation ACK.
+apiVersion: extensions.istio.io/v1alpha1
+kind: WasmPlugin
+metadata:
+  name: veilguard-back
+  namespace: REPLACE_LAB_NAMESPACE
+spec:
+  targetRefs:
+    - group: ""
+      kind: Service
+      name: REPLACE_SERVICE
+  url: oci://quay.io/arencloud/veilguard@sha256:REPLACE_PAIRED_IMAGE_DIGEST
+  type: HTTP
+  phase: STATS
+  priority: 100
+  pluginName: veilguard-back
+  failStrategy: FAIL_CLOSE
+  pluginConfig:
+    schema_version: phase1.v1alpha2
+    mode: deny
+    direction: both
+    max_body_bytes: 64
+    max_active_streams: 8
+    buffer_timeout_ms: 1500
+    require_peer_identity: true
+    identity_source: istio_peer_principal
+    acknowledge_lab_only: true
+    pair:
+      role: back
+      revision: lab-1
+---
+apiVersion: extensions.istio.io/v1alpha1
+kind: WasmPlugin
+metadata:
+  name: veilguard-front
+  namespace: REPLACE_LAB_NAMESPACE
+spec:
+  targetRefs:
+    - group: ""
+      kind: Service
+      name: REPLACE_SERVICE
+  url: oci://quay.io/arencloud/veilguard@sha256:REPLACE_PAIRED_IMAGE_DIGEST
+  type: HTTP
+  phase: STATS
+  priority: 110
+  pluginName: veilguard-front
+  failStrategy: FAIL_CLOSE
+  pluginConfig:
+    schema_version: phase1.v1alpha2
+    mode: deny
+    direction: both
+    max_body_bytes: 64
+    max_active_streams: 8
+    buffer_timeout_ms: 1500
+    require_peer_identity: true
+    identity_source: istio_peer_principal
+    acknowledge_lab_only: true
+    pair:
+      role: front
+      revision: lab-1
