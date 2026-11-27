@@ -24,8 +24,8 @@
 <g text-anchor="middle" font-size="16" fill="#a7e5d7"><text x="180" y="378">Loaded · denial verified</text><text x="460" y="378">Loaded · denial verified</text><text x="740" y="378">Loaded · denial verified</text><text x="1020" y="378">Loaded · denial verified</text></g>
 <rect x="50" y="443" width="1100" height="127" rx="16" fill="#3b3430" stroke="#d9a374"/>
 <text x="77" y="479" fill="#f4c79d" font-size="20" font-weight="700">OPEN GATE · complete inspection through WasmPlugin</text>
-<text x="77" y="511" font-size="17">Hold headers + receive body callbacks requires a host option absent from the tested integration.</text>
-<text x="77" y="542" font-size="17">Local option enabled: synthetic body tests pass. Cluster option absent: timeout denies traffic.</text>
+<text x="77" y="511" font-size="17">Single filter: missing host option. Paired filters: local body tests pass with that option absent.</text>
+<text x="77" y="542" font-size="17">Next gate: complete pair installation, protected rollout, and the actual four-attachment matrix.</text>
 <text x="50" y="611" font-size="16" fill="#b6cbd3">Identity profiles exercised · TLS resumption caveat · full mesh inspection and bypass gates remain open</text>
 </g>
 </svg>

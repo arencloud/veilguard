@@ -2,6 +2,7 @@
 
 use crate::config::{Config, Direction, IdentitySource, MAX_CONFIG_BYTES, Mode};
 use crate::identity::is_spiffe_id;
+use crate::pair::{self, Binding, Role, State};
 use crate::stream::{Outcome, Stream};
 use proxy_wasm::hostcalls;
 use proxy_wasm::traits::{Context, HttpContext, RootContext};
@@ -24,6 +25,10 @@ struct Slot {
     deadline: Cell<Option<SystemTime>>,
     blocked: Cell<bool>,
     response: Cell<bool>,
+    binding: Option<Binding>,
+    holding: Cell<bool>,
+    released: Cell<bool>,
+    headers_passed: Cell<bool>,
 }
 
 type Slots = Rc<RefCell<BTreeMap<u32, Rc<Slot>>>>;
@@ -100,7 +105,8 @@ impl RootContext for Root {
         let Ok(config) = Config::parse(&bytes) else {
             return true;
         };
-        if hostcalls::set_tick_period(Duration::from_millis(100)).is_err() {
+        let tick_ms = if config.pair.is_some() { 10 } else { 100 };
+        if hostcalls::set_tick_period(Duration::from_millis(tick_ms)).is_err() {
             return true;
         }
         self.config = Some(Rc::new(config));
@@ -113,7 +119,10 @@ impl RootContext for Root {
 
     fn create_http_context(&self, id: u32) -> Option<Box<dyn HttpContext>> {
         let limit = self.config.as_ref().map_or(0, |c| c.max_active_streams);
-        let slot = Rc::new(Slot::default());
+        let slot = Rc::new(Slot {
+            binding: self.config.as_ref().and_then(|c| Binding::new(c)),
+            ..Slot::default()
+        });
         let registered = self.slots.borrow().len() < limit;
         if registered {
             self.slots.borrow_mut().insert(id, slot.clone());
@@ -135,18 +144,46 @@ impl RootContext for Root {
     fn on_tick(&mut self) {
         let now = hostcalls::get_current_time().expect("VG_CLOCK");
         // Collect before host calls: a local reply can trigger stream deletion.
-        let expired: Vec<_> = self
+        let pending: Vec<_> = self
             .slots
             .borrow()
             .iter()
-            .filter(|(_, slot)| slot.deadline.get().is_some_and(|deadline| deadline <= now))
+            .filter(|(_, slot)| slot.deadline.get().is_some())
             .map(|(id, slot)| (*id, slot.clone()))
             .collect();
-        for (id, slot) in expired {
-            slot.deadline.set(None);
-            slot.blocked.set(true);
-            if hostcalls::set_effective_context(id).is_ok() {
-                deny_host(slot.response.get(), "timeout");
+        for (id, slot) in pending {
+            if hostcalls::set_effective_context(id).is_err() {
+                continue;
+            }
+            let response = slot.response.get();
+            if slot.binding.is_some() && pair_aborted() {
+                slot.deadline.set(None);
+                slot.blocked.set(true);
+                continue;
+            }
+            // Deadline wins over approval: never release an expired message.
+            if slot.deadline.get().is_some_and(|deadline| deadline <= now) {
+                slot.deadline.set(None);
+                slot.blocked.set(true);
+                deny_slot(&slot, "timeout");
+                continue;
+            }
+            if let Some(binding) = &slot.binding
+                && slot.holding.get()
+                && pair_matches(binding, response, false, State::Approved)
+            {
+                slot.deadline.set(None);
+                slot.holding.set(false);
+                slot.released.set(true);
+                let result = if response {
+                    hostcalls::resume_http_response()
+                } else {
+                    hostcalls::resume_http_request()
+                };
+                if result.is_err() {
+                    slot.blocked.set(true);
+                    deny_slot(&slot, "pair-state");
+                }
             }
         }
         hostcalls::set_effective_context(self.id).expect("VG_CONTEXT");
@@ -172,6 +209,32 @@ impl Drop for Http {
 }
 
 local_context!(Http);
+
+fn pair_aborted() -> bool {
+    property(vec![pair::ABORT]).as_deref() == Some(b"1")
+}
+
+fn mark_pair_abort(slot: &Slot) {
+    if slot.binding.is_some() {
+        hostcalls::set_property(vec![pair::ABORT], Some(b"1")).expect("VG_PAIR");
+    }
+}
+
+fn deny_slot(slot: &Slot, reason: &'static str) {
+    mark_pair_abort(slot);
+    if slot.response.get() && slot.binding.is_some() && slot.headers_passed.get() {
+        // The response inspector no longer owns a headers map after Continue.
+        // SDK set_map panics on BadArgument instead of returning Err; attempting
+        // it would poison unrelated streams in the same VM. Reset this stream.
+        hostcalls::reset_http_response().expect("VG_RESET");
+    } else {
+        deny_host(slot.response.get(), reason);
+    }
+}
+
+fn pair_matches(binding: &Binding, response: bool, holder: bool, state: State) -> bool {
+    property(vec![pair::key(response, holder)]).as_deref() == Some(binding.record(state).as_slice())
+}
 
 fn deny_host(response: bool, reason: &'static str) {
     if response {
@@ -237,11 +300,20 @@ impl Http {
         self.response.deny();
         self.slot.deadline.set(None);
         self.slot.blocked.set(true);
-        deny_host(response, reason);
+        self.slot.response.set(response);
+        deny_slot(&self.slot, reason);
         Action::Pause
     }
 
+    fn inspecting(&self, response: bool) -> bool {
+        self.config
+            .as_ref()
+            .and_then(|c| c.pair.as_ref())
+            .is_none_or(|pair| (pair.role == Role::Front) != response)
+    }
+
     fn headers(&mut self, response: bool, end: bool) -> Action {
+        self.slot.headers_passed.set(false);
         if self.slot.blocked.get() {
             return self.deny(response, "incomplete");
         }
@@ -256,12 +328,18 @@ impl Http {
         } else {
             MapType::HttpRequestHeaders
         };
-        let get = |name| hostcalls::get_map_value(map, name).ok().flatten();
+        // HTTP field values may contain non-UTF-8 octets. The SDK's String
+        // accessor unwraps UTF-8 and can panic an entire VM; inspect bytes.
+        let get = |name| hostcalls::get_map_value_bytes(map, name).ok().flatten();
         let supported = get("content-type")
-            .is_some_and(|v| v.eq_ignore_ascii_case("application/json"))
+            .is_some_and(|v| v.eq_ignore_ascii_case(b"application/json"))
             && get("content-encoding").is_none()
-            && get("content-length")
-                .is_none_or(|v| v.parse::<usize>().is_ok_and(|n| n <= config.max_body_bytes));
+            && get("content-length").is_none_or(|v| {
+                std::str::from_utf8(&v)
+                    .ok()
+                    .and_then(|s| s.parse::<usize>().ok())
+                    .is_some_and(|n| n <= config.max_body_bytes)
+            });
         let stream = if response {
             &mut self.response
         } else {
@@ -278,12 +356,53 @@ impl Http {
         if self.slot.deadline.get().is_none() {
             return self.deny(response, "incomplete");
         }
+        if let Some(binding) = &self.slot.binding {
+            let inspector = self.inspecting(response);
+            if !inspector && !pair_matches(binding, response, false, State::Inspecting) {
+                return self.deny(response, "pair-mismatch");
+            }
+            let record = binding.record(if inspector {
+                State::Inspecting
+            } else {
+                State::Holding
+            });
+            if hostcalls::set_property(vec![pair::key(response, !inspector)], Some(&record))
+                .is_err()
+            {
+                return self.deny(response, "pair-state");
+            }
+            self.slot.holding.set(!inspector);
+            self.slot.released.set(false);
+            // Safe only with the companion present later in this direction's
+            // chain. Pair installation/ordering is a separate deployment gate.
+            if inspector {
+                self.slot.headers_passed.set(true);
+                return Action::Continue;
+            }
+        }
         Action::Pause
     }
 
     fn body(&mut self, response: bool, size: usize, end: bool) -> Action {
         if self.slot.blocked.get() {
             return Action::Pause;
+        }
+        if let Some(binding) = &self.slot.binding {
+            if !self.inspecting(response) {
+                return if self.slot.released.get() {
+                    Action::Continue
+                } else {
+                    Action::Pause
+                };
+            }
+            if !pair_matches(binding, response, true, State::Holding) {
+                return self.deny(response, "pair-missing");
+            }
+            if self.slot.deadline.get().is_none_or(|deadline| {
+                hostcalls::get_current_time().map_or(true, |now| now >= deadline)
+            }) {
+                return self.deny(response, "timeout");
+            }
         }
         let stream = if response {
             &mut self.response
@@ -306,6 +425,15 @@ impl Http {
         };
         if stream.finish(&bytes) != Outcome::Release {
             return self.deny(response, "fixture-mismatch");
+        }
+        if let Some(binding) = &self.slot.binding
+            && hostcalls::set_property(
+                vec![pair::key(response, false)],
+                Some(&binding.record(State::Approved)),
+            )
+            .is_err()
+        {
+            return self.deny(response, "pair-state");
         }
         self.slot.deadline.set(None);
         Action::Continue
@@ -332,6 +460,27 @@ impl HttpContext for Http {
             }
             _ => {}
         }
+        // Establish the pair contract even when only responses are protected.
+        // Otherwise a back instance configured response-only could skip the
+        // request gate while a mismatched front expects request protection.
+        if let Some(binding) = &self.slot.binding {
+            let front = config.pair.as_ref().is_some_and(|p| p.role == Role::Front);
+            if front {
+                if property(vec![pair::key(false, false)]).is_some() {
+                    return self.deny(false, "pair-duplicate");
+                }
+                if hostcalls::set_property(
+                    vec![pair::key(false, false)],
+                    Some(&binding.record(State::Inspecting)),
+                )
+                .is_err()
+                {
+                    return self.deny(false, "pair-state");
+                }
+            } else if !pair_matches(binding, false, false, State::Inspecting) {
+                return self.deny(false, "pair-mismatch");
+            }
+        }
         if self.protected(false) {
             self.headers(false, end)
         } else {
@@ -354,7 +503,8 @@ impl HttpContext for Http {
     }
     fn on_http_response_headers(&mut self, _: usize, end: bool) -> Action {
         // Locally generated denial must not recursively deny its own response.
-        if self.slot.blocked.get() {
+        if self.slot.blocked.get() || (self.slot.binding.is_some() && pair_aborted()) {
+            self.slot.deadline.set(None);
             return Action::Continue;
         }
         if self.protected(true) {
@@ -364,7 +514,7 @@ impl HttpContext for Http {
         }
     }
     fn on_http_response_body(&mut self, size: usize, end: bool) -> Action {
-        if self.slot.blocked.get() {
+        if self.slot.blocked.get() || (self.slot.binding.is_some() && pair_aborted()) {
             return Action::Continue;
         }
         if self.protected(true) {
@@ -374,7 +524,7 @@ impl HttpContext for Http {
         }
     }
     fn on_http_response_trailers(&mut self, _: usize) -> Action {
-        if self.slot.blocked.get() {
+        if self.slot.blocked.get() || (self.slot.binding.is_some() && pair_aborted()) {
             return Action::Continue;
         }
         if self.protected(true) {

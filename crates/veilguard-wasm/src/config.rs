@@ -1,5 +1,6 @@
 //! Small, strict configuration for the host compatibility experiment.
 
+use crate::pair::PairConfig;
 use serde::Deserialize;
 
 /// Maximum serialized configuration size, checked before parsing or host copying.
@@ -70,6 +71,9 @@ pub struct Config {
     /// Fault injection is rejected unless built with the `lab-faults` feature.
     #[serde(default)]
     pub lab_fault: Option<String>,
+    /// Experimental paired-filter contract; requires schema v1alpha2 and its build.
+    #[serde(default)]
+    pub pair: Option<PairConfig>,
 }
 
 const fn require_identity() -> bool {
@@ -87,7 +91,14 @@ impl Config {
             return Err(InvalidConfig);
         }
         let config: Self = serde_json::from_slice(bytes).map_err(|_| InvalidConfig)?;
-        if config.schema_version != "phase1.v1alpha1"
+        let schema_valid = match (config.schema_version.as_str(), &config.pair) {
+            ("phase1.v1alpha1", None) => true,
+            ("phase1.v1alpha2", Some(pair)) => {
+                cfg!(feature = "paired-filter") && config.acknowledge_lab_only && pair.valid()
+            }
+            _ => false,
+        };
+        if !schema_valid
             || !(1..=65536).contains(&config.max_body_bytes)
             || !(1..=128).contains(&config.max_active_streams)
             || !(100..=30000).contains(&config.buffer_timeout_ms)
@@ -160,6 +171,30 @@ mod tests {
                 )
                 .is_err()
             );
+        }
+    }
+
+    #[test]
+    fn paired_schema_requires_explicit_build_acknowledgment_and_bounded_revision() {
+        let paired = VALID.replace("phase1.v1alpha1", "phase1.v1alpha2").replace(
+            "\"direction\"",
+            r#""acknowledge_lab_only":true,"pair":{"role":"front","revision":"lab-1"},"direction""#,
+        );
+        assert_eq!(
+            Config::parse(paired.as_bytes()).is_ok(),
+            cfg!(feature = "paired-filter")
+        );
+        for invalid in [
+            paired.replace("phase1.v1alpha2", "phase1.v1alpha1"),
+            paired.replace("lab_only\":true", "lab_only\":false"),
+            paired.replace("\"front\"", "\"auto\""),
+            paired.replace("lab-1", ""),
+            paired.replace("lab-1", &"x".repeat(33)),
+            paired.replace("lab-1", "contains space"),
+            paired.replace("\"front\"", "\"front\",\"role\":\"back\""),
+            VALID.replace("phase1.v1alpha1", "phase1.v1alpha2"),
+        ] {
+            assert!(Config::parse(invalid.as_bytes()).is_err());
         }
     }
 }

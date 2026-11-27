@@ -6,7 +6,9 @@ output_name=veilguard
 case "${1:-}" in
   "") ;;
   --lab-faults) cargo_args+=(--features lab-faults); output_name=veilguard-fault ;;
-  *) echo 'Usage: build-wasm.sh [--lab-faults]' >&2; exit 2 ;;
+  --paired) cargo_args+=(--features paired-filter); output_name=veilguard-paired ;;
+  --paired-faults) cargo_args+=(--features paired-filter,lab-faults); output_name=veilguard-paired-fault ;;
+  *) echo 'Usage: build-wasm.sh [--lab-faults|--paired|--paired-faults]' >&2; exit 2 ;;
 esac
 rustup target add wasm32-unknown-unknown
 # Bound guest linear memory to 16 MiB. Host buffers need independent limits.

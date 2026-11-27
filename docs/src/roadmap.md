@@ -25,8 +25,10 @@ and CI definitions. The following phase adds the experimental host adapter.
 
 **Current evidence:** adapter, strict configuration, bounded lifecycle, OCI image,
 native tests and real Envoy tests implemented. WasmPlugin loading and denial were
-verified at four isolated attachment points. Full-body inspection is blocked by
-a missing host setting in the tested Istio integration. Positive identity profiles
+verified at four isolated attachment points. Single-filter inspection remains
+blocked by a missing host setting; the new [paired mode](paired-filter.md) passes
+local whole-body tests without that setting. Safe pair enrollment and actual
+mesh validation remain open. Positive identity profiles
 now pass, with a reproduced TLS-resumption caveat and lab mitigation; see
 [host integration](host-integration.md). See [Phase 1 evidence and remaining gates](phase1.md).
 Local HTTP/2 isolation, buffered-stream reload snapshots, invalid-policy handling,
@@ -40,7 +42,8 @@ The [stock-host feasibility experiment](stock-host.md) reproduces the blocker
 without custom fields and rejects early header continuation as a workaround.
 Unmodified Istio / Service Mesh is mandatory; the earlier
 [patch experiment](istio-proposal.md) is archived research, outside the delivery
-path. Resolve this feasibility gate before scheduling the full mesh matrix.
+path. The paired candidate advances feasibility; verify complete enrollment
+before enabling acceptance through the full mesh matrix.
 
 **Depends on:** foundation and access to a chosen test cluster/proxy image.
 

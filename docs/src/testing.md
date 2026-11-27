@@ -34,6 +34,11 @@ The [stock-host feasibility suite](stock-host.md) uses an isolated Rust callback
 probe to measure absent/false/true host settings and early header continuation.
 Its 16 callback cases and four normal-adapter denials reproduce a limitation;
 a passing suite is not a passing Phase 1 acceptance gate. It runs in host CI.
+The [paired suite](paired-filter.md) adds the separate feature-gated Rust build,
+exact configuration matching, shared/separate VMs, HTTP/2, independent ECDS
+reloads, missing resources, and faults in either instance. It also deliberately
+reproduces the unsafe missing-holder installation; that result leaves enrollment
+acceptance open rather than approving incomplete chains.
 The manual [archived Istio verification](istio-proposal.md) applies checksum-pinned
 patches to fresh upstream source checkouts and tests their generated host configs
 on real Envoy. It runs separately from ordinary CI and does not deploy a cluster

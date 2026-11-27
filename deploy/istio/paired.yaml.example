@@ -1,0 +1,66 @@
+# EXPERIMENTAL DENY-ONLY PAIR. Isolated synthetic lab only; not a release manifest.
+# Requires a separately built paired-filter artifact; no paired OCI is published.
+# Replace every REPLACE_* value. Keep both targets/match/configurations identical.
+# See docs/src/paired-filter.md before installation, removal, or policy updates.
+# Apply the back instance first; resource creation order is not an activation ACK.
+apiVersion: extensions.istio.io/v1alpha1
+kind: WasmPlugin
+metadata:
+  name: veilguard-back
+  namespace: REPLACE_LAB_NAMESPACE
+spec:
+  selector:
+    matchLabels:
+      app: REPLACE_LAB_CANARY
+  match:
+    - mode: SERVER
+  url: oci://quay.io/arencloud/veilguard@sha256:REPLACE_PAIRED_IMAGE_DIGEST
+  type: HTTP
+  phase: STATS
+  priority: 100
+  pluginName: veilguard-back
+  failStrategy: FAIL_CLOSE
+  pluginConfig:
+    schema_version: phase1.v1alpha2
+    mode: deny
+    direction: both
+    max_body_bytes: 65536
+    max_active_streams: 128
+    buffer_timeout_ms: 1000
+    require_peer_identity: true
+    identity_source: downstream_tls
+    acknowledge_lab_only: true
+    pair:
+      role: back
+      revision: lab-1
+---
+apiVersion: extensions.istio.io/v1alpha1
+kind: WasmPlugin
+metadata:
+  name: veilguard-front
+  namespace: REPLACE_LAB_NAMESPACE
+spec:
+  selector:
+    matchLabels:
+      app: REPLACE_LAB_CANARY
+  match:
+    - mode: SERVER
+  url: oci://quay.io/arencloud/veilguard@sha256:REPLACE_PAIRED_IMAGE_DIGEST
+  type: HTTP
+  phase: STATS
+  priority: 110
+  pluginName: veilguard-front
+  failStrategy: FAIL_CLOSE
+  pluginConfig:
+    schema_version: phase1.v1alpha2
+    mode: deny
+    direction: both
+    max_body_bytes: 65536
+    max_active_streams: 128
+    buffer_timeout_ms: 1000
+    require_peer_identity: true
+    identity_source: downstream_tls
+    acknowledge_lab_only: true
+    pair:
+      role: front
+      revision: lab-1

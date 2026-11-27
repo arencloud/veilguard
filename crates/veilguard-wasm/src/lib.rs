@@ -3,6 +3,7 @@
 
 pub mod config;
 pub mod identity;
+pub mod pair;
 pub mod stream;
 
 #[cfg(target_arch = "wasm32")]

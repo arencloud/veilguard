@@ -4,6 +4,23 @@ Changes are recorded here before a tagged release. Dates use ISO 8601.
 
 ## Unreleased — 0.1.0-dev.0
 
+### Paired-filter implementation
+
+- Added a separate `paired-filter` Rust build and strict `phase1.v1alpha2` guest
+  configuration for two standard WasmPlugin instances; no platform patches.
+- Bound per-stream approvals to matching revisions, limits, direction, mode and
+  identity settings. Added immutable snapshots, bounded polling, companion checks,
+  duplicate-role detection and coordinated denial.
+- Avoided VM-wide SDK panics by respecting response-header ownership and reading
+  HTTP header values as bytes; added post-rejection availability checks.
+- Added local body, mutual-TLS, HTTP/2, reload, missing-resource and two-role fault
+  tests, CI coverage, a deny-only manifest and illustrated architecture chapter.
+- Reproduced premature headers when the holder is absent from the listener.
+  Safe enrollment and the actual mesh matrix remain open; no paired publication
+  or deployment is claimed.
+- Made synthetic certificates compatible with strict X.509 verification without
+  weakening client certificate checks.
+
 ### Stock-platform feasibility
 
 - Made unmodified Istio / Service Mesh an explicit delivery constraint (ADR-010).

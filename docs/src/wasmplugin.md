@@ -17,7 +17,9 @@ application implementation, not the implementation language of Istio or Envoy.
 > **Laboratory only:** the following template uses a published experimental
 > digest and implemented Phase 1 schema. It denies traffic. Replace the scoped
 > placeholders before use; never apply it to production. Full-body inspection
-> through the tested WasmPlugin integration is blocked by a host option gap.
+> through a single filter is blocked by a host option gap. The new
+> [paired-filter experiment](paired-filter.md) passes local body tests without
+> that option; complete installation and mesh acceptance remain open.
 > Read the [Phase 1 evidence](phase1.md) first.
 
 ## A deliberately scoped template

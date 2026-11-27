@@ -165,3 +165,24 @@ architecture decision. Do not substitute either silently, declare Phase 1 done,
 or spend the remaining mesh acceptance effort on a path that cannot meet this
 boundary. Existing deny-only behavior stays in place. A future supported
 candidate must pass the wire gate before the four-attachment matrix resumes.
+
+## ADR-011 · Compose inspector and header holder with standard WasmPlugin
+
+**Status:** implemented experimentally; enrollment and mesh acceptance open.
+**Date:** 2026-11-27.
+
+Use one Rust module with complementary front/back roles in two ordered
+WasmPlugin resources. Requests are inspected at front and held at back; responses
+reverse the roles. Exchange bounded exact-configuration records through per-stream
+host properties. Do not rely on shared VM memory, caller headers, custom CRDs,
+EnvoyFilter overrides, or an altered ABI marker. See [implementation and evidence](paired-filter.md).
+
+The paired artifact requires a separate build feature and acknowledged
+`phase1.v1alpha2` configuration. Default artifacts retain the single-filter
+contract. No DLP feature or supported mesh matrix is implied by local success.
+
+The complete pair passes local body protection. A missing ECDS resource blocks,
+but a holder removed from the listener can expose original request headers.
+Treat complete enrollment, identical targeting, active ordering, protected rollout,
+and deletion/drift handling as explicit release requirements. The existing CLI
+single-filter check does not certify this new composed contract.

@@ -6,6 +6,7 @@
 | --- | --- | --- |
 | Application/workspace | `0.1.0-dev.0` | Current development tree; experimental host image exists |
 | Lab configuration | `phase1.v1alpha1` | Implemented deny/synthetic-probe contract, not a DLP policy |
+| Paired lab configuration | `phase1.v1alpha2` | Separate feature-gated two-filter experiment; no CRD API change |
 | DLP policy schema | Proposed `v1alpha1` | Future policy format, not implemented |
 | Kubernetes resource | `extensions.istio.io/v1alpha1` | Istio's WasmPlugin API, independently maintained |
 | Event schema | Proposed `v1alpha1` | Closed metadata-only telemetry format, not implemented |
@@ -14,6 +15,12 @@ The Phase 1 schema remains experimental. Pair configuration with its exact
 module digest. Older experimental images reject the new `identity_source` field;
 rollback must restore the older configuration as well as the image. Do not mix
 example manifests across development snapshots.
+
+The paired schema requires both the `paired-filter` build feature and explicit
+lab acknowledgment. It adds role and compatibility revision; mismatched peer
+configurations deny new streams. Default builds reject it. No paired OCI image
+is currently published; the existing artifact manifest identifies an earlier
+single-filter experiment, not the paired build or every current source snapshot.
 
 The matching alpha names do not couple these contracts. A policy schema change
 does not change Istio's `apiVersion`. A Rust SDK upgrade does not establish proxy

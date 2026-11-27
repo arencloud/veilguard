@@ -4,8 +4,10 @@
 
 The second host experiment establishes authenticated identity on all four lab
 attachment types. It also reproduces a TLS session-resumption limitation. The
-whole-body buffering gate remains open: the tested stock WasmPlugin API cannot enable
-the needed Envoy option. This chapter separates those independent contracts.
+single-filter buffering gate remains open: the tested stock WasmPlugin API cannot
+enable the needed Envoy option. The [paired implementation](paired-filter.md)
+now passes local body tests without that option; installation and mesh acceptance
+are still pending. This chapter separates those independent contracts.
 
 ## Check the actual host setting locally
 
@@ -63,6 +65,7 @@ WasmPlugin OCI downloader and does not establish a bypass in that path.
 | Replace the filter with separately generated configuration | Duplicates the deployment/configuration contract and needs separate topology proof | Not adopted as a portable solution |
 | Forward the setting through a custom Istio extension API | Local patch experiment passed | Archived; excluded by the unmodified-platform requirement |
 | Use stock header Pause / Continue | Pause suppresses body callbacks; Continue releases headers early in the local probe | Neither meets whole-message inspection; see [measured results](stock-host.md) |
+| Compose two standard WasmPlugin instances | Earlier inspector receives body callbacks while companion holds headers | Local paired tests pass; complete installation and mesh gates remain open |
 
 The source check uses the [WasmPlugin API](https://github.com/istio/api/blob/master/extensions/v1alpha1/wasm.proto)
 and [ECDS patch implementation](https://github.com/istio/istio/blob/master/pilot/pkg/networking/core/envoyfilter/extension_configuration_patch.go).

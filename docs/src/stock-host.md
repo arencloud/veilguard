@@ -1,6 +1,11 @@
 # Stock-platform feasibility · measure before promising
 
-**2026-11-27 · feasibility gate unresolved · `0.1.0-dev.0`**
+**2026-11-27 · single-filter investigation · `0.1.0-dev.0`**
+
+**Follow-up:** the [paired-filter implementation](paired-filter.md) now passes
+local whole-body tests with the host option absent. The findings below describe
+one filter, not every possible composition. Pair installation and mesh acceptance
+remain open, including a reproduced missing-holder header escape.
 
 VeilGuard targets released Istio / Red Hat OpenShift Service Mesh features through
 `extensions.istio.io/v1alpha1`, kind `WasmPlugin`. It must not require custom CRDs,
@@ -102,9 +107,10 @@ separate evidence; they cannot turn the missing stock setting into a pass.
   restricts its support to explicitly documented uses. API schema presence alone
   does not establish support for this purpose.
 
-The next candidate must demonstrate a supported way to retain headers and obtain
-the complete body on an unmodified host. There is **no selected working candidate**
-yet. If this cannot be established, the project needs an explicit decision between
+The [paired candidate](paired-filter.md) demonstrates that earlier filters can
+inspect bodies while a companion holds headers on the unmodified local host.
+It must still establish safe enrollment and mesh behavior. If this cannot be
+established, the project needs an explicit decision between
 changing the integration architecture and changing the protection contract.
 A separate Rust inspection proxy would be an architecture change requiring its
 own routing, bypass, and identity design; header-only or observational protection

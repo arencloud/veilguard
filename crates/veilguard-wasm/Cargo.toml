@@ -13,6 +13,8 @@ crate-type = ["cdylib", "rlib"]
 [features]
 # Never enable on a promoted artifact. Used only for isolated failure injection.
 lab-faults = []
+# Separate lab artifact until paired installation and mesh acceptance pass.
+paired-filter = []
 
 [dependencies]
 serde = { version = "=1.0.229", features = ["derive"] }

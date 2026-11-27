@@ -117,7 +117,13 @@ class Lab:
             if result.returncode:
                 raise RuntimeError("Synthetic certificate generation failed")
 
-        openssl("req", "-x509", "-newkey", "rsa:2048", "-nodes", "-days", "1",
+        # Explicit extensions also satisfy Python 3.13's strict X.509 verifier.
+        # Do not disable certificate validation to accommodate a test fixture.
+        (directory / "ca.cnf").write_text(
+            "[req]\ndistinguished_name=dn\nx509_extensions=v3\n[dn]\nCN=synthetic\n"
+            "[v3]\nbasicConstraints=critical,CA:TRUE\nkeyUsage=critical,keyCertSign,cRLSign\n"
+            "subjectKeyIdentifier=hash\nauthorityKeyIdentifier=keyid:always\n")
+        openssl("req", "-x509", "-newkey", "rsa:2048", "-nodes", "-days", "1", "-config", "ca.cnf",
                 "-subj", "/CN=VeilGuard synthetic lab CA", "-keyout", "ca.key", "-out", "ca.pem")
         for name, san, usage in [
             ("server", "IP:127.0.0.1", "serverAuth"),
@@ -125,7 +131,9 @@ class Lab:
             ("no-spiffe", "DNS:example.invalid", "clientAuth"),
         ]:
             (directory / (name + ".ext")).write_text(
-                "basicConstraints=CA:FALSE\nsubjectAltName=" + san + "\nextendedKeyUsage=" + usage + "\n")
+                "basicConstraints=critical,CA:FALSE\nkeyUsage=critical,digitalSignature,keyEncipherment\n"
+                "subjectKeyIdentifier=hash\nauthorityKeyIdentifier=keyid,issuer\n"
+                "subjectAltName=" + san + "\nextendedKeyUsage=" + usage + "\n")
             openssl("req", "-newkey", "rsa:2048", "-nodes", "-subj", "/CN=synthetic",
                     "-keyout", name + ".key", "-out", name + ".csr")
             openssl("x509", "-req", "-in", name + ".csr", "-CA", "ca.pem", "-CAkey", "ca.key",
@@ -140,7 +148,7 @@ class Lab:
 
     def proxy(self, policy, wasm, stop_iteration=True, tls=False, disable_resumption=False,
               dynamic=False, workers=1, code=None, initial_extension=True, fixed_ports=False,
-              http_wasm=None):
+              http_wasm=None, http_filters=None, dynamic_index=0):
         if workers not in (1, 2):
             raise ValueError("Lab worker count must be one or two")
         name = self.name + "-" + str(len(self.containers))
@@ -148,6 +156,10 @@ class Lab:
         path = self.temp / (name + ".json")
         configuration = envoy_config(policy, stop_iteration)
         hcm = configuration["static_resources"]["listeners"][0]["filter_chains"][0]["filters"][0]["typed_config"]
+        if http_filters is not None:
+            if http_wasm is not None:
+                raise ValueError("Select one host filter override")
+            hcm["http_filters"] = copy.deepcopy(http_filters) + [hcm["http_filters"][-1]]
         if http_wasm is not None:
             # Used by the pinned Istio patch experiment: run the generated host
             # config verbatim instead of reconstructing the option in Python.
@@ -161,12 +173,14 @@ class Lab:
                 hcm["http_filters"][0]["typed_config"]["config"]["vm_config"]["nack_on_code_cache_miss"] = True
         extra_mounts = []
         if dynamic:
+            if not 0 <= dynamic_index < len(hcm["http_filters"]) - 1:
+                raise ValueError("Invalid dynamic filter index")
             configuration["node"] = {"id": "synthetic-proxy", "cluster": "synthetic-lab"}
             directory = self.temp / (name + "-ecds")
             directory.mkdir(mode=0o755)
-            extension = copy.deepcopy(hcm["http_filters"][0]["typed_config"])
+            extension = copy.deepcopy(hcm["http_filters"][dynamic_index]["typed_config"])
             self.write_extension(directory, extension if initial_extension else None, "1")
-            hcm["http_filters"][0] = {
+            hcm["http_filters"][dynamic_index] = {
                 "name": "veilguard",
                 "config_discovery": {
                     "config_source": {"resource_api_version": "V3", "path_config_source": {
@@ -349,7 +363,9 @@ def main():
         for body in (FIXTURE[:-1] + b"!", b"Z" * 100, b""):
             denied(request(port, body=body))
         denied(request(port, body=FIXTURE, headers={"Content-Type": "text/plain"}))
+        denied(request(port, body=FIXTURE, headers={"Content-Type": "application/json\xff"}))
         assert lab.received() == count, "Blocked request reached upstream"
+        assert request(port, body=FIXTURE)[2] == FIXTURE, "Malformed header poisoned the VM"
         passed.append("request denial before upstream receives headers or body")
         port = lab.proxy(config("request", max_active_streams=2, buffer_timeout_ms=2000), args.wasm)
         held = []

@@ -17,12 +17,11 @@ against an explicit policy.
 > The Rust Proxy-Wasm adapter and experimental OCI image now exist. The adapter
 > defaults to denial; its optional lab mode accepts exactly one synthetic body.
 > Loading and denial were exercised at sidecar, ingress, egress, and ambient
-> waypoint attachments. Full-body inspection needs an Envoy option absent from
-> the tested WasmPlugin integration, so the Phase 1 exit gate remains open.
-> The project requires unmodified Istio / Service Mesh. A repeatable
-> [stock-host experiment](docs/src/stock-host.md) reproduces the callback blocker
-> and premature header forwarding when trying early continuation. Custom Istio
-> patches are archived research, not a deployment prerequisite.
+> waypoint attachments. An experimental [paired-filter build](docs/src/paired-filter.md)
+> now passes local body-inspection tests using two cooperating filters and no
+> custom host option. Safe pair installation and the mesh matrix remain open:
+> a removed header holder can expose headers. The project requires unmodified
+> Istio / Service Mesh; custom platform patches remain archived research.
 > Detectors and redaction are not implemented. No production use is supported.
 
 [Read the book](docs/src/README.md) ·

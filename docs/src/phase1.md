@@ -3,9 +3,11 @@
 **Experimental · 2026-11-27 · workspace `0.1.0-dev.0`**
 
 The adapter runs in real Envoy and loads through Istio `WasmPlugin`. This is a
-host experiment, not a DLP release. The Phase 1 exit gate remains open: the tested
-Istio integration cannot enable the header/body buffering behavior needed for
-complete inspection. Follow-up identity tests now pass on explicit lab profiles,
+host experiment, not a DLP release. The Phase 1 exit gate remains open. The single
+filter cannot obtain the required host option through stock WasmPlugin, while a
+new [paired-filter build](paired-filter.md) passes local body-inspection tests
+with that option absent. Safe pair installation and mesh validation remain open.
+Follow-up identity tests now pass on explicit lab profiles,
 with a TLS-resumption caveat; see [host integration](host-integration.md).
 Unmodified Istio / Service Mesh is a project constraint. The
 [stock-host experiment](stock-host.md) confirms the current adapter's feasibility
@@ -62,7 +64,8 @@ sampled negative traffic across updates and restart on two workers.
 | Profile | Loading / immediate deny | Complete body inspection | Fault behavior |
 | --- | --- | --- | --- |
 | Local Envoy 1.40.2, V8, host option enabled | Passed | Exact fixture accepted; HTTP/1 and bounded HTTP/2 negative cases blocked | Invalid config, capacity/cancellation, timeout, VM trap, guest OOM and ECDS reload checks passed |
-| Local same host, option disabled | Passed | Fixture times out closed; no upstream headers | Missing option reproduced |
+| Local same host, single filter, option disabled | Passed | Fixture times out closed; no upstream headers | Missing option reproduced |
+| Local same host, paired build, option omitted | Passed with complete ordered pair | Fixed/chunked bodies and HTTP/2 cases pass | Skew, reloads, missing ECDS resources, trap/OOM checks pass; removing holder entirely exposes headers |
 | Isolated sidecar attachment | Passed through WasmPlugin | Fixture times out closed | Invalid config, VM trap and missing digest blocked; restore/restart passed |
 | Isolated ingress gateway attachment | Passed through WasmPlugin | Fixture times out closed | Invalid config, VM trap and missing digest blocked; restore/restart passed |
 | Isolated egress gateway attachment | Passed through WasmPlugin | Fixture times out closed | Invalid config, VM trap and missing digest blocked; restore/restart passed |
@@ -110,9 +113,10 @@ and [Istio request for this setting](https://github.com/istio/istio/discussions/
 describe the relevant distinction. The conclusion above also comes from the
 option-on/option-off wire tests and inspection of the generated lab configuration.
 
-**Feasibility gate:** establish a supported path on unmodified Istio / Service
-Mesh before expanding the mesh test matrix. The [callback probe](stock-host.md)
-now independently measures why the current ABI/SDK path fails: default header
+**Feasibility gate:** the [paired implementation](paired-filter.md) now supplies
+a locally verified composition using existing WasmPlugin capabilities. Complete
+its installation and mesh acceptance gates before claiming platform support.
+The [single-filter callback probe](stock-host.md) explains the original failure: default header
 pause suppresses body callbacks, while early continuation forwards headers before
 inspection. The normal adapter keeps bounded denial. Custom CRDs, patched Istiod,
 and a vendor-unsupported EnvoyFilter dependency are outside the completion plan.
@@ -205,10 +209,10 @@ A signed provenance/SBOM/reproducible release pipeline remains future work.
 
 ## Close Phase 1 before expanding scope
 
-1. Resolve the stock-platform feasibility gate. A candidate must hold both headers
-   and body until inspection finishes using released, supported integration
-   surfaces. The current callback experiment fails that acceptance gate; patch
-   adoption is excluded. Record an architecture decision if no candidate passes.
+1. Validate paired installation, listener order, and rollout using released
+   WasmPlugin capabilities. Local whole-body tests now pass with the complete
+   pair; removing the holder exposes headers and remains an enrollment gate.
+   The single-filter option remains unavailable. Platform patch adoption is excluded.
 2. Complete identity/profile hardening: resolve TLS resumption, validate trusted
    filter-state provenance on upgrades, and prove filter ordering on each topology.
 3. Repeat the full body/negative/fault matrix through each actual mesh attachment.

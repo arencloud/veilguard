@@ -1,0 +1,102 @@
+//! Bounded, payload-free protocol between two filters on the same HTTP stream.
+//! Records live in host filter state, never in caller-controlled HTTP headers.
+
+use crate::config::{Config, Direction, IdentitySource, Mode};
+use serde::Deserialize;
+
+/// Position in request filter order; response order is reversed by Envoy.
+#[derive(Clone, Copy, Debug, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum Role {
+    /// Inspect requests, hold response headers.
+    Front,
+    /// Hold request headers, inspect responses.
+    Back,
+}
+
+/// Both instances must use the same revision and inspection configuration.
+#[derive(Clone, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct PairConfig {
+    /// Explicit position; never inferred from a request header.
+    pub role: Role,
+    /// Operator-selected compatibility revision, 1–32 ASCII label characters.
+    pub revision: String,
+}
+
+impl PairConfig {
+    pub(crate) fn valid(&self) -> bool {
+        !self.revision.is_empty()
+            && self.revision.len() <= 32
+            && self
+                .revision
+                .bytes()
+                .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b".-_".contains(&b))
+    }
+}
+
+/// Closed protocol states. Missing, malformed, and mismatched records never allow.
+#[derive(Clone, Copy)]
+pub enum State {
+    /// Inspector received headers but has not completed inspection.
+    Inspecting = 1,
+    /// The companion holds headers under the identical configuration.
+    Holding = 2,
+    /// The inspector accepted the complete synthetic body.
+    Approved = 3,
+}
+
+/// Exact configuration binding, excluding role and lab fault injection only.
+/// This is an equality contract between trusted filters, not a signature.
+#[derive(Clone)]
+pub struct Binding(Vec<u8>);
+
+impl Binding {
+    /// Snapshot every enforcement setting used by this experimental schema.
+    #[must_use]
+    pub fn new(config: &Config) -> Option<Self> {
+        let pair = config.pair.as_ref()?;
+        let mut bytes = b"VGPAIR\x01".to_vec();
+        bytes.push(match config.mode {
+            Mode::Deny => 0,
+            Mode::SyntheticProbe => 1,
+        });
+        bytes.push(match config.direction {
+            Direction::Request => 1,
+            Direction::Response => 2,
+            Direction::Both => 3,
+        });
+        bytes.push(u8::from(config.require_peer_identity));
+        bytes.push(match config.identity_source {
+            IdentitySource::DownstreamTls => 1,
+            IdentitySource::IstioPeerPrincipal => 2,
+        });
+        bytes.extend_from_slice(&(config.max_body_bytes as u64).to_le_bytes());
+        bytes.extend_from_slice(&(config.max_active_streams as u64).to_le_bytes());
+        bytes.extend_from_slice(&config.buffer_timeout_ms.to_le_bytes());
+        bytes.extend_from_slice(pair.revision.as_bytes());
+        Some(Self(bytes))
+    }
+
+    /// Encode a fixed state together with this stream's immutable configuration.
+    #[must_use]
+    pub fn record(&self, state: State) -> Vec<u8> {
+        let mut bytes = self.0.clone();
+        bytes.push(state as u8);
+        bytes
+    }
+}
+
+/// Fixed state key, scoped by Envoy to this stream's filter chain.
+#[must_use]
+pub const fn key(response: bool, holder: bool) -> &'static str {
+    match (response, holder) {
+        (false, false) => "veilguard.pair.request.inspector",
+        (false, true) => "veilguard.pair.request.holder",
+        (true, false) => "veilguard.pair.response.inspector",
+        (true, true) => "veilguard.pair.response.holder",
+    }
+}
+
+/// Marks a local denial so both instances bypass their own generated response.
+pub const ABORT: &str = "veilguard.pair.local_denial";
