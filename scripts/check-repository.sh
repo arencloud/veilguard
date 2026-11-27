@@ -6,7 +6,7 @@ bad=0
 while IFS= read -r -d '' path; do
   case "$path" in
     .env.example|*/.env.example|.env.*.example|*/.env.*.example) continue ;;
-    .idea/*|.vscode/*|.env|.env.*|*/.env|*/.env.*|*.pem|*.key|*.p12|*.pfx|*.jks|*.keystore|id_rsa*|*/id_rsa*|id_ed25519*|*/id_ed25519*|credentials*|*/credentials*|secrets/*|*/secrets/*|private/*|*/private/*|.aws/*|.azure/*|.kube/*|*.local.toml|*.local.yaml|*.local.yml|data/*|*/data/*|captures/*|exports/*|*.pcap|*.pcapng|*.har|*.log|*.dump|*.sql|*.sqlite*|*.db|*.dmp|core|core.*|target/*|book/*|.tools/*)
+    .idea/*|.vscode/*|.env|.env.*|*/.env|*/.env.*|*.pem|*.key|*.p12|*.pfx|*.jks|*.keystore|id_rsa*|*/id_rsa*|id_ed25519*|*/id_ed25519*|credentials*|*/credentials*|secrets/*|*/secrets/*|private/*|*/private/*|.aws/*|.azure/*|.kube/*|.docker/*|*/.docker/*|.config/containers/*|*/.config/containers/*|auth.json|*/auth.json|kubeconfig|*/kubeconfig|*.kubeconfig|*.local.toml|*.local.yaml|*.local.yml|data/*|*/data/*|captures/*|exports/*|*.pcap|*.pcapng|*.har|*.log|*.dump|*.sql|*.sqlite*|*.db|*.dmp|core|core.*|target/*|book/*|.tools/*)
       bad=$((bad + 1)) ;;
   esac
 done < <(git ls-files -z --cached)

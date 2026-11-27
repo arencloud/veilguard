@@ -17,8 +17,9 @@ FIXTURE = b'{"fixture":"veilguard-phase1"}'
 
 
 class Client:
-    def __init__(self, destination, port=8080):
-        self.socket = socket.create_connection((destination, port), timeout=4)
+    def __init__(self, destination, port=8080, connector=None):
+        self.socket = (connector(destination, port) if connector is not None
+                       else socket.create_connection((destination, port), timeout=4))
         # Sidecar outbound routing uses :authority as well as the Service VIP.
         # Preserve the selected destination rather than inventing an unrelated host.
         self.authority = f"[{destination}]:{port}" if ":" in destination else f"{destination}:{port}"
@@ -103,9 +104,9 @@ class Client:
         self.socket.close()
 
 
-def requests(destination, port=8080):
+def requests(destination, port=8080, connector=None):
     """Requires max_active_streams=3 and buffer_timeout_ms=3000 in both peers."""
-    client = Client(destination, port)
+    client = Client(destination, port, connector)
     try:
         client.start(1, body=FIXTURE[:-1], end=False)
         client.start(3, body=FIXTURE[:-1] + b"!")
@@ -140,9 +141,9 @@ def requests(destination, port=8080):
         client.close()
 
 
-def responses(destination, port=8080):
+def responses(destination, port=8080, connector=None):
     """Requires max_active_streams=3 and buffer_timeout_ms=500 in both peers."""
-    client = Client(destination, port)
+    client = Client(destination, port, connector)
     try:
         for stream, path in ((1, "/slow"), (3, "/blocked"), (5, "/safe")):
             client.start(stream, path=path)

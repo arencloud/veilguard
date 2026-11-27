@@ -40,6 +40,11 @@ private/
 .aws/
 .azure/
 .kube/
+.docker/
+.config/containers/
+auth.json
+kubeconfig
+*.kubeconfig
 *.local.toml
 *.local.yaml
 *.local.yml

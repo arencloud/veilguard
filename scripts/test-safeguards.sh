@@ -58,11 +58,14 @@ git commit --quiet -m 'Remove synthetic marker from current tree'
 expect_pass bash scripts/scan-secrets.sh worktree
 expect_rejection bash scripts/scan-secrets.sh history
 
-printf '{}\n' > credentials.json
-git add credentials.json
-expect_rejection bash scripts/check-repository.sh
-git rm --quiet --cached credentials.json
-rm credentials.json
+mkdir .docker
+for private_path in credentials.json .docker/config.json auth.json kubeconfig synthetic.kubeconfig; do
+  printf '{}\n' > "$private_path"
+  git add "$private_path"
+  expect_rejection bash scripts/check-repository.sh
+  git rm --quiet --cached "$private_path"
+  rm "$private_path"
+done
 
 ln -s "$source_root/README.md" external-link
 expect_rejection bash scripts/scan-secrets.sh worktree
