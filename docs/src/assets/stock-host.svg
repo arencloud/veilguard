@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630" role="img" aria-labelledby="title desc">
+<title id="title">Stock-host buffering: two actions, an unresolved boundary</title>
+<desc id="desc">Default header Pause retains headers but receives no body callbacks. Header Continue receives body callbacks but releases original headers before inspection. An explicitly enabled Envoy option works as a laboratory control but is unavailable in stock WasmPlugin. Phase 1 remains open.</desc>
+<defs>
+<linearGradient id="bg" x2="1" y2="1"><stop stop-color="#0d202c"/><stop offset="1" stop-color="#183a43"/></linearGradient>
+<marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0L8 4L0 8" fill="none" stroke="#9cbcc5"/></marker>
+</defs>
+<rect width="1200" height="630" rx="24" fill="url(#bg)"/>
+<g font-family="system-ui, sans-serif" fill="#eff8fa">
+<text x="48" y="53" fill="#73d8c2" font-size="14" letter-spacing="3">VEILGUARD / STOCK-PLATFORM FEASIBILITY</text>
+<text x="48" y="98" font-size="32" font-weight="700">A body callback is not enough.</text>
+<text x="48" y="130" font-size="17" fill="#b6cbd3">The decision must precede both header and body release. Local Envoy 1.40.2 · ABI 0.2.1</text>
+<g fill="#19333f" stroke="#4e727a">
+<rect x="48" y="169" width="1104" height="106" rx="16"/>
+<rect x="48" y="294" width="1104" height="106" rx="16"/>
+<rect x="48" y="419" width="1104" height="106" rx="16"/>
+</g>
+<g font-size="21" font-weight="650">
+<text x="74" y="210">Pause headers</text><text x="74" y="335">Continue headers</text><text x="74" y="460">Host option enabled</text>
+</g>
+<g font-size="15" fill="#b6cbd3">
+<text x="74" y="244">Default stock host</text><text x="74" y="369">Default stock host</text><text x="74" y="494">Laboratory control only</text>
+</g>
+<g fill="none" stroke="#9cbcc5" stroke-width="2">
+<path d="M315 222H365" marker-end="url(#arrow)"/><path d="M315 347H365" marker-end="url(#arrow)"/><path d="M315 472H365" marker-end="url(#arrow)"/>
+</g>
+<g font-size="18">
+<text x="390" y="210">Headers held</text><text x="390" y="244" fill="#f4c79d">No body callbacks</text>
+<text x="390" y="335">Body callbacks received</text><text x="390" y="369" fill="#f4c79d">Original headers already released</text>
+<text x="390" y="460">Headers held + body callbacks</text><text x="390" y="494" fill="#a7e5d7">Shows the behavior needed</text>
+</g>
+<g font-size="17" fill="#f4c79d" font-weight="600">
+<text x="828" y="222">Cannot finish inspection</text><text x="828" y="347">Fails protection boundary</text><text x="828" y="472">No stock WasmPlugin field</text>
+</g>
+<text x="48" y="568" font-size="20" font-weight="650">Phase 1 remains open. The normal adapter keeps bounded denial.</text>
+<text x="48" y="600" font-size="16" fill="#b6cbd3">Synthetic local evidence · no cluster changes · custom Istio patches excluded from delivery</text>
+</g>
+</svg>

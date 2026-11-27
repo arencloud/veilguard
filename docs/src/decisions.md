@@ -143,3 +143,25 @@ update retaining prior policy. See [activation evidence](host-activation.md).
 This adds `local_file_code_configured` to the experimental CLI report and changes
 previously passing source-less configurations to exit `3`. The Wasm module and
 policy schema are unchanged; the workspace remains `0.1.0-dev.0`.
+
+## ADR-010 · Unmodified platforms and an explicit feasibility gate
+
+**Status:** accepted constraint; feasibility unresolved. **Date:** 2026-11-27.
+
+Use released, supported Istio / Service Mesh capabilities through WasmPlugin.
+Do not require custom CRD fields, patched Istiod, custom Envoy builds, or a
+vendor-unsupported EnvoyFilter dependency to complete Phase 1. The earlier Istio
+patch experiment is retained as archived evidence, outside the delivery plan.
+No shared control-plane or CRD change was made.
+
+Keep ADR-003 and ADR-007's complete-message boundary: neither original headers
+nor body may reach the protected recipient before the decision. The new
+[stock-host callback probe](stock-host.md) independently reproduces the current
+ABI/SDK blocker and premature headers under early continuation. This fails the
+feasibility gate even though the regression test itself passes.
+
+An alternative integration or weaker protection contract requires an explicit
+architecture decision. Do not substitute either silently, declare Phase 1 done,
+or spend the remaining mesh acceptance effort on a path that cannot meet this
+boundary. Existing deny-only behavior stays in place. A future supported
+candidate must pass the wire gate before the four-attachment matrix resumes.

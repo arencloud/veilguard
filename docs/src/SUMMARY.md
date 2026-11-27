@@ -19,7 +19,7 @@
 
 - [Phase 1: host evidence](phase1.md)
 - [Host integration and identity](host-integration.md)
-- [A concrete Istio buffering proposal](istio-proposal.md)
+- [Stock-platform feasibility](stock-host.md)
 - [Streams, reloads, and memory faults](host-lifecycle.md)
 - [Artifact loading and activation](host-activation.md)
 - [Development phases](roadmap.md)
@@ -31,5 +31,6 @@
 # Part IV — Reference
 
 - [Architectural decisions](decisions.md)
+- [Archived Istio patch experiment](istio-proposal.md)
 - [Glossary and sources](reference.md)
 - [Cover provenance](assets/cover-provenance.md)

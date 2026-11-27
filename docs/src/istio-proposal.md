@@ -1,6 +1,11 @@
-# A concrete Istio buffering proposal
+# Archived research · Istio buffering patch
 
-**Locally verified review candidate · 2026-11-27 · not deployed or submitted upstream**
+**Archived experiment · 2026-11-27 · outside the delivery plan**
+
+VeilGuard must work with unmodified Istio / Service Mesh. This patch is retained
+to explain a host finding, not as installation guidance or a Phase 1 dependency.
+No patch was deployed or submitted upstream. Continue with the
+[stock-platform feasibility results](stock-host.md).
 
 The buffering blocker now has a working patch against pinned Istio API and
 control-plane sources. With that patch, a WasmPlugin host option survives
@@ -53,7 +58,7 @@ python3 scripts/verify-istio-integration.py
 The command creates fresh local checkouts, verifies and applies the pinned
 patches, runs the focused Go tests, builds the normal Rust Wasm artifact, and
 exercises Istio-generated configurations on Envoy 1.40.2. The manual
-**Proposed Istio host-option integration** workflow runs the same command. Local
+**Archived Istio host-option experiment** workflow runs the same command. Local
 success does not imply that the GitHub workflow has run.
 
 Checks now passing locally:
@@ -75,7 +80,7 @@ implementation. Kubernetes validation-library tests are not a live API-server
 admission test. The new patch changes Istio's Go host code; VeilGuard's runtime
 and normal Wasm artifact remain Rust and unchanged.
 
-## Adoption and remaining gates
+## Why this is outside the delivery plan
 
 The proposed field is **not available in the stock API**. Older CRDs may reject
 or prune it, and older control planes may ignore it. Do not add it to existing
@@ -84,16 +89,12 @@ The field name, protobuf tags, API stability, generated artifacts and host-versi
 requirements still need upstream review or an explicitly maintained distribution.
 The patches have not been sent to an upstream issue or pull request.
 
-A safe next integration environment is a disposable cluster with matching patched
-CRDs and control plane. An isolated Istiod revision alone does not isolate CRDs:
-CRDs are cluster-scoped. No shared cluster CRD, mesh revision, or production
-configuration was changed during this work.
+Matching patched CRDs and Istiod would create a custom platform dependency and
+violate the project's deployment constraint. An isolated Istiod revision would
+not isolate cluster-scoped CRDs either. No shared cluster CRD, mesh revision,
+or production configuration was changed during this work.
 
-Before adopting a distribution, validate admission/round trips on a real API
-server, check active host configuration and negative traffic, then repeat the
-whole matrix through sidecars, ingress/egress gateways, and ambient waypoints.
-Pin the implementation compatible with that mesh version; these upstream commits
-are not asserted to match the private test cluster. Keep TLS-resumption hardening,
-artifact mismatch checks, bypass routes, resource pressure and rollout tests in
-the [Phase 1 ledger](phase1.md). Ambient ztunnel still needs an L7 waypoint for
-HTTP Wasm execution.
+The local evidence remains reproducible for historical review. Its success does
+not count toward stock-platform acceptance. Identity hardening, artifact checks,
+bypass routes, resource pressure and rollout tests remain in the
+[Phase 1 ledger](phase1.md), after the stock buffering feasibility gate.

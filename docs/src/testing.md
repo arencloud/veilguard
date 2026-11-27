@@ -30,9 +30,14 @@ The [activation suite](host-activation.md) samples negative traffic through arti
 and policy transitions, validates that both worker counters advance during
 homogeneous policy samples, and checks an independent recipient header counter.
 It tests Envoy's HTTP fetch path, not Istio's OCI fetcher or every deployment race.
-The manual [Istio proposal verification](istio-proposal.md) applies checksum-pinned
+The [stock-host feasibility suite](stock-host.md) uses an isolated Rust callback
+probe to measure absent/false/true host settings and early header continuation.
+Its 16 callback cases and four normal-adapter denials reproduce a limitation;
+a passing suite is not a passing Phase 1 acceptance gate. It runs in host CI.
+The manual [archived Istio verification](istio-proposal.md) applies checksum-pinned
 patches to fresh upstream source checkouts and tests their generated host configs
-on real Envoy. It runs separately from ordinary CI and does not deploy a cluster.
+on real Envoy. It runs separately from ordinary CI and does not deploy a cluster
+or contribute to stock-platform acceptance.
 
 ## Test layers and remaining acceptance work
 

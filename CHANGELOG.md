@@ -4,6 +4,17 @@ Changes are recorded here before a tagged release. Dates use ISO 8601.
 
 ## Unreleased — 0.1.0-dev.0
 
+### Stock-platform feasibility
+
+- Made unmodified Istio / Service Mesh an explicit delivery constraint (ADR-010).
+  Archived the custom Istio patch experiment; adoption is not a Phase 1 gate.
+- Added an independent Rust callback probe, 16 HTTP/1 fixed/chunked host cases,
+  and four normal-adapter denial cases with CI coverage and an illustrated chapter.
+  Default header pause suppresses body callbacks on the pinned host; early
+  continuation exposes headers. The existing protection gate remains unresolved.
+- Kept application code, policy schema, version, and published OCI reference
+  unchanged. No cluster changes or artifact publication were performed.
+
 ### Added
 
 - Rust 1.100.0 / edition 2024 workspace with a payload-free decision contract and

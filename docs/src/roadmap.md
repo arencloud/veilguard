@@ -36,9 +36,11 @@ verification remains an explicit gate.
 The activation suite now covers local checksum failures, verified cache recovery,
 and sampled traffic during two-worker updates/restart. The CLI rejects unsupported
 direct remote loading; Istio-agent artifact verification still needs mesh evidence.
-A [concrete Istio API/control-plane patch](istio-proposal.md) now passes local
-schema, propagation and generated-configuration wire tests. Adoption and the
-actual mesh matrix are still open; the stock API has not gained this field.
+The [stock-host feasibility experiment](stock-host.md) reproduces the blocker
+without custom fields and rejects early header continuation as a workaround.
+Unmodified Istio / Service Mesh is mandatory; the earlier
+[patch experiment](istio-proposal.md) is archived research, outside the delivery
+path. Resolve this feasibility gate before scheduling the full mesh matrix.
 
 **Depends on:** foundation and access to a chosen test cluster/proxy image.
 

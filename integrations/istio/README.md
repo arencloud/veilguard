@@ -1,6 +1,10 @@
-# Istio host-option review candidate
+# Archived Istio host-option experiment
 
 **Locally verified on 2026-11-27. Not submitted upstream, released, or deployed.**
+
+Retained as research evidence only. VeilGuard requires unmodified Istio / Service
+Mesh; these patches are outside the delivery plan. See the
+[stock-host feasibility results](../../docs/src/stock-host.md).
 
 This patch bundle makes the proposed `allowOnHeadersStopIteration` setting travel
 from `WasmPlugin` through Istio's extension translation, HTTP filter generation,

@@ -1,0 +1,21 @@
+[package]
+name = "veilguard-callback-probe"
+version = "0.0.0"
+edition = "2024"
+rust-version = "1.100"
+license = "Apache-2.0"
+publish = false
+
+# Deliberately outside the application workspace and packaging pipeline.
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+proxy-wasm = "=0.2.5"
+
+[profile.release]
+panic = "abort"
+strip = "symbols"
+
+[lints.rust]
+unsafe_code = "forbid"

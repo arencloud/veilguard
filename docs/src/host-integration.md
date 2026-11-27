@@ -61,7 +61,8 @@ WasmPlugin OCI downloader and does not establish a bypass in that path.
 | Put the option in WasmPlugin `pluginConfig` | This is guest JSON, not Envoy `PluginConfig` | Rejected; the guest's strict parser denies unknown keys |
 | Merge the generated ECDS config through EnvoyFilter | The reviewed implementation processes `EXTENSION_CONFIG` patches only for `ADD` | Not a working merge path |
 | Replace the filter with separately generated configuration | Duplicates the deployment/configuration contract and needs separate topology proof | Not adopted as a portable solution |
-| Forward the setting through Istio's extension API | A pinned patch now passes local translation, schema, agent-rewrite and generated-config wire tests | Review candidate; upstream/distribution adoption and mesh proof still pending |
+| Forward the setting through a custom Istio extension API | Local patch experiment passed | Archived; excluded by the unmodified-platform requirement |
+| Use stock header Pause / Continue | Pause suppresses body callbacks; Continue releases headers early in the local probe | Neither meets whole-message inspection; see [measured results](stock-host.md) |
 
 The source check uses the [WasmPlugin API](https://github.com/istio/api/blob/master/extensions/v1alpha1/wasm.proto)
 and [ECDS patch implementation](https://github.com/istio/istio/blob/master/pilot/pkg/networking/core/envoyfilter/extension_configuration_patch.go).
@@ -69,11 +70,12 @@ The absence of an ECDS merge path is a source finding; no production patch or
 control-plane upgrade was performed. An EnvoyFilter that modifies a TLS cluster
 is a different operation and does not solve the ECDS buffering problem.
 
-### Reviewable upstream change specification
+### Archived upstream experiment
 
-The [concrete patch bundle](istio-proposal.md) now implements this specification
-against pinned sources and passes local tests. It is **not an existing released
-API field or a submitted PR**. The implementation:
+The [archived patch bundle](istio-proposal.md) implements the following
+specification against pinned sources and passed local tests. It is **not an
+existing released API field or a submitted PR**, and adopting it is not part of
+Phase 1. The experiment:
 
 1. Introduces an optional host-level setting on the extension API, preserving
    absence/default behavior for existing users. For WasmPlugin, a proposed JSON
@@ -88,8 +90,9 @@ API field or a submitted PR**. The implementation:
 5. Runs local wire tests on the generated configurations, including chunking,
    last-byte request mismatch, response mismatch and timeout.
 
-Real API-server admission, older CRD behavior, version-specific rollout and the
-full matrix on every mesh topology remain required before adoption.
+This research demonstrates the effect of the missing host setting; it does not
+provide an allowed deployment solution. No custom CRD or control plane is required
+or recommended for VeilGuard's delivery path.
 
 No application change can turn an unknown guest policy key into this host field.
 Keep `Pause` and bounded timeout denial until a supported integration passes the
@@ -174,7 +177,7 @@ boundary and measure the operational cost. Do not infer success from one request
 - Verified in isolated cluster profiles: authenticated full handshakes, waypoint
   filter-state provenance, repeated identity checks with the lab mitigation,
   wrong-source denial, and unmeshed forged-header rejection.
-- Still open: WasmPlugin host-option propagation, whole-body mesh wire tests,
+- Still open: stock-platform buffering feasibility, whole-body mesh wire tests,
   production-safe resumption behavior, all bypass paths, continuous rollout
   coverage, and the remaining [Phase 1 gates](phase1.md).
 

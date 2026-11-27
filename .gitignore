@@ -1,5 +1,6 @@
 # Rust outputs; Cargo.lock is deliberately versioned.
 /target/
+/tests/host/callback-probe/target/
 **/*.rs.bk
 /book/
 /dist/

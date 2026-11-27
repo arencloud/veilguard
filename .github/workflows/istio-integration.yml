@@ -1,4 +1,4 @@
-name: Proposed Istio host-option integration
+name: Archived Istio host-option experiment
 on:
   workflow_dispatch:
 permissions:

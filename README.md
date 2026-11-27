@@ -19,8 +19,10 @@ against an explicit policy.
 > Loading and denial were exercised at sidecar, ingress, egress, and ambient
 > waypoint attachments. Full-body inspection needs an Envoy option absent from
 > the tested WasmPlugin integration, so the Phase 1 exit gate remains open.
-> A [locally verified Istio patch proposal](docs/src/istio-proposal.md) now carries
-> that option through the control plane and agent; adoption and mesh tests remain.
+> The project requires unmodified Istio / Service Mesh. A repeatable
+> [stock-host experiment](docs/src/stock-host.md) reproduces the callback blocker
+> and premature header forwarding when trying early continuation. Custom Istio
+> patches are archived research, not a deployment prerequisite.
 > Detectors and redaction are not implemented. No production use is supported.
 
 [Read the book](docs/src/README.md) ·

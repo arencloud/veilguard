@@ -49,6 +49,15 @@ jobs:
           python3 scripts/test-host.py
           --image envoyproxy/envoy@sha256:8de97e654644827d62afdbf7e1d3dc9fee01a8690d410dd1c63a30dc6b6cecbb
           --fault-wasm dist/veilguard-fault.wasm
+      - name: Build and lint isolated callback probe
+        run: |
+          bash scripts/build-callback-probe.sh
+          cargo fmt --manifest-path tests/host/callback-probe/Cargo.toml -- --check
+          CARGO_TARGET_DIR=target/callback-probe cargo clippy --manifest-path tests/host/callback-probe/Cargo.toml --target wasm32-unknown-unknown --locked -- -D warnings
+      - name: Reproduce stock-host feasibility boundary (not Phase 1 acceptance)
+        run: >-
+          python3 scripts/test-stock-host.py
+          --image envoyproxy/envoy@sha256:8de97e654644827d62afdbf7e1d3dc9fee01a8690d410dd1c63a30dc6b6cecbb
       - name: Install hash-pinned HTTP/2 test dependencies
         run: |
           python3 -m venv .tools/host-tests
@@ -76,5 +85,5 @@ jobs:
       - run: rustup show active-toolchain
       - run: cargo install mdbook --version 0.5.4 --locked --root .tools
       - run: .tools/bin/mdbook build
-      - name: Check proposed Istio patch integrity without downloading upstream sources
+      - name: Check archived research integrity without downloading upstream sources
         run: python3 scripts/verify-istio-integration.py --check-only
