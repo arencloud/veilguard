@@ -322,8 +322,15 @@ impl HttpContext for Http {
             return self.deny(false, "request-rejected");
         }
         #[cfg(feature = "lab-faults")]
-        if config.lab_fault.is_some() {
-            panic!("VG_LAB_TRAP");
+        match config.lab_fault.as_deref() {
+            Some("trap_on_request") => panic!("VG_LAB_TRAP"),
+            Some("exhaust_memory_on_request") => {
+                // Exceeds the build's 16 MiB guest limit. Only in the lab binary;
+                // black_box prevents the allocation from being optimized away.
+                std::hint::black_box(vec![0x5a_u8; 17 * 1024 * 1024]);
+                return self.deny(false, "incomplete");
+            }
+            _ => {}
         }
         if self.protected(false) {
             self.headers(false, end)

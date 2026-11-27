@@ -36,6 +36,10 @@ route, compatible with a particular binary, or backed by the approved module.
 It also cannot authenticate a live connection. The two final report fields stay
 false because those checks were not performed, not because identity was observed
 to be invalid. All four saved cluster configurations failed the buffering check.
+The [local reload experiment](host-lifecycle.md) also found that an ECDS dump can
+show a rejected update while the worker still uses its earlier policy. Treat a
+dump as diagnostic input, and establish enforcement through live traffic and
+update outcomes before treating a rollout as complete.
 
 ## Buffering integration decision
 

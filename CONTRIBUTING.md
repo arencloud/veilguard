@@ -22,9 +22,11 @@ bash scripts/scan-secrets.sh history
 Install mdBook as described in the README and run `.tools/bin/mdbook build`
 after documentation changes. See the [testing chapter](docs/src/testing.md) for
 Wasm and security gates. Keep Cargo.lock committed. Application code is Rust;
-shell scripts, standard-library Python test/packaging tools, and YAML support
+shell scripts, Python test/packaging tools, and YAML support
 development and deployment. See the [Phase 1 guide](docs/src/phase1.md) for the
 real Envoy suite; native tests alone do not establish host compatibility.
+The HTTP/2 lifecycle suite uses a separate Python 3.10+ environment with hash-pinned,
+MIT-licensed test dependencies; they are not shipped in the application or OCI image.
 
 Use small, reviewable changes with the behavior, tests, and documentation together.
 Do not introduce unsafe code into first-party crates. A new dependency must have

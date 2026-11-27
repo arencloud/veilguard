@@ -5,8 +5,10 @@ No Kubernetes configuration is read. Use --image to test a particular host build
 The Rust application is independent of this standard-library Python test runner.
 """
 import argparse
+import copy
 import http.client
 import json
+import os
 import socket
 import ssl
 from pathlib import Path
@@ -62,6 +64,8 @@ class Lab:
         self.image = image
         self.name = "veilguard-host-" + uuid.uuid4().hex[:10]
         self.containers = []
+        self.dynamic = {}
+        self.admin_ports = {}
         self.temp = Path(tempfile.mkdtemp(prefix="host-", dir=ROOT / "tmp"))
         self.temp.chmod(0o700)
         self.log = self.temp / "docker.log"
@@ -130,12 +134,29 @@ class Lab:
             context.load_cert_chain(self.tls / (name + ".pem"), self.tls / (name + ".key"))
         return context
 
-    def proxy(self, policy, wasm, stop_iteration=True, tls=False, disable_resumption=False):
+    def proxy(self, policy, wasm, stop_iteration=True, tls=False, disable_resumption=False, dynamic=False):
         name = self.name + "-" + str(len(self.containers))
         self.containers.append(name)
         path = self.temp / (name + ".json")
         configuration = envoy_config(policy, stop_iteration)
+        hcm = configuration["static_resources"]["listeners"][0]["filter_chains"][0]["filters"][0]["typed_config"]
+        hcm["http2_protocol_options"] = {"max_concurrent_streams": 16}
         extra_mounts = []
+        if dynamic:
+            configuration["node"] = {"id": "synthetic-proxy", "cluster": "synthetic-lab"}
+            directory = self.temp / (name + "-ecds")
+            directory.mkdir(mode=0o755)
+            extension = copy.deepcopy(hcm["http_filters"][0]["typed_config"])
+            self.write_extension(directory, extension, "1")
+            hcm["http_filters"][0] = {
+                "name": "veilguard",
+                "config_discovery": {
+                    "config_source": {"resource_api_version": "V3", "path_config_source": {
+                        # Polling also works across Docker Desktop bind mounts,
+                        # which need not propagate Linux rename notifications.
+                        "path": "/ecds/ecds.json", "poll_interval": "0.050s"}},
+                    "type_urls": ["type.googleapis.com/envoy.extensions.filters.http.wasm.v3.Wasm"]}}
+            extra_mounts.extend(["-v", str(directory) + ":/ecds:ro"])
         if tls:
             configuration["static_resources"]["listeners"][0]["filter_chains"][0]["transport_socket"] = {
                 "name": "envoy.transport_sockets.tls",
@@ -163,12 +184,63 @@ class Lab:
                     "--entrypoint", "/usr/local/bin/envoy", self.image,
                     "-c", "/lab/envoy.json", "--concurrency", "1", "--log-level", "critical")
         port, admin = self.port(name, 8080), self.port(name, 9901)
+        self.admin_ports[port] = admin
+        if dynamic:
+            self.dynamic[port] = {"directory": directory, "extension": extension, "admin": admin}
         try:
             self.wait_ready(admin, "/ready")
         except RuntimeError:
             self.docker("logs", name, check=False)
             raise
         return port
+
+    @staticmethod
+    def write_extension(directory, extension, version):
+        resource = {"@type": "type.googleapis.com/envoy.config.core.v3.TypedExtensionConfig",
+                    "name": "veilguard", "typed_config": extension}
+        response = {"version_info": version, "resources": [resource],
+                    "type_url": "type.googleapis.com/envoy.config.core.v3.TypedExtensionConfig"}
+        temporary = directory / "next.json"
+        temporary.write_text(json.dumps(response))
+        os.replace(temporary, directory / "ecds.json")
+
+    def update_extension(self, port, policy, version, module_path="/lab/module.wasm"):
+        state = self.dynamic[port]
+        state["reload_before"] = self.extension_stat(port, "config_reload")
+        extension = copy.deepcopy(state["extension"])
+        extension["config"]["configuration"]["value"] = json.dumps(policy)
+        extension["config"]["vm_config"]["code"]["local"]["filename"] = module_path
+        self.write_extension(state["directory"], extension, version)
+
+    def extension_version(self, port):
+        admin = self.dynamic[port]["admin"]
+        with urllib.request.urlopen(f"http://127.0.0.1:{admin}/config_dump", timeout=1) as response:
+            dump = json.load(response)
+        for item in dump.get("configs", []):
+            for entry in item.get("ecds_filters", []):
+                if entry.get("ecds_filter", {}).get("name") == "veilguard":
+                    return entry.get("version_info")
+        return None
+
+    def wait_extension_version(self, port, version):
+        # Synchronize the harness with config handling, then verify on the wire.
+        # Neither the dump nor config_reload alone proves worker activation:
+        # both may advance even when filter creation rejects the update.
+        deadline = time.monotonic() + 5
+        while time.monotonic() < deadline:
+            if (self.extension_version(port) == version
+                    and self.extension_stat(port, "config_reload")
+                    > self.dynamic[port].get("reload_before", 0)):
+                return
+            time.sleep(0.05)
+        raise RuntimeError("Expected ECDS version was not observed")
+
+    def extension_stat(self, port, counter):
+        admin = self.dynamic[port]["admin"]
+        with urllib.request.urlopen(f"http://127.0.0.1:{admin}/stats?format=json", timeout=1) as response:
+            stats = json.load(response)["stats"]
+        name = "extension_config_discovery.http_filter.veilguard." + counter
+        return next((s["value"] for s in stats if s.get("name") == name), 0)
 
     def received(self):
         with urllib.request.urlopen(f"http://127.0.0.1:{self.fixture_port}/stats") as response:

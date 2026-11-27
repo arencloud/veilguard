@@ -25,6 +25,10 @@ Changes are recorded here before a tagged release. Dates use ISO 8601.
 - Rust `host-check` CLI with bounded private input and fixed capability reports.
 - Explicit waypoint identity source, bounded SPIFFE syntax validation, local mutual-TLS
   tests, resumption reproduction/mitigation tests, and follow-up identity evidence.
+- HTTP/2 stream isolation/cancellation/capacity tests, live ECDS reload and rollback
+  tests, and lab-only guest memory exhaustion injection with CI coverage.
+- Lifecycle evidence chapter and policy reload diagram, including the distinction
+  between invalid guest policy denial and host-rejected updates retaining prior policy.
 
 ### Limitations
 
@@ -33,3 +37,5 @@ Changes are recorded here before a tagged release. Dates use ISO 8601.
   WasmPlugin integration cannot enable the required header/body buffering option,
   and TLS resumption needs a production-safe host profile. Positive identity checks
   passed under documented lab conditions. No production compatibility is claimed.
+- Local ECDS admin metadata can show a rejected update while workers still apply
+  the previous policy; metadata alone does not certify rollout enforcement.

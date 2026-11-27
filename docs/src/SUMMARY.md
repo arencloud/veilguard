@@ -19,6 +19,7 @@
 
 - [Phase 1: host evidence](phase1.md)
 - [Host integration and identity](host-integration.md)
+- [Streams, reloads, and memory faults](host-lifecycle.md)
 - [Development phases](roadmap.md)
 - [Testing and acceptance](testing.md)
 - [Operations and incidents](operations.md)

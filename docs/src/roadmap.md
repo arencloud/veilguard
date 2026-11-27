@@ -29,6 +29,10 @@ verified at four isolated attachment points. Full-body inspection is blocked by
 a missing host setting in the tested Istio integration. Positive identity profiles
 now pass, with a reproduced TLS-resumption caveat and lab mitigation; see
 [host integration](host-integration.md). See [Phase 1 evidence and remaining gates](phase1.md).
+Local HTTP/2 isolation, buffered-stream reload snapshots, invalid-policy handling,
+and guest memory failure now pass the [lifecycle suite](host-lifecycle.md).
+Rejected updates can retain an older policy despite newer admin metadata; rollout
+verification remains an explicit gate.
 
 **Depends on:** foundation and access to a chosen test cluster/proxy image.
 

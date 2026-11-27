@@ -1,6 +1,6 @@
 # Phase 1 · Host evidence and remaining gates
 
-**Experimental · 2026-11-26 · workspace `0.1.0-dev.0`**
+**Experimental · 2026-11-27 · workspace `0.1.0-dev.0`**
 
 The adapter runs in real Envoy and loads through Istio `WasmPlugin`. This is a
 host experiment, not a DLP release. The Phase 1 exit gate remains open: the tested
@@ -25,10 +25,15 @@ bash scripts/build-wasm.sh --lab-faults
 python3 scripts/test-host.py \
   --image envoyproxy/envoy@sha256:8de97e654644827d62afdbf7e1d3dc9fee01a8690d410dd1c63a30dc6b6cecbb \
   --fault-wasm dist/veilguard-fault.wasm
+python3 -m venv .tools/host-tests
+.tools/host-tests/bin/python -m pip install --require-hashes --only-binary=:all: -r tests/host/requirements.txt
+.tools/host-tests/bin/python scripts/test-host-lifecycle.py \
+  --image envoyproxy/envoy@sha256:8de97e654644827d62afdbf7e1d3dc9fee01a8690d410dd1c63a30dc6b6cecbb \
+  --fault-wasm dist/veilguard-fault.wasm
 python3 scripts/package-wasm.py
 ```
 
-Docker, Python 3, and OpenSSL are required for the synthetic test and packaging tools; all
+Docker, Python 3.10+, and OpenSSL are required for these synthetic test and packaging tools; all
 application code is Rust. Test ports bind only to loopback. The runner creates
 its own Docker network and removes its containers/network in `finally`. Private
 host logs stay under ignored `tmp/`, and are never uploaded by CI. Inspect failed
@@ -41,12 +46,14 @@ stream overload, cancellation, invalid configuration, forged identity headers,
 and VM traps. The mock recipient counts **header arrivals**, so a rejected body
 cannot hide an earlier forwarded request. Response denials must contain only a
 fixed error or an empty body, without the original synthetic response header.
+The [lifecycle suite](host-lifecycle.md) adds multiplexed HTTP/2, ECDS policy reloads,
+and guest memory exhaustion. Its small HTTP/2 dependency stack is test-only.
 
 ## Evidence matrix
 
 | Profile | Loading / immediate deny | Complete body inspection | Fault behavior |
 | --- | --- | --- | --- |
-| Local Envoy 1.40.2, V8, host option enabled | Passed | Exact fixture accepted; negative cases blocked | Invalid config, capacity and cancellation, timeout, VM trap passed |
+| Local Envoy 1.40.2, V8, host option enabled | Passed | Exact fixture accepted; HTTP/1 and bounded HTTP/2 negative cases blocked | Invalid config, capacity/cancellation, timeout, VM trap, guest OOM and ECDS reload checks passed |
 | Local same host, option disabled | Passed | Fixture times out closed; no upstream headers | Missing option reproduced |
 | Isolated sidecar attachment | Passed through WasmPlugin | Fixture times out closed | Invalid config, VM trap and missing digest blocked; restore/restart passed |
 | Isolated ingress gateway attachment | Passed through WasmPlugin | Fixture times out closed | Invalid config, VM trap and missing digest blocked; restore/restart passed |
@@ -116,13 +123,15 @@ values, oversized configurations, and unsupported versions are rejected.
 | `require_peer_identity` | Defaults to `true`; missing/unverified properties deny |
 | `identity_source` | `downstream_tls` by default; `istio_peer_principal` only on a reviewed HBONE waypoint profile |
 | `acknowledge_lab_only` | Defaults to `false`; must be true for synthetic probe or fault injection |
-| `lab_fault` | Omit normally; `trap_on_request` requires the separate `lab-faults` build and acknowledgment |
+| `lab_fault` | Omit normally; `trap_on_request` or `exhaust_memory_on_request` requires the separate `lab-faults` build and acknowledgment |
 
 Configuration is at most 4 KiB. Each stream holds an immutable configuration
 snapshot. Invalid configuration activates a deny guard for new streams; it does
 not fail VM configuration and risk an xDS NACK retaining a filter-free listener.
-Existing contexts retain their snapshot. A live reload during an active buffered
-stream remains an outstanding host acceptance test.
+Existing contexts retain their snapshot; this now passes a local ECDS reload test
+with an active buffered stream. A host-rejected update is different: the worker
+can retain its earlier policy even when the admin dump reports the new version.
+See [reload evidence and rollout requirements](host-lifecycle.md#policy-reloads-have-two-failure-boundaries).
 
 The default peer check requires `connection.mtls`,
 `connection.peer_certificate_valid`, and a bounded SPIFFE URI SAN. The explicit
@@ -136,13 +145,16 @@ Bodies must have content type `application/json`, no content encoding, and fit t
 configured limit. Empty, trailer-only, unsupported, incomplete, and mismatched
 messages deny. Original response headers are cleared before a local response.
 The plugin emits fixed reason codes, never body fragments or identity strings.
-Informational 1xx responses, upgrades, HTTP/2 multiplexing, gRPC, compressed bodies,
-and streaming protocols have not passed a protection gate and are unsupported.
+Bounded HTTP/2 multiplexing now passes local isolation, timeout, cancellation,
+capacity and trailer-denial tests; it is not yet approved through the mesh profiles.
+Informational 1xx responses, upgrades, gRPC, compressed bodies, and streaming
+protocols have not passed a protection gate and are unsupported.
 
 The build caps guest linear memory at 16 MiB. This is **not** a cap on Envoy buffers,
 process memory, connections, or all workers combined. Configure host limits and
 idle timeouts separately. The synthetic host uses an 8 KiB connection buffer limit;
-production capacity sizing and memory-exhaustion tests remain pending.
+guest allocation failure now passes a local fail-closed test. Host/process memory
+pressure, production capacity sizing and multi-worker stress remain pending.
 
 First-party contexts disable outgoing HTTP/gRPC helper calls and emit no logs.
 The SDK's fallback context still retains outbound ABI imports. The module is not
@@ -181,8 +193,9 @@ A signed provenance/SBOM/reproducible release pipeline remains future work.
 2. Complete identity/profile hardening: resolve TLS resumption, validate trusted
    filter-state provenance on upgrades, and prove filter ordering on each topology.
 3. Repeat the full body/negative/fault matrix through each actual mesh attachment.
-4. Exercise live reload snapshots, concurrent HTTP/2 streams, memory exhaustion,
-   missing artifacts, digest mismatch, restart, and rollback without a bypass window.
+4. Extend the local reload, HTTP/2 and guest-OOM evidence to the mesh profiles;
+   test host memory pressure, digest mismatch, and continuous traffic through
+   startup, restart and rollback. Prove the desired policy reached each worker.
 5. Publish a reproducible supported host matrix, benchmark profile, and complete
    private evidence review. Keep the current development version until these pass.
 

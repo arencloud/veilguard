@@ -95,7 +95,10 @@ impl Config {
             || (config.lab_fault.is_some()
                 && (!cfg!(feature = "lab-faults")
                     || !config.acknowledge_lab_only
-                    || config.lab_fault.as_deref() != Some("trap_on_request")))
+                    || !matches!(
+                        config.lab_fault.as_deref(),
+                        Some("trap_on_request" | "exhaust_memory_on_request")
+                    )))
         {
             return Err(InvalidConfig);
         }
@@ -140,13 +143,23 @@ mod tests {
 
     #[test]
     fn fault_injection_is_a_separate_build_and_requires_acknowledgment() {
-        let config = VALID.replace(
-            "\"both\"",
-            "\"both\",\"lab_fault\":\"trap_on_request\",\"acknowledge_lab_only\":true",
-        );
-        assert_eq!(
-            Config::parse(config.as_bytes()).is_ok(),
-            cfg!(feature = "lab-faults")
-        );
+        for fault in ["trap_on_request", "exhaust_memory_on_request"] {
+            let config = VALID.replace(
+                "\"both\"",
+                &format!("\"both\",\"lab_fault\":\"{fault}\",\"acknowledge_lab_only\":true"),
+            );
+            assert_eq!(
+                Config::parse(config.as_bytes()).is_ok(),
+                cfg!(feature = "lab-faults")
+            );
+            assert!(
+                Config::parse(
+                    config
+                        .replace("lab_only\":true", "lab_only\":false")
+                        .as_bytes()
+                )
+                .is_err()
+            );
+        }
     }
 }

@@ -27,6 +27,7 @@ against an explicit policy.
 [Roadmap](docs/src/roadmap.md) ·
 [Phase 1 evidence](docs/src/phase1.md) ·
 [Host integration](docs/src/host-integration.md) ·
+[Lifecycle tests](docs/src/host-lifecycle.md) ·
 [Security](SECURITY.md)
 
 ## The idea

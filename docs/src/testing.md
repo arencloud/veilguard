@@ -22,6 +22,10 @@ The core tests enumerate all four obligations in enforce/observe mode, with both
 complete and incomplete inspection. They establish that incomplete enforcement
 blocks and observation never claims to enforce. They do not test data detection or redaction. The separate Wasm crate and
 [synthetic host suite](phase1.md) now test the experimental interception path.
+The [lifecycle suite](host-lifecycle.md) exercises HTTP/2 and live ECDS updates in
+the pinned local host. The guest-OOM probe is compiled only into the separate
+fault artifact. These tests run in the host CI job; cluster compatibility and
+host-process memory pressure remain separate acceptance work.
 
 ## Test layers and remaining acceptance work
 
