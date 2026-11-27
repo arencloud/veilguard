@@ -1,5 +1,9 @@
 # Paired mesh validation · prove the boundary on the wire
 
+> **Historical investigation.** The observations and artifact hashes below retain
+> their original scope. See [current Phase 1 acceptance](phase1.md) and the
+> [authenticated lab procedure](mesh-acceptance.md) for the current contract.
+
 **Experimental evidence · 2026-11-27 · `0.1.0-dev.0` · Phase 1 remains open**
 
 The paired Rust module now passes a first synthetic request/response matrix

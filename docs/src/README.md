@@ -13,10 +13,10 @@ apply the right policy, and release only what that policy permits. This book
 explains the product, its security assumptions, the architecture, and the work
 required to earn confidence in it.
 
-> **Edition 1 · 2026-11-26 · The host experiment**
+> **Edition 1 · 2026-11-27 · The proven experimental host boundary**
 > The application is not production-ready. Unless marked **implemented**, runtime
-> behavior in this book is a design requirement. The experimental Wasm adapter and
-> image exist; full DLP remains planned. Read the [Phase 1 evidence](phase1.md)
+> behavior in this book is a design requirement. Phase 1 authenticated acceptance is complete
+> for four explicit attachment profiles; full DLP remains planned. Read the [Phase 1 evidence](phase1.md)
 > before using the deny-only laboratory templates.
 
 ## Choose a reading path
@@ -41,7 +41,7 @@ their meaning is available without relying on color or visual layout.
 
 The adapter can deny traffic or inspect one exact synthetic fixture. Real DLP
 policy, detectors, and redaction remain planned. Its current host integration
-limitations and outstanding acceptance gates are recorded in [Phase 1](phase1.md).
+contract, completed acceptance ledger, and limits are recorded in [Phase 1](phase1.md).
 
 ## How to read the diagrams
 

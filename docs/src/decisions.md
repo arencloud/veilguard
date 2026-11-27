@@ -89,6 +89,10 @@ The Phase 1 release gate stays open until a supported integration is proven for
 sidecars, ingress/egress gateways, and ambient waypoints. Ztunnel alone cannot host
 this HTTP filter. See [the evidence](phase1.md).
 
+**Resolution:** the paired implementation and the mandatory identity/maintenance
+contracts in ADR-011 through ADR-014 passed the experimental four-attachment
+acceptance gate. The single-filter limitation remains archived evidence.
+
 For this phase, invalid configuration installs a deny guard for new streams;
 it does not return a configuration failure that might retain a filter-free
 listener. Existing contexts keep their immutable snapshot. This is a deliberate
@@ -142,11 +146,12 @@ update retaining prior policy. See [activation evidence](host-activation.md).
 
 This adds `local_file_code_configured` to the experimental CLI report and changes
 previously passing source-less configurations to exit `3`. The Wasm module and
-policy schema are unchanged; the workspace remains `0.1.0-dev.0`.
+policy schema were unchanged at this decision; its snapshot was `0.1.0-dev.0`.
+See [versioning](versioning.md) for the current workspace contract.
 
 ## ADR-010 · Unmodified platforms and an explicit feasibility gate
 
-**Status:** accepted constraint; feasibility unresolved. **Date:** 2026-11-27.
+**Status:** accepted constraint; feasibility resolved by the paired lab contract. **Date:** 2026-11-27.
 
 Use released, supported Istio / Service Mesh capabilities through WasmPlugin.
 Do not require custom CRD fields, patched Istiod, custom Envoy builds, or a
@@ -209,3 +214,80 @@ separately. Use Service targetRefs for the tested waypoint application profile a
 a workload L4 policy to require its waypoint path. Sidecar identity stability,
 continuous lifecycle proof, drift control and the remaining Phase 1 requirements
 are still open. See [paired mesh validation](paired-mesh.md).
+
+**Follow-up:** ADR-013 and ADR-014 define the final identity and maintenance
+contracts. The current [Phase 1 ledger](phase1.md) supersedes this earlier
+acceptance status while preserving the original observations.
+
+## ADR-013 · Authenticate resumed connections through a mandatory TLS listener
+
+**Status:** implemented; authenticated four-attachment acceptance passed. **Date:** 2026-11-27.
+
+Add the explicitly selected `validated_mtls_listener` identity source to the
+acknowledged paired experiment. The TLS listener must require a client
+certificate, validate its chain against the approved CA, and reject untrusted
+or expired certificates. VeilGuard then requires the host's mutual-TLS property
+and a bounded SPIFFE peer URI. No caller header, certificate cache, automatic
+fallback, or resumption-disabling EnvoyFilter participates in this contract.
+
+This changes where authentication is established. The original `downstream_tls`
+mode continues requiring `peer_certificate_valid`; the new mode relies on
+mandatory TLS authentication before HTTP exists. Presence of a certificate on
+an arbitrary listener is insufficient. Selecting this mode on a permissive or
+unverified listener is an invalid deployment, just as accepting HBONE filter
+state without verifying its authenticated writer is invalid.
+
+The pinned host reproduces a false certificate-validation property on resumed
+sessions while retaining the peer certificate. Envoy's
+[authenticated RBAC matcher](https://github.com/envoyproxy/envoy/blob/v1.40.2/source/extensions/filters/common/rbac/matchers.cc)
+also derives the principal from the TLS peer, relying on listener authentication.
+Its [connection attribute implementation](https://github.com/envoyproxy/envoy/blob/v1.40.2/source/extensions/filters/common/expr/context.cc)
+distinguishes certificate presence from the validation flag. This profile uses
+that established host boundary explicitly; it does not independently verify
+certificate signatures inside Wasm.
+
+The bounded Rust `tls-check` reviews a selected downstream TLS socket and its
+resolved active validation secret. It rejects optional client certificates,
+untrusted/expired-certificate acceptance, alternate pin-only trust, custom
+validators/handshakers, ambiguous validation sources, unresolved SDS references,
+and unknown validation fields. Its fixed report does not attest CA contents,
+listener activation, routing coverage, or every worker. Those require private
+configuration review and positive/negative wire tests.
+
+Local tests now accept full and explicitly resumed TLS 1.2 and TLS 1.3 sessions,
+reject missing/non-SPIFFE/foreign-CA client certificates and forged identity
+headers, and verify recovery. The pair binding includes the new identity source;
+mixed old/new identity contracts deny. Older artifacts reject this new enum value,
+so artifact and configuration must be rolled back together.
+
+
+## ADR-014 · Seal enrollment and verify an independent maintenance barrier
+
+**Status:** implemented in the synthetic acceptance runner. **Date:** 2026-11-27.
+
+A removed holder is an absent enforcement boundary, not a VM failure. Keep the
+paired data path and make safe enrollment an explicit host contract. Use existing
+Kubernetes ValidatingAdmissionPolicy and NetworkPolicy APIs; add no Istio fields,
+CRD patches, control-plane changes, or EnvoyFilter requirement.
+
+A uniquely scoped admission binding denies WasmPlugin create/update/delete while
+sealed. Its namespace-local parameter is writable only by the trusted maintenance
+operator. Before permitting changes, verify an independent ingress barrier using
+an otherwise unprotected port, then restart the sidecar proxy container or replace the selected gateway/waypoint
+pod to terminate old connections. Preserve the recipient and probe processes
+and their counters. A fixed
+delay or an AuthorizationPolicy write is not proof of barrier activation.
+
+Install or restore the complete pair under the barrier. Verify active order,
+configuration, cached module bytes, and mandatory TLS. Seal admission before
+reopening, and establish the desired policy with authenticated probes on both
+workers. Continuous synthetic negatives cover maintenance, startup without either
+filter, missing holder, policy upgrade, rollback and recovery. Failed checks keep
+the barrier; failed artifact or guest behavior never authorizes bypass.
+
+This runner is an executable lab procedure, not an atomic production controller.
+Administrators of namespace labels, maintenance parameters, admission, network
+policy, and workloads remain trusted. It does not defend against a malicious
+cluster administrator. The [acceptance chapter](mesh-acceptance.md) defines the
+reproducible scope and evidence; production enrollment automation belongs to the
+later hardening milestone.

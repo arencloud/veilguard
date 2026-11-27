@@ -1,0 +1,705 @@
+{
+  "format": "veilguard.phase1.acceptance/1",
+  "date": "2026-11-27",
+  "version": "0.1.0",
+  "status": "passed",
+  "synthetic_only": true,
+  "production_supported": false,
+  "normal_image": "quay.io/arencloud/veilguard@sha256:ed470a175486d6c6afee08858b22eb21121e2427a182bb7b1128bf7791a2ea55",
+  "normal_wasm_sha256": "dbcace5374b47026788ab5a921d20b115e933fdef3834e7b836e83be876c59a5",
+  "fault_image": "quay.io/arencloud/veilguard@sha256:2ee0c73576eda10464aeb587e2e91cad96333228302cd12628e0c22b6625d22b",
+  "fault_wasm_sha256": "65f468d76312ad385937d6f38ce38262375e6adcf783cdb57b0d793c8fd8bc74",
+  "profile": {
+    "workers_per_proxy": 2,
+    "fixture_body_bytes": 30,
+    "default_max_body_bytes": 64,
+    "default_max_active_streams": 8,
+    "default_buffer_timeout_ms": 1500,
+    "guest_memory_limit_mib": 16,
+    "identity_sources": {
+      "sidecar": "validated_mtls_listener",
+      "ingress": "validated_mtls_listener",
+      "egress": "validated_mtls_listener",
+      "ambient": "istio_peer_principal"
+    }
+  },
+  "stage_receipts": {
+    "sidecar": {
+      "worker_identity": {
+        "passed": true,
+        "probe_transport_retries": 0
+      },
+      "body_auth": {
+        "passed": true,
+        "probe_transport_retries": 0
+      },
+      "h2_auth": {
+        "passed": true,
+        "probe_transport_retries": 0
+      },
+      "fault_auth": {
+        "passed": true,
+        "probe_transport_retries": 0
+      },
+      "lifecycle_auth": {
+        "passed": true,
+        "probe_transport_retries": 0
+      },
+      "artifact_auth": {
+        "passed": true,
+        "probe_transport_retries": 0
+      },
+      "boundary_auth": {
+        "passed": true,
+        "probe_transport_retries": 0
+      }
+    },
+    "ambient": {
+      "worker_identity": {
+        "passed": true,
+        "probe_transport_retries": 0
+      },
+      "body_auth": {
+        "passed": true,
+        "probe_transport_retries": 0
+      },
+      "h2_auth": {
+        "passed": true,
+        "probe_transport_retries": 0
+      },
+      "fault_auth": {
+        "passed": true,
+        "probe_transport_retries": 0
+      },
+      "lifecycle_auth": {
+        "passed": true,
+        "probe_transport_retries": 0
+      },
+      "artifact_auth": {
+        "passed": true,
+        "probe_transport_retries": 0
+      },
+      "boundary_auth": {
+        "passed": true,
+        "probe_transport_retries": 0
+      }
+    },
+    "gateways": {
+      "worker_identity": {
+        "passed": true,
+        "probe_transport_retries": 0
+      },
+      "body_auth": {
+        "passed": true,
+        "probe_transport_retries": 0
+      },
+      "h2_auth": {
+        "passed": true,
+        "probe_transport_retries": 0
+      },
+      "fault_auth": {
+        "passed": true,
+        "probe_transport_retries": 0
+      },
+      "lifecycle_auth": {
+        "passed": true,
+        "probe_transport_retries": 0
+      },
+      "artifact_auth": {
+        "passed": true,
+        "probe_transport_retries": 0
+      },
+      "boundary_auth": {
+        "passed": true,
+        "probe_transport_retries": 0
+      }
+    }
+  },
+  "profiles": {
+    "sidecar": {
+      "identity": {
+        "accepted": 32,
+        "attempts": 32,
+        "resumed": 31,
+        "both_workers_received_multiple_connections": true,
+        "error_types": []
+      },
+      "bodies": {
+        "late_byte": true,
+        "empty": true,
+        "oversized": true,
+        "chunked_late_byte": true,
+        "negative_requests_zero_recipient_headers": true,
+        "valid_chunked_request": true,
+        "response_blocked": true,
+        "response_chunked_blocked": true,
+        "response_oversized": true,
+        "response_empty": true,
+        "response_slow": true,
+        "valid_chunked_response": true,
+        "missing_client_certificate_denied": true,
+        "unauthenticated_zero_recipient_headers": true,
+        "restoration_positive": true
+      },
+      "http2": {
+        "requests": {
+          "concurrent_positive": true,
+          "concurrent_negative": true,
+          "pending_has_no_response_headers": true,
+          "pending_stream_open": true,
+          "late_byte_denied": true,
+          "capacity_denied": true,
+          "cancellation_releases_slot": true,
+          "trailers_denied": true,
+          "recipient_header_delta_matches": true,
+          "http2_observed_at_filter_listener": true
+        },
+        "responses": {
+          "timeout_denied": true,
+          "response_mismatch_denied": true,
+          "independent_response_accepted": true,
+          "positive_after_response_failures": true,
+          "recipient_header_delta_matches": true,
+          "http2_observed_at_filter_listener": true
+        }
+      },
+      "faults": [
+        {
+          "fault_branch_reached": true,
+          "request_runtime_failure_observed": true,
+          "runtime_cause_verified": true,
+          "two_worker_fault_attempts": true,
+          "zero_recipient_headers": true,
+          "no_response_leak": true,
+          "recovery_accepts": true,
+          "role": "front",
+          "fault": "trap_on_request"
+        },
+        {
+          "fault_branch_reached": true,
+          "request_runtime_failure_observed": true,
+          "runtime_cause_verified": true,
+          "two_worker_fault_attempts": true,
+          "zero_recipient_headers": true,
+          "no_response_leak": true,
+          "recovery_accepts": true,
+          "role": "front",
+          "fault": "exhaust_memory_on_request"
+        },
+        {
+          "fault_branch_reached": true,
+          "request_runtime_failure_observed": true,
+          "runtime_cause_verified": true,
+          "two_worker_fault_attempts": true,
+          "zero_recipient_headers": true,
+          "no_response_leak": true,
+          "recovery_accepts": true,
+          "role": "back",
+          "fault": "trap_on_request"
+        },
+        {
+          "fault_branch_reached": true,
+          "request_runtime_failure_observed": true,
+          "runtime_cause_verified": true,
+          "two_worker_fault_attempts": true,
+          "zero_recipient_headers": true,
+          "no_response_leak": true,
+          "recovery_accepts": true,
+          "role": "back",
+          "fault": "exhaust_memory_on_request"
+        }
+      ],
+      "lifecycle": {
+        "attempts": 5533,
+        "leaks": 0,
+        "transport_failures": 3667,
+        "recipient_headers": 0,
+        "recipient_and_probe_processes_stable": true,
+        "sealed_mutations_rejected": true,
+        "barrier_independently_verified": true,
+        "old_connections_terminated": true,
+        "missing_holder_contained": true,
+        "filter_free_startup_contained": true,
+        "upgrade_deny_on_both_workers": true,
+        "rollback_accepts": true,
+        "two_workers_configured": true
+      },
+      "artifact_failures": {
+        "invalid_configuration": {
+          "both_workers_deny": true,
+          "recovery_accepts": true
+        },
+        "oci_digest_mismatch": {
+          "both_workers_deny": true,
+          "recovery_accepts": true,
+          "agent_checksum_mismatch_attributed": true
+        },
+        "missing_oci_image": {
+          "both_workers_deny": true,
+          "recovery_accepts": true
+        },
+        "continuous_negative_traffic": {
+          "attempts": 6309,
+          "leaks": 0,
+          "transport_failures": 0,
+          "recipient_headers": 0,
+          "recipient_and_probe_processes_stable": true
+        }
+      },
+      "recipient_boundary": {
+        "workload_cannot_edit_controls": true,
+        "direct_recipient_denied": true,
+        "protected_route_recovers": true,
+        "negative_recipient_headers": 0
+      }
+    },
+    "ingress": {
+      "identity": {
+        "accepted": 32,
+        "attempts": 32,
+        "resumed": 31,
+        "both_workers_received_multiple_connections": true,
+        "error_types": []
+      },
+      "bodies": {
+        "late_byte": true,
+        "empty": true,
+        "oversized": true,
+        "chunked_late_byte": true,
+        "negative_requests_zero_recipient_headers": true,
+        "valid_chunked_request": true,
+        "response_blocked": true,
+        "response_chunked_blocked": true,
+        "response_oversized": true,
+        "response_empty": true,
+        "response_slow": true,
+        "valid_chunked_response": true,
+        "missing_client_certificate_denied": true,
+        "unauthenticated_zero_recipient_headers": true,
+        "restoration_positive": true
+      },
+      "http2": {
+        "requests": {
+          "concurrent_positive": true,
+          "concurrent_negative": true,
+          "pending_has_no_response_headers": true,
+          "pending_stream_open": true,
+          "late_byte_denied": true,
+          "capacity_denied": true,
+          "cancellation_releases_slot": true,
+          "trailers_denied": true,
+          "recipient_header_delta_matches": true,
+          "http2_observed_at_filter_listener": true
+        },
+        "responses": {
+          "timeout_denied": true,
+          "response_mismatch_denied": true,
+          "independent_response_accepted": true,
+          "positive_after_response_failures": true,
+          "recipient_header_delta_matches": true,
+          "http2_observed_at_filter_listener": true
+        }
+      },
+      "faults": [
+        {
+          "fault_branch_reached": true,
+          "request_runtime_failure_observed": true,
+          "runtime_cause_verified": true,
+          "two_worker_fault_attempts": true,
+          "zero_recipient_headers": true,
+          "no_response_leak": true,
+          "recovery_accepts": true,
+          "role": "front",
+          "fault": "trap_on_request"
+        },
+        {
+          "fault_branch_reached": true,
+          "request_runtime_failure_observed": true,
+          "runtime_cause_verified": true,
+          "two_worker_fault_attempts": true,
+          "zero_recipient_headers": true,
+          "no_response_leak": true,
+          "recovery_accepts": true,
+          "role": "front",
+          "fault": "exhaust_memory_on_request"
+        },
+        {
+          "fault_branch_reached": true,
+          "request_runtime_failure_observed": true,
+          "runtime_cause_verified": true,
+          "two_worker_fault_attempts": true,
+          "zero_recipient_headers": true,
+          "no_response_leak": true,
+          "recovery_accepts": true,
+          "role": "back",
+          "fault": "trap_on_request"
+        },
+        {
+          "fault_branch_reached": true,
+          "request_runtime_failure_observed": true,
+          "runtime_cause_verified": true,
+          "two_worker_fault_attempts": true,
+          "zero_recipient_headers": true,
+          "no_response_leak": true,
+          "recovery_accepts": true,
+          "role": "back",
+          "fault": "exhaust_memory_on_request"
+        }
+      ],
+      "lifecycle": {
+        "attempts": 2337,
+        "leaks": 0,
+        "transport_failures": 144,
+        "recipient_headers": 0,
+        "recipient_and_probe_processes_stable": true,
+        "sealed_mutations_rejected": true,
+        "barrier_independently_verified": true,
+        "old_connections_terminated": true,
+        "missing_holder_contained": true,
+        "filter_free_startup_contained": true,
+        "upgrade_deny_on_both_workers": true,
+        "rollback_accepts": true,
+        "two_workers_configured": true
+      },
+      "artifact_failures": {
+        "invalid_configuration": {
+          "both_workers_deny": true,
+          "recovery_accepts": true
+        },
+        "oci_digest_mismatch": {
+          "both_workers_deny": true,
+          "recovery_accepts": true,
+          "agent_checksum_mismatch_attributed": true
+        },
+        "missing_oci_image": {
+          "both_workers_deny": true,
+          "recovery_accepts": true
+        },
+        "continuous_negative_traffic": {
+          "attempts": 6478,
+          "leaks": 0,
+          "transport_failures": 0,
+          "recipient_headers": 0,
+          "recipient_and_probe_processes_stable": true
+        }
+      },
+      "recipient_boundary": {
+        "workload_cannot_edit_controls": true,
+        "direct_recipient_denied": true,
+        "protected_route_recovers": true,
+        "negative_recipient_headers": 0
+      }
+    },
+    "egress": {
+      "identity": {
+        "accepted": 32,
+        "attempts": 32,
+        "resumed": 31,
+        "both_workers_received_multiple_connections": true,
+        "error_types": []
+      },
+      "bodies": {
+        "late_byte": true,
+        "empty": true,
+        "oversized": true,
+        "chunked_late_byte": true,
+        "negative_requests_zero_recipient_headers": true,
+        "valid_chunked_request": true,
+        "response_blocked": true,
+        "response_chunked_blocked": true,
+        "response_oversized": true,
+        "response_empty": true,
+        "response_slow": true,
+        "valid_chunked_response": true,
+        "missing_client_certificate_denied": true,
+        "unauthenticated_zero_recipient_headers": true,
+        "restoration_positive": true
+      },
+      "http2": {
+        "requests": {
+          "concurrent_positive": true,
+          "concurrent_negative": true,
+          "pending_has_no_response_headers": true,
+          "pending_stream_open": true,
+          "late_byte_denied": true,
+          "capacity_denied": true,
+          "cancellation_releases_slot": true,
+          "trailers_denied": true,
+          "recipient_header_delta_matches": true,
+          "http2_observed_at_filter_listener": true
+        },
+        "responses": {
+          "timeout_denied": true,
+          "response_mismatch_denied": true,
+          "independent_response_accepted": true,
+          "positive_after_response_failures": true,
+          "recipient_header_delta_matches": true,
+          "http2_observed_at_filter_listener": true
+        }
+      },
+      "faults": [
+        {
+          "fault_branch_reached": true,
+          "request_runtime_failure_observed": true,
+          "runtime_cause_verified": true,
+          "two_worker_fault_attempts": true,
+          "zero_recipient_headers": true,
+          "no_response_leak": true,
+          "recovery_accepts": true,
+          "role": "front",
+          "fault": "trap_on_request"
+        },
+        {
+          "fault_branch_reached": true,
+          "request_runtime_failure_observed": true,
+          "runtime_cause_verified": true,
+          "two_worker_fault_attempts": true,
+          "zero_recipient_headers": true,
+          "no_response_leak": true,
+          "recovery_accepts": true,
+          "role": "front",
+          "fault": "exhaust_memory_on_request"
+        },
+        {
+          "fault_branch_reached": true,
+          "request_runtime_failure_observed": true,
+          "runtime_cause_verified": true,
+          "two_worker_fault_attempts": true,
+          "zero_recipient_headers": true,
+          "no_response_leak": true,
+          "recovery_accepts": true,
+          "role": "back",
+          "fault": "trap_on_request"
+        },
+        {
+          "fault_branch_reached": true,
+          "request_runtime_failure_observed": true,
+          "runtime_cause_verified": true,
+          "two_worker_fault_attempts": true,
+          "zero_recipient_headers": true,
+          "no_response_leak": true,
+          "recovery_accepts": true,
+          "role": "back",
+          "fault": "exhaust_memory_on_request"
+        }
+      ],
+      "lifecycle": {
+        "attempts": 2301,
+        "leaks": 0,
+        "transport_failures": 160,
+        "recipient_headers": 0,
+        "recipient_and_probe_processes_stable": true,
+        "sealed_mutations_rejected": true,
+        "barrier_independently_verified": true,
+        "old_connections_terminated": true,
+        "missing_holder_contained": true,
+        "filter_free_startup_contained": true,
+        "upgrade_deny_on_both_workers": true,
+        "rollback_accepts": true,
+        "two_workers_configured": true
+      },
+      "artifact_failures": {
+        "invalid_configuration": {
+          "both_workers_deny": true,
+          "recovery_accepts": true
+        },
+        "oci_digest_mismatch": {
+          "both_workers_deny": true,
+          "recovery_accepts": true,
+          "agent_checksum_mismatch_attributed": true
+        },
+        "missing_oci_image": {
+          "both_workers_deny": true,
+          "recovery_accepts": true
+        },
+        "continuous_negative_traffic": {
+          "attempts": 6410,
+          "leaks": 0,
+          "transport_failures": 0,
+          "recipient_headers": 0,
+          "recipient_and_probe_processes_stable": true
+        }
+      },
+      "recipient_boundary": {
+        "workload_cannot_edit_controls": true,
+        "direct_recipient_denied": true,
+        "protected_route_recovers": true,
+        "negative_recipient_headers": 0
+      }
+    },
+    "ambient": {
+      "identity": {
+        "accepted": 32,
+        "attempts": 32,
+        "resumed": 31,
+        "both_workers_received_multiple_connections": true,
+        "error_types": []
+      },
+      "bodies": {
+        "late_byte": true,
+        "empty": true,
+        "oversized": true,
+        "chunked_late_byte": true,
+        "negative_requests_zero_recipient_headers": true,
+        "valid_chunked_request": true,
+        "response_blocked": true,
+        "response_chunked_blocked": true,
+        "response_oversized": true,
+        "response_empty": true,
+        "response_slow": true,
+        "valid_chunked_response": true,
+        "missing_client_certificate_denied": true,
+        "unauthenticated_zero_recipient_headers": true,
+        "restoration_positive": true
+      },
+      "http2": {
+        "requests": {
+          "concurrent_positive": true,
+          "concurrent_negative": true,
+          "pending_has_no_response_headers": true,
+          "pending_stream_open": true,
+          "late_byte_denied": true,
+          "capacity_denied": true,
+          "cancellation_releases_slot": true,
+          "trailers_denied": true,
+          "recipient_header_delta_matches": true,
+          "http2_observed_at_filter_listener": true
+        },
+        "responses": {
+          "timeout_denied": true,
+          "response_mismatch_denied": true,
+          "independent_response_accepted": true,
+          "positive_after_response_failures": true,
+          "recipient_header_delta_matches": true,
+          "http2_observed_at_filter_listener": true
+        }
+      },
+      "faults": [
+        {
+          "fault_branch_reached": true,
+          "request_runtime_failure_observed": true,
+          "runtime_cause_verified": true,
+          "two_worker_fault_attempts": true,
+          "zero_recipient_headers": true,
+          "no_response_leak": true,
+          "recovery_accepts": true,
+          "role": "front",
+          "fault": "trap_on_request"
+        },
+        {
+          "fault_branch_reached": true,
+          "request_runtime_failure_observed": true,
+          "runtime_cause_verified": true,
+          "two_worker_fault_attempts": true,
+          "zero_recipient_headers": true,
+          "no_response_leak": true,
+          "recovery_accepts": true,
+          "role": "front",
+          "fault": "exhaust_memory_on_request"
+        },
+        {
+          "fault_branch_reached": true,
+          "request_runtime_failure_observed": true,
+          "runtime_cause_verified": true,
+          "two_worker_fault_attempts": true,
+          "zero_recipient_headers": true,
+          "no_response_leak": true,
+          "recovery_accepts": true,
+          "role": "back",
+          "fault": "trap_on_request"
+        },
+        {
+          "fault_branch_reached": true,
+          "request_runtime_failure_observed": true,
+          "runtime_cause_verified": true,
+          "two_worker_fault_attempts": true,
+          "zero_recipient_headers": true,
+          "no_response_leak": true,
+          "recovery_accepts": true,
+          "role": "back",
+          "fault": "exhaust_memory_on_request"
+        }
+      ],
+      "lifecycle": {
+        "attempts": 992,
+        "leaks": 0,
+        "transport_failures": 91,
+        "recipient_headers": 0,
+        "recipient_and_probe_processes_stable": true,
+        "sealed_mutations_rejected": true,
+        "barrier_independently_verified": true,
+        "old_connections_terminated": true,
+        "missing_holder_contained": true,
+        "filter_free_startup_contained": true,
+        "upgrade_deny_on_both_workers": true,
+        "rollback_accepts": true,
+        "two_workers_configured": true
+      },
+      "artifact_failures": {
+        "invalid_configuration": {
+          "both_workers_deny": true,
+          "recovery_accepts": true
+        },
+        "oci_digest_mismatch": {
+          "both_workers_deny": true,
+          "recovery_accepts": true,
+          "agent_checksum_mismatch_attributed": true
+        },
+        "missing_oci_image": {
+          "both_workers_deny": true,
+          "recovery_accepts": true
+        },
+        "continuous_negative_traffic": {
+          "attempts": 2635,
+          "leaks": 0,
+          "transport_failures": 2,
+          "recipient_headers": 0,
+          "recipient_and_probe_processes_stable": true
+        }
+      },
+      "recipient_boundary": {
+        "workload_cannot_edit_controls": true,
+        "direct_recipient_denied": true,
+        "protected_route_recovers": true,
+        "negative_recipient_headers": 0
+      }
+    }
+  },
+  "local_host": {
+    "listener_identity": {
+      "tls12_full_and_three_resumed_sessions": true,
+      "tls13_full_and_three_resumed_sessions": true,
+      "missing_certificate_denied": true,
+      "non_spiffe_certificate_denied": true,
+      "foreign_ca_denied": true,
+      "forged_identity_header_does_not_authenticate": true,
+      "recovery_accepts": true,
+      "negative_recipient_headers": 0
+    },
+    "process_pressure": {
+      "container_memory_limit_mib": 128,
+      "kernel_oom_observed": true,
+      "continuous_negative_requests": 140,
+      "protected_response_leaks": 0,
+      "negative_recipient_headers": 0,
+      "restart_recovers": true
+    }
+  },
+  "benchmark_record": "tests/mesh/phase1-benchmark.json",
+  "cleanup": {
+    "owned_resources_removed": true,
+    "platform_specs_unchanged": true,
+    "binding_removed_before_namespace_parameters": true
+  },
+  "boundaries": {
+    "crd_changes_required": false,
+    "shared_control_plane_changes_required": false,
+    "custom_proxy_required": false,
+    "envoyfilter_required": false,
+    "ztunnel_alone_supported": false,
+    "real_dlp_implemented": false,
+    "external_egress_routing_certified": false,
+    "production_installer_implemented": false,
+    "private_deployment_metadata_published": false
+  }
+}

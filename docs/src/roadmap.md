@@ -2,9 +2,9 @@
 
 ## Ship evidence with every capability
 
-Versions below are milestone targets, not release dates or claims of completed
-work. The current tree is **0.1.0-dev.0**. Each phase includes code, synthetic
-tests, documentation, and an explicit exit gate. A failed security gate delays the
+Phases 0 and 1 are complete; subsequent versions are milestone targets, not
+release dates. The current tree is experimental **0.1.0**. Each phase includes
+code, synthetic tests, documentation, and an explicit exit gate. A failed security gate delays the
 release; the version number does not relax the requirement.
 
 ![Roadmap: foundation, host proof, bounded JSON DLP, AI egress, tenant-aware MCP, hardening, and production release.](assets/roadmap.svg)
@@ -21,43 +21,30 @@ administration controls before accepting external contributions.
 **Current implementation:** decision core, help/version/demo CLI, docs, scripts,
 and CI definitions. The following phase adds the experimental host adapter.
 
-## Phase 1 — Prove the host · in progress · 0.1.0-alpha.1 → 0.1.0
+## Phase 1 — Prove the host · complete · 0.1.0
 
-**Current evidence:** adapter, strict configuration, bounded lifecycle, OCI image,
-native tests and real Envoy tests implemented. WasmPlugin loading and denial were
-verified at four isolated attachment points. Single-filter inspection remains
-blocked by a missing host setting; the new [paired mode](paired-filter.md) passes
-local whole-body tests without that setting. Safe enrollment automation and
-full mesh validation remain open; the first [paired body matrix](paired-mesh.md)
-now passes all four attachments. The [runtime follow-up](mesh-runtime.md) adds
-attributed request faults and bounded HTTP/2 evidence at each application listener.
-Positive identity profiles pass under explicit test conditions, with a reproduced
-TLS-resumption caveat and an archived diagnostic mitigation; see
-[host integration](host-integration.md). See [Phase 1 evidence and remaining gates](phase1.md).
-Local HTTP/2 isolation, buffered-stream reload snapshots, invalid-policy handling,
-and guest memory failure now pass the [lifecycle suite](host-lifecycle.md).
-Rejected updates can retain an older policy despite newer admin metadata; rollout
-verification remains an explicit gate.
-The activation suite now covers local checksum failures, verified cache recovery,
-and sampled traffic during two-worker updates/restart. The CLI rejects unsupported
-direct remote loading; Istio-agent artifact verification still needs mesh evidence.
-The [stock-host feasibility experiment](stock-host.md) reproduces the blocker
-without custom fields and rejects early header continuation as a workaround.
-Unmodified Istio / Service Mesh is mandatory; the earlier
-[patch experiment](istio-proposal.md) is archived research, outside the delivery
-path. The paired candidate advances feasibility; verify complete enrollment
-before enabling acceptance through the full mesh matrix.
+**Delivered:** paired Rust Proxy-Wasm adapter, strict configuration, bounded
+stream lifecycle, native preflight tools, immutable OCI artifacts, and a
+reproducible private compatibility lab. Two standard WasmPlugins provide body
+inspection before request or response headers leave the protected boundary.
+No Istio or Service Mesh CRD, shared control-plane, or proxy changes are required.
 
-**Depends on:** foundation and access to a chosen test cluster/proxy image.
+**Exit evidence:** all seven authenticated stages passed at sidecar, ingress,
+egress-hop, and ambient waypoint attachments: identity/worker coverage, bodies,
+HTTP/2, attributed guest faults, guarded lifecycle, artifact failures, and bounded
+recipient bypass controls. Local tests add full/resumed TLS 1.2/1.3, actual capped
+proxy OOM and recovery, and a published performance baseline. Owned lab resources
+were removed; recorded platform specifications were unchanged.
 
-**Deliver:** `veilguard-wasm` thin adapter, pinned SDK, minimal OCI packaging,
-configuration validation, stream lifecycle, bounded denial, and compatibility lab.
-The prototype blocks protected traffic until a valid inspection path exists.
+The [Phase 1 ledger](phase1.md) defines the exact experimental contract and
+limitations. A complete pair, mandatory listener authentication or trusted HBONE,
+and verified maintenance controls are required. An absent holder is still unsafe;
+installation protection lives outside the guest. The original single-filter
+limitation and patch experiment remain archived evidence.
 
-**Exit gate:** every item in the [WasmPlugin compatibility spike](wasmplugin.md)
-is recorded. Prove zero protected bytes escape on denial, including response
-headers. Unknown identity, unsupported formats, and crashes fail closed. Publish
-one exact supported lab matrix. This milestone is experimental, not production DLP.
+**Boundary:** this milestone recognizes one exact synthetic body. It is not a
+DLP service or production release. The egress proof covers the inspected hop;
+mandatory external routing and real provider integration remain Phase 3.
 
 ## Phase 2 — Bounded JSON vertical slice · 0.2.0
 
@@ -130,7 +117,7 @@ Publish precise limitations. No blanket "prevents all data loss" claim.
 | Book and operator experience | Developer experience lead | First-time users and support owner |
 
 These are roles to assign, not assumed staffed teams. Do not estimate calendar
-delivery until staffing and the phase-1 host spike are known. Within each phase,
+delivery until staffing and each phase's scope are agreed. Within each phase,
 prioritize the smallest demonstrable protection boundary before more detectors.
 
 ## Open decisions

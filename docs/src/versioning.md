@@ -4,7 +4,7 @@
 
 | Contract | Initial value | Meaning |
 | --- | --- | --- |
-| Application/workspace | `0.1.0-dev.0` | Current development tree; experimental host image exists |
+| Application/workspace | `0.1.0` | Experimental Phase 1 host milestone; no production support |
 | Lab configuration | `phase1.v1alpha1` | Implemented deny/synthetic-probe contract, not a DLP policy |
 | Paired lab configuration | `phase1.v1alpha2` | Separate feature-gated two-filter experiment; no CRD API change |
 | DLP policy schema | Proposed `v1alpha1` | Future policy format, not implemented |
@@ -22,10 +22,11 @@ configurations deny new streams. Default builds reject it. The paired experiment
 image has its own pin in `deploy/istio/phase1-paired-artifact.json`. The older
 `phase1-artifact.json` identifies a single-filter snapshot; they are not interchangeable.
 
-The development CLI now has `pair-check` alongside the unchanged single-filter
+The development CLI has `pair-check` alongside the unchanged single-filter
 `host-check`. Its fixed report and the sanitized `veilguard.phase1.paired-evidence/1`
-record are experimental tooling contracts. Neither promotes the workspace to
-`0.1.0` or changes the guest schema. Native review accepts paired documents without
+record are experimental tooling contracts. The `tls-check` command adds bounded listener preflight for the explicit
+`validated_mtls_listener` identity profile. These tools do not certify a
+deployment or change Istio's resource schema. Native review accepts paired documents without
 enabling paired runtime features in normal Wasm artifacts.
 
 The matching alpha names do not couple these contracts. A policy schema change

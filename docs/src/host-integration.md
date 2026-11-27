@@ -1,5 +1,9 @@
 # Host integration · Turning findings into release gates
 
+> **Historical investigation.** The observations and artifact hashes below retain
+> their original scope. See [current Phase 1 acceptance](phase1.md) and the
+> [authenticated lab procedure](mesh-acceptance.md) for the current contract.
+
 **Investigation update · 2026-11-27 · experimental only**
 
 The second host experiment establishes authenticated identity on all four lab

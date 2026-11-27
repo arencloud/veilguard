@@ -12,7 +12,8 @@ bash scripts/build-wasm.sh
 python3 scripts/inspect-wasm.py
 cargo test --workspace --all-features --locked
 cargo build -p veilguard-cli --locked
-python3 -m unittest discover -s tests/host -p test_tools.py
+python3 -m unittest discover -s tests/host -p 'test_*.py'
+python3 -m unittest discover -s tests/mesh -p 'test_*.py'
 .tools/bin/mdbook build
 bash scripts/check-repository.sh
 bash scripts/scan-secrets.sh worktree
@@ -26,8 +27,9 @@ blocks and observation never claims to enforce. They do not test data detection 
 [synthetic host suite](phase1.md) now test the experimental interception path.
 The [lifecycle suite](host-lifecycle.md) exercises HTTP/2 and live ECDS updates in
 the pinned local host. The guest-OOM probe is compiled only into the separate
-fault artifact. These tests run in the host CI job; cluster compatibility and
-host-process memory pressure remain separate acceptance work.
+fault artifact. These tests run in the host CI job. The paired listener-identity
+suite covers full and resumed TLS 1.2/1.3, and the process-pressure suite verifies
+an actual kernel OOM in a disposable 128 MiB proxy container, denial, and recovery.
 The [activation suite](host-activation.md) samples negative traffic through artifact
 and policy transitions, validates that both worker counters advance during
 homogeneous policy samples, and checks an independent recipient header counter.
@@ -39,8 +41,9 @@ a passing suite is not a passing Phase 1 acceptance gate. It runs in host CI.
 The [paired suite](paired-filter.md) adds the separate feature-gated Rust build,
 exact configuration matching, shared/separate VMs, HTTP/2, independent ECDS
 reloads, missing resources, and faults in either instance. It also deliberately
-reproduces the unsafe missing-holder installation; that result leaves enrollment
-acceptance open rather than approving incomplete chains.
+reproduces the unsafe missing-holder installation. The current
+[mesh acceptance procedure](mesh-acceptance.md) contains this case using native
+admission, a verified network barrier, and termination of old connections.
 The [paired mesh record](paired-mesh.md) adds scoped four-attachment body tests,
 guarded waypoint rollout, separate identity results, and fault-configuration
 denial/recovery evidence. The private-dump helper tests reject warming-only or
@@ -56,6 +59,16 @@ The manual [archived Istio verification](istio-proposal.md) applies checksum-pin
 patches to fresh upstream source checkouts and tests their generated host configs
 on real Envoy. It runs separately from ordinary CI and does not deploy a cluster
 or contribute to stock-platform acceptance.
+
+The final [authenticated acceptance](mesh-acceptance.md) adds resumed identity,
+continuous guarded enrollment/upgrade/rollback, actual Istio-agent OCI digest
+mismatch and cache recovery, workload permissions, and direct-recipient controls
+at all four attachments. Its result is recorded separately from earlier narrower
+experiments. Stage receipts reject changed recipient/probe processes; at-most-once
+jobs recover interrupted exec responses without duplicating probe traffic.
+Owned resources are removed and recorded platform specifications compared before
+milestone closure. CI runs local synthetic suites; cluster runs require explicit
+private settings and operator acknowledgment.
 
 ## Test layers and remaining acceptance work
 
@@ -97,8 +110,11 @@ Measure baseline proxy versus proxy plus module. Report p50/p95/p99 latency,
 throughput, RSS/VM memory, allocations where observable, and failure rates. Include
 body sizes of 1, 8, and 64 KiB, multiple rule counts, concurrency, and negative
 adversarial inputs. Record hardware, runtime digest, compiler, and build profile.
-There are no current benchmark results. The architecture's 2 ms p95 target is a
-hypothesis until measured.
+The [Phase 1 baseline](mesh-acceptance.md#a-bounded-performance-baseline) measures
+the 30-byte fixture with and without the pair. Pair p95 was 25.903 ms versus
+6.945 ms for the baseline on that bounded profile; 10 ms holder polling adds
+latency in each direction. The architecture's 2 ms p95 overhead target is not met
+by this prototype. Larger bodies and real policy workloads belong to later phases.
 
 ## Documentation and workflow evidence
 

@@ -1,5 +1,9 @@
 # Streams, reloads, and memory faults
 
+> **Historical investigation.** The observations and artifact hashes below retain
+> their original scope. See [current Phase 1 acceptance](phase1.md) and the
+> [authenticated lab procedure](mesh-acceptance.md) for the current contract.
+
 **Local host evidence · 2026-11-27 · experimental `0.1.0-dev.0`**
 
 The lifecycle suite tests what happens when requests overlap, policy changes while
@@ -81,7 +85,7 @@ inside one Envoy process, or behavior under host/container OOM pressure.
 
 ## Reproduce and review
 
-Run both commands in the [Phase 1 local setup](phase1.md#what-you-can-run):
+Run both commands in the [Phase 1 local setup](phase1.md#reproduce-locally):
 `scripts/test-host.py` covers the baseline contract and TLS behavior;
 `scripts/test-host-lifecycle.py` covers these lifecycle cases. Both use fresh
 Docker resources, loopback ports, fixed fixtures, and private local diagnostics.

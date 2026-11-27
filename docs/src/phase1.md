@@ -1,240 +1,189 @@
-# Phase 1 · Host evidence and remaining gates
+# Phase 1 · Prove the host
 
-**Experimental · 2026-11-27 · workspace `0.1.0-dev.0`**
+**Phase 1 complete · 2026-11-27 · workspace `0.1.0` · experimental**
 
-The adapter runs in real Envoy and loads through Istio `WasmPlugin`. This is a
-host experiment, not a DLP release. The Phase 1 exit gate remains open. The single
-filter cannot obtain the required host option through stock WasmPlugin, while a
-new [paired-filter build](paired-filter.md) passes local body-inspection tests
-with that option absent. A first [paired mesh body matrix](paired-mesh.md) now
-passes all four attachments. Identity stability, lifecycle automation, and the
-complete mesh acceptance gate remain open.
-The [runtime follow-up](mesh-runtime.md) adds directly attributed trap/allocation
-failures and HTTP/2 isolation, cancellation, capacity, and timeout evidence at
-each attachment's application listener.
-Follow-up identity tests now pass on explicit lab profiles,
-with a TLS-resumption caveat; see [host integration](host-integration.md).
-Unmodified Istio / Service Mesh is a project constraint. The
-[stock-host experiment](stock-host.md) confirms the current adapter's feasibility
-blocker. The [pinned patch experiment](istio-proposal.md) is archived research,
-not a required platform change.
+VeilGuard uses two ordinary `extensions.istio.io/v1alpha1` WasmPlugins to inspect
+complete bounded messages before releasing request or response headers. The Rust
+module needs no custom host buffering option, Istio/Service Mesh CRD change,
+shared control-plane modification, or patched proxy. The
+[paired-filter chapter](paired-filter.md) explains the composition; the
+[authenticated acceptance guide](mesh-acceptance.md) supplies the repeatable lab.
 
-![Four attachment points share one Wasm module; full-body protection requires a host buffering gate and verified identity.](assets/phase1-host.svg)
+This milestone proves a host boundary. The prototype accepts only the exact
+30-byte body `{"fixture":"veilguard-phase1"}` in explicitly acknowledged lab mode;
+otherwise it denies. It is not yet a JSON policy engine, detector, redactor, or
+production DLP service. Phase 2 implements the first real bounded JSON policy.
 
-## What you can run
+![Front and back filters cooperate inside one proxy, inspecting a complete message before its headers and body leave the protected boundary.](assets/paired-filter.svg)
 
-`veilguard-wasm` implements Proxy-Wasm ABI 0.2.1 with SDK 0.2.5. Its default is
-immediate denial. An explicitly acknowledged lab mode accepts **only** the exact
-30-byte body `{"fixture":"veilguard-phase1"}` on each protected direction. It is
-not a JSON parser, detector, redactor, tenant authorization engine, or arbitrary
-allow mode. Unprotected directions are forwarded unchanged.
+## Acceptance ledger
+
+All seven authenticated mesh stages passed for sidecar, ingress, egress-hop,
+and waypoint attachments using the exact `0.1.0` artifacts below. The sanitized
+record is `tests/mesh/phase1-acceptance.json`, reproduced below.
+Each stage has a successful private receipt attesting stable recipient/probe
+processes, matching module hashes, and unchanged platform specifications.
+All owned test namespaces and admission resources were removed after verification.
+
+| Gate | Evidence and boundary |
+| --- | --- |
+| ABI and packaging | Rust 1.100.0, SDK 0.2.5, Proxy-Wasm ABI 0.2.1, `wasm32-unknown-unknown`; inspected one-layer OCI contents and independently hashed cached module bytes |
+| Stock host feasibility | Ordered front/back WasmPlugins; no `allow_on_headers_stop_iteration`; active-chain `pair-check` at every selected application listener |
+| Authenticated bodies | Fixed/chunked positive controls; last-byte, empty, oversized and slow-message rejection; zero rejected request headers at the recipient and no protected response headers or bytes |
+| Identity and workers | Mandatory TLS or trusted HBONE identity; 32 accepted connections per attachment, including 31 explicitly resumed TLS 1.3 sessions; both workers receive multiple connections |
+| HTTP/2 | Multiplexing, pending headers, capacity, cancellation, trailers, timeout, independent responses and recovery; application-listener protocol counters |
+| Guest faults | Both roles, trap and guest allocation failure, all four attachments; fresh guest markers plus host callback errors, two worker VMs reached, zero recipient headers and normal-module recovery |
+| Enrollment and lifecycle | Scoped native admission, verified ingress barrier, termination of old proxy connections, filter-free startup, missing holder, deny-policy upgrade and rollback under continuous negatives; all four attachments passed |
+| Artifact and policy failures | Invalid configuration, existing OCI image with wrong expected image digest, nonexistent OCI image, both-worker denial and cache-verified recovery; all four attachments passed |
+| Bypass boundaries | Direct workload restrictions and workload mutation-permission checks passed for the tested recipient. External egress routing and provider integration remain Phase 3 |
+| Host pressure | Disposable local proxy capped at 128 MiB, actual kernel OOM, continuous negative traffic without recipient headers or protected response leaks, successful restart |
+| Performance | Published bounded router-versus-pair benchmark; 16 MiB guest cap, independent container limits, measured polling cost |
+| Repository and evidence | Native/Wasm checks, privacy tests, book and diagram checks, private cluster diagnostics, ownership-checked cleanup and unchanged platform specifications |
+
+Acceptance is profile-specific. The public standalone host is Envoy 1.40.2/V8,
+pinned below. Exact cluster deployment identifiers and build metadata remain in
+private evidence. Testing a custom module on a vendor distribution does not
+create a vendor support or production compatibility promise.
+
+## Reproduce locally
 
 ```sh
+cargo build -p veilguard-cli --locked
 bash scripts/build-wasm.sh
-python3 scripts/inspect-wasm.py dist/veilguard.wasm
-bash scripts/build-wasm.sh --lab-faults
-python3 scripts/test-host.py \
-  --image envoyproxy/envoy@sha256:8de97e654644827d62afdbf7e1d3dc9fee01a8690d410dd1c63a30dc6b6cecbb \
-  --fault-wasm dist/veilguard-fault.wasm
+bash scripts/build-wasm.sh --paired
+bash scripts/build-wasm.sh --paired-faults
+python3 scripts/inspect-wasm.py dist/veilguard-paired.wasm
 python3 -m venv .tools/host-tests
 .tools/host-tests/bin/python -m pip install --require-hashes --only-binary=:all: -r tests/host/requirements.txt
-.tools/host-tests/bin/python scripts/test-host-lifecycle.py \
-  --image envoyproxy/envoy@sha256:8de97e654644827d62afdbf7e1d3dc9fee01a8690d410dd1c63a30dc6b6cecbb \
-  --fault-wasm dist/veilguard-fault.wasm
-python3 scripts/test-host-activation.py \
+.tools/host-tests/bin/python scripts/test-paired-host.py \
   --image envoyproxy/envoy@sha256:8de97e654644827d62afdbf7e1d3dc9fee01a8690d410dd1c63a30dc6b6cecbb
-python3 scripts/package-wasm.py
+.tools/host-tests/bin/python scripts/test-listener-identity.py \
+  --image envoyproxy/envoy@sha256:8de97e654644827d62afdbf7e1d3dc9fee01a8690d410dd1c63a30dc6b6cecbb
+.tools/host-tests/bin/python scripts/test-host-pressure.py \
+  --image envoyproxy/envoy@sha256:8de97e654644827d62afdbf7e1d3dc9fee01a8690d410dd1c63a30dc6b6cecbb
+.tools/host-tests/bin/python scripts/benchmark-host.py \
+  --image envoyproxy/envoy@sha256:8de97e654644827d62afdbf7e1d3dc9fee01a8690d410dd1c63a30dc6b6cecbb
 ```
 
-Docker, Python 3.10+, and OpenSSL are required for these synthetic test and packaging tools; all
-application code is Rust. Test ports bind only to loopback. The runner creates
-its own Docker network and removes its containers/network in `finally`. Private
-host logs stay under ignored `tmp/`, and are never uploaded by CI. Inspect failed
-tests locally. Interrupted processes may require manual removal of their uniquely
-named `veilguard-host-*` containers and network.
+Docker, Python 3.10+, and OpenSSL are test tools; application code is Rust. Local
+ports bind only to loopback. The runners create disposable containers/networks
+and clean them in `finally`; diagnostics stay in ignored `tmp/`. CI never uploads
+them. An interrupted process can require ownership-reviewed local cleanup.
 
-The host runner checks request and response buffering, chunking, a last-byte
-mismatch, empty/oversized content, unsupported content type, response timeout,
-stream overload, cancellation, invalid configuration, forged identity headers,
-and VM traps. The mock recipient counts **header arrivals**, so a rejected body
-cannot hide an earlier forwarded request. Response denials must contain only a
-fixed error or an empty body, without the original synthetic response header.
-The [lifecycle suite](host-lifecycle.md) adds multiplexed HTTP/2, ECDS policy reloads,
-and guest memory exhaustion. Its small HTTP/2 dependency stack is test-only.
-The [activation suite](host-activation.md) adds artifact checksum/cache tests and
-sampled negative traffic across updates and restart on two workers.
-
-## Evidence matrix
-
-| Profile | Loading / immediate deny | Complete body inspection | Fault behavior |
-| --- | --- | --- | --- |
-| Local Envoy 1.40.2, V8, host option enabled | Passed | Exact fixture accepted; HTTP/1 and bounded HTTP/2 negative cases blocked | Invalid config, capacity/cancellation, timeout, VM trap, guest OOM and ECDS reload checks passed |
-| Local same host, single filter, option disabled | Passed | Fixture times out closed; no upstream headers | Missing option reproduced |
-| Local same host, paired build, option omitted | Passed with complete ordered pair | Fixed/chunked bodies and HTTP/2 cases pass | Skew, reloads, missing ECDS resources, trap/OOM checks pass; removing holder entirely exposes headers |
-| Paired build through all four isolated mesh attachments | Active order and independent deny barrier checked | First body matrix and bounded HTTP/2 scenarios pass; guest identity checked separately | [Runtime-attributed request faults](mesh-runtime.md) pass; not the complete authenticated acceptance matrix |
-| Isolated sidecar attachment | Passed through WasmPlugin | Fixture times out closed | Invalid config, VM trap and missing digest blocked; restore/restart passed |
-| Isolated ingress gateway attachment | Passed through WasmPlugin | Fixture times out closed | Invalid config, VM trap and missing digest blocked; restore/restart passed |
-| Isolated egress gateway attachment | Passed through WasmPlugin | Fixture times out closed | Invalid config, VM trap and missing digest blocked; restore/restart passed |
-| Isolated ambient waypoint attachment | Passed with Gateway `targetRefs` | Fixture times out closed | Invalid config, VM trap and missing digest blocked; restore/restart passed |
-| Ambient ztunnel alone | Not applicable | No HTTP Wasm extension point | Requires an L7 waypoint |
-
-The four timeout rows above describe the older single-filter baseline. The new
-paired row describes separate follow-up tests. Neither is a supported vendor
-matrix. The egress case exercised a gateway hop; enforced routing, alternate-path
-bypass, TLS origination, and real external destinations were not tested. Gateway
-clients used synthetic HTTP inside the isolated lab. No production workload was
-a test target. Exact cluster identifiers, topology, proxy metadata and credentials
-are deliberately excluded from this public book; raw evidence stays private.
-
-Cluster missing-artifact tests used a nonexistent OCI digest and observed the
-proxy's blocking fallback. A wrong module checksum now has local HTTP-fetch
-evidence; a valid OCI manifest with a wrong checksum through the Istio agent
-remains untested. Cluster restart tests verified denial after readiness. Local
-two-worker probes now span updates and restart, but sampled requests do not
-exhaustively prove that no startup or rollout bypass window exists.
-
-The initial generic identity checks denied every cluster target. The
-[follow-up investigation](host-integration.md) now establishes positive identity
-checks on explicit mutual-TLS sidecar/gateway profiles and the waypoint's trusted
-HBONE filter state. TLS resumption loses the validation signal on the tested
-host; repeated checks passed with a scoped lab mitigation. These profiles remain
-experimental. No fallback to request headers was added.
-
-## The buffering gate
-
-For the selected ABI, the default host mapping of a headers callback returning
-`Pause` stops **all** iteration. Body callbacks then do not reach the module while
-headers remain held. VeilGuard's timer returns a denial rather than releasing an
-uninspected message.
-
-Envoy's `PluginConfig.allow_on_headers_stop_iteration: true` changes that behavior:
-headers can remain held while the module receives body callbacks. The local test
-sets this host option explicitly. The tested Istio-generated ECDS configuration
-omits it at all four attachments. Adding this key to `pluginConfig` would send it
-to the guest as application JSON; it does **not** set the Envoy option, and the
-strict parser rejects it.
-
-The [Envoy API](https://www.envoyproxy.io/docs/envoy/latest/api-v3/extensions/wasm/v3/wasm.proto.html),
-[Envoy implementation](https://github.com/envoyproxy/envoy/blob/v1.40.2/source/extensions/common/wasm/context.cc),
-and [Istio request for this setting](https://github.com/istio/istio/discussions/60126)
-describe the relevant distinction. The conclusion above also comes from the
-option-on/option-off wire tests and inspection of the generated lab configuration.
-
-**Feasibility gate:** the [paired implementation](paired-filter.md) now supplies
-a locally verified composition using existing WasmPlugin capabilities. Complete
-its installation and mesh acceptance gates before claiming platform support.
-The [single-filter callback probe](stock-host.md) explains the original failure: default header
-pause suppresses body callbacks, while early continuation forwards headers before
-inspection. The normal adapter keeps bounded denial. Custom CRDs, patched Istiod,
-and a vendor-unsupported EnvoyFilter dependency are outside the completion plan.
-An alternative architecture or a weaker protection contract requires an explicit
-decision; neither is silently substituted for complete message protection.
+For the four mesh profiles, use `scripts/test-mesh.py` and the
+[private preparation, acceptance, and cleanup procedure](mesh-acceptance.md#reproduce-without-publishing-private-evidence).
+Do not point the destructive synthetic tests at an application namespace.
 
 ## Configuration contract
 
-The current schema is **`phase1.v1alpha1`**, distinct from the proposed DLP policy
-schema and Istio's Kubernetes API version. Unknown keys, duplicate fields, invalid
-values, oversized configurations, and unsupported versions are rejected.
+The paired schema is **`phase1.v1alpha2`**, separate from Istio's API version and
+from the future DLP policy schema. Build with `paired-filter`. Default builds
+retain the older single-filter `phase1.v1alpha1` contract and its stock-host
+limitation. They are not interchangeable artifacts.
 
 | Field | Contract |
 | --- | --- |
-| `schema_version` | Required; exactly `phase1.v1alpha1` |
-| `mode` | `deny` by default; `synthetic_probe` only with explicit lab acknowledgment |
-| `direction` | Required: `request`, `response`, or `both` |
-| `max_body_bytes` | Required; 1–65,536 bytes, checked before copying the host buffer |
-| `max_active_streams` | Required; 1–128 per plugin root/worker |
-| `buffer_timeout_ms` | Required; 100–30,000 ms per held message, checked on a 100 ms tick |
-| `require_peer_identity` | Defaults to `true`; missing/unverified properties deny |
-| `identity_source` | `downstream_tls` by default; `istio_peer_principal` only on a reviewed HBONE waypoint profile |
-| `acknowledge_lab_only` | Defaults to `false`; must be true for synthetic probe or fault injection |
-| `lab_fault` | Omit normally; `trap_on_request` or `exhaust_memory_on_request` requires the separate `lab-faults` build and acknowledgment |
+| `schema_version` | Exactly `phase1.v1alpha2` for the pair |
+| `mode` | `deny` by default; `synthetic_probe` requires explicit lab acknowledgment |
+| `direction` | `request`, `response`, or `both`; the fixture must match every protected direction |
+| `max_body_bytes` | 1–65,536 bytes; checked before copying the host buffer |
+| `max_active_streams` | 1–128 per root/worker |
+| `buffer_timeout_ms` | 100–30,000 ms; bounded holding with deadline precedence |
+| `require_peer_identity` | Defaults to true; missing required identity denies |
+| `identity_source` | `downstream_tls`, explicit `validated_mtls_listener`, or reviewed waypoint `istio_peer_principal` |
+| `acknowledge_lab_only` | Required true for paired mode and synthetic/fault operation |
+| `pair` | Complementary `front`/`back` roles and matching 1–32-character compatibility revision |
+| `lab_fault` | Omit normally; request trap or allocation failure requires the separate fault build |
 
-Configuration is at most 4 KiB. Each stream holds an immutable configuration
-snapshot. Invalid configuration activates a deny guard for new streams; it does
-not fail VM configuration and risk an xDS NACK retaining a filter-free listener.
-Existing contexts retain their snapshot; this now passes a local ECDS reload test
-with an active buffered stream. A host-rejected update is different: the worker
-can retain its earlier policy even when the admin dump reports the new version.
-See [reload evidence and rollout requirements](host-lifecycle.md#policy-reloads-have-two-failure-boundaries).
+Configuration is at most 4 KiB. Unknown keys, duplicates, unsupported versions,
+invalid limits, or incompatible peer settings deny. A stream keeps an immutable
+snapshot; new streams deny during peer revision skew. An invalid guest policy
+activates a deny guard instead of NACKing configuration and potentially retaining
+a filter-free listener. Host rejection is a different boundary: a previous policy
+can remain active. The desired policy must therefore be proven at the wire on
+both workers, not inferred from an admin version or Kubernetes write.
 
-The default peer check requires `connection.mtls`,
-`connection.peer_certificate_valid`, and a bounded SPIFFE URI SAN. The explicit
-waypoint alternative reads authenticated peer filter state; see
-[identity source requirements](host-integration.md). Neither path reads identity
-from caller headers. Correct listener configuration remains part of the trusted
-boundary. Trust-domain allowlists and tenant authorization are not implemented.
-See [Envoy attributes](https://www.envoyproxy.io/docs/envoy/latest/intro/arch_overview/advanced/attributes).
+Messages require `application/json`, no content encoding, and complete bounded
+bodies. Empty, incomplete, oversized, mismatched, and trailer-only messages deny.
+Original response headers are never part of an approved denial. First-party
+contexts emit fixed reasons, not body fragments or identities. They disable
+outbound HTTP/gRPC helper calls; retained SDK imports do not make the guest a
+capability sandbox. Review host access logging and tracing independently.
 
-Bodies must have content type `application/json`, no content encoding, and fit the
-configured limit. Empty, trailer-only, unsupported, incomplete, and mismatched
-messages deny. Original response headers are cleared before a local response.
-The plugin emits fixed reason codes, never body fragments or identity strings.
-Bounded HTTP/2 multiplexing passes local and sampled mesh isolation, timeout,
-cancellation, capacity and trailer-denial tests. The mesh tests require HTTP/2
-counter evidence at the application listener, not only at the client or HBONE
-transport. They do not constitute the complete authenticated acceptance matrix.
-Informational 1xx responses, upgrades, gRPC, compressed bodies, and streaming
-protocols have not passed a protection gate and are unsupported.
+## Identity and installation are part of the boundary
 
-The build caps guest linear memory at 16 MiB. This is **not** a cap on Envoy buffers,
-process memory, connections, or all workers combined. Configure host limits and
-idle timeouts separately. The synthetic host uses an 8 KiB connection buffer limit;
-guest allocation failure now passes a local fail-closed test. Host/process memory
-pressure, production capacity sizing and multi-worker stress remain pending.
+The session-safe listener profile requires TLS to authenticate the client before
+HTTP exists. `veilguard tls-check` reviews the selected socket and resolved active
+validation secret, without echoing either. Positive and negative wire probes are
+still mandatory. The original certificate-valid-property mode remains unchanged;
+there is no silent fallback. HBONE identity must originate in the authenticated
+waypoint chain, never a caller header. See [ADR-013](decisions.md#adr-013--authenticate-resumed-connections-through-a-mandatory-tls-listener).
 
-First-party contexts disable outgoing HTTP/gRPC helper calls and emit no logs.
-The SDK's fallback context still retains outbound ABI imports. The module is not
-a capability sandbox, and host access logs or tracing require separate operator
-review. The ABI inspection script checks structure/imports/exports/memory limits;
-actual Envoy execution supplies the host validation evidence.
-Only the agent-resolved local-file loading profile can pass `host-check`.
-Fail-closed VM settings alone do not establish enforcement before a filter is
-loaded; the [activation investigation](host-activation.md) records this distinction.
+A referenced-but-missing ECDS extension blocks. A holder removed from the chain
+entirely can expose headers before its peer detects the absence. The local suite
+continues reproducing this unsafe installation as a regression control.
+`FAIL_CLOSE` cannot protect an attachment that is absent. A scoped admission seal,
+independently verified network barrier, terminated old connections, and complete
+pair preflight are therefore required for enrollment and maintenance. The
+[maintenance guide](mesh-acceptance.md#maintenance-with-a-verified-traffic-barrier)
+defines the tested sequence and trusted administrator boundary.
 
-## Artifact and publication
+## Artifact identity
 
-Experimental images are available in
-[quay.io/arencloud/veilguard](https://quay.io/repository/arencloud/veilguard).
-The earlier normal artifact is pinned in `deploy/istio/phase1-artifact.json`;
-the tested paired artifact is in `deploy/istio/phase1-paired-artifact.json`.
-It is not a signed or promoted release. Experimental tags use
-`0.1.0-phase1-<bundle-hash-prefix>`; do not infer support from a tag.
+The normal paired pin is `deploy/istio/phase1-paired-artifact.json`. The fault pin
+is under `deploy/istio/lab/` and must never be promoted. Earlier measurements retain
+their own exact hashes in the historical evidence records.
+
+For an OCI URL, **the image manifest digest and Wasm module checksum are different
+identifiers**. `WasmPlugin.sha256` checks the image digest; independently hash the
+agent's extracted local module for guest-byte attestation. A valid tagged image
+with a deliberately wrong expected image digest must produce an attributed agent
+checksum failure. A nonexistent image tests availability, not checksum validation.
+See the [WasmPlugin reference](https://istio.io/latest/docs/reference/config/proxy_extensions/wasm-plugin/).
 
 ```sh
-# Uses existing local registry authentication; never put credentials in arguments.
-python3 scripts/package-wasm.py --push
+# Opt-in publication using existing local registry authentication.
+python3 scripts/package-wasm.py --module dist/veilguard-paired.wasm --push
 ```
 
-Publication is opt-in and is not performed by CI. The packager submits only
-`plugin.wasm`, `LICENSE`, and `NOTICE` as build context and verifies the saved image
-before upload. All three files must be in **one layer** for the tested Istio
-compatibility layout. A separate license layer caused image extraction to fail
-in the lab; a generic proxy denial was not accepted as proof that VeilGuard ran.
-See the [Istio image fetcher](https://github.com/istio/istio/blob/master/pkg/wasm/imagefetcher.go).
+The packager submits only `plugin.wasm`, `LICENSE`, and `NOTICE` as build context,
+checks all three files in one layer, and verifies saved bytes before publication.
+Paths are remapped before compilation. The experimental images are available at
+[the project registry](https://quay.io/repository/arencloud/veilguard). They are not
+signed, promoted production releases. Signing, SBOM/provenance automation, and
+independent security review remain the Phase 5 hardening work in the roadmap.
 
-The module checksum identifies Wasm bytes; the OCI digest identifies the container
-manifest. Use the latter in `oci://…@sha256:…`. Build paths are remapped before
-packaging. Fault-enabled images are laboratory artifacts only; never promote one.
-A signed provenance/SBOM/reproducible release pipeline remains future work.
+## Limits that remain after this milestone
 
-## Close Phase 1 before expanding scope
+- No DLP policy, JSON transformation, identifier detector, tenant mapping, or
+  arbitrary allow mode. The accepted fixture is a host test, not useful DLP.
+- Ambient requires a waypoint; ztunnel alone cannot inspect HTTP bodies.
+- The tested sidecar path is inbound SERVER traffic. The gateway profile requires
+  client mutual TLS. Public anonymous ingress and application-plaintext outbound
+  identity need separately designed and tested profiles.
+- The egress proof covers the inspected gateway hop and bounded lab recipient.
+  Mandatory external routing, TLS origination to real providers, redirects,
+  retries, and alternate internet paths are Phase 3 end-to-end work.
+- No protection claim for gRPC, streaming, upgrades, compressed content, or
+  informational 1xx responses. Unknown formats remain unsupported.
+- The 16 MiB guest limit does not cap host buffers, all VM/worker memory, or process
+  memory. The measured 30-byte benchmark is not production capacity sizing.
+- Native admission and network policies rely on trusted administrators. The lab
+  runner is not a production enrollment controller or a defense against a cluster
+  administrator deliberately removing enforcement.
 
-1. Validate paired installation, listener order, and rollout using released
-   WasmPlugin capabilities. Local and first mesh body tests now pass with the
-   complete pair; removing the holder exposes headers and remains an enrollment gate.
-   The runtime follow-up observed mixed acceptance/denial after a barrier update
-   before later probes denied; a fixed delay cannot certify barrier activation.
-   The single-filter option remains unavailable. Platform patch adoption is excluded.
-2. Complete identity/profile hardening: resolve TLS resumption, validate trusted
-   filter-state provenance on upgrades, and prove filter ordering on each topology.
-3. Complete the authenticated body/negative/fault matrix through each attachment;
-   the first body-only matrix is recorded in the paired mesh chapter.
-4. Extend reload evidence and continuous traffic coverage through startup,
-   restart and rollback. Sampled mesh HTTP/2 and attributed request trap/guest
-   allocation-failure cases now pass. Host memory pressure, agent/OCI digest
-   mismatch and proof that the desired policy reached each worker remain open.
-5. Publish a reproducible supported host matrix, benchmark profile, and complete
-   private evidence review. Keep the current development version until these pass.
+The original [single-filter investigation](stock-host.md),
+[identity investigation](host-integration.md), [first paired matrix](paired-mesh.md),
+and [runtime follow-up](mesh-runtime.md) remain historical evidence. Their failed
+or narrower observations are preserved; later tests do not rewrite them.
 
-Phase 2 adds real JSON policy and transformations only after that boundary is
-proven. The [roadmap](roadmap.md) retains this dependency explicitly.
+## Machine-readable acceptance
+
+<details>
+<summary>Open the sanitized, artifact-bound acceptance record</summary>
+
+```json
+{{#include ../../tests/mesh/phase1-acceptance.json}}
+```
+
+</details>

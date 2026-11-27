@@ -6,7 +6,8 @@ Use Git and rustup on Linux or macOS. Rust 1.100.0 and edition 2024 are pinned i
 the repository. Rustup installs missing components when Cargo is invoked. Initial
 tool installation requires network access. The CLI makes no network calls; its
 `host-check` command reads one bounded host configuration from standard input;
-`pair-check` reviews a selected ordered pair. Both emit fixed checks without
+`pair-check` reviews a selected ordered pair, and `tls-check` reviews mandatory
+client-TLS configuration. All emit fixed checks without
 printing configuration values; see [private preflight](paired-mesh.md).
 They never scan application payloads. Windows application development is not yet tested;
 the repository scripts require Bash and Unix utilities.
@@ -22,7 +23,7 @@ cargo run -p veilguard-cli -- demo
 Expected output from the last two commands:
 
 ```text
-veilguard 0.1.0-dev.0
+veilguard 0.1.0
 Synthetic decision: Block (incomplete inspection)
 ```
 
@@ -35,13 +36,13 @@ and exit status 2 without echoing the argument.
 ## Build the experimental Wasm adapter
 
 ```sh
-bash scripts/build-wasm.sh
-python3 scripts/inspect-wasm.py
+bash scripts/build-wasm.sh --paired
+python3 scripts/inspect-wasm.py dist/veilguard-paired.wasm
 ```
 
-The module is written to ignored `dist/veilguard.wasm`. See the
+The module is written to ignored `dist/veilguard-paired.wasm`. See the
 [Phase 1 guide](phase1.md) for Docker host tests, OCI packaging, configuration,
-and the current Istio buffering limitation.
+and the required paired installation contract.
 
 ## Read the local book
 
@@ -87,4 +88,4 @@ does not print findings or retain its temporary log. See
 | Documentation tool not found | Use `.tools/bin/mdbook`, or install the pinned version as above |
 | Filename guard rejects a commit | Inspect your index locally; remove private/generated paths from Git tracking |
 | Scanner fails without findings | Check the pinned binary version and config locally; do not paste raw output |
-| The deployment example does not work | Replace scoped lab placeholders; it denies by design. Read the [Phase 1 host limitation](phase1.md) |
+| The deployment example does not work | Replace scoped lab placeholders; it denies by design. Read the [paired acceptance procedure](mesh-acceptance.md) |

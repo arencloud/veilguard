@@ -1,6 +1,6 @@
 # Paired filters · inspect before either boundary opens
 
-**Experimental implementation · Phase 1 remains open · `0.1.0-dev.0`**
+**Experimental paired implementation · `0.1.0` · synthetic data only**
 
 VeilGuard now has an experimental Rust adapter mode that composes **two ordinary
 WasmPlugin instances**. The local host receives no `allow_on_headers_stop_iteration`
@@ -138,25 +138,14 @@ are release gates**, not optional housekeeping. `FAIL_CLOSE` does not protect
 traffic from a filter that is no longer in its chain. A pair cannot certify its
 own correct listener enrollment from its guest policy alone.
 
-The [mesh validation procedure](paired-mesh.md) uses this sequence:
-
-1. Use an isolated synthetic workload with an independently verified deny barrier
-   before changing enrollment. A narrowly scoped existing `AuthorizationPolicy`
-   DENY is a candidate; validate its effective attachment on the chosen topology.
-2. Install the back instance, then the front, with identical targeting and pinned
-   artifacts. Verify the active ordered pair on every relevant listener; successful
-   Kubernetes writes or ECDS metadata alone are insufficient.
-3. Keep the barrier for application traffic while testing the pair on an isolated
-   synthetic route/workload. Remove the barrier only after positive and negative
-   probes establish the intended policy at the real attachment.
-4. For updates, use matching revisioned snapshots and expect denial during skew.
-   For removal, restore and verify the deny barrier before changing either filter.
-
-This uses existing [AuthorizationPolicy functionality](https://istio.io/latest/docs/reference/config/security/authorization-policy/)
-but is **an operator procedure, not an implemented atomic installer**. Continuous
-traffic during enrollment, drift/deletion handling, response-header protection
-through failed rollouts, and recovery still need mesh proof. Do not enable paired
-synthetic acceptance on ordinary application traffic.
+The [authenticated mesh procedure](mesh-acceptance.md#maintenance-with-a-verified-traffic-barrier)
+uses a scoped native admission seal, an independently verified ingress-deny
+network policy, and termination of the old proxy connections before pair
+mutation. It verifies active chains, cached module bytes, identity, and desired
+policy at the wire before reopening. Continuous negatives and stable recipient
+counters cover filter-free startup, missing-holder containment, upgrade, and
+rollback. These controls use released platform APIs and require trusted
+administration; the lab runner is not a production enrollment controller.
 
 ## Reviewable manifest and next gate
 
@@ -172,8 +161,8 @@ For sidecar outbound or gateway traffic, review both `match` settings together.
 {{#include ../../deploy/istio/paired.yaml.example}}
 ```
 
-The next gate extends the first mesh body matrix into complete authenticated
-installation, rollout, and fault acceptance using released APIs.
-TLS resumption, filter ordering with other extensions, bypass paths, host pressure,
-artifact provenance, performance and the complete [Phase 1 ledger](phase1.md)
-remain open. The prototype is still an exact-fixture host experiment, not DLP.
+The [Phase 1 ledger](phase1.md) records the final authenticated host matrix,
+including resumed identity, both workers, lifecycle, artifact failures, and
+bypass controls. Only the tested complete chain and installation contract are
+covered. The prototype is an exact-fixture host experiment; real bounded JSON
+policy and redaction are the Phase 2 work.

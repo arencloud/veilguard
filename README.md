@@ -12,20 +12,20 @@ contract is **`apiVersion: extensions.istio.io/v1alpha1`, `kind: WasmPlugin`**.
 The planned actions are **allow, block, redact, and audit**, evaluated locally
 against an explicit policy.
 
-**Status: Phase 1 host experiment · `0.1.0-dev.0` · Apache-2.0**
+**Status: Phase 1 complete · experimental `0.1.0` · Apache-2.0**
 
-> The Rust Proxy-Wasm adapter and experimental OCI image now exist. The adapter
-> defaults to denial; its optional lab mode accepts exactly one synthetic body.
-> Loading and denial were exercised at sidecar, ingress, egress, and ambient
-> waypoint attachments. An experimental [paired-filter build](docs/src/paired-filter.md)
-> now passes local tests and a first [four-attachment body matrix](docs/src/paired-mesh.md)
-> using two cooperating filters and no custom host option. A separate
-> [runtime follow-up](docs/src/mesh-runtime.md) adds attributed fault and HTTP/2
-> evidence at all four application attachments. Identity stability,
-> safe lifecycle automation, and broader mesh acceptance remain open: a removed
-> header holder can expose headers. The project requires unmodified
-> Istio / Service Mesh; custom platform patches remain archived research.
-> Detectors and redaction are not implemented. No production use is supported.
+> The paired Rust Wasm adapter passed authenticated acceptance at **sidecar,
+> ingress gateway, egress gateway hop, and ambient waypoint** attachments using
+> existing `WasmPlugin` features. No Istio or Service Mesh CRD, shared control
+> plane, or proxy patch is required. The [acceptance ledger](docs/src/phase1.md)
+> records body protection, HTTP/2, resumed TLS identity, faults, guarded rollout,
+> artifact failures, and recipient bypass controls.
+>
+> This is a host foundation: the adapter defaults to denial and its acknowledged
+> lab mode accepts exactly one synthetic body. Safe use requires the complete
+> pair, authenticated listener profile, and verified maintenance controls.
+> **DLP policies, detectors, and redaction are Phase 2 work. No production use is
+> supported.**
 
 [Read the book](docs/src/README.md) ·
 [Architecture](docs/src/architecture.md) ·
@@ -102,7 +102,7 @@ personal or confidential data is absent. See [repository security](docs/src/repo
 | Location | Purpose |
 | --- | --- |
 | `crates/veilguard-core` | Payload-free decision types and fail-closed semantics |
-| `crates/veilguard-cli` | Development demo and bounded private host/pair preflight checks |
+| `crates/veilguard-cli` | Development demo and bounded private host/pair/TLS preflight checks |
 | `crates/veilguard-wasm` | Experimental ABI adapter, strict configuration, bounded stream lifecycle |
 | `docs/src` | The VeilGuard Book and diagrams |
 | `deploy/istio` | Scoped Phase 1 deny-only WasmPlugin templates |

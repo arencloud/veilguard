@@ -1,5 +1,9 @@
 # Mesh runtime evidence · faults and HTTP/2
 
+> **Historical investigation.** The observations and artifact hashes below retain
+> their original scope. See [current Phase 1 acceptance](phase1.md) and the
+> [authenticated lab procedure](mesh-acceptance.md) for the current contract.
+
 **Experimental follow-up · 2026-11-27 · `0.1.0-dev.0` · Phase 1 remains open**
 
 This follow-up strengthens the [first paired mesh matrix](paired-mesh.md) in two

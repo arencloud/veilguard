@@ -1,5 +1,9 @@
 # Stock-platform feasibility · measure before promising
 
+> **Historical investigation.** The observations and artifact hashes below retain
+> their original scope. See [current Phase 1 acceptance](phase1.md) and the
+> [authenticated lab procedure](mesh-acceptance.md) for the current contract.
+
 **2026-11-27 · single-filter investigation · `0.1.0-dev.0`**
 
 **Follow-up:** the [paired-filter implementation](paired-filter.md) now passes

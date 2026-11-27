@@ -18,6 +18,7 @@
 # Part III — Build and operate
 
 - [Phase 1: host evidence](phase1.md)
+- [Authenticated acceptance and maintenance](mesh-acceptance.md)
 - [Host integration and identity](host-integration.md)
 - [Stock-platform feasibility](stock-host.md)
 - [Paired filters on the stock host](paired-filter.md)

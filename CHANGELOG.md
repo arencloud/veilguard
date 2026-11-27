@@ -2,7 +2,30 @@
 
 Changes are recorded here before a tagged release. Dates use ISO 8601.
 
-## Unreleased — 0.1.0-dev.0
+## 0.1.0 — Phase 1 milestone (2026-11-27)
+
+Experimental host milestone; no signed or production-supported release is promoted.
+
+- Completed authenticated acceptance for sidecar, ingress, egress-hop, and ambient
+  waypoint profiles with two standard WasmPlugins. No platform CRD or shared
+  control-plane changes, proxy patches, or EnvoyFilter dependency.
+- Added an explicit mandatory-listener identity contract that survives TLS
+  resumption, bounded private `tls-check`, and full/resumed TLS regression tests.
+- Added reproducible private mesh tests, stage receipts, at-most-once probe jobs,
+  stable counters, native admission seals, verified network barriers, guarded
+  filter-free startup, upgrade/rollback, OCI mismatch/recovery, and bypass checks.
+- Verified actual capped local proxy OOM and recovery; published the measured
+  baseline, exact normal/fault artifact pins, and sanitized final acceptance.
+- Updated the book, deployment examples, roadmap, diagrams, CI, and repository
+  privacy safeguards. Removed owned cluster test resources after verification.
+- The adapter still accepts only one acknowledged synthetic fixture. Real JSON
+  policy, detectors, redaction, and metadata-only decision events begin in Phase 2.
+  The 10 ms holder polling cost is measured; no production latency claim is made.
+
+## Historical development — 0.1.0-dev.0
+
+The entries below preserve what was established at each earlier snapshot. Their
+open gates and failures are historical; the final contract is in the Phase 1 book.
 
 ### Mesh fault attribution and HTTP/2
 

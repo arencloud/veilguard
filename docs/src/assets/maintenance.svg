@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="690" viewBox="0 0 1200 690" role="img" aria-labelledby="title desc">
+  <title id="title">VeilGuard maintenance: verify before reopening</title>
+  <desc id="desc">An admitted and sealed pair enters a verified network barrier. The old proxy process is terminated before maintenance permits plugin changes. Active configuration, bytes, identity and worker behavior are verified. Admission is sealed before traffic reopens. A failed check leaves the barrier closed.</desc>
+  <defs>
+    <linearGradient id="bg" x2="1" y2="1"><stop stop-color="#101d35"/><stop offset="1" stop-color="#182d40"/></linearGradient>
+    <marker id="arrow" markerWidth="9" markerHeight="9" refX="7" refY="4" orient="auto"><path d="M0 0 L8 4 L0 8" fill="#76ddce"/></marker>
+  </defs>
+  <rect width="1200" height="690" rx="24" fill="url(#bg)"/>
+  <g font-family="system-ui,sans-serif">
+    <text x="48" y="57" fill="#83e6d7" font-size="14" letter-spacing="3">VEILGUARD · PHASE 1</text>
+    <text x="48" y="104" fill="#f1f6ff" font-size="32" font-weight="700">Verify the boundary before reopening traffic</text>
+    <text x="48" y="139" fill="#bdcde0" font-size="18">Existing APIs. Two ordered filters. An independently checked maintenance barrier.</text>
+    <g fill="#203a50" stroke="#48677d" stroke-width="1.5">
+      <rect x="48" y="185" width="330" height="132" rx="14"/>
+      <rect x="435" y="185" width="330" height="132" rx="14"/>
+      <rect x="822" y="185" width="330" height="132" rx="14"/>
+      <rect x="822" y="381" width="330" height="132" rx="14"/>
+      <rect x="435" y="381" width="330" height="132" rx="14"/>
+      <rect x="48" y="381" width="330" height="132" rx="14"/>
+    </g>
+    <g fill="#f1f6ff" font-size="21" font-weight="650">
+      <text x="70" y="222">1 · Seal plugin mutations</text><text x="457" y="222">2 · Close the network path</text><text x="844" y="222">3 · End old connections</text>
+      <text x="844" y="418">4 · Change under the barrier</text><text x="457" y="418">5 · Verify and seal again</text><text x="70" y="418">6 · Reopen and prove policy</text>
+    </g>
+    <g fill="#c5d6e7" font-size="16">
+      <text x="70" y="257">Native admission rejects create,</text><text x="70" y="282">update, and delete while sealed.</text>
+      <text x="457" y="257">Ingress-deny NetworkPolicy;</text><text x="457" y="282">verify on an unprotected port.</text>
+      <text x="844" y="257">Replace only the proxy process;</text><text x="844" y="282">retain recipient evidence.</text>
+      <text x="844" y="453">Permit owned maintenance;</text><text x="844" y="478">install or restore the full pair.</text>
+      <text x="457" y="453">Check chain, cached bytes, TLS;</text><text x="457" y="478">seal before removing the barrier.</text>
+      <text x="70" y="453">Desired policy on both workers;</text><text x="70" y="478">negative traffic never reaches app.</text>
+    </g>
+    <g fill="none" stroke="#76ddce" stroke-width="3" marker-end="url(#arrow)">
+      <path d="M380 251 H424"/><path d="M767 251 H811"/><path d="M987 320 V370"/>
+      <path d="M820 447 H778"/><path d="M433 447 H390"/>
+    </g>
+    <rect x="48" y="558" width="1104" height="86" rx="14" fill="#3d2e3c" stroke="#cd8791"/>
+    <text x="72" y="591" fill="#ffd4dc" font-size="20" font-weight="650">A failed check leaves traffic closed.</text>
+    <text x="72" y="620" fill="#e6c7cf" font-size="16">No timing assumption substitutes for evidence. Admission and network-policy administrators remain trusted.</text>
+  </g>
+</svg>
