@@ -5,8 +5,10 @@
 Use Git and rustup on Linux or macOS. Rust 1.100.0 and edition 2024 are pinned in
 the repository. Rustup installs missing components when Cargo is invoked. Initial
 tool installation requires network access. The CLI makes no network calls; its
-`host-check` command reads one bounded host configuration from standard input
-and emits fixed checks. It never scans application payloads. Windows application development is not yet tested;
+`host-check` command reads one bounded host configuration from standard input;
+`pair-check` reviews a selected ordered pair. Both emit fixed checks without
+printing configuration values; see [private preflight](paired-mesh.md).
+They never scan application payloads. Windows application development is not yet tested;
 the repository scripts require Bash and Unix utilities.
 
 From the project root:

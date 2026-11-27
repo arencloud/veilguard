@@ -1,0 +1,179 @@
+{
+  "format": "veilguard.phase1.paired-evidence/1",
+  "date": "2026-11-27",
+  "version": "0.1.0-dev.0",
+  "synthetic_only": true,
+  "phase1_complete": false,
+  "production_approved": false,
+  "normal_artifact": {
+    "image": "quay.io/arencloud/veilguard@sha256:adcae1de6a3bbd3312d6a670e205a74ab5a9a29facfdfa23f7f58e5651ae09db",
+    "wasm_sha256": "e9f97a529ae133cd37f50680c73df30a9cce3bcd9e175a51b1020293c8c66583"
+  },
+  "fault_wasm_sha256": "4c738d7c3d547fd69e506b20306062f0850653b5fd650c2064912a4bf25f56ff",
+  "test_profile": {
+    "protocol": "HTTP/1.1",
+    "max_body_bytes": 64,
+    "max_active_streams": 8,
+    "buffer_timeout_ms": 1500,
+    "body_matrix_guest_identity_required": false,
+    "fault_matrix_guest_identity_required": [
+      "ambient"
+    ],
+    "fault_requests_per_case": 3,
+    "restore_requests_per_case": 2
+  },
+  "matrix": [
+    {
+      "attachment": "sidecar",
+      "active_chain_preflight": true,
+      "guard_denies_without_recipient_headers": true,
+      "exact_fixture_both_directions": true,
+      "modified_request_zero_recipient_headers": true,
+      "chunked_request_and_late_byte_rejection": true,
+      "chunked_response": true,
+      "response_rejection_preserves_no_protected_header_or_fixture_bytes": true,
+      "response_negative_cases": [
+        "fixed_mismatch",
+        "chunked_mismatch",
+        "oversized",
+        "empty",
+        "timeout"
+      ],
+      "positive_after_rejections": true,
+      "normal_cache_file_sha256_matches": true,
+      "fault_configuration_results": {
+        "subsequent_denial": true,
+        "restore_accepts": true,
+        "front_trap_configuration_denies": true,
+        "back_trap_configuration_denies": true,
+        "front_guest_oom_configuration_denies": true,
+        "back_guest_oom_configuration_denies": true,
+        "runtime_cause_verified": false
+      }
+    },
+    {
+      "attachment": "ingress",
+      "active_chain_preflight": true,
+      "guard_denies_without_recipient_headers": true,
+      "exact_fixture_both_directions": true,
+      "modified_request_zero_recipient_headers": true,
+      "chunked_request_and_late_byte_rejection": true,
+      "chunked_response": true,
+      "response_rejection_preserves_no_protected_header_or_fixture_bytes": true,
+      "response_negative_cases": [
+        "fixed_mismatch",
+        "chunked_mismatch",
+        "oversized",
+        "empty",
+        "timeout"
+      ],
+      "positive_after_rejections": true,
+      "normal_cache_file_sha256_matches": true,
+      "fault_configuration_results": {
+        "subsequent_denial": true,
+        "restore_accepts": true,
+        "front_trap_configuration_denies": true,
+        "back_trap_configuration_denies": true,
+        "front_guest_oom_configuration_denies": true,
+        "back_guest_oom_configuration_denies": true,
+        "runtime_cause_verified": false
+      }
+    },
+    {
+      "attachment": "egress",
+      "active_chain_preflight": true,
+      "guard_denies_without_recipient_headers": true,
+      "exact_fixture_both_directions": true,
+      "modified_request_zero_recipient_headers": true,
+      "chunked_request_and_late_byte_rejection": true,
+      "chunked_response": true,
+      "response_rejection_preserves_no_protected_header_or_fixture_bytes": true,
+      "response_negative_cases": [
+        "fixed_mismatch",
+        "chunked_mismatch",
+        "oversized",
+        "empty",
+        "timeout"
+      ],
+      "positive_after_rejections": true,
+      "normal_cache_file_sha256_matches": true,
+      "fault_configuration_results": {
+        "subsequent_denial": true,
+        "restore_accepts": true,
+        "front_trap_configuration_denies": true,
+        "back_trap_configuration_denies": true,
+        "front_guest_oom_configuration_denies": true,
+        "back_guest_oom_configuration_denies": true,
+        "runtime_cause_verified": false
+      }
+    },
+    {
+      "attachment": "ambient",
+      "active_chain_preflight": true,
+      "guard_denies_without_recipient_headers": true,
+      "exact_fixture_both_directions": true,
+      "modified_request_zero_recipient_headers": true,
+      "chunked_request_and_late_byte_rejection": true,
+      "chunked_response": true,
+      "response_rejection_preserves_no_protected_header_or_fixture_bytes": true,
+      "response_negative_cases": [
+        "fixed_mismatch",
+        "chunked_mismatch",
+        "oversized",
+        "empty",
+        "timeout"
+      ],
+      "positive_after_rejections": true,
+      "normal_cache_file_sha256_matches": true,
+      "fault_configuration_results": {
+        "subsequent_denial": true,
+        "restore_accepts": true,
+        "front_trap_configuration_denies": true,
+        "back_trap_configuration_denies": true,
+        "front_guest_oom_configuration_denies": true,
+        "back_guest_oom_configuration_denies": true,
+        "runtime_cause_verified": false
+      }
+    }
+  ],
+  "identity": {
+    "ambient": {
+      "accepted": 8,
+      "attempted": 8,
+      "direct_workload_bypass_denied_without_headers": true
+    },
+    "sidecar": {
+      "accepted": 5,
+      "attempted": 8,
+      "stability_gate_passed": false
+    },
+    "authenticated_gateway_profiles_complete": false
+  },
+  "waypoint_rollout": {
+    "verified_barrier": true,
+    "holder_removed_under_barrier": true,
+    "restore_accepts": true,
+    "revision_skew_denies_without_headers": true,
+    "matching_upgrade_accepts": true,
+    "rollback_skew_denies_without_headers": true,
+    "matching_rollback_accepts": true
+  },
+  "platform": {
+    "wasm_crd_spec_unchanged": true,
+    "existing_control_spec_unchanged": true
+  },
+  "remaining_gates": [
+    "sidecar_identity_stability",
+    "authenticated_gateway_profiles",
+    "mesh_http2_concurrency_and_cancellation",
+    "continuous_startup_reload_restart_rollback_and_all_worker_proof",
+    "host_memory_pressure_and_performance",
+    "paired_oci_failure_and_provenance_matrix",
+    "enrollment_drift_and_deletion_automation",
+    "mesh_fault_runtime_cause_attribution"
+  ],
+  "cleanup": {
+    "owned_test_namespaces_deleted": 3,
+    "cleanup_complete": true
+  }
+}

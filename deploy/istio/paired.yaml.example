@@ -1,5 +1,5 @@
 # EXPERIMENTAL DENY-ONLY PAIR. Isolated synthetic lab only; not a release manifest.
-# Requires a separately built paired-filter artifact; no paired OCI is published.
+# Use the experimental pin in phase1-paired-artifact.json; never a normal build.
 # Replace every REPLACE_* value. Keep both targets/match/configurations identical.
 # See docs/src/paired-filter.md before installation, removal, or policy updates.
 # Apply the back instance first; resource creation order is not an activation ACK.

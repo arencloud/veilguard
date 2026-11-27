@@ -29,6 +29,6 @@
 <text x="598" y="454" text-anchor="middle" font-size="18" font-weight="600">Matching configuration + complete-body approval</text>
 <text x="598" y="480" text-anchor="middle" font-size="16" fill="#b6cbd3">Per-stream host state · never caller-controlled headers</text>
 <text x="48" y="546" fill="#f4c79d" font-size="20" font-weight="650">Both filters must be present. A missing holder can expose headers.</text>
-<text x="48" y="580" font-size="17" fill="#b6cbd3">Local host tests pass with the option absent. Enrollment, rollout and mesh acceptance remain open.</text>
+<text x="48" y="580" font-size="17" fill="#b6cbd3">Local and first mesh body tests pass. Identity, enrollment automation and full acceptance remain open.</text>
 </g>
 </svg>

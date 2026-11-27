@@ -21,6 +21,7 @@
 - [Host integration and identity](host-integration.md)
 - [Stock-platform feasibility](stock-host.md)
 - [Paired filters on the stock host](paired-filter.md)
+- [Paired mesh validation and enrollment](paired-mesh.md)
 - [Streams, reloads, and memory faults](host-lifecycle.md)
 - [Artifact loading and activation](host-activation.md)
 - [Development phases](roadmap.md)

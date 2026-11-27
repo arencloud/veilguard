@@ -4,6 +4,26 @@ Changes are recorded here before a tagged release. Dates use ISO 8601.
 
 ## Unreleased — 0.1.0-dev.0
 
+### Paired mesh preflight and first acceptance matrix
+
+- Added a bounded Rust `pair-check` and private admin-dump helper: active order,
+  resolved resources, matching policies, fail-closed V8, and local-file loading.
+  Reports never echo input and do not certify artifact, identity, or activation.
+- Published the paired experimental artifact and passed a first body-protection
+  matrix through sidecar, ingress, egress-hop, and Service-targeted waypoint
+  attachments using existing APIs. Kept all cluster diagnostics private.
+- Exercised independent authorization barriers, waypoint identity and a direct
+  workload bypass denial. Repeated sidecar identity checks remain intermittent.
+- Passed scoped waypoint revision-skew, upgrade, rollback, and guarded holder
+  removal checks. Recorded 16 fault-configuration denial/recovery cases while
+  keeping runtime-cause attribution open; verified restored module cache hashes.
+- Preserved headers and partial bodies in the bounded synthetic response observer
+  and repeated response negatives at all four attachments. Removed all temporary
+  test namespaces after validation.
+- Added dual-stack synthetic fixture support, security regression tests, an
+  illustrated enrollment procedure, and a separate paired artifact pin.
+- Phase 1 remains open; no CRD or shared control-plane changes were made.
+
 ### Paired-filter implementation
 
 - Added a separate `paired-filter` Rust build and strict `phase1.v1alpha2` guest
@@ -16,8 +36,8 @@ Changes are recorded here before a tagged release. Dates use ISO 8601.
 - Added local body, mutual-TLS, HTTP/2, reload, missing-resource and two-role fault
   tests, CI coverage, a deny-only manifest and illustrated architecture chapter.
 - Reproduced premature headers when the holder is absent from the listener.
-  Safe enrollment and the actual mesh matrix remain open; no paired publication
-  or deployment is claimed.
+  The subsequent mesh work above adds scoped deployment evidence; safe enrollment
+  automation and full authenticated acceptance remain open.
 - Made synthetic certificates compatible with strict X.509 verification without
   weakening client certificate checks.
 
@@ -62,8 +82,8 @@ Changes are recorded here before a tagged release. Dates use ISO 8601.
 
 - No DLP detector, redactor, or general DLP policy loader is implemented.
 - Experimental images exist, but the Phase 1 exit gate remains open: the tested
-  WasmPlugin integration cannot enable the required header/body buffering option,
-  and TLS resumption needs a production-safe host profile. Positive identity checks
+  single-filter integration cannot enable its header/body buffering option.
+  Pairing advances body protection, but TLS resumption needs a stable host profile. Positive identity checks
   passed under documented lab conditions. No production compatibility is claimed.
 - Local ECDS admin metadata can show a rejected update while workers still apply
   the previous policy; metadata alone does not certify rollout enforcement.

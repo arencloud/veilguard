@@ -18,9 +18,15 @@ example manifests across development snapshots.
 
 The paired schema requires both the `paired-filter` build feature and explicit
 lab acknowledgment. It adds role and compatibility revision; mismatched peer
-configurations deny new streams. Default builds reject it. No paired OCI image
-is currently published; the existing artifact manifest identifies an earlier
-single-filter experiment, not the paired build or every current source snapshot.
+configurations deny new streams. Default builds reject it. The paired experimental
+image has its own pin in `deploy/istio/phase1-paired-artifact.json`. The older
+`phase1-artifact.json` identifies a single-filter snapshot; they are not interchangeable.
+
+The development CLI now has `pair-check` alongside the unchanged single-filter
+`host-check`. Its fixed report and the sanitized `veilguard.phase1.paired-evidence/1`
+record are experimental tooling contracts. Neither promotes the workspace to
+`0.1.0` or changes the guest schema. Native review accepts paired documents without
+enabling paired runtime features in normal Wasm artifacts.
 
 The matching alpha names do not couple these contracts. A policy schema change
 does not change Istio's `apiVersion`. A Rust SDK upgrade does not establish proxy

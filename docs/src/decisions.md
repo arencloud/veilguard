@@ -186,3 +186,26 @@ but a holder removed from the listener can expose original request headers.
 Treat complete enrollment, identical targeting, active ordering, protected rollout,
 and deletion/drift handling as explicit release requirements. The existing CLI
 single-filter check does not certify this new composed contract.
+
+## ADR-012 · Separate pair preflight, enrollment protection, and wire evidence
+
+**Status:** implemented preflight and scoped mesh procedure; full acceptance open.
+**Date:** 2026-11-27.
+
+Use a bounded native Rust check to review a selected ordered pair and its strict
+guest configuration without enabling paired runtime features in normal builds.
+Resolve references from private ECDS input and emit fixed booleans only. Reject
+missing/disabled peers, policy skew, ambiguous configuration, unsafe failure or
+loading profiles, and discovery defaults. A full-dump helper checks active/static
+chains; it never treats warming listeners as active enforcement.
+
+Keep static review distinct from module attestation, routing coverage, identity,
+and worker activation. Verify an independent AuthorizationPolicy barrier before
+enrollment/removal. Open only an isolated synthetic workload to prove positive
+and negative behavior; require a working network baseline first.
+
+The first four-attachment body matrix passes with guest identity evaluated
+separately. Use Service targetRefs for the tested waypoint application profile and
+a workload L4 policy to require its waypoint path. Sidecar identity stability,
+continuous lifecycle proof, drift control and the remaining Phase 1 requirements
+are still open. See [paired mesh validation](paired-mesh.md).

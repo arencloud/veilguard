@@ -113,11 +113,13 @@ retain the prior policy. Fatal traps and guest memory exhaustion in either
 instance deny subsequent traffic. The HTTP/2 listener uses two workers, but a
 single HTTP/2 connection is not a cross-worker load test.
 
-These are local Envoy 1.40.2 results, not a Service Mesh certification. The paired
-build has not been published or deployed through the four mesh attachments.
+These are local Envoy 1.40.2 results, not a Service Mesh certification. A published
+paired artifact now also passes a first [four-attachment body matrix](paired-mesh.md).
+Identity and lifecycle acceptance have separate gates.
 The existing `host-check` CLI checks the **single-filter** host option; it will
 reject a normal paired host configuration. Do not add the option to make that
-check pass. Full-chain verification for the pair remains separate tooling work.
+check pass. Use the new `pair-check` for bounded static preflight of a selected
+chain, then prove behavior on the wire; it is not an activation certificate.
 
 ## A missing resource is different from a removed holder
 
@@ -132,7 +134,7 @@ are release gates**, not optional housekeeping. `FAIL_CLOSE` does not protect
 traffic from a filter that is no longer in its chain. A pair cannot certify its
 own correct listener enrollment from its guest policy alone.
 
-The proposed mesh validation sequence is:
+The [mesh validation procedure](paired-mesh.md) uses this sequence:
 
 1. Use an isolated synthetic workload with an independently verified deny barrier
    before changing enrollment. A narrowly scoped existing `AuthorizationPolicy`
@@ -147,7 +149,7 @@ The proposed mesh validation sequence is:
    For removal, restore and verify the deny barrier before changing either filter.
 
 This uses existing [AuthorizationPolicy functionality](https://istio.io/latest/docs/reference/config/security/authorization-policy/)
-but is **a procedure to validate, not an implemented atomic installer**. Continuous
+but is **an operator procedure, not an implemented atomic installer**. Continuous
 traffic during enrollment, drift/deletion handling, response-header protection
 through failed rollouts, and recovery still need mesh proof. Do not enable paired
 synthetic acceptance on ordinary application traffic.
@@ -155,17 +157,19 @@ synthetic acceptance on ordinary application traffic.
 ## Reviewable manifest and next gate
 
 The deny-only example contains two standard WasmPlugin resources. Its artifact
-digest is deliberately a placeholder because no paired artifact is published.
-For Gateway API gateways and waypoints, replace both selectors with matching
-Gateway `targetRefs`; select waypoint identity only after verifying HBONE provenance.
+digest is deliberately a placeholder; use the published paired pin recorded in
+`deploy/istio/phase1-paired-artifact.json` only for isolated laboratory work.
+For Gateway API ingress/egress, replace both selectors with matching Gateway
+`targetRefs`. The tested waypoint profile uses matching Service `targetRefs`;
+select waypoint identity only after verifying HBONE provenance.
 For sidecar outbound or gateway traffic, review both `match` settings together.
 
 ```yaml
 {{#include ../../deploy/istio/paired.yaml.example}}
 ```
 
-The next gate is a validated installation/rollout procedure and paired execution
-on sidecar, ingress, egress, and waypoint profiles using their released APIs.
+The next gate extends the first mesh body matrix into complete authenticated
+installation, rollout, and fault acceptance using released APIs.
 TLS resumption, filter ordering with other extensions, bypass paths, host pressure,
 artifact provenance, performance and the complete [Phase 1 ledger](phase1.md)
 remain open. The prototype is still an exact-fixture host experiment, not DLP.

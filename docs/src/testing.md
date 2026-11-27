@@ -11,6 +11,8 @@ rustup target add wasm32-unknown-unknown
 bash scripts/build-wasm.sh
 python3 scripts/inspect-wasm.py
 cargo test --workspace --all-features --locked
+cargo build -p veilguard-cli --locked
+python3 -m unittest discover -s tests/host -p test_tools.py
 .tools/bin/mdbook build
 bash scripts/check-repository.sh
 bash scripts/scan-secrets.sh worktree
@@ -39,6 +41,12 @@ exact configuration matching, shared/separate VMs, HTTP/2, independent ECDS
 reloads, missing resources, and faults in either instance. It also deliberately
 reproduces the unsafe missing-holder installation; that result leaves enrollment
 acceptance open rather than approving incomplete chains.
+The [paired mesh record](paired-mesh.md) adds scoped four-attachment body tests,
+guarded waypoint rollout, separate identity results, and fault-configuration
+denial/recovery evidence. The private-dump helper tests reject warming-only or
+incomplete chains. The synthetic response observer preserves received headers
+and partial bytes even when reading the response fails. None of these tests
+uploads private proxy configuration or cluster metadata to CI.
 The manual [archived Istio verification](istio-proposal.md) applies checksum-pinned
 patches to fresh upstream source checkouts and tests their generated host configs
 on real Envoy. It runs separately from ordinary CI and does not deploy a cluster

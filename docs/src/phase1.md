@@ -6,7 +6,9 @@ The adapter runs in real Envoy and loads through Istio `WasmPlugin`. This is a
 host experiment, not a DLP release. The Phase 1 exit gate remains open. The single
 filter cannot obtain the required host option through stock WasmPlugin, while a
 new [paired-filter build](paired-filter.md) passes local body-inspection tests
-with that option absent. Safe pair installation and mesh validation remain open.
+with that option absent. A first [paired mesh body matrix](paired-mesh.md) now
+passes all four attachments. Identity stability, lifecycle automation, and the
+complete mesh acceptance gate remain open.
 Follow-up identity tests now pass on explicit lab profiles,
 with a TLS-resumption caveat; see [host integration](host-integration.md).
 Unmodified Istio / Service Mesh is a project constraint. The
@@ -66,13 +68,15 @@ sampled negative traffic across updates and restart on two workers.
 | Local Envoy 1.40.2, V8, host option enabled | Passed | Exact fixture accepted; HTTP/1 and bounded HTTP/2 negative cases blocked | Invalid config, capacity/cancellation, timeout, VM trap, guest OOM and ECDS reload checks passed |
 | Local same host, single filter, option disabled | Passed | Fixture times out closed; no upstream headers | Missing option reproduced |
 | Local same host, paired build, option omitted | Passed with complete ordered pair | Fixed/chunked bodies and HTTP/2 cases pass | Skew, reloads, missing ECDS resources, trap/OOM checks pass; removing holder entirely exposes headers |
+| Paired build through all four isolated mesh attachments | Active order and independent deny barrier checked | First fixed-body/chunked-response matrix passes; guest identity checked separately | See [paired mesh evidence](paired-mesh.md); not the complete authenticated acceptance matrix |
 | Isolated sidecar attachment | Passed through WasmPlugin | Fixture times out closed | Invalid config, VM trap and missing digest blocked; restore/restart passed |
 | Isolated ingress gateway attachment | Passed through WasmPlugin | Fixture times out closed | Invalid config, VM trap and missing digest blocked; restore/restart passed |
 | Isolated egress gateway attachment | Passed through WasmPlugin | Fixture times out closed | Invalid config, VM trap and missing digest blocked; restore/restart passed |
 | Isolated ambient waypoint attachment | Passed with Gateway `targetRefs` | Fixture times out closed | Invalid config, VM trap and missing digest blocked; restore/restart passed |
 | Ambient ztunnel alone | Not applicable | No HTTP Wasm extension point | Requires an L7 waypoint |
 
-These cluster checks prove scoped attachment and denial, not a supported vendor
+The four timeout rows above describe the older single-filter baseline. The new
+paired row describes separate follow-up tests. Neither is a supported vendor
 matrix. The egress case exercised a gateway hop; enforced routing, alternate-path
 bypass, TLS origination, and real external destinations were not tested. Gateway
 clients used synthetic HTTP inside the isolated lab. No production workload was
@@ -186,7 +190,8 @@ loaded; the [activation investigation](host-activation.md) records this distinct
 
 Experimental images are available in
 [quay.io/arencloud/veilguard](https://quay.io/repository/arencloud/veilguard).
-The normal tested artifact is pinned in `deploy/istio/phase1-artifact.json`.
+The earlier normal artifact is pinned in `deploy/istio/phase1-artifact.json`;
+the tested paired artifact is in `deploy/istio/phase1-paired-artifact.json`.
 It is not a signed or promoted release. Experimental tags use
 `0.1.0-phase1-<bundle-hash-prefix>`; do not infer support from a tag.
 
@@ -210,12 +215,13 @@ A signed provenance/SBOM/reproducible release pipeline remains future work.
 ## Close Phase 1 before expanding scope
 
 1. Validate paired installation, listener order, and rollout using released
-   WasmPlugin capabilities. Local whole-body tests now pass with the complete
-   pair; removing the holder exposes headers and remains an enrollment gate.
+   WasmPlugin capabilities. Local and first mesh body tests now pass with the
+   complete pair; removing the holder exposes headers and remains an enrollment gate.
    The single-filter option remains unavailable. Platform patch adoption is excluded.
 2. Complete identity/profile hardening: resolve TLS resumption, validate trusted
    filter-state provenance on upgrades, and prove filter ordering on each topology.
-3. Repeat the full body/negative/fault matrix through each actual mesh attachment.
+3. Complete the authenticated body/negative/fault matrix through each attachment;
+   the first body-only matrix is recorded in the paired mesh chapter.
 4. Extend the local reload, HTTP/2 and guest-OOM evidence to the mesh profiles;
    test host memory pressure, agent/OCI digest mismatch, and continuous traffic through
    startup, restart and rollback. Prove the desired policy reached each worker.

@@ -18,9 +18,10 @@ against an explicit policy.
 > defaults to denial; its optional lab mode accepts exactly one synthetic body.
 > Loading and denial were exercised at sidecar, ingress, egress, and ambient
 > waypoint attachments. An experimental [paired-filter build](docs/src/paired-filter.md)
-> now passes local body-inspection tests using two cooperating filters and no
-> custom host option. Safe pair installation and the mesh matrix remain open:
-> a removed header holder can expose headers. The project requires unmodified
+> now passes local tests and a first [four-attachment body matrix](docs/src/paired-mesh.md)
+> using two cooperating filters and no custom host option. Identity stability,
+> safe lifecycle automation, and broader mesh acceptance remain open: a removed
+> header holder can expose headers. The project requires unmodified
 > Istio / Service Mesh; custom platform patches remain archived research.
 > Detectors and redaction are not implemented. No production use is supported.
 
@@ -99,7 +100,7 @@ personal or confidential data is absent. See [repository security](docs/src/repo
 | Location | Purpose |
 | --- | --- |
 | `crates/veilguard-core` | Payload-free decision types and fail-closed semantics |
-| `crates/veilguard-cli` | Development demo and bounded private host-setting check |
+| `crates/veilguard-cli` | Development demo and bounded private host/pair preflight checks |
 | `crates/veilguard-wasm` | Experimental ABI adapter, strict configuration, bounded stream lifecycle |
 | `docs/src` | The VeilGuard Book and diagrams |
 | `deploy/istio` | Scoped Phase 1 deny-only WasmPlugin templates |
