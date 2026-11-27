@@ -13,11 +13,17 @@ from pathlib import Path
 import socket
 import time
 import traceback
+import subprocess
+import sys
+import urllib.request
 
 spec = importlib.util.spec_from_file_location("lifecycle", Path(__file__).with_name("test-host-lifecycle.py"))
 lifecycle = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(lifecycle)
 host = lifecycle.host
+sys.path.insert(0, str(host.ROOT / "tests/host"))
+import fault_evidence
+import h2_probe
 
 
 def policy(role, **overrides):
@@ -138,57 +144,16 @@ def mismatches(lab, wasm, normal):
 
 
 def multiplex(lab, wasm):
-    config = dict(buffer_timeout_ms=2000, max_active_streams=3)
-    port = proxy(lab, wasm, policy("front", **config), policy("back", **config), workers=2)
-    before = lab.received()
-    client = lifecycle.H2Client(port)
-    try:
-        client.start(1, body=host.FIXTURE[:-1], end=False)
-        client.start(3, body=host.FIXTURE[:-1] + b"!")
-        client.start(5)
-        client.receive_until([3, 5])
-        host.denied(client.results[3])
-        assert client.results[5][2] == host.FIXTURE, "Request multiplex positive failed"
-        assert 1 not in client.results and lab.received() == before + 1
-        client.connection.send_data(1, b"!", end_stream=True)
-        client.flush()
-        client.receive_until([1])
-        host.denied(client.results[1])
-        for stream in (7, 9, 11):
-            client.start(stream, body=host.FIXTURE[:1], end=False)
-        client.start(13)
-        client.receive_until([13])
-        host.denied(client.results[13])
-        client.connection.reset_stream(7, error_code=8)
-        client.flush()
-        client.start(15)
-        client.receive_until([15])
-        assert client.results[15][2] == host.FIXTURE
-        for stream in (9, 11):
-            client.connection.reset_stream(stream, error_code=8)
-        client.start(17, body=host.FIXTURE, end=False)
-        client.connection.send_headers(17, [("x-lab-trailer", "synthetic")], end_stream=True)
-        client.flush()
-        client.receive_until([17])
-        host.denied(client.results[17])
-        assert lab.received() == before + 2
-    finally:
-        client.close()
-    # Separate response concurrency from the preceding capacity-saturation test.
-    port = proxy(lab, wasm)
-    client = lifecycle.H2Client(port)
-    try:
-        for stream, path in ((1, "/slow"), (3, "/blocked"), (5, "/safe")):
-            client.start(stream, path)
-        client.receive_until([1, 3, 5])
-        host.denied(client.results[1])
-        host.denied(client.results[3])
-        assert client.results[5][2] == host.FIXTURE, str([
-            (stream, result[0], result[1].get("x-veilguard-reason"), result[2] == host.FIXTURE)
-            for stream, result in client.results.items()
-        ])
-    finally:
-        client.close()
+    # Use the same bounded observers in local CI and actual mesh fixtures.
+    # Two workers are configured, but one HTTP/2 connection is not an all-worker test.
+    for scenario, timeout in (("requests", 3000), ("responses", 500)):
+        config = dict(buffer_timeout_ms=timeout, max_active_streams=3)
+        port = proxy(lab, wasm, policy("front", **config), policy("back", **config), workers=2)
+        before = lab.received()
+        result = getattr(h2_probe, scenario)("127.0.0.1", port)
+        assert all(result["checks"].values()), "Portable HTTP/2 checks failed"
+        assert lab.received() - before == result["expected_recipient_headers"], \
+            "Rejected, pending, or cancelled HTTP/2 stream reached recipient"
 
 
 def reloads(lab, wasm):
@@ -241,10 +206,26 @@ def faults(lab, wasm):
         for fault in ("trap_on_request", "exhaust_memory_on_request"):
             configs = {role: policy(role, lab_fault=fault)}
             port = proxy(lab, wasm, **configs)
+            admin = f"http://127.0.0.1:{lab.admin_ports[port]}"
+            # Enable only this component on the isolated synthetic proxy.
+            urllib.request.urlopen(urllib.request.Request(
+                admin + "/logging?wasm=error", data=b"", method="POST"), timeout=4).read()
+
+            def evidence():
+                stats = json.load(urllib.request.urlopen(admin + "/stats?format=json", timeout=4))
+                logs = subprocess.run(["docker", "logs", lab.proxy_names[port]],
+                                      capture_output=True, check=True, timeout=10)
+                text = (logs.stdout + logs.stderr).decode(errors="replace")
+                (lab.temp / f"fault-{role}-{fault}.log").write_text(text)
+                return fault_evidence.snapshot(stats, text, role, fault)
+
+            initial = evidence()
             before = lab.received()
             for _ in range(2):
                 host.denied(host.request(port, body=host.FIXTURE))
             assert lab.received() == before
+            assert fault_evidence.compare(initial, evidence())["runtime_cause_verified"], \
+                "Denial lacked fresh fault-counter and host-runtime evidence"
 
 
 def incomplete_chain(lab, wasm):

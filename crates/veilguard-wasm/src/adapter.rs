@@ -285,6 +285,24 @@ fn verified_peer(source: IdentitySource) -> bool {
     }
 }
 
+// Fault-build instrumentation only: a fixed counter proves that this request
+// reached the selected fault branch. Host runtime evidence is required as well;
+// a marker by itself does not establish that a VM actually failed.
+#[cfg(feature = "lab-faults")]
+fn record_lab_fault(role: Option<Role>, memory: bool) -> bool {
+    let name = match (role, memory) {
+        (Some(Role::Front), false) => "veilguard.lab.front.trap_attempts",
+        (Some(Role::Front), true) => "veilguard.lab.front.memory_attempts",
+        (Some(Role::Back), false) => "veilguard.lab.back.trap_attempts",
+        (Some(Role::Back), true) => "veilguard.lab.back.memory_attempts",
+        (None, false) => "veilguard.lab.single.trap_attempts",
+        (None, true) => "veilguard.lab.single.memory_attempts",
+    };
+    hostcalls::define_metric(proxy_wasm::types::MetricType::Counter, name)
+        .and_then(|id| hostcalls::increment_metric(id, 1))
+        .is_ok()
+}
+
 impl Http {
     fn protected(&self, response: bool) -> bool {
         self.config.as_ref().is_none_or(|config| {
@@ -451,8 +469,16 @@ impl HttpContext for Http {
         }
         #[cfg(feature = "lab-faults")]
         match config.lab_fault.as_deref() {
-            Some("trap_on_request") => panic!("VG_LAB_TRAP"),
+            Some("trap_on_request") => {
+                if !record_lab_fault(config.pair.as_ref().map(|p| p.role), false) {
+                    return self.deny(false, "lab-metric-unavailable");
+                }
+                panic!("VG_LAB_TRAP");
+            }
             Some("exhaust_memory_on_request") => {
+                if !record_lab_fault(config.pair.as_ref().map(|p| p.role), true) {
+                    return self.deny(false, "lab-metric-unavailable");
+                }
                 // Exceeds the build's 16 MiB guest limit. Only in the lab binary;
                 // black_box prevents the allocation from being optimized away.
                 std::hint::black_box(vec![0x5a_u8; 17 * 1024 * 1024]);
