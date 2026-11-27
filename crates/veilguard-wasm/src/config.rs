@@ -87,6 +87,26 @@ pub struct InvalidConfig;
 impl Config {
     /// Parse strictly, including rejecting duplicate fields and unknown keys.
     pub fn parse(bytes: &[u8]) -> Result<Self, InvalidConfig> {
+        Self::parse_with_features(
+            bytes,
+            cfg!(feature = "paired-filter"),
+            cfg!(feature = "lab-faults"),
+        )
+    }
+
+    /// Validate a document for native review without enabling a runtime feature.
+    /// Paired schema is accepted, but fault injection is always rejected.
+    /// This does not establish which artifact is running on a host.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub fn parse_for_review(bytes: &[u8]) -> Result<Self, InvalidConfig> {
+        Self::parse_with_features(bytes, true, false)
+    }
+
+    fn parse_with_features(
+        bytes: &[u8],
+        paired: bool,
+        faults: bool,
+    ) -> Result<Self, InvalidConfig> {
         if bytes.is_empty() || bytes.len() > MAX_CONFIG_BYTES {
             return Err(InvalidConfig);
         }
@@ -94,7 +114,7 @@ impl Config {
         let schema_valid = match (config.schema_version.as_str(), &config.pair) {
             ("phase1.v1alpha1", None) => true,
             ("phase1.v1alpha2", Some(pair)) => {
-                cfg!(feature = "paired-filter") && config.acknowledge_lab_only && pair.valid()
+                paired && config.acknowledge_lab_only && pair.valid()
             }
             _ => false,
         };
@@ -104,7 +124,7 @@ impl Config {
             || !(100..=30000).contains(&config.buffer_timeout_ms)
             || (config.mode == Mode::SyntheticProbe && !config.acknowledge_lab_only)
             || (config.lab_fault.is_some()
-                && (!cfg!(feature = "lab-faults")
+                && (!faults
                     || !config.acknowledge_lab_only
                     || !matches!(
                         config.lab_fault.as_deref(),
@@ -183,6 +203,20 @@ mod tests {
         assert_eq!(
             Config::parse(paired.as_bytes()).is_ok(),
             cfg!(feature = "paired-filter")
+        );
+        #[cfg(not(target_arch = "wasm32"))]
+        assert!(Config::parse_for_review(paired.as_bytes()).is_ok());
+        #[cfg(not(target_arch = "wasm32"))]
+        assert!(
+            Config::parse_for_review(
+                paired
+                    .replace(
+                        "\"direction\"",
+                        "\"lab_fault\":\"trap_on_request\",\"direction\""
+                    )
+                    .as_bytes()
+            )
+            .is_err()
         );
         for invalid in [
             paired.replace("phase1.v1alpha2", "phase1.v1alpha1"),

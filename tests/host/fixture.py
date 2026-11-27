@@ -3,7 +3,9 @@
 Only fixed laboratory data is returned. Request values and server errors are not
 logged. This Python standard-library tool is not part of the Rust application.
 """
+import argparse
 import json
+import socket
 import threading
 import time
 from pathlib import Path
@@ -116,5 +118,18 @@ class Server(ThreadingHTTPServer):
         pass
 
 
+class DualStackServer(Server):
+    """Opt-in IPv6 listener, also accepting IPv4 loopback diagnostic requests."""
+    address_family = socket.AF_INET6
+
+    def server_bind(self):
+        self.socket.setsockopt(socket.IPPROTO_IPV6, socket.IPV6_V6ONLY, 0)
+        super().server_bind()
+
+
 if __name__ == "__main__":
-    Server(("0.0.0.0", 8080), Handler).serve_forever()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--ipv6", action="store_true", help="listen on IPv6 and IPv4")
+    args = parser.parse_args()
+    server, address = (DualStackServer, "::") if args.ipv6 else (Server, "0.0.0.0")
+    server((address, 8080), Handler).serve_forever()

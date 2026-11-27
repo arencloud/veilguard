@@ -24,6 +24,10 @@ jobs:
       - run: cargo clippy --workspace --all-targets --locked -- -D warnings
       - run: cargo test --workspace --locked
       - run: cargo test --workspace --all-features --locked
+      - name: Verify private dump review and synthetic fixture networking
+        run: |
+          cargo build -p veilguard-cli --locked
+          python3 -m unittest discover -s tests/host -p test_tools.py
       - run: cargo doc --workspace --no-deps --locked
         env:
           RUSTDOCFLAGS: -D warnings

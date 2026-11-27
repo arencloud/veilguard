@@ -1,6 +1,7 @@
 //! Development tools. Host configuration is read locally and never echoed.
 
 mod host_check;
+mod pair_check;
 
 use std::process::ExitCode;
 use veilguard_core::{Inspection, Mode, Obligation, decide};
@@ -15,14 +16,16 @@ fn main() -> ExitCode {
     match command.as_deref().and_then(|value| value.to_str()) {
         None | Some("--help" | "-h") => println!(
             "VeilGuard — experimental host tools\n\n\
-             Usage: veilguard [--help | --version | demo | host-check]\n\n\
+             Usage: veilguard [--help | --version | demo | host-check | pair-check]\n\n\
              demo evaluates a synthetic decision; it does not inspect traffic.\n\
              host-check reads one Envoy HTTP Wasm typed_config JSON from stdin.\n\
+             pair-check reads a selected HTTP chain and its ECDS resources.\n\
              It emits fixed capability checks, never configuration values.\n\
              Passing checks do not certify attachment, identity, or protection.\n\
              DLP detectors and redaction remain unimplemented."
         ),
         Some("host-check") => return host_check::run(std::io::stdin().lock()),
+        Some("pair-check") => return pair_check::run(std::io::stdin().lock()),
         Some("--version" | "-V") => println!("veilguard {}", env!("CARGO_PKG_VERSION")),
         Some("demo") => {
             let decision = decide(Mode::Enforce, Inspection::Incomplete, Obligation::Allow);

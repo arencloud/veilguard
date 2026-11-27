@@ -59,11 +59,11 @@ enum LocalCode {
 }
 
 #[derive(Debug, PartialEq, Eq)]
-struct Checks {
+pub(crate) struct Checks {
     buffering: bool,
-    fail_closed: bool,
-    v8_runtime_selected: bool,
-    local_file_code: bool,
+    pub(crate) fail_closed: bool,
+    pub(crate) v8_runtime_selected: bool,
+    pub(crate) local_file_code: bool,
 }
 
 impl Checks {
@@ -72,7 +72,7 @@ impl Checks {
     }
 }
 
-fn inspect(bytes: &[u8]) -> Result<Checks, ()> {
+pub(crate) fn inspect(bytes: &[u8]) -> Result<Checks, ()> {
     if bytes.len() > MAX_BYTES {
         return Err(());
     }
