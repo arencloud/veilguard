@@ -58,6 +58,11 @@ jobs:
           .tools/host-tests/bin/python scripts/test-host-lifecycle.py
           --image envoyproxy/envoy@sha256:8de97e654644827d62afdbf7e1d3dc9fee01a8690d410dd1c63a30dc6b6cecbb
           --fault-wasm dist/veilguard-fault.wasm
+      # Uses a synthetic HTTP source, separate from Istio's OCI/cache path.
+      - name: Test artifact verification and two-worker activation
+        run: >-
+          python3 scripts/test-host-activation.py
+          --image envoyproxy/envoy@sha256:8de97e654644827d62afdbf7e1d3dc9fee01a8690d410dd1c63a30dc6b6cecbb
       - name: Verify local OCI layout without publishing
         run: python3 scripts/package-wasm.py
   book:

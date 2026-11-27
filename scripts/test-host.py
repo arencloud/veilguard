@@ -66,6 +66,7 @@ class Lab:
         self.containers = []
         self.dynamic = {}
         self.admin_ports = {}
+        self.proxy_names = {}
         self.temp = Path(tempfile.mkdtemp(prefix="host-", dir=ROOT / "tmp"))
         self.temp.chmod(0o700)
         self.log = self.temp / "docker.log"
@@ -78,12 +79,15 @@ class Lab:
             raise RuntimeError("Docker operation failed; inspect the private local host-test log.")
         return result.stdout.decode().strip()
 
-    def start(self):
+    def start(self, artifact=None):
         self.docker("network", "create", self.name)
         name = self.name + "-fixture"
         self.containers.append(name)
+        artifact_mount = (["-v", str(artifact.resolve()) + ":/module.wasm:ro"]
+                          if artifact is not None else [])
         self.docker("run", "-d", "--name", name, "--network", self.name, "--network-alias", "fixture",
                     "-p", "127.0.0.1::8080", "-v", str(ROOT / "tests/host/fixture.py") + ":/fixture.py:ro",
+                    *artifact_mount,
                     "python:3.13-alpine@sha256:9ef1a599f863231c3d91e941389bfdc4a2d6070557243d54df1a4e57015b960e",
                     "python", "/fixture.py")
         self.fixture_port = self.port(name, 8080)
@@ -134,20 +138,29 @@ class Lab:
             context.load_cert_chain(self.tls / (name + ".pem"), self.tls / (name + ".key"))
         return context
 
-    def proxy(self, policy, wasm, stop_iteration=True, tls=False, disable_resumption=False, dynamic=False):
+    def proxy(self, policy, wasm, stop_iteration=True, tls=False, disable_resumption=False,
+              dynamic=False, workers=1, code=None, initial_extension=True, fixed_ports=False):
+        if workers not in (1, 2):
+            raise ValueError("Lab worker count must be one or two")
         name = self.name + "-" + str(len(self.containers))
         self.containers.append(name)
         path = self.temp / (name + ".json")
         configuration = envoy_config(policy, stop_iteration)
         hcm = configuration["static_resources"]["listeners"][0]["filter_chains"][0]["filters"][0]["typed_config"]
         hcm["http2_protocol_options"] = {"max_concurrent_streams": 16}
+        if code is not None:
+            hcm["http_filters"][0]["typed_config"]["config"]["vm_config"]["code"] = code
+            # Direct remote loading is a laboratory checksum probe only. NACK
+            # on a cold cache; an async fetch must never activate a pending filter.
+            if "remote" in code:
+                hcm["http_filters"][0]["typed_config"]["config"]["vm_config"]["nack_on_code_cache_miss"] = True
         extra_mounts = []
         if dynamic:
             configuration["node"] = {"id": "synthetic-proxy", "cluster": "synthetic-lab"}
             directory = self.temp / (name + "-ecds")
             directory.mkdir(mode=0o755)
             extension = copy.deepcopy(hcm["http_filters"][0]["typed_config"])
-            self.write_extension(directory, extension, "1")
+            self.write_extension(directory, extension if initial_extension else None, "1")
             hcm["http_filters"][0] = {
                 "name": "veilguard",
                 "config_discovery": {
@@ -176,15 +189,26 @@ class Lab:
         path.write_text(json.dumps(configuration))
         # Container runs as its default user and only receives these two lab files.
         path.chmod(0o644)
+        bindings = ["127.0.0.1::8080", "127.0.0.1::9901"]
+        if fixed_ports:
+            # Docker may change automatically assigned host ports on restart.
+            # Ask the OS for two free ports, then let Docker own those mappings.
+            # A competing bind fails the Docker operation; no existing port is reused.
+            with socket.socket() as http_slot, socket.socket() as admin_slot:
+                http_slot.bind(("127.0.0.1", 0))
+                admin_slot.bind(("127.0.0.1", 0))
+                bindings = [f"127.0.0.1:{http_slot.getsockname()[1]}:8080",
+                            f"127.0.0.1:{admin_slot.getsockname()[1]}:9901"]
         self.docker("run", "-d", "--name", name, "--network", self.name,
-                    "-p", "127.0.0.1::8080", "-p", "127.0.0.1::9901",
+                    "-p", bindings[0], "-p", bindings[1],
                     "-v", str(path) + ":/lab/envoy.json:ro",
                     "-v", str(wasm.resolve()) + ":/lab/module.wasm:ro",
                     *extra_mounts,
                     "--entrypoint", "/usr/local/bin/envoy", self.image,
-                    "-c", "/lab/envoy.json", "--concurrency", "1", "--log-level", "critical")
+                    "-c", "/lab/envoy.json", "--concurrency", str(workers), "--log-level", "critical")
         port, admin = self.port(name, 8080), self.port(name, 9901)
         self.admin_ports[port] = admin
+        self.proxy_names[port] = name
         if dynamic:
             self.dynamic[port] = {"directory": directory, "extension": extension, "admin": admin}
         try:
@@ -198,18 +222,23 @@ class Lab:
     def write_extension(directory, extension, version):
         resource = {"@type": "type.googleapis.com/envoy.config.core.v3.TypedExtensionConfig",
                     "name": "veilguard", "typed_config": extension}
-        response = {"version_info": version, "resources": [resource],
+        response = {"version_info": version, "resources": [resource] if extension is not None else [],
                     "type_url": "type.googleapis.com/envoy.config.core.v3.TypedExtensionConfig"}
         temporary = directory / "next.json"
         temporary.write_text(json.dumps(response))
         os.replace(temporary, directory / "ecds.json")
 
-    def update_extension(self, port, policy, version, module_path="/lab/module.wasm"):
+    def update_extension(self, port, policy, version, module_path=None, code=None):
         state = self.dynamic[port]
         state["reload_before"] = self.extension_stat(port, "config_reload")
         extension = copy.deepcopy(state["extension"])
         extension["config"]["configuration"]["value"] = json.dumps(policy)
-        extension["config"]["vm_config"]["code"]["local"]["filename"] = module_path
+        if code is not None:
+            extension["config"]["vm_config"]["code"] = code
+            if "remote" in code:
+                extension["config"]["vm_config"]["nack_on_code_cache_miss"] = True
+        elif module_path is not None:
+            extension["config"]["vm_config"]["code"] = {"local": {"filename": module_path}}
         self.write_extension(state["directory"], extension, version)
 
     def extension_version(self, port):

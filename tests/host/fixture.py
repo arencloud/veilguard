@@ -6,6 +6,7 @@ logged. This Python standard-library tool is not part of the Rust application.
 import json
 import threading
 import time
+from pathlib import Path
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 FIXTURE = b'{"fixture":"veilguard-phase1"}'
@@ -40,12 +41,21 @@ class Handler(BaseHTTPRequestHandler):
         self.respond()
 
     def count_headers(self):
-        if self.path.split("?")[0] != "/stats":
+        path = self.path.split("?")[0]
+        if path in ("/module.wasm", "/missing.wasm"):
+            with lock:
+                counts["artifact_requests"] = counts.get("artifact_requests", 0) + 1
+        elif path != "/stats":
             with lock:
                 counts["received_headers"] = counts.get("received_headers", 0) + 1
+                if path == "/probe":
+                    counts["probe_headers"] = counts.get("probe_headers", 0) + 1
 
     def respond(self):
         path = self.path.split("?")[0]
+        if path in ("/module.wasm", "/missing.wasm"):
+            self.artifact(path)
+            return
         if path == "/stats":
             with lock:
                 body = json.dumps(counts).encode()
@@ -77,6 +87,25 @@ class Handler(BaseHTTPRequestHandler):
                 self.wfile.write(b"0\r\n\r\n")
             else:
                 self.wfile.write(body)
+        except (BrokenPipeError, ConnectionResetError):
+            pass
+        self.close_connection = True
+
+    def artifact(self, path):
+        # One explicitly mounted build artifact; never resolve a request path.
+        module = Path("/module.wasm")
+        available = path == "/module.wasm" and module.is_file()
+        body = module.read_bytes() if available else b""
+        with lock:
+            key = "artifact_ok" if available else "artifact_missing"
+            counts[key] = counts.get(key, 0) + 1
+        self.send_response(200 if available else 404)
+        self.send_header("Content-Type", "application/wasm")
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Connection", "close")
+        self.end_headers()
+        try:
+            self.wfile.write(body)
         except (BrokenPipeError, ConnectionResetError):
             pass
         self.close_connection = True

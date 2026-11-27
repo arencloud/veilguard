@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="620" viewBox="0 0 1200 620" role="img" aria-labelledby="title desc">
+<title id="title">Verify the artifact, then verify enforcement</title>
+<desc id="desc">The intended WasmPlugin path resolves OCI through the Istio agent into a local file before Envoy uses it. A separate local HTTP checksum lab rejects cold loads, then resubmits configuration after cache fill and tests traffic on two workers. Direct asynchronous remote loading is excluded. A configured failure policy is not proof of activation.</desc>
+<defs><linearGradient id="bg" x2="1" y2="1"><stop stop-color="#0d202c"/><stop offset="1" stop-color="#183a43"/></linearGradient><marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0L8 4L0 8" fill="none" stroke="#73d8c2"/></marker></defs>
+<rect width="1200" height="620" rx="24" fill="url(#bg)"/>
+<g font-family="system-ui, sans-serif" fill="#eff8fa">
+<text x="48" y="52" font-size="14" fill="#73d8c2" letter-spacing="3">VEILGUARD / ARTIFACT ACTIVATION</text>
+<text x="48" y="98" font-size="32" font-weight="700">Verify the artifact. Then verify enforcement.</text>
+<text x="48" y="130" font-size="17" fill="#b6cbd3">Loading, policy acceptance, and worker activation are separate boundaries.</text>
+<text x="48" y="183" font-size="15" fill="#73d8c2">INTENDED MESH PATH · agent checksum mismatch still needs mesh evidence</text>
+<g fill="#19333f" stroke="#4e727a"><rect x="48" y="205" width="245" height="88" rx="12"/><rect x="335" y="205" width="245" height="88" rx="12"/><rect x="622" y="205" width="245" height="88" rx="12"/><rect x="909" y="205" width="243" height="88" rx="12"/></g>
+<g font-size="21" font-weight="650"><text x="68" y="240">WasmPlugin</text><text x="355" y="240">Istio agent</text><text x="642" y="240">Local Wasm file</text><text x="929" y="240">Envoy + VeilGuard</text></g>
+<g font-size="15" fill="#b6cbd3"><text x="68" y="270">Pinned OCI manifest</text><text x="355" y="270">Fetch / verify / cache</text><text x="642" y="270">Required preflight shape</text><text x="929" y="270">Test actual traffic behavior</text></g>
+<text x="48" y="344" font-size="15" fill="#73d8c2">SEPARATE LOCAL LAB · HTTP fetch, no registry or cluster</text>
+<g fill="#19333f" stroke="#4e727a"><rect x="48" y="366" width="245" height="88" rx="12"/><rect x="335" y="366" width="245" height="88" rx="12"/><rect x="622" y="366" width="245" height="88" rx="12"/><rect x="909" y="366" width="243" height="88" rx="12"/></g>
+<g font-size="21" font-weight="650"><text x="68" y="401">Synthetic server</text><text x="355" y="401">Checksum / cache</text><text x="642" y="401">Resubmit config</text><text x="929" y="401">Two-worker probes</text></g>
+<g font-size="15" fill="#b6cbd3"><text x="68" y="431">Only the built module</text><text x="355" y="431">NACK on cold cache</text><text x="642" y="431">After verified cache fill</text><text x="929" y="431">Updates, denial, restart</text></g>
+<g fill="none" stroke="#73d8c2" stroke-width="2"><path d="M295 249H324" marker-end="url(#arrow)"/><path d="M582 249H611" marker-end="url(#arrow)"/><path d="M869 249H898" marker-end="url(#arrow)"/><path d="M295 410H324" marker-end="url(#arrow)"/><path d="M582 410H611" marker-end="url(#arrow)"/><path d="M869 410H898" marker-end="url(#arrow)"/></g>
+<rect x="48" y="493" width="1104" height="82" rx="12" fill="#3b3430" stroke="#d9a374"/>
+<text x="70" y="526" font-size="20" font-weight="650" fill="#f1c99b">Direct asynchronous remote ECDS loading is excluded.</text>
+<text x="70" y="554" font-size="16" fill="#dfd5cb">A fail-closed VM setting alone did not protect the unloaded filter in the synthetic experiment.</text>
+</g></svg>

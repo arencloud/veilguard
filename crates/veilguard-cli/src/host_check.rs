@@ -37,6 +37,25 @@ enum FailurePolicy {
 #[derive(Deserialize)]
 struct Vm {
     runtime: String,
+    code: Option<Code>,
+}
+
+// Model protobuf oneofs as externally tagged enums: two source variants or
+// duplicate source keys are ambiguous and must not receive a passing report.
+#[derive(Deserialize)]
+#[serde(rename_all = "snake_case")]
+enum Code {
+    Local(LocalCode),
+    Remote(serde::de::IgnoredAny),
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "snake_case")]
+enum LocalCode {
+    Filename(String),
+    InlineBytes(serde::de::IgnoredAny),
+    InlineString(serde::de::IgnoredAny),
+    EnvironmentVariable(serde::de::IgnoredAny),
 }
 
 #[derive(Debug, PartialEq, Eq)]
@@ -44,11 +63,12 @@ struct Checks {
     buffering: bool,
     fail_closed: bool,
     v8_runtime_selected: bool,
+    local_file_code: bool,
 }
 
 impl Checks {
     fn passed(&self) -> bool {
-        self.buffering && self.fail_closed && self.v8_runtime_selected
+        self.buffering && self.fail_closed && self.v8_runtime_selected && self.local_file_code
     }
 }
 
@@ -69,6 +89,15 @@ fn inspect(bytes: &[u8]) -> Result<Checks, ()> {
                 None | Some(FailurePolicy::Closed)
             ),
         v8_runtime_selected: host.config.vm_config.runtime == "envoy.wasm.runtime.v8",
+        // Istio's agent resolves OCI artifacts to local files. Direct remote
+        // ECDS loading is outside this profile, even if fail-closed is selected.
+        // This checks configuration shape only; it does not read or attest a file.
+        local_file_code: matches!(
+            host.config.vm_config.code,
+            Some(Code::Local(LocalCode::Filename(ref filename)))
+                if filename.starts_with('/') && filename.len() > 1
+                    && !filename.chars().any(char::is_control)
+        ),
     })
 }
 
@@ -89,8 +118,8 @@ pub(crate) fn run(input: impl Read) -> ExitCode {
         return ExitCode::from(2);
     };
     println!(
-        "{{\"buffering_option_enabled\":{},\"failure_policy_closed\":{},\"v8_runtime_selected\":{},\"identity_verified\":false,\"deployment_certified\":false}}",
-        checks.buffering, checks.fail_closed, checks.v8_runtime_selected
+        "{{\"buffering_option_enabled\":{},\"failure_policy_closed\":{},\"v8_runtime_selected\":{},\"local_file_code_configured\":{},\"identity_verified\":false,\"deployment_certified\":false}}",
+        checks.buffering, checks.fail_closed, checks.v8_runtime_selected, checks.local_file_code
     );
     if checks.passed() {
         ExitCode::SUCCESS
@@ -103,12 +132,16 @@ pub(crate) fn run(input: impl Read) -> ExitCode {
 mod tests {
     use super::*;
 
-    const GOOD: &str = r#"{"@type":"type.googleapis.com/envoy.extensions.filters.http.wasm.v3.Wasm","config":{"allow_on_headers_stop_iteration":true,"fail_open":false,"vm_config":{"runtime":"envoy.wasm.runtime.v8"}}}"#;
+    const GOOD: &str = include_str!("../../../tests/host/fixtures/host-contract.json");
+
+    fn compact_good() -> String {
+        serde_json::to_string(&serde_json::from_str::<serde_json::Value>(GOOD).unwrap()).unwrap()
+    }
 
     #[test]
     fn distinguishes_host_capability_from_application_json() {
         assert!(inspect(GOOD.as_bytes()).unwrap().passed());
-        let app_only = GOOD.replace(
+        let app_only = compact_good().replace(
             "\"allow_on_headers_stop_iteration\":true,",
             "\"configuration\":{\"value\":\"{\\\"allow_on_headers_stop_iteration\\\":true}\"},",
         );
@@ -117,13 +150,14 @@ mod tests {
 
     #[test]
     fn rejects_missing_or_disabled_options_and_unsafe_failure_modes() {
+        let good = compact_good();
         for input in [
-            GOOD.replace("iteration\":true", "iteration\":false"),
-            GOOD.replace("\"allow_on_headers_stop_iteration\":true,", ""),
-            GOOD.replace("\"fail_open\":false", "\"fail_open\":true"),
-            GOOD.replace("\"fail_open\":false", "\"failure_policy\":\"FAIL_OPEN\""),
-            GOOD.replace("\"fail_open\":false", "\"failure_policy\":\"FAIL_RELOAD\""),
-            GOOD.replace("runtime.v8", "runtime.null"),
+            good.replace("iteration\":true", "iteration\":false"),
+            good.replace("\"allow_on_headers_stop_iteration\":true,", ""),
+            good.replace("\"failure_policy\":\"FAIL_CLOSED\"", "\"fail_open\":true"),
+            good.replace("FAIL_CLOSED", "FAIL_OPEN"),
+            good.replace("FAIL_CLOSED", "FAIL_RELOAD"),
+            good.replace("runtime.v8", "runtime.null"),
         ] {
             assert!(!inspect(input.as_bytes()).unwrap().passed());
         }
@@ -131,18 +165,50 @@ mod tests {
 
     #[test]
     fn rejects_ambiguous_or_unrecognized_contracts_without_input_errors() {
+        let good = compact_good();
         for input in [
-            GOOD.replace(
-                "\"fail_open\":false",
+            good.replace(
+                "\"failure_policy\":\"FAIL_CLOSED\"",
                 "\"fail_open\":false,\"fail_open\":true",
             ),
-            GOOD.replace("\"fail_open\":false", "\"failure_policy\":\"FUTURE_VALUE\""),
-            GOOD.replace("http.wasm", "network.wasm"),
+            good.replace("FAIL_CLOSED", "FUTURE_VALUE"),
+            good.replace("http.wasm", "network.wasm"),
             format!("{GOOD}{GOOD}"),
             "private configuration text".to_owned(),
         ] {
             assert_eq!(inspect(input.as_bytes()), Err(()));
         }
         assert_eq!(inspect(&vec![b' '; MAX_BYTES + 1]), Err(()));
+    }
+
+    #[test]
+    fn requires_unambiguous_local_file_code_without_echoing_source() {
+        let good = compact_good();
+        let source = r#"{"local":{"filename":"/lab/module.wasm"}}"#;
+        for replacement in [
+            "null",
+            r#"{"remote":{"http_uri":{"uri":"https://example.invalid/module.wasm"}}}"#,
+            r#"{"local":{"inline_bytes":"AA=="}}"#,
+            r#"{"local":{"inline_string":"synthetic"}}"#,
+            r#"{"local":{"environment_variable":"SYNTHETIC_MODULE"}}"#,
+            r#"{"local":{"filename":""}}"#,
+            r#"{"local":{"filename":"module.wasm"}}"#,
+            r#"{"local":{"filename":"/"}}"#,
+            r#"{"local":{"filename":"/lab/\nmodule.wasm"}}"#,
+        ] {
+            let checks = inspect(good.replace(source, replacement).as_bytes()).unwrap();
+            assert!(!checks.local_file_code && !checks.passed());
+        }
+        for replacement in [
+            r#"{"local":{"filename":"/lab/module.wasm"},"remote":{}}"#,
+            r#"{"local":{"filename":"/lab/module.wasm","inline_string":"synthetic"}}"#,
+            r#"{"local":{"filename":"/lab/a.wasm","filename":"/lab/b.wasm"}}"#,
+            r#"{"local":{"filename":"/lab/a.wasm"},"local":{"filename":"/lab/b.wasm"}}"#,
+        ] {
+            assert_eq!(
+                inspect(good.replace(source, replacement).as_bytes()),
+                Err(())
+            );
+        }
     }
 }

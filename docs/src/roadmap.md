@@ -33,6 +33,9 @@ Local HTTP/2 isolation, buffered-stream reload snapshots, invalid-policy handlin
 and guest memory failure now pass the [lifecycle suite](host-lifecycle.md).
 Rejected updates can retain an older policy despite newer admin metadata; rollout
 verification remains an explicit gate.
+The activation suite now covers local checksum failures, verified cache recovery,
+and sampled traffic during two-worker updates/restart. The CLI rejects unsupported
+direct remote loading; Istio-agent artifact verification still needs mesh evidence.
 
 **Depends on:** foundation and access to a chosen test cluster/proxy image.
 

@@ -30,6 +30,8 @@ python3 -m venv .tools/host-tests
 .tools/host-tests/bin/python scripts/test-host-lifecycle.py \
   --image envoyproxy/envoy@sha256:8de97e654644827d62afdbf7e1d3dc9fee01a8690d410dd1c63a30dc6b6cecbb \
   --fault-wasm dist/veilguard-fault.wasm
+python3 scripts/test-host-activation.py \
+  --image envoyproxy/envoy@sha256:8de97e654644827d62afdbf7e1d3dc9fee01a8690d410dd1c63a30dc6b6cecbb
 python3 scripts/package-wasm.py
 ```
 
@@ -48,6 +50,8 @@ cannot hide an earlier forwarded request. Response denials must contain only a
 fixed error or an empty body, without the original synthetic response header.
 The [lifecycle suite](host-lifecycle.md) adds multiplexed HTTP/2, ECDS policy reloads,
 and guest memory exhaustion. Its small HTTP/2 dependency stack is test-only.
+The [activation suite](host-activation.md) adds artifact checksum/cache tests and
+sampled negative traffic across updates and restart on two workers.
 
 ## Evidence matrix
 
@@ -68,10 +72,12 @@ clients used synthetic HTTP inside the isolated lab. No production workload was
 a test target. Exact cluster identifiers, topology, proxy metadata and credentials
 are deliberately excluded from this public book; raw evidence stays private.
 
-Missing artifact tests used a nonexistent OCI digest and observed the proxy's
-blocking fallback. This is separate from a valid manifest with a wrong module
-checksum, which remains untested. Restart tests verified denial after readiness;
-they did not continuously measure startup or rollout bypass windows.
+Cluster missing-artifact tests used a nonexistent OCI digest and observed the
+proxy's blocking fallback. A wrong module checksum now has local HTTP-fetch
+evidence; a valid OCI manifest with a wrong checksum through the Istio agent
+remains untested. Cluster restart tests verified denial after readiness. Local
+two-worker probes now span updates and restart, but sampled requests do not
+exhaustively prove that no startup or rollout bypass window exists.
 
 The initial generic identity checks denied every cluster target. The
 [follow-up investigation](host-integration.md) now establishes positive identity
@@ -161,6 +167,9 @@ The SDK's fallback context still retains outbound ABI imports. The module is not
 a capability sandbox, and host access logs or tracing require separate operator
 review. The ABI inspection script checks structure/imports/exports/memory limits;
 actual Envoy execution supplies the host validation evidence.
+Only the agent-resolved local-file loading profile can pass `host-check`.
+Fail-closed VM settings alone do not establish enforcement before a filter is
+loaded; the [activation investigation](host-activation.md) records this distinction.
 
 ## Artifact and publication
 
@@ -194,7 +203,7 @@ A signed provenance/SBOM/reproducible release pipeline remains future work.
    filter-state provenance on upgrades, and prove filter ordering on each topology.
 3. Repeat the full body/negative/fault matrix through each actual mesh attachment.
 4. Extend the local reload, HTTP/2 and guest-OOM evidence to the mesh profiles;
-   test host memory pressure, digest mismatch, and continuous traffic through
+   test host memory pressure, agent/OCI digest mismatch, and continuous traffic through
    startup, restart and rollback. Prove the desired policy reached each worker.
 5. Publish a reproducible supported host matrix, benchmark profile, and complete
    private evidence review. Keep the current development version until these pass.

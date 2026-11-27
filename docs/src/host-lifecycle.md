@@ -58,8 +58,12 @@ the old policy stricter. Future rollout automation must account for rejection,
 verify enforcement on every intended worker/attachment, and prevent traffic from
 being admitted under an obsolete policy when the deployment requires immediate
 revocation. Existing requests deliberately keep their snapshots; immediate
-revocation of those requests is not implemented. Continuous rollout probes and
-multi-worker verification remain Phase 1 work.
+revocation of those requests is not implemented. Mesh rollout verification
+remains Phase 1 work.
+The follow-up [activation suite](host-activation.md) now samples negative traffic
+through these transitions and restart with two workers. It checks homogeneous
+policy samples against both worker connection counters; exhaustive rollout and
+mesh verification remain open.
 
 ## Guest memory exhaustion
 

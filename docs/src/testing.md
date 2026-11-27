@@ -26,6 +26,10 @@ The [lifecycle suite](host-lifecycle.md) exercises HTTP/2 and live ECDS updates 
 the pinned local host. The guest-OOM probe is compiled only into the separate
 fault artifact. These tests run in the host CI job; cluster compatibility and
 host-process memory pressure remain separate acceptance work.
+The [activation suite](host-activation.md) samples negative traffic through artifact
+and policy transitions, validates that both worker counters advance during
+homogeneous policy samples, and checks an independent recipient header counter.
+It tests Envoy's HTTP fetch path, not Istio's OCI fetcher or every deployment race.
 
 ## Test layers and remaining acceptance work
 

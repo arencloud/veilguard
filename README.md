@@ -28,6 +28,7 @@ against an explicit policy.
 [Phase 1 evidence](docs/src/phase1.md) ·
 [Host integration](docs/src/host-integration.md) ·
 [Lifecycle tests](docs/src/host-lifecycle.md) ·
+[Artifact activation](docs/src/host-activation.md) ·
 [Security](SECURITY.md)
 
 ## The idea

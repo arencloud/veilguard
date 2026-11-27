@@ -1,6 +1,6 @@
 # Host integration · Turning findings into release gates
 
-**Investigation update · 2026-11-26 · experimental only**
+**Investigation update · 2026-11-27 · experimental only**
 
 The second host experiment establishes authenticated identity on all four lab
 attachment types. It also reproduces a TLS session-resumption limitation. The
@@ -10,7 +10,8 @@ the needed Envoy option. This chapter separates those independent contracts.
 ## Check the actual host setting locally
 
 The Rust CLI now accepts one Envoy HTTP Wasm `typed_config` JSON object through
-standard input. It checks the host option, fail-closed settings, and V8 selection.
+standard input. It checks the host option, fail-closed settings, V8 selection,
+and an unambiguous local-file code source with an absolute path.
 It emits only fixed field names and booleans, never configuration content.
 
 ```sh
@@ -19,13 +20,17 @@ cargo run -p veilguard-cli --locked -- host-check \
 ```
 
 ```json
-{"buffering_option_enabled":true,"failure_policy_closed":true,"v8_runtime_selected":true,"identity_verified":false,"deployment_certified":false}
+{"buffering_option_enabled":true,"failure_policy_closed":true,"v8_runtime_selected":true,"local_file_code_configured":true,"identity_verified":false,"deployment_certified":false}
 ```
 
 Exit `0` means these static settings passed; `3` means a required setting failed;
 `2` means unreadable, malformed, ambiguous, unsupported, or oversized input.
 Input is limited to 64 KiB. Duplicate fields affecting a check are rejected.
-Unknown host fields are ignored, so this is not a complete Envoy schema validator.
+Unknown host fields are generally ignored, so this is not a complete Envoy schema
+validator. Code-source variants are parsed strictly: ambiguous or unknown variants
+return `2`. Missing code, remote code, inline/environment code, and empty, relative
+or control-character paths cannot pass the local-file check and return `3`.
+The command does not open the named file or verify its checksum.
 The synthetic fixture above describes a contract, not a runnable proxy bootstrap.
 
 For a real deployment, save the selected **active** ECDS Wasm `typed_config`
@@ -40,6 +45,14 @@ The [local reload experiment](host-lifecycle.md) also found that an ECDS dump ca
 show a rejected update while the worker still uses its earlier policy. Treat a
 dump as diagnostic input, and establish enforcement through live traffic and
 update outcomes before treating a rollout as complete.
+
+The new `local_file_code_configured` field tightens the development CLI contract:
+configurations that previously passed without specifying their module source now
+fail. Istio's agent-resolved local file remains the intended profile. Direct
+asynchronous remote loading through ECDS is excluded after a synthetic negative
+request bypassed the unloaded module in the local test; see
+[artifact loading and activation](host-activation.md). This is separate from the
+WasmPlugin OCI downloader and does not establish a bypass in that path.
 
 ## Buffering integration decision
 

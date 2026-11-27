@@ -121,3 +121,25 @@ positive, negative, repeat-connection, and topology evidence.
 The Rust `host-check` command reads bounded local host configuration and emits
 only fixed checks. It deliberately cannot certify attachment, live identity,
 module provenance, or the complete deployment from a JSON object alone.
+
+## ADR-009 · Require local module configuration in host preflight
+
+**Status:** implemented experimentally. **Date:** 2026-11-27.
+
+The intended WasmPlugin path resolves an OCI artifact through the Istio agent to
+a local module file before Envoy uses it. Restrict a passing `host-check` report
+to that code-source shape. Reject ambiguous source variants and do not approve
+remote, inline, environment-selected, missing, or relative sources. Do not open
+the file or print its path; this is a bounded configuration check, not attestation.
+
+A local experiment with direct asynchronous remote ECDS loading forwarded a
+synthetic negative request before the module was fetched, despite the VM's
+fail-closed setting. Direct remote loading is therefore outside this profile.
+The checksum test uses explicit NACK-on-cache-miss and resubmission in an isolated
+lab; that mitigation is not a new deployment recommendation. Keep the distinction
+between a missing extension, an unloaded filter, a failed VM, and a rejected
+update retaining prior policy. See [activation evidence](host-activation.md).
+
+This adds `local_file_code_configured` to the experimental CLI report and changes
+previously passing source-less configurations to exit `3`. The Wasm module and
+policy schema are unchanged; the workspace remains `0.1.0-dev.0`.

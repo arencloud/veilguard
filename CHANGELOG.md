@@ -39,3 +39,14 @@ Changes are recorded here before a tagged release. Dates use ISO 8601.
   passed under documented lab conditions. No production compatibility is claimed.
 - Local ECDS admin metadata can show a rejected update while workers still apply
   the previous policy; metadata alone does not certify rollout enforcement.
+
+### Host activation follow-up
+
+- Added checksum mismatch, remote cache recovery, missing-artifact and sampled
+  two-worker update/restart tests with a separate recipient probe counter.
+- Tightened the development `host-check` contract: added
+  `local_file_code_configured`; only an unambiguous absolute local file path can
+  pass. Paths and remote URLs are never echoed, and files are not opened.
+- Excluded direct asynchronous remote ECDS loading after a local synthetic
+  negative request bypassed the unloaded module. This is separate from Istio's
+  agent-managed OCI path, which still needs checksum-mismatch validation.

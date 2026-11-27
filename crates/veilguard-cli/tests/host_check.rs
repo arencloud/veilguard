@@ -20,7 +20,9 @@ fn run(bytes: &[u8]) -> Output {
 
 #[test]
 fn reports_only_fixed_checks_with_distinct_compatibility_exit_code() {
-    let input = INPUT.replace("synthetic-veilguard", PRIVATE_MARKER);
+    let input = INPUT
+        .replace("synthetic-veilguard", PRIVATE_MARKER)
+        .replace("/lab/module.wasm", &format!("/lab/{PRIVATE_MARKER}.wasm"));
     for (input, code) in [
         (input.clone(), 0),
         (input.replace("iteration\": true", "iteration\": false"), 3),
@@ -29,7 +31,8 @@ fn reports_only_fixed_checks_with_distinct_compatibility_exit_code() {
         assert_eq!(output.status.code(), Some(code));
         assert!(output.stderr.is_empty());
         let report: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
-        assert_eq!(report.as_object().unwrap().len(), 5);
+        assert_eq!(report.as_object().unwrap().len(), 6);
+        assert_eq!(report["local_file_code_configured"], true);
         assert_eq!(report["deployment_certified"], false);
         assert_eq!(report["identity_verified"], false);
         assert!(
@@ -38,6 +41,24 @@ fn reports_only_fixed_checks_with_distinct_compatibility_exit_code() {
                 .contains(PRIVATE_MARKER)
         );
     }
+}
+
+#[test]
+fn rejects_remote_sources_without_disclosing_urls_or_paths() {
+    let mut input: serde_json::Value = serde_json::from_str(INPUT).unwrap();
+    input["config"]["vm_config"]["code"] = serde_json::json!({
+        "remote": {"http_uri": {"uri": format!("https://example.invalid/{PRIVATE_MARKER}")}}
+    });
+    let output = run(&serde_json::to_vec(&input).unwrap());
+    assert_eq!(output.status.code(), Some(3));
+    assert!(output.stderr.is_empty());
+    let report: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+    assert_eq!(report["local_file_code_configured"], false);
+    assert!(
+        !String::from_utf8(output.stdout)
+            .unwrap()
+            .contains(PRIVATE_MARKER)
+    );
 }
 
 #[test]
