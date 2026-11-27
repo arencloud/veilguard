@@ -27,6 +27,10 @@ development and deployment. See the [Phase 1 guide](docs/src/phase1.md) for the
 real Envoy suite; native tests alone do not establish host compatibility.
 The HTTP/2 lifecycle suite uses a separate Python 3.10+ environment with hash-pinned,
 MIT-licensed test dependencies; they are not shipped in the application or OCI image.
+The optional [Istio integration proposal](integrations/istio/README.md) requires
+Go only to verify proposed upstream host changes. Its source patches, checksums,
+generated schemas and wire evidence must stay synchronized. Do not install its
+proposed CRDs in a shared cluster as part of routine development.
 
 Use small, reviewable changes with the behavior, tests, and documentation together.
 Do not introduce unsafe code into first-party crates. A new dependency must have

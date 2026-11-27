@@ -1,0 +1,8 @@
+This directory contains proposed modifications to Istio API and Istio.
+Copyright Istio Authors.
+
+The upstream projects are licensed under the Apache License, Version 2.0.
+Original notices are retained in patch content where included. The source
+repositories and exact revisions are recorded in pins.json.
+
+This local review candidate is not an official Istio release or an endorsement.

@@ -1,0 +1,22 @@
+{
+  "api": {
+    "repository": "https://github.com/istio/api.git",
+    "revision": "60a1950225dcceec27dc1543d736a1099169c779",
+    "patch": "api.patch",
+    "patch_sha256": "d9b841b93c7b9dbdae7981eded783a7dd9539a49b6087429b18bf4ec91610f16"
+  },
+  "istio": {
+    "repository": "https://github.com/istio/istio.git",
+    "revision": "84536798df400089b28d468802dbb3882bb44b44",
+    "patch": "istio.patch",
+    "patch_sha256": "47497950126bc69d5fff76a1305e43c8f965339aa5621c818700e211fbf840ef"
+  },
+  "tools": {
+    "go": "1.27.3",
+    "buf": "1.75.0",
+    "protoc_gen_go": "1.36.11",
+    "istio_tools_revision": "ba2bd3c92683ee2ce7348807f66830f5ba8d958d"
+  },
+  "envoy_image": "envoyproxy/envoy@sha256:8de97e654644827d62afdbf7e1d3dc9fee01a8690d410dd1c63a30dc6b6cecbb",
+  "status": "local-review-candidate-not-upstream-or-deployed"
+}

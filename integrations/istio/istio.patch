@@ -1,0 +1,425 @@
+diff --git a/manifests/charts/base/files/crd-all.gen.yaml b/manifests/charts/base/files/crd-all.gen.yaml
+index accb4ff..07962cd 100644
+--- a/manifests/charts/base/files/crd-all.gen.yaml
++++ b/manifests/charts/base/files/crd-all.gen.yaml
+@@ -167,6 +167,12 @@ spec:
+               wasm:
+                 description: WebAssembly filter configuration.
+                 properties:
++                  allowOnHeadersStopIteration:
++                    description: Allows HTTP header callbacks to return StopIteration
++                      while body callbacks continue to run, enabling a plugin to hold
++                      headers until body inspection completes.
++                    nullable: true
++                    type: boolean
+                   failStrategy:
+                     description: |-
+                       Specifies the failure behavior for the plugin due to fatal errors.
+@@ -270,6 +276,11 @@ spec:
+                 required:
+                 - url
+                 type: object
++                x-kubernetes-validations:
++                - message: allowOnHeadersStopIteration is only supported for HTTP
++                    plugins
++                  rule: '!has(self.allowOnHeadersStopIteration) || !has(self.type)
++                    || self.type != "NETWORK"'
+             type: object
+             x-kubernetes-validations:
+             - message: only one of targetRefs or selector can be set
+@@ -400,6 +411,12 @@ spec:
+             description: 'Extend the functionality provided by the Istio proxy through
+               WebAssembly filters. See more details at: https://istio.io/docs/reference/config/proxy_extensions/wasm-plugin.html'
+             properties:
++              allowOnHeadersStopIteration:
++                description: Allows HTTP header callbacks to return StopIteration
++                  while body callbacks continue to run, enabling a plugin to hold
++                  headers until body inspection completes.
++                nullable: true
++                type: boolean
+               failStrategy:
+                 description: |-
+                   Specifies the failure behavior for the plugin due to fatal errors.
+@@ -638,6 +655,9 @@ spec:
+             - message: only one of targetRefs or selector can be set
+               rule: '(has(self.selector) ? 1 : 0) + (has(self.targetRef) ? 1 : 0)
+                 + (has(self.targetRefs) ? 1 : 0) <= 1'
++            - message: allowOnHeadersStopIteration is only supported for HTTP plugins
++              rule: '!has(self.allowOnHeadersStopIteration) || !has(self.type) ||
++                self.type != "NETWORK"'
+           status:
+             properties:
+               conditions:
+diff --git a/pilot/pkg/config/kube/extensions/headers_stop_iteration_test.go b/pilot/pkg/config/kube/extensions/headers_stop_iteration_test.go
+new file mode 100644
+index 0000000..05711bd
+--- /dev/null
++++ b/pilot/pkg/config/kube/extensions/headers_stop_iteration_test.go
+@@ -0,0 +1,45 @@
++// Copyright Istio Authors
++//
++// Licensed under the Apache License, Version 2.0 (the "License");
++// you may not use this file except in compliance with the License.
++// You may obtain a copy of the License at
++//
++//     http://www.apache.org/licenses/LICENSE-2.0
++//
++// Unless required by applicable law or agreed to in writing, software
++// distributed under the License is distributed on an "AS IS" BASIS,
++// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
++// See the License for the specific language governing permissions and
++// limitations under the License.
++
++package extensions
++
++import (
++	"testing"
++
++	"google.golang.org/protobuf/proto"
++	"google.golang.org/protobuf/types/known/structpb"
++	"google.golang.org/protobuf/types/known/wrapperspb"
++
++	extensions "istio.io/api/extensions/v1alpha1"
++	"istio.io/istio/pkg/config"
++)
++
++func TestTranslateWasmPluginHeadersStopIteration(t *testing.T) {
++	guest, err := structpb.NewStruct(map[string]any{"allow_on_headers_stop_iteration": "guest-value"})
++	if err != nil {
++		t.Fatal(err)
++	}
++	for _, value := range []*wrapperspb.BoolValue{nil, wrapperspb.Bool(false), wrapperspb.Bool(true)} {
++		output := translateWasmPlugin(config.Config{Spec: &extensions.WasmPlugin{
++			Url: "file:///lab/module.wasm", AllowOnHeadersStopIteration: value, PluginConfig: guest,
++		}})
++		wasm := output.Spec.(*extensions.TrafficExtension).GetWasm()
++		if !proto.Equal(wasm.AllowOnHeadersStopIteration, value) {
++			t.Fatal("host option presence or value was lost")
++		}
++		if !proto.Equal(wasm.PluginConfig, guest) {
++			t.Fatal("guest configuration was changed")
++		}
++	}
++}
+diff --git a/pilot/pkg/config/kube/extensions/translate.go b/pilot/pkg/config/kube/extensions/translate.go
+index acf3b4f..7c737a9 100644
+--- a/pilot/pkg/config/kube/extensions/translate.go
++++ b/pilot/pkg/config/kube/extensions/translate.go
+@@ -51,15 +51,16 @@ func translateWasmPlugin(cfg config.Config) *config.Config {
+ 		Match:    convertTrafficSelectors(wp.Match),
+ 		FilterConfig: &extensions.TrafficExtension_Wasm{
+ 			Wasm: &extensions.WasmConfig{
+-				Url:             wp.Url,
+-				Sha256:          wp.Sha256,
+-				ImagePullPolicy: wp.ImagePullPolicy,
+-				ImagePullSecret: wp.ImagePullSecret,
+-				PluginConfig:    wp.PluginConfig,
+-				PluginName:      wp.PluginName,
+-				FailStrategy:    wp.FailStrategy,
+-				VmConfig:        wp.VmConfig,
+-				Type:            wp.Type,
++				Url:                         wp.Url,
++				Sha256:                      wp.Sha256,
++				ImagePullPolicy:             wp.ImagePullPolicy,
++				ImagePullSecret:             wp.ImagePullSecret,
++				PluginConfig:                wp.PluginConfig,
++				PluginName:                  wp.PluginName,
++				FailStrategy:                wp.FailStrategy,
++				VmConfig:                    wp.VmConfig,
++				Type:                        wp.Type,
++				AllowOnHeadersStopIteration: wp.AllowOnHeadersStopIteration,
+ 			},
+ 		},
+ 	}
+diff --git a/pilot/pkg/model/extensions.go b/pilot/pkg/model/extensions.go
+index 26aa85a..1c8d98f 100644
+--- a/pilot/pkg/model/extensions.go
++++ b/pilot/pkg/model/extensions.go
+@@ -257,6 +257,10 @@ func (e *TrafficExtensionWrapper) buildWasmConfig() *wasmextensions.PluginConfig
+ 			e.GetWasm().ImagePullSecret, e.GetWasm().ImagePullPolicy, e.GetWasm().VmConfig),
+ 	}
+ 
++	if e.GetWasm().Type != extensions.PluginType_NETWORK {
++		wasmConfig.AllowOnHeadersStopIteration = e.GetWasm().AllowOnHeadersStopIteration
++	}
++
+ 	switch e.GetWasm().FailStrategy {
+ 	case extensions.FailStrategy_FAIL_OPEN:
+ 		wasmConfig.FailurePolicy = wasmextensions.FailurePolicy_FAIL_OPEN
+diff --git a/pilot/pkg/model/headers_stop_iteration_test.go b/pilot/pkg/model/headers_stop_iteration_test.go
+new file mode 100644
+index 0000000..74f4f94
+--- /dev/null
++++ b/pilot/pkg/model/headers_stop_iteration_test.go
+@@ -0,0 +1,53 @@
++// Copyright Istio Authors
++//
++// Licensed under the Apache License, Version 2.0 (the "License");
++// you may not use this file except in compliance with the License.
++// You may obtain a copy of the License at
++//
++//     http://www.apache.org/licenses/LICENSE-2.0
++//
++// Unless required by applicable law or agreed to in writing, software
++// distributed under the License is distributed on an "AS IS" BASIS,
++// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
++// See the License for the specific language governing permissions and
++// limitations under the License.
++
++package model
++
++import (
++	"testing"
++
++	"google.golang.org/protobuf/proto"
++	"google.golang.org/protobuf/types/known/structpb"
++	"google.golang.org/protobuf/types/known/wrapperspb"
++
++	extensions "istio.io/api/extensions/v1alpha1"
++)
++
++func TestBuildWasmHeadersStopIteration(t *testing.T) {
++	guest, err := structpb.NewStruct(map[string]any{"synthetic": "unchanged"})
++	if err != nil {
++		t.Fatal(err)
++	}
++	for _, pluginType := range []extensions.PluginType{extensions.PluginType_UNSPECIFIED_PLUGIN_TYPE, extensions.PluginType_HTTP} {
++		for _, value := range []*wrapperspb.BoolValue{nil, wrapperspb.Bool(false), wrapperspb.Bool(true)} {
++			wrapper := &TrafficExtensionWrapper{TrafficExtension: &extensions.TrafficExtension{
++				FilterConfig: &extensions.TrafficExtension_Wasm{Wasm: &extensions.WasmConfig{
++					Url: "file:///lab/module.wasm", Type: pluginType,
++					AllowOnHeadersStopIteration: value, PluginConfig: guest,
++				}},
++			}}
++			got := wrapper.BuildHTTPWasmFilter().GetConfig()
++			if !proto.Equal(got.AllowOnHeadersStopIteration, value) {
++				t.Fatal("host option presence or value was lost")
++			}
++			encoded := &wrapperspb.StringValue{}
++			if err := got.Configuration.UnmarshalTo(encoded); err != nil {
++				t.Fatal(err)
++			}
++			if encoded.Value != `{"synthetic":"unchanged"}` {
++				t.Fatal("host setting leaked into guest configuration")
++			}
++		}
++	}
++}
+diff --git a/pkg/config/crd/headers_stop_iteration_test.go b/pkg/config/crd/headers_stop_iteration_test.go
+new file mode 100644
+index 0000000..bfcc738
+--- /dev/null
++++ b/pkg/config/crd/headers_stop_iteration_test.go
+@@ -0,0 +1,62 @@
++// Copyright Istio Authors
++//
++// Licensed under the Apache License, Version 2.0 (the "License");
++// you may not use this file except in compliance with the License.
++// You may obtain a copy of the License at
++//
++//     http://www.apache.org/licenses/LICENSE-2.0
++//
++// Unless required by applicable law or agreed to in writing, software
++// distributed under the License is distributed on an "AS IS" BASIS,
++// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
++// See the License for the specific language governing permissions and
++// limitations under the License.
++
++package crd
++
++import (
++	"fmt"
++	"path/filepath"
++	"strings"
++	"testing"
++
++	"istio.io/istio/pkg/test/env"
++)
++
++func TestHeadersStopIterationSchema(t *testing.T) {
++	validator, err := NewValidatorFromFiles(filepath.Join(env.IstioSrc, "manifests/charts/base/files/crd-all.gen.yaml"))
++	if err != nil {
++		t.Fatal(err)
++	}
++	for _, kind := range []string{"WasmPlugin", "TrafficExtension"} {
++		for _, pluginType := range []string{"", "HTTP", "NETWORK"} {
++			for _, value := range []string{"", "null", "true", "false", `"true"`} {
++				spec := "url: file:///lab/module.wasm\n"
++				if pluginType != "" {
++					spec += "type: " + pluginType + "\n"
++				}
++				if value != "" {
++					spec += "allowOnHeadersStopIteration: " + value + "\n"
++				}
++				// Indent the WasmConfig under TrafficExtension.spec.wasm.
++				if kind == "TrafficExtension" {
++					spec = "wasm:\n" + indentHeadersStopIteration(spec)
++				}
++				document := fmt.Sprintf("apiVersion: extensions.istio.io/v1alpha1\nkind: %s\nmetadata:\n  name: synthetic\nspec:\n%s", kind, indentHeadersStopIteration(spec))
++				invalid := (pluginType == "NETWORK" && value != "" && value != "null") || value == `"true"`
++				err := validator.ValidateCustomResourceYAML(document, nil)
++				if (err != nil) != invalid {
++					t.Fatalf("unexpected schema result for %s, type=%q, value=%q: %v", kind, pluginType, value, err)
++				}
++			}
++		}
++	}
++}
++
++func indentHeadersStopIteration(input string) string {
++	var result string
++	for _, line := range strings.Split(strings.TrimSuffix(input, "\n"), "\n") {
++		result += "  " + line + "\n"
++	}
++	return result
++}
+diff --git a/pkg/config/validation/headers_stop_iteration_test.go b/pkg/config/validation/headers_stop_iteration_test.go
+new file mode 100644
+index 0000000..2067106
+--- /dev/null
++++ b/pkg/config/validation/headers_stop_iteration_test.go
+@@ -0,0 +1,46 @@
++// Copyright Istio Authors
++//
++// Licensed under the Apache License, Version 2.0 (the "License");
++// you may not use this file except in compliance with the License.
++// You may obtain a copy of the License at
++//
++//     http://www.apache.org/licenses/LICENSE-2.0
++//
++// Unless required by applicable law or agreed to in writing, software
++// distributed under the License is distributed on an "AS IS" BASIS,
++// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
++// See the License for the specific language governing permissions and
++// limitations under the License.
++
++package validation
++
++import (
++	"testing"
++
++	"google.golang.org/protobuf/types/known/wrapperspb"
++
++	extensions "istio.io/api/extensions/v1alpha1"
++	"istio.io/istio/pkg/config"
++)
++
++func TestValidateWasmHeadersStopIteration(t *testing.T) {
++	for _, pluginType := range []extensions.PluginType{extensions.PluginType_UNSPECIFIED_PLUGIN_TYPE, extensions.PluginType_HTTP, extensions.PluginType_NETWORK} {
++		for _, value := range []*wrapperspb.BoolValue{nil, wrapperspb.Bool(false), wrapperspb.Bool(true)} {
++			invalid := pluginType == extensions.PluginType_NETWORK && value != nil
++			cfg := config.Config{Spec: &extensions.WasmPlugin{
++				Url: "file:///lab/module.wasm", Type: pluginType, AllowOnHeadersStopIteration: value,
++			}}
++			_, err := ValidateWasmPlugin(cfg)
++			if (err != nil) != invalid {
++				t.Fatalf("WasmPlugin: unexpected validation result for type %v, option %v: %v", pluginType, value, err)
++			}
++			cfg.Spec = &extensions.TrafficExtension{FilterConfig: &extensions.TrafficExtension_Wasm{Wasm: &extensions.WasmConfig{
++				Url: "file:///lab/module.wasm", Type: pluginType, AllowOnHeadersStopIteration: value,
++			}}}
++			_, err = ValidateTrafficExtension(cfg)
++			if (err != nil) != invalid {
++				t.Fatalf("TrafficExtension: unexpected validation result for type %v, option %v: %v", pluginType, value, err)
++			}
++		}
++	}
++}
+diff --git a/pkg/config/validation/validation.go b/pkg/config/validation/validation.go
+index ea6736d..909beb3 100644
+--- a/pkg/config/validation/validation.go
++++ b/pkg/config/validation/validation.go
+@@ -3472,6 +3472,7 @@ var ValidateWasmPlugin = RegisterValidateFunc("ValidateWasmPlugin",
+ 			validateWasmPluginName(spec),
+ 			validateWasmPluginVMConfig(spec.VmConfig),
+ 			validateWasmPluginMatch(spec.Match),
++			validateWasmHeadersStopIteration(spec.Type, spec.AllowOnHeadersStopIteration != nil),
+ 		)
+ 		return errs.Unwrap()
+ 	})
+@@ -3631,6 +3632,7 @@ var ValidateTrafficExtension = RegisterValidateFunc("ValidateTrafficExtension",
+ 				validateWasmConfigSHA(wasm),
+ 				validateWasmConfigImagePullSecret(wasm),
+ 				validateWasmConfigName(wasm),
++				validateWasmHeadersStopIteration(wasm.Type, wasm.AllowOnHeadersStopIteration != nil),
+ 				validateWasmPluginVMConfig(wasm.VmConfig),
+ 			)
+ 		}
+@@ -3711,3 +3713,11 @@ func isBroadAddress(address string) bool {
+ 	addr := prefix.Masked().Addr().Unmap()
+ 	return addr.IsUnspecified() && prefix.Bits() < addr.BitLen()
+ }
++
++// The host option controls HTTP header iteration and has no network-filter meaning.
++func validateWasmHeadersStopIteration(pluginType extensions.PluginType, configured bool) error {
++	if configured && pluginType == extensions.PluginType_NETWORK {
++		return fmt.Errorf("allowOnHeadersStopIteration is only supported for HTTP plugins")
++	}
++	return nil
++}
+diff --git a/pkg/wasm/headers_stop_iteration_test.go b/pkg/wasm/headers_stop_iteration_test.go
+new file mode 100644
+index 0000000..e67d7fe
+--- /dev/null
++++ b/pkg/wasm/headers_stop_iteration_test.go
+@@ -0,0 +1,60 @@
++// Copyright Istio Authors
++//
++// Licensed under the Apache License, Version 2.0 (the "License");
++// you may not use this file except in compliance with the License.
++// You may obtain a copy of the License at
++//
++//     http://www.apache.org/licenses/LICENSE-2.0
++//
++// Unless required by applicable law or agreed to in writing, software
++// distributed under the License is distributed on an "AS IS" BASIS,
++// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
++// See the License for the specific language governing permissions and
++// limitations under the License.
++
++package wasm
++
++import (
++	"testing"
++
++	core "github.com/envoyproxy/go-control-plane/envoy/config/core/v3"
++	httpwasm "github.com/envoyproxy/go-control-plane/envoy/extensions/filters/http/wasm/v3"
++	wasm "github.com/envoyproxy/go-control-plane/envoy/extensions/wasm/v3"
++	"google.golang.org/protobuf/proto"
++	"google.golang.org/protobuf/types/known/anypb"
++	"google.golang.org/protobuf/types/known/wrapperspb"
++
++	"istio.io/istio/pilot/pkg/util/protoconv"
++)
++
++func TestConvertWasmHeadersStopIteration(t *testing.T) {
++	for _, value := range []*wrapperspb.BoolValue{nil, wrapperspb.Bool(false), wrapperspb.Bool(true)} {
++		filter := &httpwasm.Wasm{Config: &wasm.PluginConfig{
++			Name: "synthetic", AllowOnHeadersStopIteration: value,
++			Vm: &wasm.PluginConfig_VmConfig{VmConfig: &wasm.VmConfig{
++				Runtime: "envoy.wasm.runtime.v8",
++				Code: &core.AsyncDataSource{Specifier: &core.AsyncDataSource_Remote{Remote: &core.RemoteDataSource{
++					HttpUri: &core.HttpUri{Uri: "oci://example.invalid/synthetic?module=/lab/module.wasm"},
++				}}},
++			}},
++		}}
++		resources := []*anypb.Any{protoconv.MessageToAny(&core.TypedExtensionConfig{Name: "synthetic", TypedConfig: protoconv.MessageToAny(filter)})}
++		if err := MaybeConvertWasmExtensionConfig(resources, &mockCache{}); err != nil {
++			t.Fatal(err)
++		}
++		output := &core.TypedExtensionConfig{}
++		if err := resources[0].UnmarshalTo(output); err != nil {
++			t.Fatal(err)
++		}
++		got := &httpwasm.Wasm{}
++		if err := output.TypedConfig.UnmarshalTo(got); err != nil {
++			t.Fatal(err)
++		}
++		if !proto.Equal(got.Config.AllowOnHeadersStopIteration, value) {
++			t.Fatal("agent conversion lost host option presence or value")
++		}
++		if got.Config.GetVmConfig().Code.GetLocal().GetFilename() != "/lab/module.wasm" {
++			t.Fatal("module was not resolved to a local file")
++		}
++	}
++}

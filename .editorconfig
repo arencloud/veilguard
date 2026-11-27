@@ -10,3 +10,7 @@ indent_size = 4
 
 [*.{yml,yaml,json}]
 indent_size = 2
+
+# Preserve unified-diff context lines so editor saves do not corrupt the patches.
+[integrations/istio/*.patch]
+trim_trailing_whitespace = false

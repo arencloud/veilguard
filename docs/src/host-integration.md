@@ -4,7 +4,7 @@
 
 The second host experiment establishes authenticated identity on all four lab
 attachment types. It also reproduces a TLS session-resumption limitation. The
-whole-body buffering gate remains open: the tested WasmPlugin API cannot enable
+whole-body buffering gate remains open: the tested stock WasmPlugin API cannot enable
 the needed Envoy option. This chapter separates those independent contracts.
 
 ## Check the actual host setting locally
@@ -61,7 +61,7 @@ WasmPlugin OCI downloader and does not establish a bypass in that path.
 | Put the option in WasmPlugin `pluginConfig` | This is guest JSON, not Envoy `PluginConfig` | Rejected; the guest's strict parser denies unknown keys |
 | Merge the generated ECDS config through EnvoyFilter | The reviewed implementation processes `EXTENSION_CONFIG` patches only for `ADD` | Not a working merge path |
 | Replace the filter with separately generated configuration | Duplicates the deployment/configuration contract and needs separate topology proof | Not adopted as a portable solution |
-| Forward the setting through Istio's extension API | Preserves attachment, OCI fetching and configuration ownership | Preferred upstream integration requirement |
+| Forward the setting through Istio's extension API | A pinned patch now passes local translation, schema, agent-rewrite and generated-config wire tests | Review candidate; upstream/distribution adoption and mesh proof still pending |
 
 The source check uses the [WasmPlugin API](https://github.com/istio/api/blob/master/extensions/v1alpha1/wasm.proto)
 and [ECDS patch implementation](https://github.com/istio/istio/blob/master/pilot/pkg/networking/core/envoyfilter/extension_configuration_patch.go).
@@ -71,21 +71,25 @@ is a different operation and does not solve the ECDS buffering problem.
 
 ### Reviewable upstream change specification
 
-This is an integration proposal, **not an existing API field or a submitted PR**.
-A compatible Istio implementation would need to:
+The [concrete patch bundle](istio-proposal.md) now implements this specification
+against pinned sources and passes local tests. It is **not an existing released
+API field or a submitted PR**. The implementation:
 
-1. Introduce an optional host-level setting on the extension API, preserving
+1. Introduces an optional host-level setting on the extension API, preserving
    absence/default behavior for existing users. For WasmPlugin, a proposed JSON
    name is `allowOnHeadersStopIteration`; its final name requires upstream review.
-2. Forward the optional value into Envoy's
+2. Forwards the optional value into Envoy's
    `PluginConfig.allow_on_headers_stop_iteration`, including any compatibility
    conversion from WasmPlugin to the current internal extension representation.
-3. Preserve the value for sidecar, ingress/egress gateway, and waypoint ECDS
-   generation without copying it into the guest's policy JSON.
-4. Add API/schema conversion and control-plane tests for unset, false, and true;
-   verify unknown-field behavior against older CRDs and revision-specific rollout.
-5. Run VeilGuard's option-on/option-off wire tests through each topology, including
-   a mismatch in the final byte, headers, chunking, timeout, rollback and restart.
+3. Preserves the value in common HTTP filter generation and the agent rewrite
+   without copying it into the guest's policy JSON.
+4. Adds API/schema, translation, host-generation and agent tests for unset, false
+   and true; network plugin combinations are rejected.
+5. Runs local wire tests on the generated configurations, including chunking,
+   last-byte request mismatch, response mismatch and timeout.
+
+Real API-server admission, older CRD behavior, version-specific rollout and the
+full matrix on every mesh topology remain required before adoption.
 
 No application change can turn an unknown guest policy key into this host field.
 Keep `Pause` and bounded timeout denial until a supported integration passes the

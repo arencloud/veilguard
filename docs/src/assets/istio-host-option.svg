@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="600" viewBox="0 0 1200 600" role="img" aria-labelledby="title desc">
+<title id="title">One optional setting, verified across the host path</title>
+<desc id="desc">The proposed WasmPlugin allowOnHeadersStopIteration field maps through the synthetic TrafficExtension and Envoy HTTP Wasm configuration. The Istio agent preserves the value while resolving a local module. Generated configurations pass local Envoy tests. Shared cluster deployment and upstream adoption remain pending.</desc>
+<defs><linearGradient id="bg" x2="1" y2="1"><stop stop-color="#0d202c"/><stop offset="1" stop-color="#183a43"/></linearGradient><marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0L8 4L0 8" fill="none" stroke="#73d8c2"/></marker></defs>
+<rect width="1200" height="600" rx="24" fill="url(#bg)"/>
+<g font-family="system-ui, sans-serif" fill="#eff8fa">
+<text x="48" y="52" font-size="14" fill="#73d8c2" letter-spacing="3">VEILGUARD / PROPOSED ISTIO INTEGRATION</text>
+<text x="48" y="98" font-size="32" font-weight="700">Carry the host option all the way to Envoy.</text>
+<text x="48" y="130" font-size="17" fill="#b6cbd3">Pinned source patches · generated schemas · real local wire tests · not a released API</text>
+<g fill="#19333f" stroke="#4e727a"><rect x="48" y="187" width="245" height="105" rx="12"/><rect x="335" y="187" width="245" height="105" rx="12"/><rect x="622" y="187" width="245" height="105" rx="12"/><rect x="909" y="187" width="243" height="105" rx="12"/></g>
+<g font-size="21" font-weight="650"><text x="68" y="222">WasmPlugin</text><text x="355" y="222">Shared extension</text><text x="642" y="222">HTTP host config</text><text x="929" y="222">Agent rewrite</text></g>
+<g font-size="15" fill="#b6cbd3"><text x="68" y="252">New optional API field</text><text x="68" y="275">Preserve unset / false / true</text><text x="355" y="252">Translate the same resource</text><text x="355" y="275">Retain presence and value</text><text x="642" y="252">Set Envoy PluginConfig</text><text x="642" y="275">Keep guest policy separate</text><text x="929" y="252">Resolve a local module</text><text x="929" y="275">Preserve the host option</text></g>
+<g fill="none" stroke="#73d8c2" stroke-width="2"><path d="M295 239H324" marker-end="url(#arrow)"/><path d="M582 239H611" marker-end="url(#arrow)"/><path d="M869 239H898" marker-end="url(#arrow)"/><path d="M1030 294V331" marker-end="url(#arrow)"/></g>
+<rect x="48" y="344" width="1104" height="100" rx="14" fill="#244850" stroke="#73d8c2"/>
+<text x="70" y="377" font-size="22" font-weight="650">Local Envoy: the generated configurations pass the wire contract.</text>
+<text x="70" y="405" font-size="17" fill="#c2d8df">True → exact fixture accepted; mismatches and timeout denied. Unset / false → bounded denial.</text>
+<text x="70" y="429" font-size="15" fill="#c2d8df">Synthetic policy only. Artifact cache stubbed during export. Peer identity is a separate test gate.</text>
+<rect x="48" y="479" width="1104" height="72" rx="12" fill="#3b3430" stroke="#d9a374"/>
+<text x="70" y="509" font-size="20" font-weight="650" fill="#f1c99b">Next: review and adopt the patch, then prove every mesh attachment.</text>
+<text x="70" y="534" font-size="16" fill="#dfd5cb">Stock CRDs do not expose the proposed field. Shared cluster schemas and control planes were not modified.</text>
+</g></svg>

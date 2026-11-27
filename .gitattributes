@@ -2,3 +2,6 @@
 *.png binary
 *.webp binary
 *.svg text
+# Unified-diff context prefixes precede Go tabs and encode empty lines as a space.
+# Applied source whitespace is checked separately by the integration verifier.
+integrations/istio/*.patch whitespace=-blank-at-eol,-space-before-tab

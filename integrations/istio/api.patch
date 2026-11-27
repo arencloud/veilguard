@@ -1,0 +1,434 @@
+diff --git a/extensions/v1alpha1/headers_stop_iteration_test.go b/extensions/v1alpha1/headers_stop_iteration_test.go
+new file mode 100644
+index 0000000..4aaa2a0
+--- /dev/null
++++ b/extensions/v1alpha1/headers_stop_iteration_test.go
+@@ -0,0 +1,70 @@
++// Copyright Istio Authors
++//
++// Licensed under the Apache License, Version 2.0 (the "License");
++// you may not use this file except in compliance with the License.
++// You may obtain a copy of the License at
++//
++//     http://www.apache.org/licenses/LICENSE-2.0
++//
++// Unless required by applicable law or agreed to in writing, software
++// distributed under the License is distributed on an "AS IS" BASIS,
++// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
++// See the License for the specific language governing permissions and
++// limitations under the License.
++
++package v1alpha1
++
++import (
++	"strings"
++	"testing"
++
++	"google.golang.org/protobuf/encoding/protojson"
++	"google.golang.org/protobuf/proto"
++	"google.golang.org/protobuf/types/known/wrapperspb"
++)
++
++func TestAllowOnHeadersStopIterationPresence(t *testing.T) {
++	for _, value := range []*wrapperspb.BoolValue{nil, wrapperspb.Bool(false), wrapperspb.Bool(true)} {
++		for _, message := range []proto.Message{
++			&WasmPlugin{AllowOnHeadersStopIteration: value},
++			&WasmConfig{AllowOnHeadersStopIteration: value},
++		} {
++			data, err := protojson.Marshal(message)
++			if err != nil {
++				t.Fatal(err)
++			}
++			if strings.Contains(string(data), "allowOnHeadersStopIteration") != (value != nil) {
++				t.Fatalf("JSON presence lost: %s", data)
++			}
++			target := message.ProtoReflect().Type().New().Interface()
++			if err := protojson.Unmarshal(data, target); err != nil {
++				t.Fatal(err)
++			}
++			if !proto.Equal(message, target) {
++				t.Fatal("JSON round trip changed presence or value")
++			}
++			wire, err := proto.Marshal(message)
++			if err != nil {
++				t.Fatal(err)
++			}
++			proto.Reset(target)
++			if err := proto.Unmarshal(wire, target); err != nil {
++				t.Fatal(err)
++			}
++			if !proto.Equal(message, target) {
++				t.Fatal("wire round trip changed presence or value")
++			}
++		}
++	}
++}
++
++func TestAllowOnHeadersStopIterationNull(t *testing.T) {
++	for _, message := range []proto.Message{&WasmPlugin{}, &WasmConfig{}} {
++		if err := protojson.Unmarshal([]byte(`{"allowOnHeadersStopIteration":null}`), message); err != nil {
++			t.Fatal(err)
++		}
++		if !proto.Equal(message, message.ProtoReflect().Type().New().Interface()) {
++			t.Fatal("null must retain the unset state")
++		}
++	}
++}
+diff --git a/extensions/v1alpha1/traffic_extension.pb.go b/extensions/v1alpha1/traffic_extension.pb.go
+index 2d69ce4..2139529 100644
+--- a/extensions/v1alpha1/traffic_extension.pb.go
++++ b/extensions/v1alpha1/traffic_extension.pb.go
+@@ -564,6 +564,7 @@ func (*TrafficExtension_Lua) isTrafficExtension_FilterConfig() {}
+ //	type: HTTP
+ //
+ // ```
++// +kubebuilder:validation:XValidation:message="allowOnHeadersStopIteration is only supported for HTTP plugins",rule="!has(self.allowOnHeadersStopIteration) || !has(self.type) || self.type != 'NETWORK'"
+ type WasmConfig struct {
+ 	state protoimpl.MessageState `protogen:"open.v1"`
+ 	// URL of a Wasm module or OCI container. If no scheme is present,
+@@ -631,9 +632,16 @@ type WasmConfig struct {
+ 	// More details can be found [here](https://www.envoyproxy.io/docs/envoy/latest/api-v3/extensions/wasm/v3/wasm.proto#extensions-wasm-v3-vmconfig).
+ 	VmConfig *VmConfig `protobuf:"bytes,9,opt,name=vm_config,json=vmConfig,proto3" json:"vm_config,omitempty"`
+ 	// Specifies the type of Wasm Extension to be used.
+-	Type          PluginType `protobuf:"varint,10,opt,name=type,proto3,enum=istio.extensions.v1alpha1.PluginType" json:"type,omitempty"`
+-	unknownFields protoimpl.UnknownFields
+-	sizeCache     protoimpl.SizeCache
++	Type PluginType `protobuf:"varint,10,opt,name=type,proto3,enum=istio.extensions.v1alpha1.PluginType" json:"type,omitempty"`
++	// Allows HTTP header callbacks to return StopIteration while body callbacks
++	// continue to run, enabling a plugin to hold headers until body inspection completes.
++	// This configures the Envoy host, not pluginConfig. When unset, Envoy retains
++	// its existing default behavior. An explicit false disables this behavior.
++	// Only supported for HTTP plugins. This does not configure body size limits,
++	// timeouts, or a buffering policy; the plugin and proxy must bound those separately.
++	AllowOnHeadersStopIteration *wrappers.BoolValue `protobuf:"bytes,11,opt,name=allow_on_headers_stop_iteration,json=allowOnHeadersStopIteration,proto3" json:"allow_on_headers_stop_iteration,omitempty"`
++	unknownFields               protoimpl.UnknownFields
++	sizeCache                   protoimpl.SizeCache
+ }
+ 
+ func (x *WasmConfig) Reset() {
+@@ -736,6 +744,13 @@ func (x *WasmConfig) GetType() PluginType {
+ 	return PluginType_UNSPECIFIED_PLUGIN_TYPE
+ }
+ 
++func (x *WasmConfig) GetAllowOnHeadersStopIteration() *wrappers.BoolValue {
++	if x != nil {
++		return x.AllowOnHeadersStopIteration
++	}
++	return nil
++}
++
+ // LuaConfig configures a Lua filter.
+ //
+ // Lua filters provide a lightweight alternative to WebAssembly for simple
+@@ -905,7 +920,7 @@ const file_extensions_v1alpha1_traffic_extension_proto_rawDesc = "" +
+ 	"\x05AUTHN\x10\x01\x12\t\n" +
+ 	"\x05AUTHZ\x10\x02\x12\t\n" +
+ 	"\x05STATS\x10\x03B\x0f\n" +
+-	"\rfilter_config\"\x90\x04\n" +
++	"\rfilter_config\"\xf2\x04\n" +
+ 	"\n" +
+ 	"WasmConfig\x12\x16\n" +
+ 	"\x03url\x18\x01 \x01(\tB\x04\xe2A\x01\x02R\x03url\x12\x16\n" +
+@@ -919,7 +934,8 @@ const file_extensions_v1alpha1_traffic_extension_proto_rawDesc = "" +
+ 	"\rfail_strategy\x18\b \x01(\x0e2'.istio.extensions.v1alpha1.FailStrategyR\ffailStrategy\x12@\n" +
+ 	"\tvm_config\x18\t \x01(\v2#.istio.extensions.v1alpha1.VmConfigR\bvmConfig\x129\n" +
+ 	"\x04type\x18\n" +
+-	" \x01(\x0e2%.istio.extensions.v1alpha1.PluginTypeR\x04type\"2\n" +
++	" \x01(\x0e2%.istio.extensions.v1alpha1.PluginTypeR\x04type\x12`\n" +
++	"\x1fallow_on_headers_stop_iteration\x18\v \x01(\v2\x1a.google.protobuf.BoolValueR\x1ballowOnHeadersStopIteration\"2\n" +
+ 	"\tLuaConfig\x12%\n" +
+ 	"\vinline_code\x18\x01 \x01(\tB\x04\xe2A\x01\x02R\n" +
+ 	"inlineCode\"\x7f\n" +
+@@ -955,8 +971,9 @@ var file_extensions_v1alpha1_traffic_extension_proto_goTypes = []any{
+ 	(FailStrategy)(0),                     // 10: istio.extensions.v1alpha1.FailStrategy
+ 	(*VmConfig)(nil),                      // 11: istio.extensions.v1alpha1.VmConfig
+ 	(PluginType)(0),                       // 12: istio.extensions.v1alpha1.PluginType
+-	(v1beta1.WorkloadMode)(0),             // 13: istio.type.v1beta1.WorkloadMode
+-	(*v1beta1.PortSelector)(nil),          // 14: istio.type.v1beta1.PortSelector
++	(*wrappers.BoolValue)(nil),            // 13: google.protobuf.BoolValue
++	(v1beta1.WorkloadMode)(0),             // 14: istio.type.v1beta1.WorkloadMode
++	(*v1beta1.PortSelector)(nil),          // 15: istio.type.v1beta1.PortSelector
+ }
+ var file_extensions_v1alpha1_traffic_extension_proto_depIdxs = []int32{
+ 	5,  // 0: istio.extensions.v1alpha1.TrafficExtension.selector:type_name -> istio.type.v1beta1.WorkloadSelector
+@@ -971,13 +988,14 @@ var file_extensions_v1alpha1_traffic_extension_proto_depIdxs = []int32{
+ 	10, // 9: istio.extensions.v1alpha1.WasmConfig.fail_strategy:type_name -> istio.extensions.v1alpha1.FailStrategy
+ 	11, // 10: istio.extensions.v1alpha1.WasmConfig.vm_config:type_name -> istio.extensions.v1alpha1.VmConfig
+ 	12, // 11: istio.extensions.v1alpha1.WasmConfig.type:type_name -> istio.extensions.v1alpha1.PluginType
+-	13, // 12: istio.extensions.v1alpha1.TrafficSelector.mode:type_name -> istio.type.v1beta1.WorkloadMode
+-	14, // 13: istio.extensions.v1alpha1.TrafficSelector.ports:type_name -> istio.type.v1beta1.PortSelector
+-	14, // [14:14] is the sub-list for method output_type
+-	14, // [14:14] is the sub-list for method input_type
+-	14, // [14:14] is the sub-list for extension type_name
+-	14, // [14:14] is the sub-list for extension extendee
+-	0,  // [0:14] is the sub-list for field type_name
++	13, // 12: istio.extensions.v1alpha1.WasmConfig.allow_on_headers_stop_iteration:type_name -> google.protobuf.BoolValue
++	14, // 13: istio.extensions.v1alpha1.TrafficSelector.mode:type_name -> istio.type.v1beta1.WorkloadMode
++	15, // 14: istio.extensions.v1alpha1.TrafficSelector.ports:type_name -> istio.type.v1beta1.PortSelector
++	15, // [15:15] is the sub-list for method output_type
++	15, // [15:15] is the sub-list for method input_type
++	15, // [15:15] is the sub-list for extension type_name
++	15, // [15:15] is the sub-list for extension extendee
++	0,  // [0:15] is the sub-list for field type_name
+ }
+ 
+ func init() { file_extensions_v1alpha1_traffic_extension_proto_init() }
+diff --git a/extensions/v1alpha1/traffic_extension.pb.html b/extensions/v1alpha1/traffic_extension.pb.html
+index 4f770ad..5078cac 100644
+--- a/extensions/v1alpha1/traffic_extension.pb.html
++++ b/extensions/v1alpha1/traffic_extension.pb.html
+@@ -511,6 +511,20 @@ More details can be found <a href="https://www.envoyproxy.io/docs/envoy/latest/a
+ <td>
+ <p>Specifies the type of Wasm Extension to be used.</p>
+ 
++</td>
++</tr>
++<tr id="WasmConfig-allow_on_headers_stop_iteration">
++<td><div class="field"><div class="name"><code><a href="#WasmConfig-allow_on_headers_stop_iteration">allowOnHeadersStopIteration</a></code></div>
++<div class="type"><a href="https://developers.google.com/protocol-buffers/docs/reference/google.protobuf#boolvalue">BoolValue</a></div>
++</div></td>
++<td>
++<p>Allows HTTP header callbacks to return StopIteration while body callbacks
++continue to run, enabling a plugin to hold headers until body inspection completes.
++This configures the Envoy host, not pluginConfig. When unset, Envoy retains
++its existing default behavior. An explicit false disables this behavior.
++Only supported for HTTP plugins. This does not configure body size limits,
++timeouts, or a buffering policy; the plugin and proxy must bound those separately.</p>
++
+ </td>
+ </tr>
+ </tbody>
+diff --git a/extensions/v1alpha1/traffic_extension.proto b/extensions/v1alpha1/traffic_extension.proto
+index a730086..fa21a12 100644
+--- a/extensions/v1alpha1/traffic_extension.proto
++++ b/extensions/v1alpha1/traffic_extension.proto
+@@ -400,6 +400,7 @@ message TrafficExtension {
+ //       value: some_value
+ //   type: HTTP
+ // ```
++// +kubebuilder:validation:XValidation:message="allowOnHeadersStopIteration is only supported for HTTP plugins",rule="!has(self.allowOnHeadersStopIteration) || !has(self.type) || self.type != 'NETWORK'"
+ message WasmConfig {
+   // URL of a Wasm module or OCI container. If no scheme is present,
+   // defaults to `oci://`, referencing an OCI image. Other valid schemes
+@@ -476,6 +477,14 @@ message WasmConfig {
+ 
+   // Specifies the type of Wasm Extension to be used.
+   PluginType type = 10;
++
++  // Allows HTTP header callbacks to return StopIteration while body callbacks
++  // continue to run, enabling a plugin to hold headers until body inspection completes.
++  // This configures the Envoy host, not pluginConfig. When unset, Envoy retains
++  // its existing default behavior. An explicit false disables this behavior.
++  // Only supported for HTTP plugins. This does not configure body size limits,
++  // timeouts, or a buffering policy; the plugin and proxy must bound those separately.
++  google.protobuf.BoolValue allow_on_headers_stop_iteration = 11;
+ }
+ 
+ // LuaConfig configures a Lua filter.
+diff --git a/extensions/v1alpha1/wasm.pb.go b/extensions/v1alpha1/wasm.pb.go
+index 238f518..5a7c9ad 100644
+--- a/extensions/v1alpha1/wasm.pb.go
++++ b/extensions/v1alpha1/wasm.pb.go
+@@ -547,6 +547,7 @@ func (FailStrategy) EnumDescriptor() ([]byte, []int) {
+ // +k8s:deepcopy-gen=true
+ // -->
+ // +kubebuilder:validation:XValidation:message="only one of targetRefs or selector can be set",rule="oneof(self.selector, self.targetRef, self.targetRefs)"
++// +kubebuilder:validation:XValidation:message="allowOnHeadersStopIteration is only supported for HTTP plugins",rule="!has(self.allowOnHeadersStopIteration) || !has(self.type) || self.type != 'NETWORK'"
+ type WasmPlugin struct {
+ 	state protoimpl.MessageState `protogen:"open.v1"`
+ 	// Criteria used to select the specific set of pods/VMs on which
+@@ -658,9 +659,16 @@ type WasmPlugin struct {
+ 	// the traffic passes the WasmPlugin.
+ 	Match []*WasmPlugin_TrafficSelector `protobuf:"bytes,12,rep,name=match,proto3" json:"match,omitempty"`
+ 	// Specifies the type of Wasm Extension to be used.
+-	Type          PluginType `protobuf:"varint,14,opt,name=type,proto3,enum=istio.extensions.v1alpha1.PluginType" json:"type,omitempty"`
+-	unknownFields protoimpl.UnknownFields
+-	sizeCache     protoimpl.SizeCache
++	Type PluginType `protobuf:"varint,14,opt,name=type,proto3,enum=istio.extensions.v1alpha1.PluginType" json:"type,omitempty"`
++	// Allows HTTP header callbacks to return StopIteration while body callbacks
++	// continue to run, enabling a plugin to hold headers until body inspection completes.
++	// This configures the Envoy host, not pluginConfig. When unset, Envoy retains
++	// its existing default behavior. An explicit false disables this behavior.
++	// Only supported for HTTP plugins. This does not configure body size limits,
++	// timeouts, or a buffering policy; the plugin and proxy must bound those separately.
++	AllowOnHeadersStopIteration *wrappers.BoolValue `protobuf:"bytes,17,opt,name=allow_on_headers_stop_iteration,json=allowOnHeadersStopIteration,proto3" json:"allow_on_headers_stop_iteration,omitempty"`
++	unknownFields               protoimpl.UnknownFields
++	sizeCache                   protoimpl.SizeCache
+ }
+ 
+ func (x *WasmPlugin) Reset() {
+@@ -805,6 +813,13 @@ func (x *WasmPlugin) GetType() PluginType {
+ 	return PluginType_UNSPECIFIED_PLUGIN_TYPE
+ }
+ 
++func (x *WasmPlugin) GetAllowOnHeadersStopIteration() *wrappers.BoolValue {
++	if x != nil {
++		return x.AllowOnHeadersStopIteration
++	}
++	return nil
++}
++
+ // Configuration for a Wasm VM.
+ // more details can be found [here](https://www.envoyproxy.io/docs/envoy/latest/api-v3/extensions/wasm/v3/wasm.proto#extensions-wasm-v3-vmconfig).
+ type VmConfig struct {
+@@ -1000,7 +1015,7 @@ var File_extensions_v1alpha1_wasm_proto protoreflect.FileDescriptor
+ 
+ const file_extensions_v1alpha1_wasm_proto_rawDesc = "" +
+ 	"\n" +
+-	"\x1eextensions/v1alpha1/wasm.proto\x12\x19istio.extensions.v1alpha1\x1a\x1fgoogle/api/field_behavior.proto\x1a\x1cgoogle/protobuf/struct.proto\x1a\x1egoogle/protobuf/wrappers.proto\x1a\x1btype/v1beta1/selector.proto\"\xab\b\n" +
++	"\x1eextensions/v1alpha1/wasm.proto\x12\x19istio.extensions.v1alpha1\x1a\x1fgoogle/api/field_behavior.proto\x1a\x1cgoogle/protobuf/struct.proto\x1a\x1egoogle/protobuf/wrappers.proto\x1a\x1btype/v1beta1/selector.proto\"\x8d\t\n" +
+ 	"\n" +
+ 	"WasmPlugin\x12@\n" +
+ 	"\bselector\x18\x01 \x01(\v2$.istio.type.v1beta1.WorkloadSelectorR\bselector\x12G\n" +
+@@ -1022,7 +1037,8 @@ const file_extensions_v1alpha1_wasm_proto_rawDesc = "" +
+ 	"\rfail_strategy\x18\r \x01(\x0e2'.istio.extensions.v1alpha1.FailStrategyR\ffailStrategy\x12@\n" +
+ 	"\tvm_config\x18\v \x01(\v2#.istio.extensions.v1alpha1.VmConfigR\bvmConfig\x12K\n" +
+ 	"\x05match\x18\f \x03(\v25.istio.extensions.v1alpha1.WasmPlugin.TrafficSelectorR\x05match\x129\n" +
+-	"\x04type\x18\x0e \x01(\x0e2%.istio.extensions.v1alpha1.PluginTypeR\x04type\x1a\x7f\n" +
++	"\x04type\x18\x0e \x01(\x0e2%.istio.extensions.v1alpha1.PluginTypeR\x04type\x12`\n" +
++	"\x1fallow_on_headers_stop_iteration\x18\x11 \x01(\v2\x1a.google.protobuf.BoolValueR\x1ballowOnHeadersStopIteration\x1a\x7f\n" +
+ 	"\x0fTrafficSelector\x124\n" +
+ 	"\x04mode\x18\x01 \x01(\x0e2 .istio.type.v1beta1.WorkloadModeR\x04mode\x126\n" +
+ 	"\x05ports\x18\x02 \x03(\v2 .istio.type.v1beta1.PortSelectorR\x05ports\"?\n" +
+@@ -1087,8 +1103,9 @@ var file_extensions_v1alpha1_wasm_proto_goTypes = []any{
+ 	(*v1beta1.PolicyTargetReference)(nil), // 10: istio.type.v1beta1.PolicyTargetReference
+ 	(*_struct.Struct)(nil),                // 11: google.protobuf.Struct
+ 	(*wrappers.Int32Value)(nil),           // 12: google.protobuf.Int32Value
+-	(v1beta1.WorkloadMode)(0),             // 13: istio.type.v1beta1.WorkloadMode
+-	(*v1beta1.PortSelector)(nil),          // 14: istio.type.v1beta1.PortSelector
++	(*wrappers.BoolValue)(nil),            // 13: google.protobuf.BoolValue
++	(v1beta1.WorkloadMode)(0),             // 14: istio.type.v1beta1.WorkloadMode
++	(*v1beta1.PortSelector)(nil),          // 15: istio.type.v1beta1.PortSelector
+ }
+ var file_extensions_v1alpha1_wasm_proto_depIdxs = []int32{
+ 	9,  // 0: istio.extensions.v1alpha1.WasmPlugin.selector:type_name -> istio.type.v1beta1.WorkloadSelector
+@@ -1102,15 +1119,16 @@ var file_extensions_v1alpha1_wasm_proto_depIdxs = []int32{
+ 	6,  // 8: istio.extensions.v1alpha1.WasmPlugin.vm_config:type_name -> istio.extensions.v1alpha1.VmConfig
+ 	8,  // 9: istio.extensions.v1alpha1.WasmPlugin.match:type_name -> istio.extensions.v1alpha1.WasmPlugin.TrafficSelector
+ 	0,  // 10: istio.extensions.v1alpha1.WasmPlugin.type:type_name -> istio.extensions.v1alpha1.PluginType
+-	7,  // 11: istio.extensions.v1alpha1.VmConfig.env:type_name -> istio.extensions.v1alpha1.EnvVar
+-	3,  // 12: istio.extensions.v1alpha1.EnvVar.value_from:type_name -> istio.extensions.v1alpha1.EnvValueSource
+-	13, // 13: istio.extensions.v1alpha1.WasmPlugin.TrafficSelector.mode:type_name -> istio.type.v1beta1.WorkloadMode
+-	14, // 14: istio.extensions.v1alpha1.WasmPlugin.TrafficSelector.ports:type_name -> istio.type.v1beta1.PortSelector
+-	15, // [15:15] is the sub-list for method output_type
+-	15, // [15:15] is the sub-list for method input_type
+-	15, // [15:15] is the sub-list for extension type_name
+-	15, // [15:15] is the sub-list for extension extendee
+-	0,  // [0:15] is the sub-list for field type_name
++	13, // 11: istio.extensions.v1alpha1.WasmPlugin.allow_on_headers_stop_iteration:type_name -> google.protobuf.BoolValue
++	7,  // 12: istio.extensions.v1alpha1.VmConfig.env:type_name -> istio.extensions.v1alpha1.EnvVar
++	3,  // 13: istio.extensions.v1alpha1.EnvVar.value_from:type_name -> istio.extensions.v1alpha1.EnvValueSource
++	14, // 14: istio.extensions.v1alpha1.WasmPlugin.TrafficSelector.mode:type_name -> istio.type.v1beta1.WorkloadMode
++	15, // 15: istio.extensions.v1alpha1.WasmPlugin.TrafficSelector.ports:type_name -> istio.type.v1beta1.PortSelector
++	16, // [16:16] is the sub-list for method output_type
++	16, // [16:16] is the sub-list for method input_type
++	16, // [16:16] is the sub-list for extension type_name
++	16, // [16:16] is the sub-list for extension extendee
++	0,  // [0:16] is the sub-list for field type_name
+ }
+ 
+ func init() { file_extensions_v1alpha1_wasm_proto_init() }
+diff --git a/extensions/v1alpha1/wasm.pb.html b/extensions/v1alpha1/wasm.pb.html
+index 30ebf96..0401e58 100644
+--- a/extensions/v1alpha1/wasm.pb.html
++++ b/extensions/v1alpha1/wasm.pb.html
+@@ -353,6 +353,20 @@ the traffic passes the WasmPlugin.</p>
+ <td>
+ <p>Specifies the type of Wasm Extension to be used.</p>
+ 
++</td>
++</tr>
++<tr id="WasmPlugin-allow_on_headers_stop_iteration">
++<td><div class="field"><div class="name"><code><a href="#WasmPlugin-allow_on_headers_stop_iteration">allowOnHeadersStopIteration</a></code></div>
++<div class="type"><a href="https://developers.google.com/protocol-buffers/docs/reference/google.protobuf#boolvalue">BoolValue</a></div>
++</div></td>
++<td>
++<p>Allows HTTP header callbacks to return StopIteration while body callbacks
++continue to run, enabling a plugin to hold headers until body inspection completes.
++This configures the Envoy host, not pluginConfig. When unset, Envoy retains
++its existing default behavior. An explicit false disables this behavior.
++Only supported for HTTP plugins. This does not configure body size limits,
++timeouts, or a buffering policy; the plugin and proxy must bound those separately.</p>
++
+ </td>
+ </tr>
+ </tbody>
+diff --git a/extensions/v1alpha1/wasm.proto b/extensions/v1alpha1/wasm.proto
+index 882481b..3cab96f 100644
+--- a/extensions/v1alpha1/wasm.proto
++++ b/extensions/v1alpha1/wasm.proto
+@@ -237,6 +237,7 @@ option go_package = "istio.io/api/extensions/v1alpha1";
+ // +k8s:deepcopy-gen=true
+ // -->
+ // +kubebuilder:validation:XValidation:message="only one of targetRefs or selector can be set",rule="oneof(self.selector, self.targetRef, self.targetRefs)"
++// +kubebuilder:validation:XValidation:message="allowOnHeadersStopIteration is only supported for HTTP plugins",rule="!has(self.allowOnHeadersStopIteration) || !has(self.type) || self.type != 'NETWORK'"
+ message WasmPlugin {
+   // Criteria used to select the specific set of pods/VMs on which
+   // this plugin configuration should be applied. If omitted, this
+@@ -390,6 +391,14 @@ message WasmPlugin {
+ 
+   // Specifies the type of Wasm Extension to be used.
+   PluginType type = 14;
++
++  // Allows HTTP header callbacks to return StopIteration while body callbacks
++  // continue to run, enabling a plugin to hold headers until body inspection completes.
++  // This configures the Envoy host, not pluginConfig. When unset, Envoy retains
++  // its existing default behavior. An explicit false disables this behavior.
++  // Only supported for HTTP plugins. This does not configure body size limits,
++  // timeouts, or a buffering policy; the plugin and proxy must bound those separately.
++  google.protobuf.BoolValue allow_on_headers_stop_iteration = 17;
+ }
+ 
+ // PluginType indicates the type of Wasm extension to be used.
+diff --git a/kubernetes/customresourcedefinitions.gen.yaml b/kubernetes/customresourcedefinitions.gen.yaml
+index accb4ff..07962cd 100644
+--- a/kubernetes/customresourcedefinitions.gen.yaml
++++ b/kubernetes/customresourcedefinitions.gen.yaml
+@@ -167,6 +167,12 @@ spec:
+               wasm:
+                 description: WebAssembly filter configuration.
+                 properties:
++                  allowOnHeadersStopIteration:
++                    description: Allows HTTP header callbacks to return StopIteration
++                      while body callbacks continue to run, enabling a plugin to hold
++                      headers until body inspection completes.
++                    nullable: true
++                    type: boolean
+                   failStrategy:
+                     description: |-
+                       Specifies the failure behavior for the plugin due to fatal errors.
+@@ -270,6 +276,11 @@ spec:
+                 required:
+                 - url
+                 type: object
++                x-kubernetes-validations:
++                - message: allowOnHeadersStopIteration is only supported for HTTP
++                    plugins
++                  rule: '!has(self.allowOnHeadersStopIteration) || !has(self.type)
++                    || self.type != "NETWORK"'
+             type: object
+             x-kubernetes-validations:
+             - message: only one of targetRefs or selector can be set
+@@ -400,6 +411,12 @@ spec:
+             description: 'Extend the functionality provided by the Istio proxy through
+               WebAssembly filters. See more details at: https://istio.io/docs/reference/config/proxy_extensions/wasm-plugin.html'
+             properties:
++              allowOnHeadersStopIteration:
++                description: Allows HTTP header callbacks to return StopIteration
++                  while body callbacks continue to run, enabling a plugin to hold
++                  headers until body inspection completes.
++                nullable: true
++                type: boolean
+               failStrategy:
+                 description: |-
+                   Specifies the failure behavior for the plugin due to fatal errors.
+@@ -638,6 +655,9 @@ spec:
+             - message: only one of targetRefs or selector can be set
+               rule: '(has(self.selector) ? 1 : 0) + (has(self.targetRef) ? 1 : 0)
+                 + (has(self.targetRefs) ? 1 : 0) <= 1'
++            - message: allowOnHeadersStopIteration is only supported for HTTP plugins
++              rule: '!has(self.allowOnHeadersStopIteration) || !has(self.type) ||
++                self.type != "NETWORK"'
+           status:
+             properties:
+               conditions:

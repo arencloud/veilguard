@@ -76,3 +76,5 @@ jobs:
       - run: rustup show active-toolchain
       - run: cargo install mdbook --version 0.5.4 --locked --root .tools
       - run: .tools/bin/mdbook build
+      - name: Check proposed Istio patch integrity without downloading upstream sources
+        run: python3 scripts/verify-istio-integration.py --check-only

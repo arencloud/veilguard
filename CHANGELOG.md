@@ -50,3 +50,13 @@ Changes are recorded here before a tagged release. Dates use ISO 8601.
 - Excluded direct asynchronous remote ECDS loading after a local synthetic
   negative request bypassed the unloaded module. This is separate from Istio's
   agent-managed OCI path, which still needs checksum-mismatch validation.
+
+### Istio buffering integration proposal
+
+- Added pinned API/control-plane patches for an optional HTTP-only host buffering
+  setting on WasmPlugin and its shared WasmConfig representation.
+- Added generated schemas, presence round-trip tests, translation/builder/agent
+  tests, and generated-configuration wire checks against real Envoy.
+- Added fresh-checkout reproduction tooling, a manual verification workflow, and
+  a book chapter/diagram. No upstream submission, release, or cluster deployment
+  occurred; the normal Rust module and development version remain unchanged.

@@ -36,6 +36,9 @@ verification remains an explicit gate.
 The activation suite now covers local checksum failures, verified cache recovery,
 and sampled traffic during two-worker updates/restart. The CLI rejects unsupported
 direct remote loading; Istio-agent artifact verification still needs mesh evidence.
+A [concrete Istio API/control-plane patch](istio-proposal.md) now passes local
+schema, propagation and generated-configuration wire tests. Adoption and the
+actual mesh matrix are still open; the stock API has not gained this field.
 
 **Depends on:** foundation and access to a chosen test cluster/proxy image.
 

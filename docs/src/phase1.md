@@ -7,6 +7,8 @@ host experiment, not a DLP release. The Phase 1 exit gate remains open: the test
 Istio integration cannot enable the header/body buffering behavior needed for
 complete inspection. Follow-up identity tests now pass on explicit lab profiles,
 with a TLS-resumption caveat; see [host integration](host-integration.md).
+A [pinned Istio patch proposal](istio-proposal.md) now passes local propagation
+and generated-configuration wire tests. It has not been adopted or deployed.
 
 ![Four attachment points share one Wasm module; full-body protection requires a host buffering gate and verified identity.](assets/phase1-host.svg)
 
@@ -106,9 +108,10 @@ and [Istio request for this setting](https://github.com/istio/istio/discussions/
 describe the relevant distinction. The conclusion above also comes from the
 option-on/option-off wire tests and inspection of the generated lab configuration.
 
-**Next engineering gate:** establish a supported Istio configuration/API path for
-this host option on sidecars, gateways, and waypoints, or prove an alternative
-buffering design that holds both headers and bodies. Do not return `Continue` at
+**Next engineering gate:** review and adopt the locally verified
+[API/control-plane patch](istio-proposal.md) in a compatible distribution, then
+prove its admission and behavior on sidecars, gateways and waypoints. The stock
+integration still cannot set this option. Do not return `Continue` at
 headers merely to receive body callbacks. No shared control-plane modification,
 mesh upgrade, or experimental EnvoyFilter override was applied during this spike.
 
@@ -198,7 +201,8 @@ A signed provenance/SBOM/reproducible release pipeline remains future work.
 
 ## Close Phase 1 before expanding scope
 
-1. Resolve the host buffering option through a supported WasmPlugin integration.
+1. Adopt a supported WasmPlugin buffering integration and validate it in a
+   disposable mesh; the pinned patch has passed the local propagation gate.
 2. Complete identity/profile hardening: resolve TLS resumption, validate trusted
    filter-state provenance on upgrades, and prove filter ordering on each topology.
 3. Repeat the full body/negative/fault matrix through each actual mesh attachment.

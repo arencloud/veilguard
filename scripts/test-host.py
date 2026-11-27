@@ -139,7 +139,8 @@ class Lab:
         return context
 
     def proxy(self, policy, wasm, stop_iteration=True, tls=False, disable_resumption=False,
-              dynamic=False, workers=1, code=None, initial_extension=True, fixed_ports=False):
+              dynamic=False, workers=1, code=None, initial_extension=True, fixed_ports=False,
+              http_wasm=None):
         if workers not in (1, 2):
             raise ValueError("Lab worker count must be one or two")
         name = self.name + "-" + str(len(self.containers))
@@ -147,6 +148,10 @@ class Lab:
         path = self.temp / (name + ".json")
         configuration = envoy_config(policy, stop_iteration)
         hcm = configuration["static_resources"]["listeners"][0]["filter_chains"][0]["filters"][0]["typed_config"]
+        if http_wasm is not None:
+            # Used by the pinned Istio patch experiment: run the generated host
+            # config verbatim instead of reconstructing the option in Python.
+            hcm["http_filters"][0]["typed_config"] = copy.deepcopy(http_wasm)
         hcm["http2_protocol_options"] = {"max_concurrent_streams": 16}
         if code is not None:
             hcm["http_filters"][0]["typed_config"]["config"]["vm_config"]["code"] = code
