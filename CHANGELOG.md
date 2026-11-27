@@ -1,10 +1,12 @@
 # Changelog
 
-Changes are recorded here before a tagged release. Dates use ISO 8601.
+Release history and development changes. Dates use ISO 8601.
 
 ## 0.1.0 — Phase 1 milestone (2026-11-27)
 
-Experimental host milestone; no signed or production-supported release is promoted.
+Experimental GitHub prerelease with verified Wasm downloads, a lab kit, offline
+book, original cover, release manifest, and checksums. No signed or
+production-supported release is promoted.
 
 - Completed authenticated acceptance for sidecar, ingress, egress-hop, and ambient
   waypoint profiles with two standard WasmPlugins. No platform CRD or shared

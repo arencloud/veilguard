@@ -81,6 +81,17 @@ This checklist is planned release work. The [experimental packager](phase1.md)
 can publish manually with `--push`. No automatic publication or signed release
 workflow exists; experimental images are not promoted releases.
 
+## Experimental GitHub release
+
+The `v0.1.0` GitHub prerelease packages the verified Phase 1 modules, a deny-only
+lab kit, the offline book, original cover, and SHA-256 checksums. Its release
+manifest binds assets to the source commit and public OCI pins. The fault module
+is a separate, explicitly labeled lab-only download. No native CLI binaries,
+signatures, SBOM, or provenance attestation are supplied. This is manual
+experimental distribution, not promotion to production support.
+
+See the [release notes and downloads](https://github.com/arencloud/veilguard/releases/tag/v0.1.0).
+
 ## Support policy
 
 No release is production-supported today. Before 1.0, designate maintainers, private

@@ -27,6 +27,7 @@ against an explicit policy.
 > **DLP policies, detectors, and redaction are Phase 2 work. No production use is
 > supported.**
 
+[Download v0.1.0](https://github.com/arencloud/veilguard/releases/tag/v0.1.0) ·
 [Read the book](docs/src/README.md) ·
 [Architecture](docs/src/architecture.md) ·
 [WasmPlugin deployment](docs/src/wasmplugin.md) ·
