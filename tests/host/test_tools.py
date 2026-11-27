@@ -90,5 +90,40 @@ class FixtureFamilies(unittest.TestCase):
             worker.join()
 
 
+class PartialResponseEvidence(unittest.TestCase):
+    def test_reset_cannot_erase_already_observed_headers_or_body(self):
+        from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+        spec = importlib.util.spec_from_file_location("probe", ROOT / "tests/host/probe.py")
+        probe = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(probe)
+
+        class Partial(BaseHTTPRequestHandler):
+            def log_message(self, *_):
+                pass
+
+            def do_POST(self):
+                self.send_response(200)
+                self.send_header("X-Lab-Protected", "synthetic")
+                self.send_header("Content-Length", str(len(probe.FIXTURE)))
+                self.end_headers()
+                self.wfile.write(probe.FIXTURE[:7])
+                self.close_connection = True
+
+        server = ThreadingHTTPServer(("127.0.0.1", 0), Partial)
+        worker = threading.Thread(target=server.serve_forever, daemon=True)
+        worker.start()
+        try:
+            result = probe.observe("127.0.0.1", port=server.server_port)
+            self.assertEqual(result["status"], 200)
+            self.assertTrue(result["protected_header"])
+            self.assertEqual(result["observed_body_bytes"], 7)
+            self.assertFalse(result["body_is_sanitized"])
+            self.assertTrue(result["transport_error"])
+        finally:
+            server.shutdown()
+            server.server_close()
+            worker.join()
+
+
 if __name__ == "__main__":
     unittest.main()
