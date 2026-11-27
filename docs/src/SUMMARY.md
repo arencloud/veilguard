@@ -22,6 +22,7 @@
 - [Stock-platform feasibility](stock-host.md)
 - [Paired filters on the stock host](paired-filter.md)
 - [Paired mesh validation and enrollment](paired-mesh.md)
+- [Mesh faults and HTTP/2 evidence](mesh-runtime.md)
 - [Streams, reloads, and memory faults](host-lifecycle.md)
 - [Artifact loading and activation](host-activation.md)
 - [Development phases](roadmap.md)

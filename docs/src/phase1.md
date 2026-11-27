@@ -9,6 +9,9 @@ new [paired-filter build](paired-filter.md) passes local body-inspection tests
 with that option absent. A first [paired mesh body matrix](paired-mesh.md) now
 passes all four attachments. Identity stability, lifecycle automation, and the
 complete mesh acceptance gate remain open.
+The [runtime follow-up](mesh-runtime.md) adds directly attributed trap/allocation
+failures and HTTP/2 isolation, cancellation, capacity, and timeout evidence at
+each attachment's application listener.
 Follow-up identity tests now pass on explicit lab profiles,
 with a TLS-resumption caveat; see [host integration](host-integration.md).
 Unmodified Istio / Service Mesh is a project constraint. The
@@ -68,7 +71,7 @@ sampled negative traffic across updates and restart on two workers.
 | Local Envoy 1.40.2, V8, host option enabled | Passed | Exact fixture accepted; HTTP/1 and bounded HTTP/2 negative cases blocked | Invalid config, capacity/cancellation, timeout, VM trap, guest OOM and ECDS reload checks passed |
 | Local same host, single filter, option disabled | Passed | Fixture times out closed; no upstream headers | Missing option reproduced |
 | Local same host, paired build, option omitted | Passed with complete ordered pair | Fixed/chunked bodies and HTTP/2 cases pass | Skew, reloads, missing ECDS resources, trap/OOM checks pass; removing holder entirely exposes headers |
-| Paired build through all four isolated mesh attachments | Active order and independent deny barrier checked | First fixed-body/chunked-response matrix passes; guest identity checked separately | See [paired mesh evidence](paired-mesh.md); not the complete authenticated acceptance matrix |
+| Paired build through all four isolated mesh attachments | Active order and independent deny barrier checked | First body matrix and bounded HTTP/2 scenarios pass; guest identity checked separately | [Runtime-attributed request faults](mesh-runtime.md) pass; not the complete authenticated acceptance matrix |
 | Isolated sidecar attachment | Passed through WasmPlugin | Fixture times out closed | Invalid config, VM trap and missing digest blocked; restore/restart passed |
 | Isolated ingress gateway attachment | Passed through WasmPlugin | Fixture times out closed | Invalid config, VM trap and missing digest blocked; restore/restart passed |
 | Isolated egress gateway attachment | Passed through WasmPlugin | Fixture times out closed | Invalid config, VM trap and missing digest blocked; restore/restart passed |
@@ -166,8 +169,10 @@ Bodies must have content type `application/json`, no content encoding, and fit t
 configured limit. Empty, trailer-only, unsupported, incomplete, and mismatched
 messages deny. Original response headers are cleared before a local response.
 The plugin emits fixed reason codes, never body fragments or identity strings.
-Bounded HTTP/2 multiplexing now passes local isolation, timeout, cancellation,
-capacity and trailer-denial tests; it is not yet approved through the mesh profiles.
+Bounded HTTP/2 multiplexing passes local and sampled mesh isolation, timeout,
+cancellation, capacity and trailer-denial tests. The mesh tests require HTTP/2
+counter evidence at the application listener, not only at the client or HBONE
+transport. They do not constitute the complete authenticated acceptance matrix.
 Informational 1xx responses, upgrades, gRPC, compressed bodies, and streaming
 protocols have not passed a protection gate and are unsupported.
 
@@ -217,14 +222,17 @@ A signed provenance/SBOM/reproducible release pipeline remains future work.
 1. Validate paired installation, listener order, and rollout using released
    WasmPlugin capabilities. Local and first mesh body tests now pass with the
    complete pair; removing the holder exposes headers and remains an enrollment gate.
+   The runtime follow-up observed mixed acceptance/denial after a barrier update
+   before later probes denied; a fixed delay cannot certify barrier activation.
    The single-filter option remains unavailable. Platform patch adoption is excluded.
 2. Complete identity/profile hardening: resolve TLS resumption, validate trusted
    filter-state provenance on upgrades, and prove filter ordering on each topology.
 3. Complete the authenticated body/negative/fault matrix through each attachment;
    the first body-only matrix is recorded in the paired mesh chapter.
-4. Extend the local reload, HTTP/2 and guest-OOM evidence to the mesh profiles;
-   test host memory pressure, agent/OCI digest mismatch, and continuous traffic through
-   startup, restart and rollback. Prove the desired policy reached each worker.
+4. Extend reload evidence and continuous traffic coverage through startup,
+   restart and rollback. Sampled mesh HTTP/2 and attributed request trap/guest
+   allocation-failure cases now pass. Host memory pressure, agent/OCI digest
+   mismatch and proof that the desired policy reached each worker remain open.
 5. Publish a reproducible supported host matrix, benchmark profile, and complete
    private evidence review. Keep the current development version until these pass.
 

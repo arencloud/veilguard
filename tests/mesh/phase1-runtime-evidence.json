@@ -1,0 +1,341 @@
+{
+  "format": "veilguard.phase1.runtime-evidence/1",
+  "date": "2026-11-27",
+  "version": "0.1.0-dev.0",
+  "synthetic_only": true,
+  "phase1_complete": false,
+  "production_approved": false,
+  "normal_artifact": {
+    "image": "quay.io/arencloud/veilguard@sha256:6c970b04551532fee79c0460d143ebb687eb56ed9b258e0cd4d0f42ff1fb238b",
+    "wasm_sha256": "78f3fe8dc964dcdff3f776439fc9f601895ae2515d338b19164a57ff88914519"
+  },
+  "fault_artifact": {
+    "lab_only": true,
+    "image": "quay.io/arencloud/veilguard@sha256:1f6ef97c9817ca6cc0b634e71108f81e6cf130591aaac26f6b5092b38a0332b0",
+    "wasm_sha256": "50c991d61ab6158c84139005c73240ef9f7cfe1567e5acf060f5cee1262b5f6c"
+  },
+  "test_profile": {
+    "max_body_bytes": 64,
+    "fault_max_active_streams": 8,
+    "fault_buffer_timeout_ms": 1500,
+    "fault_requests_per_case": 3,
+    "restore_requests_per_case": 2,
+    "http2_max_active_streams": 3,
+    "http2_request_buffer_timeout_ms": 3000,
+    "http2_response_buffer_timeout_ms": 500,
+    "http2_counter_scope": "active_application_listener_containing_both_peers",
+    "sidecar_h2_upgrade_policy": "UPGRADE",
+    "observed_proxy_restart_during_fault_samples": false
+  },
+  "matrix": [
+    {
+      "attachment": "sidecar",
+      "guest_peer_identity_required": false,
+      "request_faults": [
+        {
+          "role": "front",
+          "fault": "trap_on_request",
+          "fault_branch_reached": true,
+          "request_runtime_failure_observed": true,
+          "runtime_cause_verified": true,
+          "zero_recipient_headers": true,
+          "requests_denied": true,
+          "restoration_accepts": true
+        },
+        {
+          "role": "front",
+          "fault": "exhaust_memory_on_request",
+          "fault_branch_reached": true,
+          "request_runtime_failure_observed": true,
+          "runtime_cause_verified": true,
+          "zero_recipient_headers": true,
+          "requests_denied": true,
+          "restoration_accepts": true
+        },
+        {
+          "role": "back",
+          "fault": "trap_on_request",
+          "fault_branch_reached": true,
+          "request_runtime_failure_observed": true,
+          "runtime_cause_verified": true,
+          "zero_recipient_headers": true,
+          "requests_denied": true,
+          "restoration_accepts": true
+        },
+        {
+          "role": "back",
+          "fault": "exhaust_memory_on_request",
+          "fault_branch_reached": true,
+          "request_runtime_failure_observed": true,
+          "runtime_cause_verified": true,
+          "zero_recipient_headers": true,
+          "requests_denied": true,
+          "restoration_accepts": true
+        }
+      ],
+      "http2": {
+        "requests": {
+          "expected_recipient_headers": 2,
+          "concurrent_positive": true,
+          "concurrent_negative": true,
+          "pending_has_no_response_headers": true,
+          "pending_stream_open": true,
+          "late_byte_denied": true,
+          "capacity_denied": true,
+          "cancellation_releases_slot": true,
+          "trailers_denied": true,
+          "recipient_header_delta_matches": true,
+          "http2_observed_at_filter_listener": true
+        },
+        "responses": {
+          "expected_recipient_headers": 4,
+          "timeout_denied": true,
+          "response_mismatch_denied": true,
+          "independent_response_accepted": true,
+          "positive_after_response_failures": true,
+          "recipient_header_delta_matches": true,
+          "http2_observed_at_filter_listener": true
+        }
+      },
+      "restored_normal_cache_sha256_matches": true,
+      "final_sampled_barrier_denies_without_recipient_headers": true
+    },
+    {
+      "attachment": "ingress",
+      "guest_peer_identity_required": false,
+      "request_faults": [
+        {
+          "role": "front",
+          "fault": "trap_on_request",
+          "fault_branch_reached": true,
+          "request_runtime_failure_observed": true,
+          "runtime_cause_verified": true,
+          "zero_recipient_headers": true,
+          "requests_denied": true,
+          "restoration_accepts": true
+        },
+        {
+          "role": "front",
+          "fault": "exhaust_memory_on_request",
+          "fault_branch_reached": true,
+          "request_runtime_failure_observed": true,
+          "runtime_cause_verified": true,
+          "zero_recipient_headers": true,
+          "requests_denied": true,
+          "restoration_accepts": true
+        },
+        {
+          "role": "back",
+          "fault": "trap_on_request",
+          "fault_branch_reached": true,
+          "request_runtime_failure_observed": true,
+          "runtime_cause_verified": true,
+          "zero_recipient_headers": true,
+          "requests_denied": true,
+          "restoration_accepts": true
+        },
+        {
+          "role": "back",
+          "fault": "exhaust_memory_on_request",
+          "fault_branch_reached": true,
+          "request_runtime_failure_observed": true,
+          "runtime_cause_verified": true,
+          "zero_recipient_headers": true,
+          "requests_denied": true,
+          "restoration_accepts": true
+        }
+      ],
+      "http2": {
+        "requests": {
+          "expected_recipient_headers": 2,
+          "concurrent_positive": true,
+          "concurrent_negative": true,
+          "pending_has_no_response_headers": true,
+          "pending_stream_open": true,
+          "late_byte_denied": true,
+          "capacity_denied": true,
+          "cancellation_releases_slot": true,
+          "trailers_denied": true,
+          "recipient_header_delta_matches": true,
+          "http2_observed_at_filter_listener": true
+        },
+        "responses": {
+          "expected_recipient_headers": 4,
+          "timeout_denied": true,
+          "response_mismatch_denied": true,
+          "independent_response_accepted": true,
+          "positive_after_response_failures": true,
+          "recipient_header_delta_matches": true,
+          "http2_observed_at_filter_listener": true
+        }
+      },
+      "restored_normal_cache_sha256_matches": true,
+      "final_sampled_barrier_denies_without_recipient_headers": true
+    },
+    {
+      "attachment": "egress",
+      "guest_peer_identity_required": false,
+      "request_faults": [
+        {
+          "role": "front",
+          "fault": "trap_on_request",
+          "fault_branch_reached": true,
+          "request_runtime_failure_observed": true,
+          "runtime_cause_verified": true,
+          "zero_recipient_headers": true,
+          "requests_denied": true,
+          "restoration_accepts": true
+        },
+        {
+          "role": "front",
+          "fault": "exhaust_memory_on_request",
+          "fault_branch_reached": true,
+          "request_runtime_failure_observed": true,
+          "runtime_cause_verified": true,
+          "zero_recipient_headers": true,
+          "requests_denied": true,
+          "restoration_accepts": true
+        },
+        {
+          "role": "back",
+          "fault": "trap_on_request",
+          "fault_branch_reached": true,
+          "request_runtime_failure_observed": true,
+          "runtime_cause_verified": true,
+          "zero_recipient_headers": true,
+          "requests_denied": true,
+          "restoration_accepts": true
+        },
+        {
+          "role": "back",
+          "fault": "exhaust_memory_on_request",
+          "fault_branch_reached": true,
+          "request_runtime_failure_observed": true,
+          "runtime_cause_verified": true,
+          "zero_recipient_headers": true,
+          "requests_denied": true,
+          "restoration_accepts": true
+        }
+      ],
+      "http2": {
+        "requests": {
+          "expected_recipient_headers": 2,
+          "concurrent_positive": true,
+          "concurrent_negative": true,
+          "pending_has_no_response_headers": true,
+          "pending_stream_open": true,
+          "late_byte_denied": true,
+          "capacity_denied": true,
+          "cancellation_releases_slot": true,
+          "trailers_denied": true,
+          "recipient_header_delta_matches": true,
+          "http2_observed_at_filter_listener": true
+        },
+        "responses": {
+          "expected_recipient_headers": 4,
+          "timeout_denied": true,
+          "response_mismatch_denied": true,
+          "independent_response_accepted": true,
+          "positive_after_response_failures": true,
+          "recipient_header_delta_matches": true,
+          "http2_observed_at_filter_listener": true
+        }
+      },
+      "restored_normal_cache_sha256_matches": true,
+      "final_sampled_barrier_denies_without_recipient_headers": true
+    },
+    {
+      "attachment": "ambient",
+      "guest_peer_identity_required": true,
+      "request_faults": [
+        {
+          "role": "front",
+          "fault": "trap_on_request",
+          "fault_branch_reached": true,
+          "request_runtime_failure_observed": true,
+          "runtime_cause_verified": true,
+          "zero_recipient_headers": true,
+          "requests_denied": true,
+          "restoration_accepts": true
+        },
+        {
+          "role": "front",
+          "fault": "exhaust_memory_on_request",
+          "fault_branch_reached": true,
+          "request_runtime_failure_observed": true,
+          "runtime_cause_verified": true,
+          "zero_recipient_headers": true,
+          "requests_denied": true,
+          "restoration_accepts": true
+        },
+        {
+          "role": "back",
+          "fault": "trap_on_request",
+          "fault_branch_reached": true,
+          "request_runtime_failure_observed": true,
+          "runtime_cause_verified": true,
+          "zero_recipient_headers": true,
+          "requests_denied": true,
+          "restoration_accepts": true
+        },
+        {
+          "role": "back",
+          "fault": "exhaust_memory_on_request",
+          "fault_branch_reached": true,
+          "request_runtime_failure_observed": true,
+          "runtime_cause_verified": true,
+          "zero_recipient_headers": true,
+          "requests_denied": true,
+          "restoration_accepts": true
+        }
+      ],
+      "http2": {
+        "requests": {
+          "expected_recipient_headers": 2,
+          "concurrent_positive": true,
+          "concurrent_negative": true,
+          "pending_has_no_response_headers": true,
+          "pending_stream_open": true,
+          "late_byte_denied": true,
+          "capacity_denied": true,
+          "cancellation_releases_slot": true,
+          "trailers_denied": true,
+          "recipient_header_delta_matches": true,
+          "http2_observed_at_filter_listener": true
+        },
+        "responses": {
+          "expected_recipient_headers": 4,
+          "timeout_denied": true,
+          "response_mismatch_denied": true,
+          "independent_response_accepted": true,
+          "positive_after_response_failures": true,
+          "recipient_header_delta_matches": true,
+          "http2_observed_at_filter_listener": true
+        }
+      },
+      "restored_normal_cache_sha256_matches": true,
+      "final_sampled_barrier_denies_without_recipient_headers": true
+    }
+  ],
+  "barrier_activation_observation": {
+    "mixed_denial_and_acceptance_after_update": true,
+    "subsequent_samples_denied": true,
+    "cause_isolated": false,
+    "fixed_delay_certifies_activation": false,
+    "continuous_rollout_verified": false
+  },
+  "cleanup": {
+    "wasmplugin_crd_spec_unchanged": true,
+    "shared_control_plane_specs_unchanged": true,
+    "owned_namespaces_removed": 3
+  },
+  "limitations": [
+    "Guest identity required only at waypoint; sidecar resumption remains unresolved",
+    "Synthetic HTTP gateway hops; authenticated gateway matrix and alternate egress paths remain open",
+    "Request-triggered faults only; no response-triggered or simultaneous fault proof",
+    "No host process memory pressure or resource sizing evidence",
+    "Sampled connections and cached files do not attest all workers",
+    "Barrier activation and safe enrollment automation remain open",
+    "No signed provenance or release promotion"
+  ]
+}

@@ -6,8 +6,9 @@ The second host experiment establishes authenticated identity on all four lab
 attachment types. It also reproduces a TLS session-resumption limitation. The
 single-filter buffering gate remains open: the tested stock WasmPlugin API cannot
 enable the needed Envoy option. The [paired implementation](paired-filter.md)
-now passes local body tests without that option; installation and mesh acceptance
-are still pending. This chapter separates those independent contracts.
+now passes local body tests and the first [four-attachment mesh matrix](paired-mesh.md)
+without that option. Complete authenticated acceptance remains pending. This
+chapter preserves the earlier identity investigation and separates those contracts.
 
 ## Check the actual host setting locally
 
@@ -65,7 +66,7 @@ WasmPlugin OCI downloader and does not establish a bypass in that path.
 | Replace the filter with separately generated configuration | Duplicates the deployment/configuration contract and needs separate topology proof | Not adopted as a portable solution |
 | Forward the setting through a custom Istio extension API | Local patch experiment passed | Archived; excluded by the unmodified-platform requirement |
 | Use stock header Pause / Continue | Pause suppresses body callbacks; Continue releases headers early in the local probe | Neither meets whole-message inspection; see [measured results](stock-host.md) |
-| Compose two standard WasmPlugin instances | Earlier inspector receives body callbacks while companion holds headers | Local paired tests pass; complete installation and mesh gates remain open |
+| Compose two standard WasmPlugin instances | Earlier inspector receives body callbacks while companion holds headers | Local and first mesh body tests pass; complete installation and authenticated acceptance remain open |
 
 The source check uses the [WasmPlugin API](https://github.com/istio/api/blob/master/extensions/v1alpha1/wasm.proto)
 and [ECDS patch implementation](https://github.com/istio/istio/blob/master/pilot/pkg/networking/core/envoyfilter/extension_configuration_patch.go).
@@ -156,22 +157,24 @@ both stateful and stateless server resumption restores repeated full-handshake
 success. This is an availability mitigation with a handshake cost, not a claim
 that resumed connections are unauthenticated.
 
-For the cluster experiment, an EnvoyFilter set `UpstreamTlsContext.max_session_keys`
+For the **archived diagnostic cluster experiment**, an EnvoyFilter set `UpstreamTlsContext.max_session_keys`
 to `0` only on the lab client's three exact destination clusters. The merged TLS
 certificate contexts remained present. Three successive identity checks then
 passed at each of the four attachment types, including the waypoint's separate
-identity source. The lab-only template below
+identity source. The archived lab-only template below
 requires an existing explicit mutual-TLS destination rule and active-configuration
-verification. It is not a production recommendation or a fix for every caller.
+verification. It is not a Phase 1 delivery dependency, a production recommendation,
+or a fix for every caller. The newer paired mesh experiments install no EnvoyFilter.
 See [Envoy's TLS settings](https://github.com/envoyproxy/data-plane-api/blob/main/envoy/extensions/transport_sockets/tls/v3/tls.proto).
 
 ```yaml
 {{#include ../../deploy/istio/lab/disable-client-resumption.yaml.example}}
 ```
 
-A production profile must either demonstrate correct validation evidence across
-resumption in its host build or explicitly disable resumption at the relevant
-boundary and measure the operational cost. Do not infer success from one request.
+A supported profile must demonstrate stable validation evidence across its
+actual connection lifecycle using released platform features. The diagnostic
+EnvoyFilter above does not close that gate. Do not infer success from one request
+or weaken the certificate-validation requirement to make a probe pass.
 
 ## Acceptance ledger
 
@@ -180,9 +183,11 @@ boundary and measure the operational cost. Do not infer success from one request
 - Verified in isolated cluster profiles: authenticated full handshakes, waypoint
   filter-state provenance, repeated identity checks with the lab mitigation,
   wrong-source denial, and unmeshed forged-header rejection.
-- Still open: stock-platform buffering feasibility, whole-body mesh wire tests,
-  production-safe resumption behavior, all bypass paths, continuous rollout
-  coverage, and the remaining [Phase 1 gates](phase1.md).
+- Follow-up: paired buffering passes the first mesh body matrix on stock APIs;
+  see [paired mesh validation](paired-mesh.md) for its separate evidence and limits.
+- Still open: stable resumption behavior, the complete authenticated acceptance
+  matrix, all bypass paths, continuous rollout coverage, and the remaining
+  [Phase 1 gates](phase1.md).
 
 No production support or Phase 1 completion is claimed. Application code remains
 Rust; Python/OpenSSL are synthetic test and packaging tools.

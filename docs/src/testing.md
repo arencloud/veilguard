@@ -47,6 +47,11 @@ denial/recovery evidence. The private-dump helper tests reject warming-only or
 incomplete chains. The synthetic response observer preserves received headers
 and partial bytes even when reading the response fails. None of these tests
 uploads private proxy configuration or cluster metadata to CI.
+The [runtime follow-up](mesh-runtime.md) adds fresh guest-counter/host-error
+attribution for 16 mesh request-fault cases and portable HTTP/2 scenarios at all
+four application listeners. HTTP/2 acceptance requires both protocol-counter
+evidence at the selected filter listener and independent recipient-header deltas.
+Regression tests reject stale fault evidence and preserve leaks across H2 resets.
 The manual [archived Istio verification](istio-proposal.md) applies checksum-pinned
 patches to fresh upstream source checkouts and tests their generated host configs
 on real Envoy. It runs separately from ordinary CI and does not deploy a cluster

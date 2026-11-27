@@ -19,7 +19,9 @@ against an explicit policy.
 > Loading and denial were exercised at sidecar, ingress, egress, and ambient
 > waypoint attachments. An experimental [paired-filter build](docs/src/paired-filter.md)
 > now passes local tests and a first [four-attachment body matrix](docs/src/paired-mesh.md)
-> using two cooperating filters and no custom host option. Identity stability,
+> using two cooperating filters and no custom host option. A separate
+> [runtime follow-up](docs/src/mesh-runtime.md) adds attributed fault and HTTP/2
+> evidence at all four application attachments. Identity stability,
 > safe lifecycle automation, and broader mesh acceptance remain open: a removed
 > header holder can expose headers. The project requires unmodified
 > Istio / Service Mesh; custom platform patches remain archived research.

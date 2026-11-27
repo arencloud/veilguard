@@ -1,4 +1,5 @@
-# LAB ONLY: mitigation for the reproduced peer_certificate_valid/resumption issue.
+# ARCHIVED DIAGNOSTIC ONLY: reproduced peer_certificate_valid/resumption issue.
+# Excluded from Phase 1 delivery; do not use as an installation dependency.
 # Requires an existing explicit ISTIO_MUTUAL DestinationRule for this destination.
 # Verify the active merged UpstreamTlsContext retains certificate validation/SDS.
 # This changes only the selected lab client and exact destination cluster.

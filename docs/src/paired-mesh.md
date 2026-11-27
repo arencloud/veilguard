@@ -63,11 +63,13 @@ restoring the normal artifact, two valid requests succeeded. The sidecar and
 gateway fault cases disabled guest identity; the waypoint required trusted peer
 identity. These do not test host process memory pressure or concurrent faults.
 
-Runtime counters/logs were not retained at each injection. The mesh results
-therefore establish denial and recovery under those fault configurations, but do
-not independently distinguish an executed trap/OOM from artifact or activation
-failure. Full runtime-cause attribution remains open. The local paired suite
-provides separate guest-fault evidence.
+Runtime counters/logs were not retained at each injection in this first run.
+These historical results establish denial and recovery under those configurations,
+but cannot distinguish an executed trap/OOM from artifact or activation failure.
+A [separate instrumented follow-up](mesh-runtime.md) now attributes all 16 cases
+using fresh guest counters and host runtime errors. It also extends HTTP/2 tests
+to the four actual application attachments. Its artifacts and evidence are
+recorded separately; the original JSON record remains unchanged.
 
 The bounded observer in `tests/host/probe.py` records headers before reading the
 body and preserves already received bytes across reset/incomplete-read failures.
@@ -187,6 +189,10 @@ chain. Static checks must be followed by positive and negative wire probes.
 5. Before removing either peer, restore the independent barrier and verify it on
    the wire. After restoration or upgrade, repeat static and traffic checks.
 
+The [runtime follow-up](mesh-runtime.md) observed mixed acceptance/denial after
+a barrier update before later probes denied. A fixed sleep or successful API
+write cannot replace the wire check, and sampled denial cannot certify all workers.
+
 This is an operator procedure with scoped lab evidence, **not an atomic installer
 or drift controller**. It does not prevent an independently authorized actor from
 deleting the holder and the barrier. Do not enable the exact-fixture acceptance
@@ -196,17 +202,17 @@ acknowledgment, broader fault/identity profiles, and resource sizing remain in t
 
 ## Artifact identity
 
-The published experimental paired module is pinned in
-`deploy/istio/phase1-paired-artifact.json`.
-Its Wasm SHA-256 is
+The earlier body matrix on this page used the artifact recorded in
+`tests/mesh/phase1-paired-evidence.json`. Its Wasm SHA-256 is
 `e9f97a529ae133cd37f50680c73df30a9cce3bcd9e175a51b1020293c8c66583`.
 The OCI image contains only `plugin.wasm`, `LICENSE`, and `NOTICE` in one verified
-layer. The source changes for native review preserve these paired Wasm bytes.
-After restoration, the agent's cached module file matched this SHA-256 at each
+layer. After restoration in that run, the agent's cached module file matched this SHA-256 at each
 tested proxy. This is a sampled file checksum, not signed provenance or proof of
 every worker's active module.
-Publication is not promotion: version, schema, and production-support status
-remain unchanged.
+The current pin below identifies the newer normal module from the
+[runtime/HTTP/2 follow-up](mesh-runtime.md), whose source changes also changed
+the normal Wasm checksum. Do not use it to relabel the older body measurements.
+Publication is not promotion: version, schema, and production-support status remain unchanged.
 
 ```json
 {{#include ../../deploy/istio/phase1-paired-artifact.json}}

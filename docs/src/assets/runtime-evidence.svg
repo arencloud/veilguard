@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="680" viewBox="0 0 1200 680" role="img" aria-labelledby="title desc">
+<title id="title">Measure the execution boundary</title>
+<desc id="desc">Fault attribution requires a fresh guest branch counter, a fresh Envoy request-callback error, zero recipient headers, and successful restoration. HTTP/2 acceptance also requires a protocol counter increase on the application listener containing both VeilGuard filters. Outer transport counters are insufficient. Publish only fixed results.</desc>
+<defs>
+<linearGradient id="bg" x2="1" y2="1"><stop stop-color="#0d202c"/><stop offset="1" stop-color="#183a43"/></linearGradient>
+<marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0L8 4L0 8" fill="none" stroke="#73d8c2"/></marker>
+</defs>
+<rect width="1200" height="680" rx="24" fill="url(#bg)"/>
+<g font-family="system-ui, sans-serif" fill="#eff8fa">
+<text x="48" y="52" font-size="14" fill="#73d8c2" letter-spacing="3">VEILGUARD / RUNTIME EVIDENCE</text>
+<text x="48" y="98" font-size="32" font-weight="700">Measure the execution boundary.</text>
+<text x="48" y="132" font-size="17" fill="#b6cbd3">One isolated proxy · synthetic traffic · before / after observations</text>
+<g fill="#19333f" stroke="#4e727a">
+<rect x="48" y="174" width="240" height="164" rx="16"/><rect x="336" y="174" width="240" height="164" rx="16"/>
+<rect x="624" y="174" width="240" height="164" rx="16"/><rect x="912" y="174" width="240" height="164" rx="16"/>
+</g>
+<g font-size="14" fill="#73d8c2"><text x="70" y="206">01 / GUEST</text><text x="358" y="206">02 / HOST</text><text x="646" y="206">03 / RECIPIENT</text><text x="934" y="206">04 / RESTORE</text></g>
+<g font-size="21" font-weight="650"><text x="70" y="244">Fault reached</text><text x="358" y="244">Callback failed</text><text x="646" y="244">Nothing arrived</text><text x="934" y="244">Fixture accepted</text></g>
+<g font-size="16" fill="#b6cbd3">
+<text x="70" y="283">Fixed role counter rises</text><text x="70" y="310">before trap / allocation</text>
+<text x="358" y="283">Fresh runtime error</text><text x="358" y="310">in private host logs</text>
+<text x="646" y="283">Zero new headers</text><text x="646" y="310">on denied requests</text>
+<text x="934" y="283">Normal pinned module</text><text x="934" y="310">serves valid traffic</text>
+</g>
+<g fill="none" stroke="#73d8c2" stroke-width="2"><path d="M288 256H325" marker-end="url(#arrow)"/><path d="M576 256H613" marker-end="url(#arrow)"/><path d="M864 256H901" marker-end="url(#arrow)"/></g>
+<text x="48" y="394" font-size="22" font-weight="650">HTTP/2: verify the application listener.</text>
+<rect x="48" y="420" width="1104" height="132" rx="16" fill="#19333f" stroke="#4e727a"/>
+<g font-size="18"><text x="74" y="463">Multiplexed client</text><text x="354" y="463">Transport / routing</text><text x="720" y="463" fill="#73d8c2">Application listener + VeilGuard pair</text></g>
+<g fill="none" stroke="#73d8c2" stroke-width="2"><path d="M248 458H330" marker-end="url(#arrow)"/><path d="M540 458H692" marker-end="url(#arrow)"/></g>
+<g font-size="16" fill="#b6cbd3"><text x="74" y="514">Independent streams</text><text x="354" y="514">Protocol may change here</text><text x="720" y="514">Require fresh HTTP/2 request counter</text></g>
+<text x="48" y="601" font-size="19" fill="#f4c79d">A denial alone does not identify its cause.</text>
+<text x="48" y="638" font-size="17" fill="#b6cbd3">Keep counters, logs and topology private. Publish only fixed outcomes and artifact digests.</text>
+</g></svg>

@@ -4,6 +4,25 @@ Changes are recorded here before a tagged release. Dates use ISO 8601.
 
 ## Unreleased — 0.1.0-dev.0
 
+### Mesh fault attribution and HTTP/2
+
+- Added fixed, feature-gated guest fault counters and before/after host-error
+  attribution. All 16 request trap/allocation-failure cases passed on isolated
+  sidecar, ingress, egress-hop, and waypoint profiles, with zero recipient headers
+  and successful normal-module restoration.
+- Reused bounded HTTP/2 observers in local CI and mesh tests. Passed concurrent
+  streams, cancellation, capacity, trailers, response mismatch, and timeout checks
+  at all four application listeners; verified protocol counters and recipient
+  header deltas. Added a regression proving resets cannot erase leak evidence.
+- Published new experimental artifact pins and a separate sanitized follow-up
+  record. Earlier artifact measurements remain unchanged. Documented protocol
+  translation and stock DestinationRule/statistics configuration for the lab.
+- Marked the TLS-resumption EnvoyFilter as archived diagnostics, excluded from
+  the delivery path. Phase 1 remains open; identity and lifecycle gates still apply.
+- Observed mixed acceptance/denial immediately after a final barrier update,
+  followed by converged denial. Kept the pair installed during verification and
+  retained barrier activation and continuous rollout as explicit open gates.
+
 ### Paired mesh preflight and first acceptance matrix
 
 - Added a bounded Rust `pair-check` and private admin-dump helper: active order,

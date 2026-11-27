@@ -29,8 +29,10 @@ verified at four isolated attachment points. Single-filter inspection remains
 blocked by a missing host setting; the new [paired mode](paired-filter.md) passes
 local whole-body tests without that setting. Safe enrollment automation and
 full mesh validation remain open; the first [paired body matrix](paired-mesh.md)
-now passes all four attachments. Positive identity profiles
-now pass, with a reproduced TLS-resumption caveat and lab mitigation; see
+now passes all four attachments. The [runtime follow-up](mesh-runtime.md) adds
+attributed request faults and bounded HTTP/2 evidence at each application listener.
+Positive identity profiles pass under explicit test conditions, with a reproduced
+TLS-resumption caveat and an archived diagnostic mitigation; see
 [host integration](host-integration.md). See [Phase 1 evidence and remaining gates](phase1.md).
 Local HTTP/2 isolation, buffered-stream reload snapshots, invalid-policy handling,
 and guest memory failure now pass the [lifecycle suite](host-lifecycle.md).

@@ -1,8 +1,8 @@
 {
   "experimental": true,
-  "tag": "quay.io/arencloud/veilguard:0.1.0-phase1-4cee16b9144a",
-  "wasm_sha256": "e9f97a529ae133cd37f50680c73df30a9cce3bcd9e175a51b1020293c8c66583",
+  "tag": "quay.io/arencloud/veilguard:0.1.0-phase1-30f1f14a5d73",
+  "wasm_sha256": "78f3fe8dc964dcdff3f776439fc9f601895ae2515d338b19164a57ff88914519",
   "layout": "single-layer-compat",
   "published": true,
-  "image": "quay.io/arencloud/veilguard@sha256:adcae1de6a3bbd3312d6a670e205a74ab5a9a29facfdfa23f7f58e5651ae09db"
+  "image": "quay.io/arencloud/veilguard@sha256:6c970b04551532fee79c0460d143ebb687eb56ed9b258e0cd4d0f42ff1fb238b"
 }

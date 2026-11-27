@@ -110,12 +110,16 @@ Either instance can reload through ECDS: old buffered streams keep their origina
 configuration, new streams deny during revision skew, and a matching rollback
 restores acceptance. Missing ECDS resources block; rejected missing-module updates
 retain the prior policy. Fatal traps and guest memory exhaustion in either
-instance deny subsequent traffic. The HTTP/2 listener uses two workers, but a
+instance deny subsequent traffic. The paired runner now requires fresh fixed
+fault counters and host runtime errors to attribute those failures. Its portable
+HTTP/2 scenarios are shared with the [mesh runtime tests](mesh-runtime.md).
+The HTTP/2 listener uses two workers, but a
 single HTTP/2 connection is not a cross-worker load test.
 
 These are local Envoy 1.40.2 results, not a Service Mesh certification. A published
 paired artifact now also passes a first [four-attachment body matrix](paired-mesh.md).
-Identity and lifecycle acceptance have separate gates.
+The separate runtime follow-up adds attributed faults and HTTP/2 probes at each
+application attachment. Identity and lifecycle acceptance have separate gates.
 The existing `host-check` CLI checks the **single-filter** host option; it will
 reject a normal paired host configuration. Do not add the option to make that
 check pass. Use the new `pair-check` for bounded static preflight of a selected
