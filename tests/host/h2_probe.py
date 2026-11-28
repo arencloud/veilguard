@@ -35,14 +35,14 @@ class Client:
     def flush(self):
         self.socket.sendall(self.connection.data_to_send())
 
-    def start(self, stream, body=FIXTURE, end=True, path="/safe"):
+    def start(self, stream, body=FIXTURE, end=True, path="/safe", *, length=len(FIXTURE), headers=()):
         if stream in self.records or len(self.records) >= 32:
             raise ValueError("Synthetic stream bound exceeded")
         self.records[stream] = {"status": 0, "headers_seen": False, "protected": False,
-                                "capacity_denial": False, "body": bytearray()}
+                                "capacity_denial": False, "body": bytearray(), "stale_validator": False, "reset": False, "edit_failure_reason": None}
         self.connection.send_headers(stream, [(":method", "POST"), (":scheme", "http"),
             (":authority", self.authority), (":path", path),
-            ("content-type", "application/json"), ("content-length", str(len(FIXTURE)))])
+            ("content-type", "application/json"), ("content-length", str(length)), *headers])
         self.connection.send_data(stream, body, end_stream=end)
         self.flush()
 
@@ -72,10 +72,14 @@ class Client:
                     record = self.records[stream]
                     record["headers_seen"] = True
                     for name, value in event.headers:
+                        if name in (b"etag", b"digest", b"content-digest", b"repr-digest", b"content-md5"):
+                            record["stale_validator"] = True
                         if name == b":status":
                             record["status"] = int(value)
                         elif name == b"x-lab-protected":
                             record["protected"] = True
+                        elif name == b"x-veilguard-reason" and value in (b"body-edit", b"timeout"):
+                            record["edit_failure_reason"] = value
                         elif name == b"x-veilguard-reason" and value == b"request-rejected":
                             record["capacity_denial"] = True
                 elif isinstance(event, DataReceived):
@@ -85,6 +89,7 @@ class Client:
                     body.extend(event.data)
                     self.connection.acknowledge_received_data(event.flow_controlled_length, stream)
                 elif isinstance(event, (StreamEnded, StreamReset)):
+                    self.records[stream]["reset"] = isinstance(event, StreamReset)
                     self.ended.add(stream)
             self.flush()
 

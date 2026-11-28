@@ -46,7 +46,7 @@ limitation and patch experiment remain archived evidence.
 DLP service or production release. The egress proof covers the inspected hop;
 mandatory external routing and real provider integration remain Phase 3.
 
-## Phase 2 — Bounded JSON vertical slice · 0.2.0
+## Phase 2 — Bounded JSON vertical slice · in progress · 0.2.0
 
 The [Phase 2 implementation plan](phase2.md) gives the first wire experiment, development sequence, and acceptance matrix.
 

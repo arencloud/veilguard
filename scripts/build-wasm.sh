@@ -7,8 +7,10 @@ case "${1:-}" in
   "") ;;
   --lab-faults) cargo_args+=(--features lab-faults); output_name=veilguard-fault ;;
   --paired) cargo_args+=(--features paired-filter); output_name=veilguard-paired ;;
+  --replacement-probe-faults) cargo_args+=(--features replacement-probe,lab-faults); output_name=veilguard-replacement-probe-fault ;;
+  --replacement-probe) cargo_args+=(--features replacement-probe); output_name=veilguard-replacement-probe ;;
   --paired-faults) cargo_args+=(--features paired-filter,lab-faults); output_name=veilguard-paired-fault ;;
-  *) echo 'Usage: build-wasm.sh [--lab-faults|--paired|--paired-faults]' >&2; exit 2 ;;
+  *) echo 'Usage: build-wasm.sh [--lab-faults|--paired|--paired-faults|--replacement-probe|--replacement-probe-faults]' >&2; exit 2 ;;
 esac
 rustup target add wasm32-unknown-unknown
 # Bound guest linear memory to 16 MiB. Host buffers need independent limits.

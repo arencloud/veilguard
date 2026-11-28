@@ -50,11 +50,20 @@ impl Stream {
 
     /// Inspect callback size before asking the host to copy any payload bytes.
     pub fn progress(&mut self, size: usize, end: bool) -> Outcome {
+        self.progress_for_length(size, end, FIXTURE.len())
+    }
+
+    pub(crate) fn progress_for_length(
+        &mut self,
+        size: usize,
+        end: bool,
+        expected: usize,
+    ) -> Outcome {
         if self.state != State::Buffering || size > self.limit || size < self.observed {
             return self.deny();
         }
         self.observed = size;
-        if end && size != FIXTURE.len() {
+        if end && size != expected {
             return self.deny();
         }
         Outcome::Hold
@@ -62,7 +71,11 @@ impl Stream {
 
     /// Validate the complete body; only the fixed fixture may be released.
     pub fn finish(&mut self, bytes: &[u8]) -> Outcome {
-        if self.state != State::Buffering || bytes.len() != self.observed || bytes != FIXTURE {
+        self.finish_expected(bytes, FIXTURE)
+    }
+
+    pub(crate) fn finish_expected(&mut self, bytes: &[u8], expected: &[u8]) -> Outcome {
+        if self.state != State::Buffering || bytes.len() != self.observed || bytes != expected {
             return self.deny();
         }
         self.state = State::Complete;

@@ -12,6 +12,9 @@ from pathlib import Path
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 FIXTURE = b'{"fixture":"veilguard-phase1"}'
+REPLACEMENT_INPUT = b'{"customer":{"name":"Example","email":"demo@example.invalid"},"count":2}'
+REPLACEMENT_OUTPUT = b'{"customer":{"name":"Example"},"count":2}'
+VALIDATORS = ("ETag", "Digest", "Content-Digest", "Repr-Digest", "Content-MD5")
 counts = {}
 lock = threading.Lock()
 
@@ -25,6 +28,9 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
         # Count on header arrival, before waiting for any request body.
         self.count_headers()
+        if self.path in ("/replacement", "/chunked-replacement", "/replacement-invalid"):
+            self.replacement()
+            return
         if self.headers.get("Transfer-Encoding", "").lower() == "chunked":
             while True:
                 size = int(self.rfile.readline(128).strip().split(b";")[0], 16)
@@ -37,6 +43,47 @@ class Handler(BaseHTTPRequestHandler):
         else:
             self.rfile.read(min(int(self.headers.get("Content-Length", "0")), 65536))
         self.respond()
+
+    def replacement(self):
+        # Record success only by observing the actual upstream representation.
+        # Keep at most 128 synthetic bytes and never return request values.
+        if self.headers.get("Transfer-Encoding", "").lower() == "chunked":
+            body = bytearray()
+            while True:
+                size = int(self.rfile.readline(128).strip(), 16)
+                if size < 0 or size > 128 - len(body):
+                    return
+                if size == 0:
+                    if self.rfile.readline(128) != b"\r\n":
+                        return
+                    break
+                body.extend(self.rfile.read(size))
+                if self.rfile.read(2) != b"\r\n":
+                    return
+        else:
+            size = int(self.headers.get("Content-Length", "0"))
+            if not 0 <= size <= 128:
+                return
+            body = self.rfile.read(size)
+        valid = body == REPLACEMENT_OUTPUT and all(k not in self.headers for k in VALIDATORS)
+        response = REPLACEMENT_INPUT if valid and self.path != "/replacement-invalid" else b"{}"
+        self.send_response(200 if valid else 400)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("X-Lab-Protected", "synthetic-header-sentinel")
+        for key in VALIDATORS:
+            self.send_header(key, "synthetic-stale")
+        chunked = self.path == "/chunked-replacement"
+        self.send_header("Transfer-Encoding" if chunked else "Content-Length",
+                         "chunked" if chunked else str(len(response)))
+        self.end_headers()
+        if chunked:
+            for part in (response[:5], response[5:]):
+                self.wfile.write(f"{len(part):x}\r\n".encode() + part + b"\r\n")
+                self.wfile.flush()
+                time.sleep(0.03)
+            self.wfile.write(b"0\r\n\r\n")
+        else:
+            self.wfile.write(response)
 
     def do_GET(self):
         self.count_headers()

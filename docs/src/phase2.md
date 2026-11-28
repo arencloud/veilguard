@@ -18,6 +18,43 @@ In v0.1.0, `Stream::progress` checks the final fixture length, `Stream::finish` 
 
 Start on the pinned local Envoy host with a fixed synthetic replacement shorter than the input. Use the existing pair and a recipient that records header arrival separately from body completion. Check the actual body and HTTP framing for fixed-length and chunked HTTP/1 and for HTTP/2 in both directions. Exercise stale Content-Length, ETag and digest headers, a failed replacement, and a deadline reached just before approval. The holder may release once all edits succeed. If either direction cannot meet that condition, record the failing case and keep that direction closed. This experiment needs only stock host APIs.
 
+## Local replacement result · 2026-11-29
+
+Step 1 passed on the pinned stock Envoy 1.40.2 host. The opt-in Rust build accepts
+the exact synthetic input in the table and writes the shorter output to the host
+buffer. The inspector removes Content-Length, ETag and digest fields during its
+header callback. At end of body it checks the original bytes, writes the
+replacement, reads it back, and checks the deadline before publishing approval.
+The companion holds headers through this sequence.
+
+The upstream fixture reads the forwarded request using its actual HTTP framing.
+It produces the expected response only when it receives the exact edited request
+and the stale validators are absent. The client independently checks the edited
+response. Fixed-length and chunked HTTP/1 passed in both directions, as did
+HTTP/2 from the client through the filter (the fixture speaks HTTP/1). A
+separate HTTP/1 run used mandatory client mutual TLS.
+
+On HTTP/2, pending and rejected requests left the recipient header counter
+unchanged. The probe also observed denial on an invalid response and recovery
+on a subsequent stream. A separate fault build withheld the buffer write or
+expired the deadline immediately after write verification. In each direction
+the failed edit denied before any protected headers or body reached that
+direction's recipient.
+
+To reproduce from the repository root, use the Python environment from the
+[local host setup](phase1.md#reproduce-locally) and a running Docker engine.
+
+```sh
+bash scripts/build-wasm.sh --replacement-probe
+bash scripts/build-wasm.sh --replacement-probe-faults
+.tools/host-tests/bin/python scripts/test-replacement-host.py \
+  --image envoyproxy/envoy@sha256:8de97e654644827d62afdbf7e1d3dc9fee01a8690d410dd1c63a30dc6b6cecbb
+```
+
+The test-only guest schema is `phase2.replacement-probe`. Its exact-byte match
+isolates the host operation. General JSON field selection, policy compilation
+and mesh acceptance remain open for the 0.2.0 milestone.
+
 ## Development sequence
 
 | Step | Implementation | Evidence before proceeding |

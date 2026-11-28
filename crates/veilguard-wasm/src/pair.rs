@@ -60,6 +60,8 @@ impl Binding {
         bytes.push(match config.mode {
             Mode::Deny => 0,
             Mode::SyntheticProbe => 1,
+            #[cfg(feature = "replacement-probe")]
+            Mode::ReplacementProbe => 2,
         });
         bytes.push(match config.direction {
             Direction::Request => 1,

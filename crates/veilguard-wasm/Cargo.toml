@@ -15,6 +15,8 @@ crate-type = ["cdylib", "rlib"]
 lab-faults = []
 # Separate lab artifact until paired installation and mesh acceptance pass.
 paired-filter = []
+# Fixed-fixture body replacement experiment on a stock local host.
+replacement-probe = ["paired-filter"]
 
 [dependencies]
 serde = { version = "=1.0.229", features = ["derive"] }

@@ -29,6 +29,9 @@ pub enum Mode {
     Deny,
     /// Lab-only compatibility probe accepting exactly [`FIXTURE`].
     SyntheticProbe,
+    /// Rewrites one fixed laboratory message in the Phase 2 experiment.
+    #[cfg(feature = "replacement-probe")]
+    ReplacementProbe,
 }
 
 /// Host identity contract. Selection must match the reviewed listener topology.
@@ -122,6 +125,23 @@ impl Config {
             }
             _ => false,
         };
+        #[cfg(feature = "replacement-probe")]
+        let schema_valid = if config.mode == Mode::ReplacementProbe {
+            paired
+                && config.schema_version == "phase2.replacement-probe"
+                && config.acknowledge_lab_only
+                && config.pair.as_ref().is_some_and(PairConfig::valid)
+        } else {
+            schema_valid
+        };
+        let fault_supported = match config.lab_fault.as_deref() {
+            None | Some("trap_on_request" | "exhaust_memory_on_request") => true,
+            #[cfg(feature = "replacement-probe")]
+            Some("withhold_replacement" | "expire_after_replacement") => {
+                config.mode == Mode::ReplacementProbe
+            }
+            _ => false,
+        };
         if !schema_valid
             || !(1..=65536).contains(&config.max_body_bytes)
             || !(1..=128).contains(&config.max_active_streams)
@@ -130,12 +150,7 @@ impl Config {
             || (config.identity_source == IdentitySource::ValidatedMtlsListener
                 && (config.pair.is_none() || !config.acknowledge_lab_only))
             || (config.lab_fault.is_some()
-                && (!faults
-                    || !config.acknowledge_lab_only
-                    || !matches!(
-                        config.lab_fault.as_deref(),
-                        Some("trap_on_request" | "exhaust_memory_on_request")
-                    )))
+                && (!faults || !config.acknowledge_lab_only || !fault_supported))
         {
             return Err(InvalidConfig);
         }
@@ -148,6 +163,27 @@ mod tests {
     use super::*;
 
     const VALID: &str = r#"{"schema_version":"phase1.v1alpha1","direction":"both","max_body_bytes":64,"max_active_streams":8,"buffer_timeout_ms":1000}"#;
+
+    #[test]
+    fn replacement_requires_matching_build_schema_role_and_acknowledgment() {
+        let probe = br#"{"schema_version":"phase2.replacement-probe","mode":"replacement_probe","pair":{"role":"front","revision":"lab-1"},"acknowledge_lab_only":true,"direction":"both","max_body_bytes":128,"max_active_streams":8,"buffer_timeout_ms":500}"#;
+        let mut doc: serde_json::Value = serde_json::from_slice(probe).unwrap();
+        assert_eq!(
+            Config::parse(probe).is_ok(),
+            cfg!(feature = "replacement-probe")
+        );
+        for (field, value) in [
+            ("schema_version", serde_json::json!("phase1.v1alpha2")),
+            ("mode", serde_json::json!("synthetic_probe")),
+            ("acknowledge_lab_only", serde_json::json!(false)),
+            ("pair", serde_json::Value::Null),
+        ] {
+            let saved = doc[field].clone();
+            doc[field] = value;
+            assert!(Config::parse(&serde_json::to_vec(&doc).unwrap()).is_err());
+            doc[field] = saved;
+        }
+    }
 
     #[test]
     fn defaults_require_identity_and_deny() {

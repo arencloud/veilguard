@@ -315,6 +315,12 @@ fn record_lab_fault(role: Option<Role>, memory: bool) -> bool {
         .is_ok()
 }
 
+#[cfg(feature = "replacement-probe")]
+const PROBE_INPUT: &[u8] =
+    br#"{"customer":{"name":"Example","email":"demo@example.invalid"},"count":2}"#;
+#[cfg(feature = "replacement-probe")]
+const PROBE_OUTPUT: &[u8] = br#"{"customer":{"name":"Example"},"count":2}"#;
+
 impl Http {
     fn protected(&self, response: bool) -> bool {
         self.config.as_ref().is_none_or(|config| {
@@ -391,6 +397,22 @@ impl Http {
             if !inspector && !pair_matches(binding, response, false, State::Inspecting) {
                 return self.deny(response, "pair-mismatch");
             }
+            // Only edit the original map while this callback still owns it.
+            #[cfg(feature = "replacement-probe")]
+            if inspector && config.mode == Mode::ReplacementProbe {
+                for name in [
+                    "content-length",
+                    "etag",
+                    "digest",
+                    "content-digest",
+                    "repr-digest",
+                    "content-md5",
+                ] {
+                    if hostcalls::remove_map_value(map, name).is_err() {
+                        return self.deny(response, "header-edit");
+                    }
+                }
+            }
             let record = binding.record(if inspector {
                 State::Inspecting
             } else {
@@ -439,7 +461,15 @@ impl Http {
         } else {
             &mut self.request
         };
-        if stream.progress(size, end) == Outcome::Deny {
+        #[cfg(feature = "replacement-probe")]
+        let replacing = self
+            .config
+            .as_ref()
+            .is_some_and(|c| c.mode == Mode::ReplacementProbe);
+        let expected = crate::config::FIXTURE;
+        #[cfg(feature = "replacement-probe")]
+        let expected = if replacing { PROBE_INPUT } else { expected };
+        if stream.progress_for_length(size, end, expected.len()) == Outcome::Deny {
             return self.deny(response, "body-size");
         }
         if !end {
@@ -453,8 +483,39 @@ impl Http {
         let Ok(Some(bytes)) = hostcalls::get_buffer(buffer, 0, size) else {
             return self.deny(response, "incomplete");
         };
-        if stream.finish(&bytes) != Outcome::Release {
+        if stream.finish_expected(&bytes, expected) != Outcome::Release {
             return self.deny(response, "fixture-mismatch");
+        }
+        #[cfg(feature = "replacement-probe")]
+        if replacing {
+            #[cfg(feature = "lab-faults")]
+            let fault = self.config.as_ref().and_then(|c| c.lab_fault.as_deref());
+            #[cfg(not(feature = "lab-faults"))]
+            let fault: Option<&str> = None;
+
+            if fault != Some("withhold_replacement")
+                && hostcalls::set_buffer(buffer, 0, size, PROBE_OUTPUT).is_err()
+            {
+                return self.deny(response, "body-edit");
+            }
+            // Read up to the original length so trailing original bytes fail verification.
+            if hostcalls::get_buffer(buffer, 0, size)
+                .ok()
+                .flatten()
+                .as_deref()
+                != Some(PROBE_OUTPUT)
+            {
+                return self.deny(response, "body-edit");
+            }
+            #[cfg(feature = "lab-faults")]
+            if fault == Some("expire_after_replacement") {
+                self.slot.deadline.set(Some(std::time::UNIX_EPOCH));
+            }
+            if self.slot.deadline.get().is_none_or(|deadline| {
+                hostcalls::get_current_time().map_or(true, |now| now >= deadline)
+            }) {
+                return self.deny(response, "timeout");
+            }
         }
         if let Some(binding) = &self.slot.binding
             && hostcalls::set_property(
