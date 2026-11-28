@@ -48,6 +48,8 @@ mandatory external routing and real provider integration remain Phase 3.
 
 ## Phase 2 — Bounded JSON vertical slice · 0.2.0
 
+The [Phase 2 implementation plan](phase2.md) gives the first wire experiment, development sequence, and acceptance matrix.
+
 **Depends on:** proven callback, blocking, and memory semantics.
 
 **Deliver:** strict policy schema, JSON parser, explicit field removal, secret-marker

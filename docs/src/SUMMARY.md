@@ -27,6 +27,7 @@
 - [Streams, reloads, and memory faults](host-lifecycle.md)
 - [Artifact loading and activation](host-activation.md)
 - [Development phases](roadmap.md)
+- [Phase 2: bounded JSON implementation plan](phase2.md)
 - [Testing and acceptance](testing.md)
 - [Operations and incidents](operations.md)
 - [Versioning and releases](versioning.md)
