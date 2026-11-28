@@ -1,5 +1,5 @@
 [workspace]
-members = ["crates/veilguard-core", "crates/veilguard-cli", "crates/veilguard-wasm"]
+members = ["crates/veilguard-policy", "crates/veilguard-core", "crates/veilguard-cli", "crates/veilguard-wasm"]
 exclude = ["tests/host/callback-probe"]
 resolver = "3"
 

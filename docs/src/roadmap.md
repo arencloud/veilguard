@@ -48,7 +48,9 @@ mandatory external routing and real provider integration remain Phase 3.
 
 ## Phase 2 — Bounded JSON vertical slice · in progress · 0.2.0
 
-The [Phase 2 implementation plan](phase2.md) gives the first wire experiment, development sequence, and acceptance matrix.
+Stock Envoy has passed the fixed-body replacement experiment and the paired
+policy compiler rehearsal. The next milestone is a bounded JSON body engine
+that applies the compiled selectors. See the [Phase 2 results and acceptance matrix](phase2.md).
 
 **Depends on:** proven callback, blocking, and memory semantics.
 

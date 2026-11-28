@@ -10,7 +10,7 @@ The first user-visible result is a synthetic API response whose permitted fields
 | Same response with a second decoded `email` key | Fixed denial or reset before original headers or bytes reach the caller |
 | Same response with a prohibited marker in the field selected for removal | Denial, because block rules inspect the original message and take precedence |
 
-The roadmap calls for the same engine to process requests and responses. This response example is the first slice. The release gate covers both directions. See the [policy proposal](policy.md), [inspection lifecycle](inspection.md), and [Phase 1 evidence](phase1.md).
+The roadmap calls for the same engine to process requests and responses. This response example is the first slice. The release gate covers both directions. See the [policy contract](policy.md), [inspection lifecycle](inspection.md), and [Phase 1 evidence](phase1.md).
 
 ## First engineering question
 
@@ -52,8 +52,38 @@ bash scripts/build-wasm.sh --replacement-probe-faults
 ```
 
 The test-only guest schema is `phase2.replacement-probe`. Its exact-byte match
-isolates the host operation. General JSON field selection, policy compilation
-and mesh acceptance remain open for the 0.2.0 milestone.
+isolates the host operation. The general body engine and mesh acceptance remain open for 0.2.0.
+
+## Compile and compare policies
+
+Both roles now compile the [same removal policy format](policy.md) when the
+paired module loads its configuration. Each stream retains a reference to the
+configuration it started with. The request inspector places the policy fingerprint
+in the existing stream-local pair binding. The holder compares the binding
+before making a release decision.
+
+For this rehearsal, use the existing WasmPlugin `spec.pluginConfig` with guest
+schema `phase2.compiler-alpha1`, `mode: compile_only`, `direction: both` and
+`acknowledge_lab_only: true`. Supply the JSON policy as the nested `policy`
+object, configure the existing required pair settings for each role, and require
+the trusted peer identity appropriate to the listener. The outer and inner
+`max_body_bytes` must match. The complete serialized guest configuration,
+including the nested policy, must fit within 4,096 bytes.
+
+| Authenticated request on stock Envoy | Client observation | Synthetic upstream |
+| --- | --- | --- |
+| Front and back compiled matching rules | Denied with `policy-compiled` | Zero request headers |
+| Back selected a different field under the same revision | Denied with `pair-mismatch` | Zero request headers |
+| Back received overlapping removal pointers | Denied | Zero request headers |
+
+Run the experiment with the [local host setup](phase1.md#reproduce-locally)
+and a running Docker engine.
+
+```sh
+bash scripts/build-wasm.sh --paired
+.tools/host-tests/bin/python scripts/test-policy-host.py \
+  --image envoyproxy/envoy@sha256:8de97e654644827d62afdbf7e1d3dc9fee01a8690d410dd1c63a30dc6b6cecbb
+```
 
 ## Development sequence
 

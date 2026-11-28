@@ -27,6 +27,12 @@ against an explicit policy.
 > **DLP policies, detectors, and redaction are Phase 2 work. No production use is
 > supported.**
 
+**Phase 2 development** · Validate the sample JSON removal policy locally with
+`cargo run --quiet --locked -p veilguard-cli -- policy-check < examples/phase2/policy.json`.
+The paired filters can now detect different rules under the same revision.
+The compiler rehearsal denies traffic while general body editing is in development.
+[Phase 2 results and release gates](docs/src/phase2.md)
+
 [Download v0.1.0](https://github.com/arencloud/veilguard/releases/tag/v0.1.0) ·
 [Read the book](docs/src/README.md) ·
 [Architecture](docs/src/architecture.md) ·

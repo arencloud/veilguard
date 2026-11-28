@@ -3,8 +3,7 @@
 ## One local decision boundary
 
 VeilGuard's primary runtime is a Rust `cdylib` compiled to Proxy-Wasm and loaded
-through **`extensions.istio.io/v1alpha1` / `WasmPlugin`**. The native CLI will
-validate and simulate policy offline. No network inspection service is required.
+through **`extensions.istio.io/v1alpha1` / `WasmPlugin`**. The native CLI validates removal policies offline. Simulation is planned. No network inspection service is required.
 
 ![Control plane, Wasm inspection boundary, downstream service, and metadata-only telemetry.](assets/architecture.svg)
 
@@ -19,8 +18,8 @@ separate path.
 | Crate | Responsibility | State |
 | --- | --- | --- |
 | `veilguard-core` | Decisions, limits, findings, engine contracts | Decision subset implemented |
-| `veilguard-cli` | Help/demo and host-setting check; policy simulation later | Developer tools implemented |
-| `veilguard-policy` | Strict schema, compiled selectors, immutable policy snapshots | Planned |
+| `veilguard-cli` | Offline policy compiler and host preflight tools | Developer tools implemented |
+| `veilguard-policy` | Strict schema, compiled selectors, immutable policy snapshots | Phase 2 removal policy compiler implemented |
 | `veilguard-detectors` | Bounded matching and identifier validation | Planned |
 | `veilguard-redaction` | Typed JSON transformations and validation | Planned |
 | `veilguard-wasm` | Proxy-Wasm ABI, bounded lifecycle, strict configuration and peer checks | Experimental adapter implemented; see [evidence](phase1.md) |

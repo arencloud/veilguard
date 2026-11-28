@@ -439,6 +439,14 @@ impl Http {
         if self.slot.blocked.get() {
             return Action::Pause;
         }
+        if self
+            .config
+            .as_ref()
+            .is_some_and(|c| c.mode == Mode::CompileOnly)
+        {
+            // A complete compiler pair denies during request headers.
+            return self.deny(response, "incomplete");
+        }
         if let Some(binding) = &self.slot.binding {
             if !self.inspecting(response) {
                 return if self.slot.released.get() {
@@ -578,6 +586,8 @@ impl HttpContext for Http {
                 }
             } else if !pair_matches(binding, false, false, State::Inspecting) {
                 return self.deny(false, "pair-mismatch");
+            } else if config.mode == Mode::CompileOnly {
+                return self.deny(false, "policy-compiled");
             }
         }
         if self.protected(false) {

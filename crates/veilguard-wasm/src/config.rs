@@ -29,6 +29,8 @@ pub enum Mode {
     Deny,
     /// Lab-only compatibility probe accepting exactly [`FIXTURE`].
     SyntheticProbe,
+    /// Phase 2 compiler rehearsal. The complete pair denies every request.
+    CompileOnly,
     /// Rewrites one fixed laboratory message in the Phase 2 experiment.
     #[cfg(feature = "replacement-probe")]
     ReplacementProbe,
@@ -55,6 +57,9 @@ pub enum IdentitySource {
 #[serde(deny_unknown_fields)]
 pub struct Config {
     schema_version: String,
+    /// Immutable validated policy snapshot for the compiler rehearsal.
+    #[serde(default, deserialize_with = "compile_policy")]
+    pub policy: Option<std::rc::Rc<veilguard_policy::Policy>>,
     /// Requested mode; defaults to deny.
     #[serde(default)]
     pub mode: Mode,
@@ -81,6 +86,15 @@ pub struct Config {
     /// Experimental paired-filter contract; requires schema v1alpha2 and its build.
     #[serde(default)]
     pub pair: Option<PairConfig>,
+}
+
+fn compile_policy<'de, D: serde::Deserializer<'de>>(
+    deserializer: D,
+) -> Result<Option<std::rc::Rc<veilguard_policy::Policy>>, D::Error> {
+    let raw = <&serde_json::value::RawValue>::deserialize(deserializer)?;
+    let policy = veilguard_policy::Policy::compile(raw.get().as_bytes())
+        .map_err(|_| serde::de::Error::custom("invalid policy"))?;
+    Ok(Some(std::rc::Rc::new(policy)))
 }
 
 const fn require_identity() -> bool {
@@ -118,21 +132,33 @@ impl Config {
             return Err(InvalidConfig);
         }
         let config: Self = serde_json::from_slice(bytes).map_err(|_| InvalidConfig)?;
-        let schema_valid = match (config.schema_version.as_str(), &config.pair) {
-            ("phase1.v1alpha1", None) => true,
-            ("phase1.v1alpha2", Some(pair)) => {
-                paired && config.acknowledge_lab_only && pair.valid()
+        let valid_pair = paired
+            && config.acknowledge_lab_only
+            && config.pair.as_ref().is_some_and(PairConfig::valid);
+        let schema_valid = match (config.schema_version.as_str(), config.mode) {
+            ("phase1.v1alpha1", Mode::Deny | Mode::SyntheticProbe) => {
+                config.pair.is_none() && config.policy.is_none()
+            }
+            ("phase1.v1alpha2", Mode::Deny | Mode::SyntheticProbe) => {
+                valid_pair && config.policy.is_none()
+            }
+            #[cfg(feature = "replacement-probe")]
+            ("phase2.replacement-probe", Mode::ReplacementProbe) => {
+                valid_pair && config.policy.is_none()
+            }
+            ("phase2.compiler-alpha1", Mode::CompileOnly) => {
+                valid_pair
+                    && config.require_peer_identity
+                    && config.direction == Direction::Both
+                    && config.lab_fault.is_none()
+                    && config
+                        .policy
+                        .as_ref()
+                        .is_some_and(|p| p.limits().max_body_bytes == config.max_body_bytes)
+                    && serde_json::from_slice::<serde_json::Value>(bytes)
+                        .is_ok_and(|v| v["pair"].is_object())
             }
             _ => false,
-        };
-        #[cfg(feature = "replacement-probe")]
-        let schema_valid = if config.mode == Mode::ReplacementProbe {
-            paired
-                && config.schema_version == "phase2.replacement-probe"
-                && config.acknowledge_lab_only
-                && config.pair.as_ref().is_some_and(PairConfig::valid)
-        } else {
-            schema_valid
         };
         let fault_supported = match config.lab_fault.as_deref() {
             None | Some("trap_on_request" | "exhaust_memory_on_request") => true,
@@ -183,6 +209,46 @@ mod tests {
             assert!(Config::parse(&serde_json::to_vec(&doc).unwrap()).is_err());
             doc[field] = saved;
         }
+    }
+
+    #[test]
+    fn compile_only_requires_a_valid_paired_identity_and_policy_contract() {
+        let policy: serde_json::Value =
+            serde_json::from_str(include_str!("../../../examples/phase2/policy.json")).unwrap();
+        let sample = serde_json::json!({
+            "schema_version": "phase2.compiler-alpha1",
+            "mode": "compile_only",
+            "direction": "both",
+            "pair": {"role": "front", "revision": "rev-1"},
+            "max_body_bytes": 4096,
+            "max_active_streams": 8,
+            "buffer_timeout_ms": 1000,
+            "acknowledge_lab_only": true,
+            "policy": policy,
+        });
+        let validate = |doc: &serde_json::Value, paired| {
+            Config::parse_with_features(&serde_json::to_vec(doc).unwrap(), paired, true).is_ok()
+        };
+        assert!(validate(&sample, true));
+        assert!(!validate(&sample, false));
+        for (key, value) in [
+            ("schema_version", serde_json::json!("phase1.v1alpha2")),
+            ("mode", serde_json::json!("synthetic_probe")),
+            ("direction", serde_json::json!("response")),
+            ("max_body_bytes", serde_json::json!(512)),
+            ("require_peer_identity", serde_json::json!(false)),
+            ("acknowledge_lab_only", serde_json::json!(false)),
+            ("lab_fault", serde_json::json!("trap_on_request")),
+            ("pair", serde_json::json!(["front", "rev-1"])),
+            ("policy", serde_json::Value::Null),
+        ] {
+            let mut changed = sample.clone();
+            changed[key] = value;
+            assert!(!validate(&changed, true));
+        }
+        let mut missing = sample;
+        missing.as_object_mut().unwrap().remove("policy");
+        assert!(!validate(&missing, true));
     }
 
     #[test]

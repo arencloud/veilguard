@@ -60,6 +60,7 @@ impl Binding {
         bytes.push(match config.mode {
             Mode::Deny => 0,
             Mode::SyntheticProbe => 1,
+            Mode::CompileOnly => 3,
             #[cfg(feature = "replacement-probe")]
             Mode::ReplacementProbe => 2,
         });
@@ -77,6 +78,9 @@ impl Binding {
         bytes.extend_from_slice(&(config.max_body_bytes as u64).to_le_bytes());
         bytes.extend_from_slice(&(config.max_active_streams as u64).to_le_bytes());
         bytes.extend_from_slice(&config.buffer_timeout_ms.to_le_bytes());
+        if let Some(policy) = &config.policy {
+            bytes.extend_from_slice(policy.fingerprint());
+        }
         bytes.extend_from_slice(pair.revision.as_bytes());
         Some(Self(bytes))
     }

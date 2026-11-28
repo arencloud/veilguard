@@ -12,6 +12,7 @@ name = "veilguard"
 path = "src/main.rs"
 
 [dependencies]
+veilguard-policy = { path = "../veilguard-policy" }
 veilguard-core = { path = "../veilguard-core" }
 veilguard-wasm = { path = "../veilguard-wasm" }
 serde = { version = "=1.0.229", features = ["derive"] }

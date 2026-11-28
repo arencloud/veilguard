@@ -163,3 +163,29 @@ fn rejects_fail_open_remote_code_and_duplicate_critical_fields() {
     );
     check(&changed, 2);
 }
+
+#[test]
+fn compile_only_checks_the_rule_contents_when_revisions_match() {
+    let policy: Value =
+        serde_json::from_str(include_str!("../../../examples/phase2/policy.json")).unwrap();
+    let mut input = document();
+    for extension in input["extensions"].as_array_mut().unwrap() {
+        let value = &mut extension["typed_config"]["config"]["configuration"]["value"];
+        let mut config: Value = serde_json::from_str(value.as_str().unwrap()).unwrap();
+        config["schema_version"] = json!("phase2.compiler-alpha1");
+        config["mode"] = json!("compile_only");
+        config["max_body_bytes"] = policy["limits"]["max_body_bytes"].clone();
+        config["policy"] = policy.clone();
+        *value = json!(config.to_string());
+    }
+    check(&input, 0);
+    let back = &mut input["extensions"][1]["typed_config"]["config"]["configuration"]["value"];
+    let mut config: Value = serde_json::from_str(back.as_str().unwrap()).unwrap();
+    config["policy"]["routes"][0]["remove_json_pointers"] = json!(["/customer/name"]);
+    *back = json!(config.to_string());
+    check(&input, 3);
+    config["policy"]["routes"][0]["remove_json_pointers"] = json!(["/customer", "/customer/name"]);
+    input["extensions"][1]["typed_config"]["config"]["configuration"]["value"] =
+        json!(config.to_string());
+    check(&input, 2);
+}

@@ -1,63 +1,55 @@
 # 6. Policy and detection
 
-The implemented lab configuration uses `phase1.v1alpha1`; see the
-[Phase 1 contract](phase1.md). The DLP policy below is a separate future schema.
+## Try the Phase 2 compiler
 
-## A small language with explicit semantics
+VeilGuard compiles a JSON removal policy offline and when a paired Wasm filter
+loads its configuration. The checked-in example selects the response to `/demo`
+and identifies the field `/customer/email` for removal. From the repository root, run
 
-The proposed policy is a strict, versioned configuration passed through
-`WasmPlugin.spec.pluginConfig`. Istio transports this structure; VeilGuard must
-validate it. The schema below is **not implemented**. Unknown keys, duplicate
-keys, incompatible schema versions, invalid selectors, zero/unsafe limits, and
-contradictory rules must reject the entire update.
-
-```yaml
-schema_version: v1alpha1
-mode: enforce
-policy_revision: synthetic-demo-1
-default_action: block
-limits:
-  max_body_bytes: 65536
-  max_json_depth: 32
-  max_findings: 128
-routes:
-  - id: synthetic-api
-    path: /demo
-    direction: response
-    content_types: [application/json]
-    action: redact
-    remove_json_pointers: [/customer/email]
+```sh
+cargo run --quiet --locked -p veilguard-cli -- policy-check < examples/phase2/policy.json
 ```
 
-Synthetic example input:
+Success prints `Policy compiled.` and exits with code 0. Invalid or oversized
+input prints `Policy rejected.` on stderr and exits with code 2. Both messages
+omit the policy contents. Validate the original JSON source before a deployment
+tool parses it. A key already discarded by an upstream parser cannot be
+detected when the guest receives the serialized configuration.
 
 ```json
-{"customer":{"display_name":"Example Customer","email":"person@example.invalid"}}
+{{#include ../../examples/phase2/policy.json}}
 ```
 
-Intended output, after schema-approved field removal:
+## What the compiler accepts
 
-```json
-{"customer":{"display_name":"Example Customer"}}
+| Part | Contract |
+| --- | --- |
+| Document | One JSON object, up to 4,096 bytes. The version is `v1alpha1`, mode is `enforce`, and default action is `block`. Unknown and duplicate fields reject the document. |
+| Routes | 1–16 rules. Each rule has a unique ID and a unique path/direction combination. IDs and the policy revision are 1–32 lowercase ASCII letters, digits, dots, underscores or hyphens. |
+| Scope | One exact absolute path up to 256 bytes, one direction (`request` or `response`) and one media type (`application/json`). Paths use unreserved ASCII characters within segments. The root path is valid. Empty segments, dot segments, percent escapes and query strings in a configured path are rejected. Lookup excludes the incoming query. |
+| Action | `redact` with 1–16 JSON Pointers per rule. Each starts with `/`, fits in 256 bytes and contains at most the configured depth in segments. Use `~0` for a tilde and `~1` for a slash within a member name. Duplicate selectors, parent/child overlaps, control characters and invalid escapes reject the rule. |
+| Limits | Select 1–65,536 body bytes, 1–32 levels of nesting and 1–128 findings. These settings are bound into the compiled policy. Enforcement of depth and findings on traffic belongs to the body engine. |
+
+The compiler produces immutable rules and a SHA-256 fingerprint over a
+deterministic representation of the validated settings. Whitespace, object key
+order, route order and removal order have no effect on agreement. Changing a
+selector, limit, route ID or revision changes the binding.
+
+## From a selector to an edited body
+
+For the example above, the intended body transformation is
+
+```text
+Input   {"customer":{"display_name":"Example Customer","email":"person@example.invalid"}}
+Output  {"customer":{"display_name":"Example Customer"}}
 ```
 
-No CLI command currently processes this example. The first real vertical slice
-must validate it in both native and Wasm tests.
-
-## Matching contract to implement
-
-Route `path` matches the exact URL path, excluding query parameters. Normalize
-paths once using documented proxy semantics; reject ambiguous encodings on
-protected routes. `direction` means HTTP request versus response, independently
-of inbound/outbound traffic selection in WasmPlugin. Content types match parsed
-media types; permit only known charset parameters. Require an explicit rule for
-empty bodies. Invalid UTF-8 or duplicate JSON keys block.
-
-JSON selectors use JSON Pointer syntax, including escaping for `~` and `/`.
-Missing required fields, array index shifts, duplicate selectors, and overlapping
-parent/child removals need deterministic behavior. Compile edits against the
-original tree, detect conflicts, and remove array entries in descending index
-order. Do not expose dynamic JSON key names in errors or audit events.
+The paired compiler rehearsal denies requests after checking agreement. The next
+step is to parse the original body under bounded work and memory, reject
+duplicate decoded keys, resolve all edits against original positions and serialize
+the permitted values. Array removals must preserve the order of surviving
+elements. Errors must omit dynamic key names. The [Phase 2 chapter](phase2.md)
+describes the separate wire-level replacement test and remaining release gates.
 
 ## Detector catalogue
 

@@ -7,6 +7,22 @@ mod tls_check;
 use std::process::ExitCode;
 use veilguard_core::{Inspection, Mode, Obligation, decide};
 
+fn policy_check(input: impl std::io::Read) -> ExitCode {
+    use std::io::Read;
+    let mut bytes = Vec::new();
+    if input
+        .take((veilguard_policy::MAX_POLICY_BYTES + 1) as u64)
+        .read_to_end(&mut bytes)
+        .is_err()
+        || veilguard_policy::Policy::compile(&bytes).is_err()
+    {
+        eprintln!("Policy rejected.");
+        return ExitCode::from(2);
+    }
+    println!("Policy compiled.");
+    ExitCode::SUCCESS
+}
+
 fn main() -> ExitCode {
     let mut args = std::env::args_os().skip(1);
     let command = args.next();
@@ -17,8 +33,9 @@ fn main() -> ExitCode {
     match command.as_deref().and_then(|value| value.to_str()) {
         None | Some("--help" | "-h") => println!(
             "VeilGuard — experimental host tools\n\n\
-             Usage: veilguard [--help | --version | demo | host-check | pair-check | tls-check]\n\n\
+             Usage: veilguard [--help | --version | demo | host-check | pair-check | tls-check | policy-check]\n\n\
              demo evaluates a synthetic decision; it does not inspect traffic.\n\
+             policy-check compiles a bounded JSON policy from stdin.\n\
              host-check reads one Envoy HTTP Wasm typed_config JSON from stdin.\n\
              pair-check reads a selected HTTP chain and its ECDS resources.\n\
              tls-check reviews a selected mandatory client-TLS trust context.\n\
@@ -26,6 +43,7 @@ fn main() -> ExitCode {
              Passing checks do not certify attachment, identity, or protection.\n\
              DLP detectors and redaction remain unimplemented."
         ),
+        Some("policy-check") => return policy_check(std::io::stdin().lock()),
         Some("host-check") => return host_check::run(std::io::stdin().lock()),
         Some("pair-check") => return pair_check::run(std::io::stdin().lock()),
         Some("tls-check") => return tls_check::run(std::io::stdin().lock()),
