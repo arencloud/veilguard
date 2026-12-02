@@ -45,6 +45,7 @@ private/
 auth.json
 kubeconfig
 *.kubeconfig
+*.local.json
 *.local.toml
 *.local.yaml
 *.local.yml

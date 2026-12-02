@@ -12,7 +12,7 @@ contract is **`apiVersion: extensions.istio.io/v1alpha1`, `kind: WasmPlugin`**.
 The planned actions are **allow, block, redact, and audit**, evaluated locally
 against an explicit policy.
 
-**Status: Phase 1 complete · experimental `0.1.0` · Apache-2.0**
+**Latest release · experimental `0.1.0` · Apache-2.0**
 
 > The paired Rust Wasm adapter passed authenticated acceptance at **sidecar,
 > ingress gateway, egress gateway hop, and ambient waypoint** attachments using
@@ -21,11 +21,9 @@ against an explicit policy.
 > records body protection, HTTP/2, resumed TLS identity, faults, guarded rollout,
 > artifact failures, and recipient bypass controls.
 >
-> This is a host foundation: the adapter defaults to denial and its acknowledged
-> lab mode accepts exactly one synthetic body. Safe use requires the complete
-> pair, authenticated listener profile, and verified maintenance controls.
-> **DLP policies, detectors, and redaction are Phase 2 work. No production use is
-> supported.**
+> The v0.1.0 lab mode accepts one synthetic body. It requires the complete
+> pair, an authenticated listener and verified maintenance controls. Both the
+> release and the Phase 2 candidate are intended for isolated lab use.
 
 **Phase 2 development** · Validate the sample JSON removal policy locally with
 `cargo run --quiet --locked -p veilguard-cli -- policy-check < examples/phase2/policy.json`.
@@ -33,8 +31,9 @@ The paired filters remove selected JSON fields from requests and responses.
 Policies can also block a private-key opening marker or ASCII email match,
 even inside a field scheduled for removal. Use `veilguard simulate --event`
 to see the versioned decision record for an offline case.
-Authenticated stock Envoy tests verify the edited body at the recipient and
-check that duplicate-key inputs deny before protected bytes arrive.
+The unreleased candidate passed request and response enforcement and rollback
+on all four mesh attachments. On the local 8 KiB benchmark it added 16.17 ms
+at p95 over the router. The project target is 2 ms.
 [Phase 2 results and release gates](docs/src/phase2.md)
 
 [Download v0.1.0](https://github.com/arencloud/veilguard/releases/tag/v0.1.0) ·

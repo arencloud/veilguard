@@ -115,8 +115,8 @@ and offline simulation.
 | Duplicate key inside a removed request field, missing field, unmatched path, signature header, encoding or range | All six requests returned 403. The upstream header count stayed unchanged. |
 
 Run the same `scripts/test-policy-host.py` command above to exercise both the
-compiler and the removal mode. This evidence covers synthetic stock-Envoy
-traffic. The four mesh attachment profiles still need Phase 2 acceptance.
+compiler and removal modes on synthetic stock-Envoy traffic. The mesh run
+below exercises the same guest through the platform's WasmPlugin API.
 
 ## Detector acceptance on stock Envoy
 
@@ -151,8 +151,135 @@ records matched the four-field schema. Synthetic body, header,
 policy and identity canaries were absent from the proxy diagnostics.
 
 The [operations chapter](operations.md#useful-telemetry-without-payloads)
-defines each reason and the event's delivery boundary. The release acceptance
-matrix below still requires per-attachment wire tests and measurements.
+defines each reason and the event's delivery boundary.
+
+## Authenticated mesh qualification · 2026-12-03
+
+The same digest-pinned candidate ran through two standard
+`extensions.istio.io/v1alpha1` WasmPlugins on each attachment. The table counts
+successful exchanges in three consecutive proxy generations. In the middle
+generation, the upstream checked the edited request before returning a response,
+and the client checked the edited response.
+
+| Attachment | v0.1.0 before upgrade | Edited by candidate | v0.1.0 after rollback |
+| --- | ---: | ---: | ---: |
+| Inbound sidecar | 32/32 | 32/32 | 32/32 |
+| Mutual-TLS ingress gateway | 32/32 | 32/32 | 32/32 |
+| Egress gateway hop | 32/32 | 32/32 | 32/32 |
+| Service-targeted ambient waypoint | 32/32 | 32/32 | 32/32 |
+
+Both proxy workers saw traffic in every generation. Each candidate batch
+included 31 resumed TLS 1.3 sessions. On every attachment, two rejected requests
+delivered zero headers to the upstream, and two rejected responses delivered
+zero protected headers or body bytes to the client. The egress result covers
+the inspected gateway hop. The ambient result covers traffic enrolled at a
+waypoint with authenticated HBONE.
+
+On each attachment, a single HTTP/2 connection kept a partial request open while
+a second stream received its edited response. Completing the first stream with
+a detector match split across DATA frames caused a denial. A response-side
+match was also withheld. After cancellation of another partial request, the
+next stream succeeded. The runner verified HTTP/2 at the application listener
+and reconciled the upstream header count for the entire sequence.
+
+Cleanup removed the owned lab resources and verified the recorded WasmPlugin
+CRD and control-plane specifications. The aggregate below identifies the OCI
+image and both Wasm modules by digest.
+
+<details>
+<summary>View the synthetic acceptance record</summary>
+
+```json
+{{#include ../../tests/mesh/phase2-acceptance.json}}
+```
+
+</details>
+
+## Reproduce the mesh qualification
+
+Use the [authenticated lab prerequisites and private settings](mesh-acceptance.md).
+The `phase2_auth` stage uses the public module pins in
+`tests/mesh/phase2-candidate.json` and `deploy/istio/phase1-paired-artifact.json`.
+Use a fresh private directory for each run. Setup creates isolated resources
+behind deny policies, including a two-worker proxy for each attachment.
+
+```sh
+set -e
+cargo build --locked -p veilguard-cli
+python3 scripts/test-mesh.py --private-dir tmp/my-phase2-lab \
+  --settings tmp/my-settings.local.json --stage prepare
+cleanup() {
+  python3 scripts/test-mesh.py --private-dir tmp/my-phase2-lab \
+    --stage cleanup --acknowledge-isolated-lab
+}
+trap cleanup EXIT
+for stage in setup raw_client admission_setup phase2_auth phase2_http2; do
+  python3 scripts/test-mesh.py --private-dir tmp/my-phase2-lab \
+    --stage "$stage" --acknowledge-isolated-lab
+done
+cleanup
+trap - EXIT
+python3 scripts/phase2-results.py --private-dir tmp/my-phase2-lab
+```
+
+The runner installs the released pair, upgrades to the candidate, then rolls
+back to the pinned release. At each change it verifies the independent network
+barrier, replaces the proxy process, checks both cached modules and both active
+guest configurations, seals admission, and reopens the authenticated path.
+Thirty-two new connections test each active generation. Application-listener
+counters establish activity on both workers, and the client checks TLS session
+resumption. In the candidate generation, the fixture returns a successful
+response only after receiving the expected edited request. The client then
+compares the complete edited response. The negative cases exercise a detector
+hit and a duplicate key on requests, and a detector hit and a missing required
+selector on responses. Full settings, identities and proxy dumps stay in the
+ignored private directory.
+
+## Integrated build benchmark
+
+The pinned local Envoy host ran four clients on fresh HTTP/1.1 mutual-TLS
+connections, with two proxy workers, one CPU and a 128 MiB container limit.
+Each row used a fresh proxy, 16 warmup requests and 256 timed requests. The
+upstream checked the exact request representation and the client checked the
+response. All 1,792 measured requests succeeded. Both directions used the
+candidate's email and private-key-marker detectors, required field removal
+and local decision logging. The larger cases retained a long synthetic string.
+
+| Original body | Proxy | Median | p95 | Requests/s | Envoy peak RSS | Container peak |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| 30 B | Router | 5.21 ms | 8.07 ms | 667.2 | 67.5 MiB | 27.1 MiB |
+| 30 B | Phase 1 release | 21.74 ms | 24.53 ms | 181.4 | 108.4 MiB | 55.7 MiB |
+| 30 B | Phase 2 candidate | 21.35 ms | 24.16 ms | 184.4 | 128.7 MiB | 76.5 MiB |
+| 8 KiB | Router | 4.92 ms | 8.44 ms | 698.5 | 65.4 MiB | 25.6 MiB |
+| 8 KiB | Phase 2 candidate | 21.18 ms | 24.61 ms | 185.3 | 123.2 MiB | 70.8 MiB |
+| 64 KiB | Router | 6.58 ms | 11.95 ms | 547.3 | 69.6 MiB | 31.7 MiB |
+| 64 KiB | Phase 2 candidate | 21.57 ms | 25.36 ms | 182.1 | 126.4 MiB | 75.4 MiB |
+
+At 30 bytes the candidate's p95 was within 0.4 ms of the released Phase 1
+pair in this run. Its container peak increased by 20.9 MiB. Phase 1 measured
+only latency and throughput in its original report, so the memory comparison
+uses a fresh run of the digest-verified release. At 8 KiB the candidate added
+16.17 ms over the same-size router, exceeding the project's 2 ms p95 target.
+The comparison includes scheduling, the paired holder's polling interval,
+parsing, editing and logging. It does not isolate parser cost.
+
+The 64 KiB candidate required a 64 KiB listener buffer. The original host
+profile's 8 KiB buffer denied this workload. Both sides of the 64 KiB comparison
+used the larger buffer. Envoy RSS is the process high-water mark, while the
+container peak comes from the kernel's cgroup memory counter. Shared pages
+can appear in process RSS without being charged to that cgroup. These are local
+measurements under a declared load. The machine-readable results, including
+p99 and the exact module digests, are in `tests/mesh/phase2-benchmark.json`.
+
+Reproduce from the repository root with the Phase 1 paired Wasm downloaded
+from the v0.1.0 release and the candidate built by the command above. The
+runner checks both module hashes before measuring.
+
+```sh
+.tools/host-tests/bin/python scripts/benchmark-phase2.py \
+  --phase1-module path/to/v0.1.0/veilguard-paired.wasm \
+  --image envoyproxy/envoy@sha256:8de97e654644827d62afdbf7e1d3dc9fee01a8690d410dd1c63a30dc6b6cecbb
+```
 
 ## Development sequence
 

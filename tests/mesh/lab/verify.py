@@ -4,7 +4,7 @@ import lab as m
 import json, subprocess
 
 
-def verify(kind, gateway=None):
+def verify(kind, gateway=None, *, artifact=None, configurations=None):
     selector = (
         "app=fixture"
         if kind == "sidecar"
@@ -40,7 +40,7 @@ def verify(kind, gateway=None):
     e = next(x for x in d["configs"] if x["@type"].endswith("EcdsConfigDump"))
     ext = [x["ecds_filter"] for x in e.get("ecds_filters", [])]
     assert len(ext) == 2, "Expected exactly two experimental extensions"
-    expected = json.loads((m.PRIVATE / "artifact.json").read_text())["wasm_sha256"]
+    expected = (artifact or json.loads((m.PRIVATE / "artifact.json").read_text()))["wasm_sha256"]
     for extension in ext:
         path = extension["typed_config"]["config"]["vm_config"]["code"]["local"][
             "filename"
@@ -59,17 +59,14 @@ def verify(kind, gateway=None):
         assert r.stdout.split()[0] == expected, (
             "Cached guest bytes do not match selected artifact"
         )
-    names = [
-        next(
-            x["name"]
-            for x in ext
-            if json.loads(x["typed_config"]["config"]["configuration"]["value"])[
-                "pair"
-            ]["role"]
-            == role
-        )
-        for role in ("front", "back")
-    ]
+    roles = {}
+    for extension in ext:
+        config = json.loads(extension["typed_config"]["config"]["configuration"]["value"])
+        roles[config["pair"]["role"]] = (extension["name"], config)
+    names = [roles[role][0] for role in ("front", "back")]
+    if configurations is not None:
+        active = [roles[role][1] for role in ("front", "back")]
+        assert active == configurations, "Active guest configuration has not converged"
     chains = []
 
     def walk(x):

@@ -149,13 +149,15 @@ class Lab:
     def proxy(self, policy, wasm, stop_iteration=True, tls=False, disable_resumption=False,
               dynamic=False, workers=1, code=None, initial_extension=True, fixed_ports=False,
               http_wasm=None, http_filters=None, dynamic_index=0,
-              require_client_certificate=False, memory_limit=None, cpu_limit=None, wasm_info=False):
+              require_client_certificate=False, memory_limit=None, cpu_limit=None, wasm_info=False,
+              listener_buffer_bytes=8192):
         if workers not in (1, 2):
             raise ValueError("Lab worker count must be one or two")
         name = self.name + "-" + str(len(self.containers))
         self.containers.append(name)
         path = self.temp / (name + ".json")
         configuration = envoy_config(policy, stop_iteration)
+        configuration["static_resources"]["listeners"][0]["per_connection_buffer_limit_bytes"] = listener_buffer_bytes
         hcm = configuration["static_resources"]["listeners"][0]["filter_chains"][0]["filters"][0]["typed_config"]
         if http_filters is not None:
             if http_wasm is not None:

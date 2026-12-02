@@ -42,6 +42,6 @@ def observe(destination, port=8080, path="/safe", body=FIXTURE, timeout=4, chunk
         data.startswith(b"upstream connect error or disconnect/reset before headers.")
         and b'{"fixture"' not in data
     )
-    return {"status": status, "fixture": data == FIXTURE, "protected_header": protected,
+    return {"edited": data == b'{"customer":{"name":"Example"},"count":2}', "status": status, "fixture": data == FIXTURE, "protected_header": protected,
             "body_is_sanitized": sanitized, "observed_body_bytes": len(data),
             "transport_error": failed, "guest_deny_mode": deny_mode}

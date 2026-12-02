@@ -23,6 +23,41 @@ spec.loader.exec_module(paired)
 host = paired.host
 
 
+def measure(port, contexts, path, payload, expected):
+    def batch(index, count):
+        samples = []
+        for _ in range(count):
+            start = time.perf_counter_ns()
+            response = host.request(
+                port, path, body=payload, tls_context=contexts[index]
+            )
+            samples.append((time.perf_counter_ns() - start) / 1_000_000)
+            assert response[0] == 200 and response[2] == expected, f"Synthetic response mismatch (status {response[0]})"
+        return samples
+
+    with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
+        list(pool.map(lambda index: batch(index, 4), range(4)))
+        start = time.perf_counter()
+        samples = sorted(
+            x
+            for batch_result in pool.map(
+                lambda index: batch(index, 64), range(4)
+            )
+            for x in batch_result
+        )
+        elapsed = time.perf_counter() - start
+    return {
+        "successful_requests": len(samples),
+        "elapsed_seconds": round(elapsed, 3),
+        "requests_per_second": round(len(samples) / elapsed, 2),
+        "latency_ms": {
+            "median": round(statistics.median(samples), 3),
+            "p95": round(samples[int(len(samples) * 0.95) - 1], 3),
+            "p99": round(samples[int(len(samples) * 0.99) - 1], 3),
+        },
+    }
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--image", required=True)
@@ -76,38 +111,7 @@ def main():
             )
             contexts = [lab.tls_client("client") for _ in range(4)]
 
-            def batch(index, count):
-                samples = []
-                for _ in range(count):
-                    start = time.perf_counter_ns()
-                    response = host.request(
-                        port, body=host.FIXTURE, tls_context=contexts[index]
-                    )
-                    samples.append((time.perf_counter_ns() - start) / 1_000_000)
-                    assert response[0] == 200 and response[2] == host.FIXTURE
-                return samples
-
-            with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
-                list(pool.map(lambda index: batch(index, 4), range(4)))
-                start = time.perf_counter()
-                samples = sorted(
-                    x
-                    for batch_result in pool.map(
-                        lambda index: batch(index, 64), range(4)
-                    )
-                    for x in batch_result
-                )
-                elapsed = time.perf_counter() - start
-            result["measurements"][name] = {
-                "successful_requests": len(samples),
-                "elapsed_seconds": round(elapsed, 3),
-                "requests_per_second": round(len(samples) / elapsed, 2),
-                "latency_ms": {
-                    "median": round(statistics.median(samples), 3),
-                    "p95": round(samples[int(len(samples) * 0.95) - 1], 3),
-                    "p99": round(samples[int(len(samples) * 0.99) - 1], 3),
-                },
-            }
+            result["measurements"][name] = measure(port, contexts, "/safe", host.FIXTURE, host.FIXTURE)
             lab.docker("stop", "--time", "1", lab.proxy_names[port])
         (lab.temp / "benchmark-summary.json").write_text(
             json.dumps(result, indent=2) + "\n"

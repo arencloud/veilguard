@@ -16,6 +16,7 @@ import traceback
 
 ROOT = Path(__file__).resolve().parents[1]
 HELPERS = ROOT / "tests/mesh/lab"
+PHASE2_STAGES = ("phase2_auth", "phase2_http2")
 STAGES = (
     "setup",
     "raw_client",
@@ -137,6 +138,8 @@ def cleanup(m):
 
 
 def main():
+    if not __debug__:
+        raise SystemExit("Mesh acceptance requires enabled Python assertions.")
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--private-dir", required=True, type=Path)
     parser.add_argument(
@@ -144,7 +147,7 @@ def main():
     )
     parser.add_argument(
         "--stage",
-        choices=("prepare", "all", "acceptance", "cleanup", *STAGES),
+        choices=("prepare", "all", "acceptance", "cleanup", *STAGES, *PHASE2_STAGES),
         required=True,
     )
     parser.add_argument(
@@ -208,7 +211,7 @@ def main():
                 kinds = {kind for kind, _ in selected_profiles()}
                 before = {kind: generation(kind, "fixture") for kind in kinds}
                 before["probe"] = generation("sidecar", "raw-client")
-            if measured:
+            if measured and stage not in PHASE2_STAGES:
                 # Fault/body tests intentionally change the pair. They run only
                 # in owned synthetic namespaces, behind their independent guards.
                 from lifecycle_auth import phase
@@ -228,7 +231,15 @@ def main():
                     "Evidence invalidated by recipient or probe process replacement"
                 )
                 normal = json.loads((private / "artifact.json").read_text())
-                faults = json.loads((private / "fault-artifact.json").read_text())
+                if stage in PHASE2_STAGES:
+                    candidate = json.loads((ROOT / "tests/mesh/phase2-candidate.json").read_bytes())
+                    stage_artifact = {
+                        "candidate_wasm_sha256": candidate["wasm_sha256"],
+                        "candidate_image": candidate["image"],
+                    }
+                else:
+                    faults = json.loads((private / "fault-artifact.json").read_bytes())
+                    stage_artifact = {"fault_wasm_sha256": faults["wasm_sha256"]}
                 receipt.write_text(
                     json.dumps(
                         {
@@ -237,7 +248,7 @@ def main():
                                 gateway or kind for kind, gateway in selected_profiles()
                             ],
                             "normal_wasm_sha256": normal["wasm_sha256"],
-                            "fault_wasm_sha256": faults["wasm_sha256"],
+                            **stage_artifact,
                             "recipient_and_probe_processes_stable": True,
                             "platform_specs_unchanged": True,
                             "probe_transport_retries": m.JOB_TRANSPORT_RETRIES

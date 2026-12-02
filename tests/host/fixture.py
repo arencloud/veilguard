@@ -26,6 +26,17 @@ def marker_case(body, label):
     return body.replace("{opening_boundary}", boundary)
 
 
+def benchmark_messages(size):
+    if size == len(FIXTURE):
+        return FIXTURE, b"{}"
+    if size not in (8192, 65536):
+        raise ValueError("Unsupported synthetic size")
+    suffix = b'","fixture":true}'
+    prefix = b'{"padding":"'
+    content = b"x" * (size - len(prefix) - len(suffix))
+    return prefix + content + suffix, prefix + content + b'"}'
+
+
 class Handler(BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
 
@@ -35,6 +46,9 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
         # Count on header arrival, before waiting for any request body.
         self.count_headers()
+        if self.path.partition("?")[0] in ("/bench-plain", "/bench-edited"):
+            self.benchmark()
+            return
         if self.path in ("/replacement", "/chunked-replacement", "/replacement-invalid"):
             self.replacement()
             return
@@ -51,14 +65,29 @@ class Handler(BaseHTTPRequestHandler):
             self.rfile.read(min(int(self.headers.get("Content-Length", "0")), 65536))
         self.respond()
 
-    def replacement(self):
-        # Record success only by observing the actual upstream representation.
-        # Keep at most 128 synthetic bytes and never return request values.
+    def benchmark(self):
+        path, _, size = self.path.partition("?")
+        if size not in ("30", "8192", "65536"):
+            self.send_error(400)
+            return
+        original, edited = benchmark_messages(int(size))
+        expected = edited if path == "/bench-edited" else original
+        valid = self.read_bounded_body(65536) == expected
+        response = original if valid else b"{}"
+        self.send_response(200 if valid else 400)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(response)))
+        self.send_header("Connection", "close")
+        self.close_connection = True
+        self.end_headers()
+        self.wfile.write(response)
+
+    def read_bounded_body(self, limit):
         if self.headers.get("Transfer-Encoding", "").lower() == "chunked":
             body = bytearray()
             while True:
                 size = int(self.rfile.readline(128).strip(), 16)
-                if size < 0 or size > 128 - len(body):
+                if size < 0 or size > limit - len(body):
                     return
                 if size == 0:
                     if self.rfile.readline(128) != b"\r\n":
@@ -69,9 +98,13 @@ class Handler(BaseHTTPRequestHandler):
                     return
         else:
             size = int(self.headers.get("Content-Length", "0"))
-            if not 0 <= size <= 128:
+            if not 0 <= size <= limit:
                 return
             body = self.rfile.read(size)
+        return body
+
+    def replacement(self):
+        body = self.read_bounded_body(128)
         valid = body == REPLACEMENT_OUTPUT and all(k not in self.headers for k in VALIDATORS)
         response = REPLACEMENT_INPUT if valid and self.path != "/replacement-invalid" else b"{}"
         self.send_response(200 if valid else 400)

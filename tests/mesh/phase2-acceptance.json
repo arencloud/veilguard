@@ -1,0 +1,75 @@
+{
+  "format": "veilguard.phase2.mesh/1",
+  "synthetic_only": true,
+  "baseline_wasm_sha256": "dbcace5374b47026788ab5a921d20b115e933fdef3834e7b836e83be876c59a5",
+  "candidate_wasm_sha256": "48100736a70e775c949b96bebac6dd8f649da5f2f11cdea7b3f783665252fdf3",
+  "candidate_image": "quay.io/arencloud/veilguard@sha256:ac753b90319513d62c682f1e51dc55a523f025a52e6fc21d683c0baf223b4593",
+  "profiles": {
+    "ambient": {
+      "candidate_positive": 32,
+      "candidate_resumed": 31,
+      "two_workers": true,
+      "requests_denied_before_recipient": 2,
+      "responses_withheld": 2,
+      "baseline_positive": 32,
+      "rollback_positive": 32,
+      "http2": {
+        "concurrent_edited_response": true,
+        "partial_input_held": true,
+        "recovery_after_cancel": true,
+        "response_detector_blocked": true,
+        "split_detector_blocked": true
+      }
+    },
+    "egress": {
+      "candidate_positive": 32,
+      "candidate_resumed": 31,
+      "two_workers": true,
+      "requests_denied_before_recipient": 2,
+      "responses_withheld": 2,
+      "baseline_positive": 32,
+      "rollback_positive": 32,
+      "http2": {
+        "concurrent_edited_response": true,
+        "partial_input_held": true,
+        "recovery_after_cancel": true,
+        "response_detector_blocked": true,
+        "split_detector_blocked": true
+      }
+    },
+    "ingress": {
+      "candidate_positive": 32,
+      "candidate_resumed": 31,
+      "two_workers": true,
+      "requests_denied_before_recipient": 2,
+      "responses_withheld": 2,
+      "baseline_positive": 32,
+      "rollback_positive": 32,
+      "http2": {
+        "concurrent_edited_response": true,
+        "partial_input_held": true,
+        "recovery_after_cancel": true,
+        "response_detector_blocked": true,
+        "split_detector_blocked": true
+      }
+    },
+    "sidecar": {
+      "candidate_positive": 32,
+      "candidate_resumed": 31,
+      "two_workers": true,
+      "requests_denied_before_recipient": 2,
+      "responses_withheld": 2,
+      "baseline_positive": 32,
+      "rollback_positive": 32,
+      "http2": {
+        "concurrent_edited_response": true,
+        "partial_input_held": true,
+        "recovery_after_cancel": true,
+        "response_detector_blocked": true,
+        "split_detector_blocked": true
+      }
+    }
+  },
+  "owned_resources_removed": true,
+  "platform_specs_unchanged": true
+}

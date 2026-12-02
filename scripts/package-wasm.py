@@ -16,6 +16,7 @@ ROOT = Path(__file__).resolve().parents[1]
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--repository", default="quay.io/arencloud/veilguard")
+    parser.add_argument("--phase2", action="store_true", help="Tag an experimental Phase 2 candidate")
     parser.add_argument("--push", action="store_true")
     parser.add_argument("--module", type=Path, default=ROOT / "dist/veilguard.wasm")
     args = parser.parse_args()
@@ -26,7 +27,8 @@ def main():
     assert str(ROOT).encode() not in module and str(Path.home()).encode() not in module
     bundle = module + b"".join((ROOT / p).read_bytes() for p in
                       ["LICENSE", "NOTICE", "packaging/wasm.Dockerfile"])
-    tag = args.repository + ":0.1.0-phase1-" + hashlib.sha256(bundle).hexdigest()[:12]
+    prefix = ":0.2.0-phase2-" if args.phase2 else ":0.1.0-phase1-"
+    tag = args.repository + prefix + hashlib.sha256(bundle).hexdigest()[:12]
     (ROOT / "tmp").mkdir(exist_ok=True)
     with tempfile.TemporaryDirectory(prefix="package-", dir=ROOT / "tmp") as directory:
         directory = Path(directory)

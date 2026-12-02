@@ -67,5 +67,6 @@ VM memory, and host buffering increase that substantially. Measure amplification
 and derive limits from a documented memory budget before expanding body sizes.
 
 The initial benchmark target is at most 2 ms added p95 latency on 8 KiB JSON in a
-declared lab profile. This is an acceptance hypothesis, not a measured result or
-SLA. Publish payload shape, rules, hardware, concurrency, and proxy build with data.
+declared lab profile. The Phase 2 candidate added 16.17 ms over the router on
+fresh mutual-TLS connections with four clients and two proxy workers. See the
+[benchmark configuration and measurements](phase2.md#integrated-build-benchmark).

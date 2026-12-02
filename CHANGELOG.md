@@ -4,6 +4,15 @@ Release history and development changes. Dates use ISO 8601.
 
 ## Unreleased · Phase 2
 
+- Qualified the digest-pinned candidate on an inbound sidecar, ingress gateway,
+  egress gateway hop and Service-targeted ambient waypoint. Each passed a guarded
+  upgrade, request and response enforcement, and rollback to the v0.1.0 pair.
+  HTTP/2 checks covered concurrent redaction, split detector input and recovery
+  after stream cancellation on every attachment.
+- Measured the candidate on 30 B, 8 KiB and 64 KiB JSON. All 1,792 timed
+  requests succeeded. Added p95 latency at 8 KiB was 16.17 ms against the
+  2 ms lab target. The book records peak memory and listener buffer settings.
+
 - Added closed `v1alpha1` decision events to the paired JSON filters and `veilguard simulate --event`. The host reports redaction after successful resume. Denials report a fixed reason category.
 
 - Added `v1alpha2` per-route block rules for PKCS #8 opening markers and a bounded ASCII email subset. A match in a field scheduled for removal now denies the entire message when its detector is enabled. Existing `v1alpha1` policies keep their removal behavior and pair fingerprints.

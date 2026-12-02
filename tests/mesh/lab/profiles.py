@@ -117,13 +117,17 @@ class Profile:
                 "--ignore-not-found",
             )
 
-    def install(self, **overrides):
-        for role in ("back", "front"):
-            m.apply(self.plugin(role, **overrides))
+    def install(self, *, artifact=None, **overrides):
+        docs = [self.plugin(role, **overrides) for role in ("front", "back")]
+        for doc in reversed(docs):
+            if artifact is not None:
+                doc["spec"]["url"] = "oci://" + artifact["image"]
+            m.apply(doc)
+        configurations = [doc["spec"]["pluginConfig"] for doc in docs] if artifact else None
         deadline = time.monotonic() + 90
         while True:
             try:
-                verify(self.kind, self.gateway)
+                verify(self.kind, self.gateway, artifact=artifact, configurations=configurations)
                 break
             except (
                 AssertionError,

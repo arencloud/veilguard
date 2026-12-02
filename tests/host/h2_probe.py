@@ -161,3 +161,38 @@ def responses(destination, port=8080, connector=None):
         return {"checks": checks, "expected_recipient_headers": 4}
     finally:
         client.close()
+
+
+def policy_removal(destination, port=8080, connector=None):
+    """Observe complete approved bytes and retain denial evidence across multiplexed streams."""
+    good = b'{"customer":{"name":"Example","email":true},"count":2}'
+    bad = good.replace(b'true', b'"sample@example.invalid"')
+    edited = b'{"customer":{"name":"Example"},"count":2}'
+    client = Client(destination, port, connector)
+
+    def positive(stream):
+        record = client.records[stream]
+        return (record["status"] == 200 and not record["reset"] and
+                record["body"] == edited and not record["stale_validator"])
+
+    try:
+        split = bad.index(b"@") + 1
+        client.start(1, bad[:split], end=False, path="/replacement", length=len(bad))
+        client.start(3, good, path="/replacement", length=len(good))
+        client.receive([3])
+        checks = {"concurrent_edited_response": positive(3),
+                  "partial_input_held": not client.records[1]["headers_seen"] and 1 not in client.ended}
+        client.finish(1, bad[split:])
+        client.receive([1])
+        checks["split_detector_blocked"] = client.denied(1) and not client.records[1]["body"].startswith(b"{")
+        client.start(5, good, path="/chunked-replacement", length=len(good))
+        client.receive([5])
+        checks["response_detector_blocked"] = client.denied(5) and b"{" not in client.records[5]["body"]
+        client.start(7, good[:5], end=False, path="/replacement", length=len(good))
+        client.cancel(7)
+        client.start(9, good, path="/replacement", length=len(good))
+        client.receive([9])
+        checks["recovery_after_cancel"] = positive(9)
+        return {"checks": checks, "expected_recipient_headers": 3}
+    finally:
+        client.close()

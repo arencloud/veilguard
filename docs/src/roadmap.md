@@ -3,7 +3,7 @@
 ## Ship evidence with every capability
 
 Phases 0 and 1 are complete; subsequent versions are milestone targets, not
-release dates. The current tree is experimental **0.1.0**. Each phase includes
+release dates. The latest release is experimental **0.1.0**. Each phase includes
 code, synthetic tests, documentation, and an explicit exit gate. A failed security gate delays the
 release; the version number does not relax the requirement.
 
@@ -51,8 +51,12 @@ mandatory external routing and real provider integration remain Phase 3.
 Stock Envoy has passed body replacement, policy agreement, JSON removal and
 block-before-removal tests with synthetic private-key markers and ASCII email
 addresses. Versioned decision events passed local native/Wasm parity checks.
-Next, qualify the integrated build on each mesh attachment and measure its
-latency and memory against the Phase 1 baseline. See the [Phase 2 results and acceptance matrix](phase2.md).
+The unreleased candidate passed request and response enforcement and a return
+to v0.1.0 on all four mesh attachments. The 8 KiB local benchmark measured
+16.17 ms added p95 against the 2 ms target. The next performance experiment
+is to measure the time spent waiting for the paired holder separately from
+JSON inspection, while preserving the recipient-visible denial checks. See the
+[Phase 2 results and acceptance matrix](phase2.md).
 
 **Depends on:** proven callback, blocking, and memory semantics.
 
