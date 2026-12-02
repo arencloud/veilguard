@@ -52,7 +52,7 @@ bash scripts/build-wasm.sh --replacement-probe-faults
 ```
 
 The test-only guest schema is `phase2.replacement-probe`. Its exact-byte match
-isolates the host operation. The general body engine and mesh acceptance remain open for 0.2.0.
+isolates the host operation. The policy-driven mode below uses the same verified host operations.
 
 ## Compile and compare policies
 
@@ -84,6 +84,38 @@ bash scripts/build-wasm.sh --paired
 .tools/host-tests/bin/python scripts/test-policy-host.py \
   --image envoyproxy/envoy@sha256:8de97e654644827d62afdbf7e1d3dc9fee01a8690d410dd1c63a30dc6b6cecbb
 ```
+
+## JSON field removal on stock Envoy · 2026-12-02
+
+The paired module accepts `schema_version: phase2.removal-alpha1` with
+`mode: json_removal` inside the existing WasmPlugin configuration. For the
+book's sample policy, set `direction: response`. A GET to `/demo` then goes
+upstream normally. The response inspector applies the compiled selectors and
+the holder releases the response after the edited buffer passes read-back
+verification and the deadline check. Both roles require the same policy and
+authenticated peer contract as the compiler rehearsal.
+
+Choose `direction: request` for request rules, or `both` for rules in both
+directions. The declared directions must agree with the policy. Each protected
+direction needs a rule on the requested path. Scope uses the path visible to
+Envoy at the filter, with the query discarded. This alpha profile accepts GET
+and POST and requires a complete JSON body in each protected direction.
+Protected responses require HTTP 200. The filter rejects encoded bodies, HTTP
+signature fields, partial representations and trailers on protected messages.
+It removes the old length and digest validators and sets edited responses to
+`Cache-Control: no-store`. The [policy chapter](policy.md) defines parser limits
+and offline simulation.
+
+| Synthetic case on a mandatory mutual-TLS listener | Observed result |
+| --- | --- |
+| GET `/demo` with an escaped spelling of the selected field | Client received the surviving name and the exact integer `9007199254740993`. |
+| GET `/demo` with duplicate decoded keys in the response | A wire reader retained bytes received before closure. Neither original protected headers nor body arrived. |
+| POST with request and response rules, fixed-length and chunked request inputs | The upstream verified the edited request and absent stale validators. The client verified the edited response. |
+| Duplicate key inside a removed request field, missing field, unmatched path, signature header, encoding or range | All six requests returned 403. The upstream header count stayed unchanged. |
+
+Run the same `scripts/test-policy-host.py` command above to exercise both the
+compiler and the removal mode. This evidence covers synthetic stock-Envoy
+traffic. The four mesh attachment profiles still need Phase 2 acceptance.
 
 ## Development sequence
 

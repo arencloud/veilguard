@@ -136,6 +136,7 @@ impl RootContext for Root {
             slot,
             slots: self.slots.clone(),
             registered,
+            path: String::new(),
             request: Stream::new(body_limit),
             response: Stream::new(body_limit),
         }))
@@ -196,6 +197,7 @@ struct Http {
     slot: Rc<Slot>,
     slots: Slots,
     registered: bool,
+    path: String,
     request: Stream,
     response: Stream,
 }
@@ -321,6 +323,41 @@ const PROBE_INPUT: &[u8] =
 #[cfg(feature = "replacement-probe")]
 const PROBE_OUTPUT: &[u8] = br#"{"customer":{"name":"Example"},"count":2}"#;
 
+fn edits_body(mode: Mode) -> bool {
+    #[cfg(feature = "replacement-probe")]
+    if mode == Mode::ReplacementProbe {
+        return true;
+    }
+    mode == Mode::JsonRemoval
+}
+
+fn policy_direction(response: bool) -> veilguard_policy::Direction {
+    if response {
+        veilguard_policy::Direction::Response
+    } else {
+        veilguard_policy::Direction::Request
+    }
+}
+
+// Reject ambiguous media types, partial representations and HTTP signature fields.
+fn removal_headers(map: MapType, response: bool) -> bool {
+    let Ok(fields) = hostcalls::get_map_bytes(map) else {
+        return false;
+    };
+    let mut media_types = 0;
+    for (name, value) in fields {
+        match name.as_str() {
+            "content-type" => media_types += 1,
+            "signature" | "signature-input" | "content-range" | "range" | "trailer" | "upgrade" => {
+                return false;
+            }
+            ":status" if response && value != b"200" => return false,
+            _ => {}
+        }
+    }
+    media_types == 1
+}
+
 impl Http {
     fn protected(&self, response: bool) -> bool {
         self.config.as_ref().is_none_or(|config| {
@@ -381,7 +418,11 @@ impl Http {
         } else {
             &mut self.request
         };
-        if stream.headers(supported, end) == Outcome::Deny {
+        if stream.headers(
+            supported && (config.mode != Mode::JsonRemoval || removal_headers(map, response)),
+            end,
+        ) == Outcome::Deny
+        {
             return self.deny(response, "headers");
         }
         self.slot.response.set(response);
@@ -398,8 +439,13 @@ impl Http {
                 return self.deny(response, "pair-mismatch");
             }
             // Only edit the original map while this callback still owns it.
-            #[cfg(feature = "replacement-probe")]
-            if inspector && config.mode == Mode::ReplacementProbe {
+            if inspector && edits_body(config.mode) {
+                if response
+                    && config.mode == Mode::JsonRemoval
+                    && hostcalls::set_map_value(map, "cache-control", Some("no-store")).is_err()
+                {
+                    return self.deny(response, "header-edit");
+                }
                 for name in [
                     "content-length",
                     "etag",
@@ -469,15 +515,16 @@ impl Http {
         } else {
             &mut self.request
         };
-        #[cfg(feature = "replacement-probe")]
-        let replacing = self
-            .config
-            .as_ref()
-            .is_some_and(|c| c.mode == Mode::ReplacementProbe);
-        let expected = crate::config::FIXTURE;
-        #[cfg(feature = "replacement-probe")]
-        let expected = if replacing { PROBE_INPUT } else { expected };
-        if stream.progress_for_length(size, end, expected.len()) == Outcome::Deny {
+        let Some(config) = self.config.as_ref() else {
+            return self.deny(response, "incomplete");
+        };
+        let expected: Option<&[u8]> = match config.mode {
+            Mode::JsonRemoval => None,
+            #[cfg(feature = "replacement-probe")]
+            Mode::ReplacementProbe => Some(PROBE_INPUT),
+            _ => Some(crate::config::FIXTURE),
+        };
+        if stream.progress_for_length(size, end, expected.map(<[u8]>::len)) == Outcome::Deny {
             return self.deny(response, "body-size");
         }
         if !end {
@@ -491,18 +538,41 @@ impl Http {
         let Ok(Some(bytes)) = hostcalls::get_buffer(buffer, 0, size) else {
             return self.deny(response, "incomplete");
         };
-        if stream.finish_expected(&bytes, expected) != Outcome::Release {
+        if bytes.len() != size || expected.is_some_and(|fixture| fixture != bytes) {
             return self.deny(response, "fixture-mismatch");
         }
-        #[cfg(feature = "replacement-probe")]
-        if replacing {
+        let edited;
+        let output = match config.mode {
+            Mode::JsonRemoval => {
+                let Some(policy) = &config.policy else {
+                    return self.deny(response, "incomplete");
+                };
+                let Ok(body) = policy.redact(
+                    &self.path,
+                    policy_direction(response),
+                    "application/json",
+                    &bytes,
+                ) else {
+                    return self.deny(response, "json-rejected");
+                };
+                edited = body;
+                Some(edited.as_slice())
+            }
+            #[cfg(feature = "replacement-probe")]
+            Mode::ReplacementProbe => Some(PROBE_OUTPUT),
+            _ => None,
+        };
+        if stream.complete(size) != Outcome::Release {
+            return self.deny(response, "incomplete");
+        }
+        if let Some(output) = output {
             #[cfg(feature = "lab-faults")]
             let fault = self.config.as_ref().and_then(|c| c.lab_fault.as_deref());
             #[cfg(not(feature = "lab-faults"))]
             let fault: Option<&str> = None;
 
             if fault != Some("withhold_replacement")
-                && hostcalls::set_buffer(buffer, 0, size, PROBE_OUTPUT).is_err()
+                && hostcalls::set_buffer(buffer, 0, size, output).is_err()
             {
                 return self.deny(response, "body-edit");
             }
@@ -511,7 +581,7 @@ impl Http {
                 .ok()
                 .flatten()
                 .as_deref()
-                != Some(PROBE_OUTPUT)
+                != Some(output)
             {
                 return self.deny(response, "body-edit");
             }
@@ -566,6 +636,35 @@ impl HttpContext for Http {
                 return self.deny(false, "incomplete");
             }
             _ => {}
+        }
+        if config.mode == Mode::JsonRemoval {
+            let map = MapType::HttpRequestHeaders;
+            if !matches!(
+                hostcalls::get_map_value_bytes(map, ":method")
+                    .ok()
+                    .flatten()
+                    .as_deref(),
+                Some(b"GET" | b"POST")
+            ) {
+                return self.deny(false, "scope");
+            }
+            let Some(target) = hostcalls::get_map_value_bytes(map, ":path").ok().flatten() else {
+                return self.deny(false, "scope");
+            };
+            let path = target.split(|b| *b == b'?').next().unwrap_or_default();
+            let Ok(path) = std::str::from_utf8(path) else {
+                return self.deny(false, "scope");
+            };
+            if !config.policy.as_ref().is_some_and(|p| {
+                [false, true].into_iter().all(|response| {
+                    !self.protected(response)
+                        || p.removals(path, policy_direction(response), "application/json")
+                            .is_some()
+                })
+            }) {
+                return self.deny(false, "scope");
+            }
+            self.path = path.to_owned();
         }
         // Establish the pair contract even when only responses are protected.
         // Otherwise a back instance configured response-only could skip the

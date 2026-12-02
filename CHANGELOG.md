@@ -6,7 +6,8 @@ Release history and development changes. Dates use ISO 8601.
 
 - Added offline compilation of bounded JSON removal policies with `veilguard policy-check`.
 - Bound compiled policy contents to both Wasm filters. Authenticated stock Envoy checks cover matching policies, same-revision disagreements and invalid rules.
-- Verified fixed synthetic body replacement on stock Envoy. General JSON body editing remains in development.
+- Added policy-driven JSON field removal in both HTTP directions, with required selectors, original array indices, exact numeric spellings and bounded parsing.
+- Added local decision-only simulation and authenticated stock Envoy tests for successful edits and recipient-visible denial.
 
 ## 0.1.0 — Phase 1 milestone (2026-11-27)
 

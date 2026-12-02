@@ -29,8 +29,9 @@ against an explicit policy.
 
 **Phase 2 development** · Validate the sample JSON removal policy locally with
 `cargo run --quiet --locked -p veilguard-cli -- policy-check < examples/phase2/policy.json`.
-The paired filters can now detect different rules under the same revision.
-The compiler rehearsal denies traffic while general body editing is in development.
+The paired filters remove selected JSON fields from requests and responses.
+Authenticated stock Envoy tests verify the edited body at the recipient and
+check that duplicate-key inputs deny before protected bytes arrive.
 [Phase 2 results and release gates](docs/src/phase2.md)
 
 [Download v0.1.0](https://github.com/arencloud/veilguard/releases/tag/v0.1.0) ·

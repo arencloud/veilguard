@@ -7,7 +7,7 @@ use crate::config::FIXTURE;
 pub enum Outcome {
     /// Hold headers and accumulate body within the host buffer.
     Hold,
-    /// Release the complete, exact synthetic fixture once.
+    /// Release the complete validated message once.
     Release,
     /// Deny without forwarding the protected message.
     Deny,
@@ -39,7 +39,7 @@ impl Stream {
         }
     }
 
-    /// Begin holding a supported, nonempty synthetic message.
+    /// Begin holding a supported message with a body.
     pub fn headers(&mut self, supported: bool, end: bool) -> Outcome {
         if self.state != State::Initial || !supported || end {
             return self.deny();
@@ -50,20 +50,20 @@ impl Stream {
 
     /// Inspect callback size before asking the host to copy any payload bytes.
     pub fn progress(&mut self, size: usize, end: bool) -> Outcome {
-        self.progress_for_length(size, end, FIXTURE.len())
+        self.progress_for_length(size, end, Some(FIXTURE.len()))
     }
 
     pub(crate) fn progress_for_length(
         &mut self,
         size: usize,
         end: bool,
-        expected: usize,
+        expected: Option<usize>,
     ) -> Outcome {
         if self.state != State::Buffering || size > self.limit || size < self.observed {
             return self.deny();
         }
         self.observed = size;
-        if end && size != expected {
+        if end && (size == 0 || expected.is_some_and(|n| n != size)) {
             return self.deny();
         }
         Outcome::Hold
@@ -71,11 +71,15 @@ impl Stream {
 
     /// Validate the complete body; only the fixed fixture may be released.
     pub fn finish(&mut self, bytes: &[u8]) -> Outcome {
-        self.finish_expected(bytes, FIXTURE)
+        if bytes != FIXTURE {
+            return self.deny();
+        }
+        self.complete(bytes.len())
     }
 
-    pub(crate) fn finish_expected(&mut self, bytes: &[u8], expected: &[u8]) -> Outcome {
-        if self.state != State::Buffering || bytes.len() != self.observed || bytes != expected {
+    /// Finalize after the adapter has validated the complete buffer.
+    pub(crate) fn complete(&mut self, size: usize) -> Outcome {
+        if self.state != State::Buffering || size != self.observed || size == 0 {
             return self.deny();
         }
         self.state = State::Complete;

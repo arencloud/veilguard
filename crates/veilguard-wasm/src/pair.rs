@@ -42,7 +42,7 @@ pub enum State {
     Inspecting = 1,
     /// The companion holds headers under the identical configuration.
     Holding = 2,
-    /// The inspector accepted the complete synthetic body.
+    /// The inspector validated the complete body and verified any required replacement.
     Approved = 3,
 }
 
@@ -61,6 +61,7 @@ impl Binding {
             Mode::Deny => 0,
             Mode::SyntheticProbe => 1,
             Mode::CompileOnly => 3,
+            Mode::JsonRemoval => 4,
             #[cfg(feature = "replacement-probe")]
             Mode::ReplacementProbe => 2,
         });

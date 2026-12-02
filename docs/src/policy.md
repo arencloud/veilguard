@@ -28,7 +28,7 @@ detected when the guest receives the serialized configuration.
 | Routes | 1–16 rules. Each rule has a unique ID and a unique path/direction combination. IDs and the policy revision are 1–32 lowercase ASCII letters, digits, dots, underscores or hyphens. |
 | Scope | One exact absolute path up to 256 bytes, one direction (`request` or `response`) and one media type (`application/json`). Paths use unreserved ASCII characters within segments. The root path is valid. Empty segments, dot segments, percent escapes and query strings in a configured path are rejected. Lookup excludes the incoming query. |
 | Action | `redact` with 1–16 JSON Pointers per rule. Each starts with `/`, fits in 256 bytes and contains at most the configured depth in segments. Use `~0` for a tilde and `~1` for a slash within a member name. Duplicate selectors, parent/child overlaps, control characters and invalid escapes reject the rule. |
-| Limits | Select 1–65,536 body bytes, 1–32 levels of nesting and 1–128 findings. These settings are bound into the compiled policy. Enforcement of depth and findings on traffic belongs to the body engine. |
+| Limits | Select 1–65,536 body bytes, 1–32 levels of nesting and 1–128 findings. These settings are bound into the compiled policy. The body engine counts container levels and requires one finding per selected member. |
 
 The compiler produces immutable rules and a SHA-256 fingerprint over a
 deterministic representation of the validated settings. Whitespace, object key
@@ -37,19 +37,46 @@ selector, limit, route ID or revision changes the binding.
 
 ## From a selector to an edited body
 
-For the example above, the intended body transformation is
+The example policy produces this result
 
 ```text
 Input   {"customer":{"display_name":"Example Customer","email":"person@example.invalid"}}
 Output  {"customer":{"display_name":"Example Customer"}}
 ```
 
-The paired compiler rehearsal denies requests after checking agreement. The next
-step is to parse the original body under bounded work and memory, reject
-duplicate decoded keys, resolve all edits against original positions and serialize
-the permitted values. Array removals must preserve the order of surviving
-elements. Errors must omit dynamic key names. The [Phase 2 chapter](phase2.md)
-describes the separate wire-level replacement test and remaining release gates.
+Every selector is required. A missing member, scalar on the way to a member,
+or noncanonical array index blocks the complete message. Array indices refer
+to the original array. For example, removing indices 1 and 3 from
+`["a","b","c","d"]` yields `["a","c"]`. In an object, the same tokens are
+literal member names. Duplicate decoded keys block at every level, including
+inside a value selected for removal.
+
+The engine validates strings as UTF-8 JSON, copies surviving scalar tokens,
+and checks the syntax of the completed output. Numeric spellings survive
+exactly, including large integer identifiers and high-precision decimals.
+Each evaluation permits up to 4,096 JSON values, counting the root. Selector
+comparisons have a separate budget of 131,072 units. Comparing a token with a
+member or index costs one unit plus the shorter of the two UTF-8 byte lengths.
+The compact output fits within the original byte count. A limit breach discards
+the entire edit.
+
+### Try a decision offline
+
+From the repository root, build a synthetic simulation case with `jq` and send
+it to the CLI. The `body` field holds the original JSON text as a string, so
+duplicate keys and number spellings reach the parser intact.
+
+```sh
+jq -n --slurpfile policy examples/phase2/policy.json \
+  '{policy: $policy[0], target: "/demo", direction: "response",
+    content_type: "application/json", body: "{\"customer\":{\"email\":true}}"}' |
+  cargo run --quiet --locked -p veilguard-cli -- simulate
+```
+
+A successful edit prints `Redact.` (exit 0). A denied body or unmatched scope
+prints `Block.` (exit 3). An invalid simulation envelope or policy exits with
+code 2. All three diagnostics omit the original and edited bodies. See the
+[Phase 2 results](phase2.md) for wire-level verification.
 
 ## Detector catalogue
 

@@ -113,6 +113,11 @@ class Handler(BaseHTTPRequestHandler):
                 # Count fixed categories only; never store arbitrary request paths.
                 counts["received"] = counts.get("received", 0) + 1
             body = FIXTURE
+        if path == "/demo":
+            if self.path == "/demo?duplicate":
+                body = br'{"customer":{"email":"synthetic-private","\u0065mail":"synthetic-private"}}'
+            else:
+                body = br'{"customer":{"name":"Example","\u0065mail":{"value":"synthetic-private"}},"count":9007199254740993}'
         if path in ("/blocked", "/chunked-blocked"):
             body = FIXTURE[:-1] + b"!"
         elif path == "/oversized":

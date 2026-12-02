@@ -1,4 +1,7 @@
 //! Strict compilation of the first bounded JSON removal policy.
+mod body;
+pub use body::Rejected;
+
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use std::collections::BTreeSet;
@@ -203,6 +206,11 @@ impl Policy {
             .iter()
             .find(|r| r.path == path && r.direction == direction)
             .map(|r| r.removals.as_slice())
+    }
+
+    /// Whether this policy configures removal rules for the given half of the exchange.
+    pub fn has_direction(&self, direction: Direction) -> bool {
+        self.rules.iter().any(|rule| rule.direction == direction)
     }
 
     /// Limits checked during compilation.

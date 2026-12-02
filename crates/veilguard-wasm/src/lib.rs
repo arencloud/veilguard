@@ -1,5 +1,4 @@
-//! Phase-1 host experiment: fail-closed by default, fixed synthetic probe only.
-//! No DLP detectors, arbitrary-content allow mode, or redaction are implemented.
+//! Experimental fail-closed Proxy-Wasm adapter for paired JSON removal and host probes.
 
 pub mod config;
 pub mod identity;

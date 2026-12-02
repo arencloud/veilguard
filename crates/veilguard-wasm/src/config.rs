@@ -31,6 +31,8 @@ pub enum Mode {
     SyntheticProbe,
     /// Phase 2 compiler rehearsal. The complete pair denies every request.
     CompileOnly,
+    /// Apply compiled JSON removals on the explicitly protected HTTP directions.
+    JsonRemoval,
     /// Rewrites one fixed laboratory message in the Phase 2 experiment.
     #[cfg(feature = "replacement-probe")]
     ReplacementProbe,
@@ -146,15 +148,25 @@ impl Config {
             ("phase2.replacement-probe", Mode::ReplacementProbe) => {
                 valid_pair && config.policy.is_none()
             }
-            ("phase2.compiler-alpha1", Mode::CompileOnly) => {
+            ("phase2.compiler-alpha1", Mode::CompileOnly)
+            | ("phase2.removal-alpha1", Mode::JsonRemoval) => {
                 valid_pair
                     && config.require_peer_identity
-                    && config.direction == Direction::Both
                     && config.lab_fault.is_none()
-                    && config
-                        .policy
-                        .as_ref()
-                        .is_some_and(|p| p.limits().max_body_bytes == config.max_body_bytes)
+                    && config.policy.as_ref().is_some_and(|policy| {
+                        if policy.limits().max_body_bytes != config.max_body_bytes {
+                            return false;
+                        }
+                        match config.mode {
+                            Mode::CompileOnly => config.direction == Direction::Both,
+                            _ => {
+                                policy.has_direction(veilguard_policy::Direction::Request)
+                                    == (config.direction != Direction::Response)
+                                    && policy.has_direction(veilguard_policy::Direction::Response)
+                                        == (config.direction != Direction::Request)
+                            }
+                        }
+                    })
                     && serde_json::from_slice::<serde_json::Value>(bytes)
                         .is_ok_and(|v| v["pair"].is_object())
             }
@@ -246,6 +258,15 @@ mod tests {
             changed[key] = value;
             assert!(!validate(&changed, true));
         }
+        let mut removal = sample.clone();
+        removal["schema_version"] = "phase2.removal-alpha1".into();
+        removal["mode"] = "json_removal".into();
+        assert!(!validate(&removal, true)); // response-only policy under a both-directions profile
+        removal["direction"] = "response".into();
+        assert!(validate(&removal, true));
+        assert!(!validate(&removal, false));
+        removal["require_peer_identity"] = false.into();
+        assert!(!validate(&removal, true));
         let mut missing = sample;
         missing.as_object_mut().unwrap().remove("policy");
         assert!(!validate(&missing, true));

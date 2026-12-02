@@ -44,3 +44,48 @@ fn policy_check_uses_only_fixed_diagnostics() {
         }
     }
 }
+
+#[test]
+fn simulation_reports_only_the_decision() {
+    let policy: serde_json::Value =
+        serde_json::from_str(include_str!("../../../examples/phase2/policy.json")).unwrap();
+    let mut case = serde_json::json!({"policy":policy,"target":"/demo","direction":"response","content_type":"application/json","body":""});
+    for (body, code, out, err) in [
+        (
+            r#"{"customer":{"email":"SYNTHETIC-CANARY"},"retained":"SYNTHETIC-CANARY"}"#,
+            0,
+            "Redact.\n",
+            "",
+        ),
+        (
+            r#"{"customer":{"email":"SYNTHETIC-CANARY","email":42}}"#,
+            3,
+            "Block.\n",
+            "",
+        ),
+        ("SYNTHETIC-CANARY", 3, "Block.\n", ""),
+        ("", 2, "", "Simulation input rejected.\n"),
+    ] {
+        case["body"] = body.into();
+        if body.is_empty() {
+            case["policy"]["mode"] = "SYNTHETIC-CANARY".into();
+        }
+        let mut child = Command::new(env!("CARGO_BIN_EXE_veilguard"))
+            .arg("simulate")
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped())
+            .spawn()
+            .unwrap();
+        child
+            .stdin
+            .take()
+            .unwrap()
+            .write_all(case.to_string().as_bytes())
+            .unwrap();
+        let result = child.wait_with_output().unwrap();
+        assert_eq!(result.status.code(), Some(code));
+        assert_eq!(result.stdout, out.as_bytes());
+        assert_eq!(result.stderr, err.as_bytes());
+    }
+}
