@@ -1,5 +1,6 @@
 //! Bounded JSON field removal with original array positions and scalar spellings.
-use crate::{Detector, Direction, Policy};
+use crate::{BlockReason, Detector, Direction, Policy};
+use BlockReason::InspectionRejected;
 use serde::Deserialize;
 use serde_json::value::RawValue;
 use std::collections::BTreeSet;
@@ -20,10 +21,24 @@ impl Policy {
         media_type: &str,
         input: &[u8],
     ) -> Result<Vec<u8>, Rejected> {
-        let rule = self.rule(target, direction, media_type).ok_or(Rejected)?;
+        self.evaluate(target, direction, media_type, input)
+            .map_err(|_| Rejected)
+    }
+
+    /// Evaluate a complete body and return an edited representation or a closed block category.
+    pub fn evaluate(
+        &self,
+        target: &str,
+        direction: Direction,
+        media_type: &str,
+        input: &[u8],
+    ) -> Result<Vec<u8>, BlockReason> {
+        let rule = self
+            .rule(target, direction, media_type)
+            .ok_or(InspectionRejected)?;
         let edits = &rule.removals;
         if input.len() > self.limits.max_body_bytes || edits.len() > self.limits.max_findings {
-            return Err(Rejected);
+            return Err(InspectionRejected);
         }
         let mut parser = Parser {
             rest: input,
@@ -40,10 +55,10 @@ impl Policy {
             || parser.removed != edits.len()
             || parser.output.len() > input.len()
         {
-            return Err(Rejected);
+            return Err(InspectionRejected);
         }
         // Verify the exact bytes that will be installed in the host buffer.
-        serde_json::from_slice::<&RawValue>(&parser.output).map_err(|_| Rejected)?;
+        serde_json::from_slice::<&RawValue>(&parser.output).map_err(|_| InspectionRejected)?;
         Ok(parser.output)
     }
 }
@@ -66,41 +81,44 @@ impl<'a> Parser<'a, '_> {
         self.rest.first().copied()
     }
 
-    fn take(&mut self, byte: u8) -> Result<(), Rejected> {
+    fn take(&mut self, byte: u8) -> Result<(), BlockReason> {
         if self.peek() != Some(byte) {
-            return Err(Rejected);
+            return Err(InspectionRejected);
         }
         self.rest = &self.rest[1..];
         Ok(())
     }
 
-    fn token<T: Deserialize<'a>>(&mut self) -> Result<(&'a [u8], T), Rejected> {
+    fn token<T: Deserialize<'a>>(&mut self) -> Result<(&'a [u8], T), BlockReason> {
         let mut tokens = serde_json::Deserializer::from_slice(self.rest).into_iter::<T>();
-        let value = tokens.next().ok_or(Rejected)?.map_err(|_| Rejected)?;
+        let value = tokens
+            .next()
+            .ok_or(InspectionRejected)?
+            .map_err(|_| InspectionRejected)?;
         let (raw, rest) = self.rest.split_at(tokens.byte_offset());
         self.rest = rest;
         Ok((raw, value))
     }
 
-    fn checked_string(&mut self) -> Result<(&'a [u8], String), Rejected> {
+    fn checked_string(&mut self) -> Result<(&'a [u8], String), BlockReason> {
         let (raw, decoded) = self.token::<String>()?;
         if self
             .detectors
             .iter()
             .any(|detector| detector.matches(&decoded))
         {
-            return Err(Rejected);
+            return Err(BlockReason::DetectorMatch);
         }
         Ok((raw, decoded))
     }
 
-    fn value(&mut self, depth: usize, edits: &[&[String]], emit: bool) -> Result<(), Rejected> {
-        self.nodes = self.nodes.checked_sub(1).ok_or(Rejected)?;
-        let byte = self.peek().ok_or(Rejected)?;
+    fn value(&mut self, depth: usize, edits: &[&[String]], emit: bool) -> Result<(), BlockReason> {
+        self.nodes = self.nodes.checked_sub(1).ok_or(InspectionRejected)?;
+        let byte = self.peek().ok_or(InspectionRejected)?;
         match byte {
             b'{' | b'[' => {
                 if depth >= self.depth_limit {
-                    return Err(Rejected);
+                    return Err(InspectionRejected);
                 }
                 self.container(byte, depth + 1, edits, emit)
             }
@@ -108,7 +126,7 @@ impl<'a> Parser<'a, '_> {
                 let raw = match byte {
                     b'"' => self.checked_string()?.0,
                     b'-' | b'0'..=b'9' | b't' | b'f' | b'n' => self.token::<&RawValue>()?.0,
-                    _ => return Err(Rejected),
+                    _ => return Err(InspectionRejected),
                 };
                 if emit {
                     self.output.extend_from_slice(raw);
@@ -122,12 +140,15 @@ impl<'a> Parser<'a, '_> {
         &mut self,
         edits: &[&'p [String]],
         key: &str,
-    ) -> Result<(bool, Vec<&'p [String]>), Rejected> {
+    ) -> Result<(bool, Vec<&'p [String]>), BlockReason> {
         let mut children = Vec::new();
         for edit in edits {
-            let (first, rest) = edit.split_first().ok_or(Rejected)?;
+            let (first, rest) = edit.split_first().ok_or(InspectionRejected)?;
             let cost = 1 + key.len().min(first.len());
-            self.comparisons = self.comparisons.checked_sub(cost).ok_or(Rejected)?;
+            self.comparisons = self
+                .comparisons
+                .checked_sub(cost)
+                .ok_or(InspectionRejected)?;
             if first == key {
                 if rest.is_empty() {
                     self.removed += 1;
@@ -145,7 +166,7 @@ impl<'a> Parser<'a, '_> {
         depth: usize,
         edits: &[&[String]],
         emit: bool,
-    ) -> Result<(), Rejected> {
+    ) -> Result<(), BlockReason> {
         let object = open == b'{';
         let close = if object { b'}' } else { b']' };
         self.take(open)?;
@@ -161,12 +182,12 @@ impl<'a> Parser<'a, '_> {
             }
             let (raw_key, remove, children) = if object {
                 if self.peek() != Some(b'"') {
-                    return Err(Rejected);
+                    return Err(InspectionRejected);
                 }
                 let (raw, key) = self.checked_string()?;
                 let (remove, children) = self.children(edits, &key)?;
                 if !keys.insert(key) {
-                    return Err(Rejected);
+                    return Err(InspectionRejected);
                 }
                 self.take(b':')?;
                 (Some(raw), remove, children)

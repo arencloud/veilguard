@@ -75,7 +75,9 @@ jq -n --slurpfile policy examples/phase2/policy.json \
 
 A successful edit prints `Redact.` (exit 0). A denied body or unmatched scope
 prints `Block.` (exit 3). An invalid simulation envelope or policy exits with
-code 2. All three diagnostics omit the original and edited bodies. See the
+code 2. Add `--event` to `simulate` for one versioned JSON record. Exit codes stay the same. Invalid simulation input emits only the fixed stderr diagnostic. [Decision event reference](operations.md#useful-telemetry-without-payloads)
+
+All three diagnostics omit the original and edited bodies. See the
 [Phase 2 results](phase2.md) for wire-level verification.
 
 ## Block a match before removal

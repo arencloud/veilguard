@@ -81,6 +81,7 @@ and a running Docker engine.
 
 ```sh
 bash scripts/build-wasm.sh --paired
+bash scripts/build-wasm.sh --paired-faults
 .tools/host-tests/bin/python scripts/test-policy-host.py \
   --image envoyproxy/envoy@sha256:8de97e654644827d62afdbf7e1d3dc9fee01a8690d410dd1c63a30dc6b6cecbb
 ```
@@ -134,6 +135,24 @@ fixed decision and the synthetic canary was absent from captured proxy logs.
 Peers with different detector lists under the same revision denied the request
 before it reached the upstream. The [policy chapter](policy.md#block-a-match-before-removal) describes the
 supported patterns and how to enable them.
+
+## Decision events on stock Envoy
+
+The 16-case corpus also compared each native simulation event with the event
+captured from the paired filters. A successful request and response produced
+one `fields_removed` record per direction. A detector hit, duplicate decoded
+key or peer mismatch produced a single block with the corresponding reason.
+The fault build withheld a buffer write and expired the deadline immediately
+after write verification. In each direction the protected recipient saw no
+original headers or bytes, and the proxy emitted only the block decision.
+An incomplete request that stalled between chunks also produced a single
+`timeout` event and left the upstream header count unchanged. Captured guest
+records matched the four-field schema. Synthetic body, header,
+policy and identity canaries were absent from the proxy diagnostics.
+
+The [operations chapter](operations.md#useful-telemetry-without-payloads)
+defines each reason and the event's delivery boundary. The release acceptance
+matrix below still requires per-attachment wire tests and measurements.
 
 ## Development sequence
 

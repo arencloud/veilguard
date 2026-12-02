@@ -149,7 +149,7 @@ class Lab:
     def proxy(self, policy, wasm, stop_iteration=True, tls=False, disable_resumption=False,
               dynamic=False, workers=1, code=None, initial_extension=True, fixed_ports=False,
               http_wasm=None, http_filters=None, dynamic_index=0,
-              require_client_certificate=False, memory_limit=None, cpu_limit=None):
+              require_client_certificate=False, memory_limit=None, cpu_limit=None, wasm_info=False):
         if workers not in (1, 2):
             raise ValueError("Lab worker count must be one or two")
         name = self.name + "-" + str(len(self.containers))
@@ -227,7 +227,8 @@ class Lab:
                     "-v", str(wasm.resolve()) + ":/lab/module.wasm:ro",
                     *extra_mounts,
                     "--entrypoint", "/usr/local/bin/envoy", self.image,
-                    "-c", "/lab/envoy.json", "--concurrency", str(workers), "--log-level", "critical")
+                    "-c", "/lab/envoy.json", "--concurrency", str(workers), "--log-level", "critical",
+                    *(["--component-log-level", "wasm:info"] if wasm_info else []))
         port, admin = self.port(name, 8080), self.port(name, 9901)
         self.admin_ports[port] = admin
         self.proxy_names[port] = name

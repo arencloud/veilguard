@@ -9,7 +9,7 @@
 | Paired lab configuration | `phase1.v1alpha2` | Separate feature-gated two-filter experiment; no CRD API change |
 | DLP policy schema | `v1alpha1`, `v1alpha2` | Removal rules in both versions. The second version requires an explicit detector list on every route. |
 | Kubernetes resource | `extensions.istio.io/v1alpha1` | Istio's WasmPlugin API, independently maintained |
-| Event schema | Proposed `v1alpha1` | Closed metadata-only telemetry format, not implemented |
+| Event schema | `v1alpha1` | Fixed action, direction and reason in CLI and Wasm decision events |
 
 The Phase 1 schema remains experimental. Pair configuration with its exact
 module digest. Older experimental images reject the new `identity_source` field;

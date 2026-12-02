@@ -1,8 +1,10 @@
 //! Strict compilation of the first bounded JSON removal policy.
 mod body;
 mod detector;
+mod event;
 pub use body::Rejected;
 use detector::Detector;
+pub use event::{BlockReason, DecisionEvent};
 
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};

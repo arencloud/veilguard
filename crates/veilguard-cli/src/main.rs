@@ -27,7 +27,10 @@ fn policy_check(input: impl std::io::Read) -> ExitCode {
 fn main() -> ExitCode {
     let mut args = std::env::args_os().skip(1);
     let command = args.next();
-    if args.next().is_some() {
+    let option = args.next();
+    let event_output = command.as_deref().is_some_and(|s| s == "simulate")
+        && option.as_deref().is_some_and(|s| s == "--event");
+    if (option.is_some() && !event_output) || args.next().is_some() {
         eprintln!("Expected one command; use --help. Input is not echoed.");
         return ExitCode::from(2);
     }
@@ -36,7 +39,7 @@ fn main() -> ExitCode {
             "VeilGuard — experimental host tools\n\n\
              Usage: veilguard [--help | --version | demo | host-check | pair-check | tls-check | policy-check | simulate]\n\n\
              demo evaluates a synthetic decision; it does not inspect traffic.\n\
-             simulate reads a JSON case from stdin and reports only the decision.\n\
+             simulate reads a JSON case from stdin. Add --event for versioned decision JSON.\n\
              policy-check compiles a bounded JSON policy from stdin.\n\
              host-check reads one Envoy HTTP Wasm typed_config JSON from stdin.\n\
              pair-check reads a selected HTTP chain and its ECDS resources.\n\
@@ -45,7 +48,7 @@ fn main() -> ExitCode {
              Passing checks do not certify attachment, identity, or protection.\n\
              JSON field removal is experimental."
         ),
-        Some("simulate") => return simulate::run(std::io::stdin().lock()),
+        Some("simulate") => return simulate::run(std::io::stdin().lock(), event_output),
         Some("policy-check") => return policy_check(std::io::stdin().lock()),
         Some("host-check") => return host_check::run(std::io::stdin().lock()),
         Some("pair-check") => return pair_check::run(std::io::stdin().lock()),

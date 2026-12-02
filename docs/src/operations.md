@@ -17,22 +17,37 @@ data. Do not automatically switch an enforced route to observe after an outage.
 
 ## Useful telemetry without payloads
 
-The planned event schema contains a bounded decision category, fixed reason code,
-approved policy revision, detector category/count, and coarse duration/size bucket.
-Only operator-assigned, reviewed rule/route IDs are permitted; never derive IDs
-from message content. Even metadata may be sensitive and needs access control,
-retention limits, and documented deletion.
+In Phase 2, the paired `json_removal` filters submit one versioned JSON record
+to the local Envoy Wasm logger for each completed direction decision. The logger
+uses the `wasm` component at `info` level. Host logging settings control whether
+records are retained. The CLI writes the same record to stdout when invoked as
+`veilguard simulate --event`.
 
-Never export bodies, authorization headers, cookies, URL queries, exact matches,
-dynamic JSON keys, raw tenant identifiers, payload hashes, or request-provided
-correlation IDs. Metrics labels must come from a small closed vocabulary. Trace
-links require an independently reviewed opaque correlation design.
+```json
+{"schema_version":"v1alpha1","action":"block","direction":"response","reason":"detector_match"}
+```
 
-Audit delivery is bounded and asynchronous. If the queue is full, increment a
-fixed-category dropped-event counter; do not block forever or dump payloads to a
-fallback log. For routes requiring durable audit evidence, define an explicit
-fail-closed admission policy and prove the exporter acknowledgment semantics
-before offering that guarantee. The initial design does not promise durable audit.
+| Action | Reason | Meaning |
+| --- | --- | --- |
+| `redact` | `fields_removed` | In a proxy, the holder successfully resumed the direction after the inspector verified the edited buffer. In a simulation, the engine produced a validated edited body. |
+| `block` | `detector_match` | A configured detector matched an original decoded string or member name. |
+| `block` | `inspection_rejected` | Scope, headers, body structure, selectors or an inspection limit prevented an approved edit. |
+| `block` | `timeout` | The host's buffering or release deadline expired. |
+| `block` | `enforcement_failed` | Identity, capacity, pairing, buffer operations or another enforcement prerequisite failed. |
+
+Direction is `request` or `response`, according to the message being processed.
+For example, a failed request-side identity check records `request` even on a
+response-protection profile. A denial records the filter's decision to block.
+A successful resume records local release. Delivery to the recipient requires
+separate evidence.
+
+All four fields have a fixed vocabulary. Request paths, bodies, identifiers,
+detector values, and policy revisions stay outside the record. Envoy adds its
+own log envelope. Keep access and retention controls on the host log. The
+adapter has no event queue or external exporter. Logging is best effort, and a
+stream cancelled before a decision, an invalid guest configuration, a VM trap
+or suppressed host logging can leave a gap. Durable audit delivery remains a
+future capability.
 
 ## Operator signals
 

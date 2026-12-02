@@ -89,3 +89,24 @@ fn simulation_reports_only_the_decision() {
         assert_eq!(result.stderr, err.as_bytes());
     }
 }
+
+#[test]
+fn event_simulation_keeps_invalid_configuration_out_of_the_event_stream() {
+    let mut child = Command::new(env!("CARGO_BIN_EXE_veilguard"))
+        .args(["simulate", "--event"])
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .unwrap();
+    child
+        .stdin
+        .take()
+        .unwrap()
+        .write_all(br#"{"policy":"SYNTHETIC-CANARY"}"#)
+        .unwrap();
+    let result = child.wait_with_output().unwrap();
+    assert_eq!(result.status.code(), Some(2));
+    assert!(result.stdout.is_empty());
+    assert_eq!(result.stderr, b"Simulation input rejected.\n");
+}

@@ -41,14 +41,19 @@ def run(lab):
         assert lab.received() == before, "Request headers reached the synthetic recipient"
     print("Matched and same-revision skewed policies distinguished. All three cases held recipient headers.")
 
-def removal_port(lab, policy, direction, *, back_policy=None):
+def removal_port(lab, policy, direction, *, back_policy=None, fault=None):
     configs = [paired.policy(role, schema_version="phase2.removal-alpha1", mode="json_removal",
                              direction=direction, max_body_bytes=policy["limits"]["max_body_bytes"],
                              require_peer_identity=True, identity_source="validated_mtls_listener",
                              policy=document) for role, document in (("front", policy),
                                                                      ("back", policy if back_policy is None else back_policy))]
-    return paired.proxy(lab, paired.host.ROOT / "dist/veilguard-paired.wasm", *configs,
-                        tls=True, require_client_certificate=True)
+    module = "veilguard-paired.wasm"
+    if fault:
+        module = "veilguard-paired-fault.wasm"
+        role_index, name = fault
+        configs[role_index]["lab_fault"] = name
+    return paired.proxy(lab, paired.host.ROOT / "dist" / module, *configs,
+                        tls=True, require_client_certificate=True, wasm_info=True)
 
 
 def assert_response_withheld(lab, context, port, path):
@@ -83,6 +88,8 @@ def removal(lab):
     assert headers.get("cache-control") == "no-store"
 
     assert_response_withheld(lab, context, port, b"/demo?duplicate")
+    assert_events(lab, port, [expected_event("response", reason)
+                              for reason in ("fields_removed", "inspection_rejected")])
     print("Response-only rule preserved the large integer and withheld duplicate-key response headers and bytes.")
 
     # The existing fixture produces a successful response only if the upstream
@@ -109,7 +116,32 @@ def removal(lab):
         result = paired.host.request(port, path, body=data, headers=fields, tls_context=context)
         paired.host.denied(result)
         assert result[0] == 403 and lab.received() == before
+    success = [expected_event(direction, "fields_removed") for direction in ("request", "response")]
+    assert_events(lab, port, success * 2 + [expected_event("request", "inspection_rejected")] * 6)
     print("Both directions edited on the wire. Six negative requests left the upstream header count unchanged.")
+
+def expected_event(direction, reason):
+    action = "redact" if reason == "fields_removed" else "block"
+    return dict(schema_version="v1alpha1", action=action, direction=direction, reason=reason)
+
+
+def assert_events(lab, port, expected):
+    logs = subprocess.run(["docker", "logs", lab.proxy_names[port]], check=True,
+                          capture_output=True, timeout=15)
+    raw = logs.stdout + logs.stderr
+    for canary in (b"synthetic-canary", b"spiffe://example.invalid", b"synthetic-header-sentinel",
+                   b"demo@example.invalid", b"synthetic-demo-1"):
+        assert canary not in raw.lower(), "Private synthetic value entered proxy diagnostics"
+    # Check every guest emission in full, including duplicate, missing and extra records.
+    records = []
+    for line in raw.splitlines():
+        if b"wasm log " in line:
+            _, start, rest = line.partition(b"{")
+            assert start, "Unexpected guest diagnostic"
+            records.append(json.loads(start + rest))
+    assert records == expected, f"Unexpected decision sequence ({len(records)} observed, {len(expected)} expected)"
+
+
 
 def detection(lab):
     root = paired.host.ROOT
@@ -126,6 +158,7 @@ def detection(lab):
     corpus = json.loads((root / "tests/host/detector-cases.json").read_text())
     subprocess.run(["cargo", "build", "--quiet", "--locked", "-p", "veilguard-cli"], cwd=root, check=True)
     from fixture import REPLACEMENT_INPUT, marker_case
+    expected_requests = []
     for case in corpus:
         payload = marker_case(case["body"], case["marker_label"]) if "marker_label" in case else case["body"]
         simulation = dict(policy=policy, target=rule["path"], direction="request",
@@ -134,6 +167,12 @@ def detection(lab):
                                   input=json.dumps(simulation).encode(), timeout=5)
         expected = (3, b"Block.\n") if case["block"] else (0, b"Redact.\n")
         assert (decision.returncode, decision.stdout) == expected and not decision.stderr
+        event = subprocess.run([root / "target/debug/veilguard", "simulate", "--event"],
+                               capture_output=True, input=json.dumps(simulation).encode(), timeout=5)
+        expected_record = expected_event("request", "detector_match" if case["block"] else "fields_removed")
+        assert event.returncode == expected[0] and not event.stderr
+        assert json.loads(event.stdout) == expected_record
+        expected_requests.append(expected_record)
         before = lab.received()
         result = paired.host.request(port, rule["path"], body=payload.encode(), tls_context=context)
         if case["block"]:
@@ -170,11 +209,45 @@ def detection(lab):
     paired.host.denied(result)
     assert result[1].get("x-veilguard-reason") == "pair-mismatch" and lab.received() == before
 
-    for tested_port in (response_port, port, skew_port):
-        logs = subprocess.run(["docker", "logs", lab.proxy_names[tested_port]], check=True,
-                              capture_output=True, timeout=15)
-        assert b"synthetic-canary" not in (logs.stdout + logs.stderr).lower()
+    expected_requests.append(expected_event("request", "detector_match"))
+    assert_events(lab, port, expected_requests)
+    assert_events(lab, response_port, [expected_event("response", reason)
+                                       for reason in ("detector_match", "fields_removed")])
+    assert_events(lab, skew_port, [expected_event("request", "enforcement_failed")])
     print(f"{len(corpus)} native and Wasm detector decisions agreed. Chunk-split and response denials held.")
+
+
+def event_failures(lab):
+    policy = json.loads((paired.host.ROOT / "examples/phase2/policy.json").read_text())
+    context = lab.tls_client("client")
+    for direction, role in (("response", 1), ("request", 0)):
+        policy["routes"][0].update(direction=direction, path="/demo" if role else "/replacement")
+        for fault, reason in (("withhold_replacement", "enforcement_failed"),
+                              ("expire_after_replacement", "timeout")):
+            port = removal_port(lab, policy, direction, fault=(role, fault))
+            if role:
+                assert_response_withheld(lab, context, port, b"/demo")
+            else:
+                before = lab.received()
+                from fixture import REPLACEMENT_INPUT
+                result = paired.host.request(port, "/replacement", body=REPLACEMENT_INPUT, tls_context=context)
+                paired.host.denied(result)
+                assert result[0] == 403 and lab.received() == before
+            assert_events(lab, port, [expected_event(direction, reason)])
+    policy["routes"][0].update(direction="request", path="/replacement")
+    port = removal_port(lab, policy, "request")
+    before = lab.received()
+    with socket.create_connection(("127.0.0.1", port), timeout=4) as tcp:
+        with context.wrap_socket(tcp, server_hostname="127.0.0.1") as wire:
+            wire.sendall(b"POST /replacement HTTP/1.1\r\nHost: lab\r\nContent-Type: application/json\r\n"
+                         b"Content-Length: 42\r\nConnection: close\r\n\r\n{")
+            response = http.client.HTTPResponse(wire)
+            response.begin()
+            assert response.status == 403 and response.getheader("x-veilguard-reason") == "timeout"
+            paired.host.denied((response.status, dict(response.getheaders()), response.read()))
+    assert lab.received() == before
+    assert_events(lab, port, [expected_event("request", "timeout")])
+    print("Both directions emitted a single block after failed write verification or an expired deadline.")
 
 
 if __name__ == "__main__":
@@ -187,5 +260,6 @@ if __name__ == "__main__":
         run(lab)
         removal(lab)
         detection(lab)
+        event_failures(lab)
     finally:
         lab.close()

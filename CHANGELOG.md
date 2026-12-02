@@ -4,6 +4,8 @@ Release history and development changes. Dates use ISO 8601.
 
 ## Unreleased · Phase 2
 
+- Added closed `v1alpha1` decision events to the paired JSON filters and `veilguard simulate --event`. The host reports redaction after successful resume. Denials report a fixed reason category.
+
 - Added `v1alpha2` per-route block rules for PKCS #8 opening markers and a bounded ASCII email subset. A match in a field scheduled for removal now denies the entire message when its detector is enabled. Existing `v1alpha1` policies keep their removal behavior and pair fingerprints.
 
 - Added offline compilation of bounded JSON removal policies with `veilguard policy-check`.

@@ -152,7 +152,6 @@ impl Config {
             | ("phase2.removal-alpha1", Mode::JsonRemoval) => {
                 valid_pair
                     && config.require_peer_identity
-                    && config.lab_fault.is_none()
                     && config.policy.as_ref().is_some_and(|policy| {
                         if policy.limits().max_body_bytes != config.max_body_bytes {
                             return false;
@@ -173,11 +172,16 @@ impl Config {
             _ => false,
         };
         let fault_supported = match config.lab_fault.as_deref() {
-            None | Some("trap_on_request" | "exhaust_memory_on_request") => true,
-            #[cfg(feature = "replacement-probe")]
-            Some("withhold_replacement" | "expire_after_replacement") => {
-                config.mode == Mode::ReplacementProbe
+            None => true,
+            Some("trap_on_request" | "exhaust_memory_on_request") => {
+                !matches!(config.mode, Mode::CompileOnly | Mode::JsonRemoval)
             }
+            Some("withhold_replacement" | "expire_after_replacement") => match config.mode {
+                Mode::JsonRemoval => true,
+                #[cfg(feature = "replacement-probe")]
+                Mode::ReplacementProbe => true,
+                _ => false,
+            },
             _ => false,
         };
         if !schema_valid
@@ -265,6 +269,15 @@ mod tests {
         removal["direction"] = "response".into();
         assert!(validate(&removal, true));
         assert!(!validate(&removal, false));
+        for fault in ["withhold_replacement", "expire_after_replacement"] {
+            removal["lab_fault"] = fault.into();
+            let bytes = serde_json::to_vec(&removal).unwrap();
+            assert!(validate(&removal, true));
+            assert!(Config::parse_with_features(&bytes, true, false).is_err());
+            #[cfg(not(target_arch = "wasm32"))]
+            assert!(Config::parse_for_review(&bytes).is_err());
+        }
+        removal.as_object_mut().unwrap().remove("lab_fault");
         removal["require_peer_identity"] = false.into();
         assert!(!validate(&removal, true));
         let mut missing = sample;

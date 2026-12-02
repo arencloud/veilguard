@@ -50,8 +50,9 @@ mandatory external routing and real provider integration remain Phase 3.
 
 Stock Envoy has passed body replacement, policy agreement, JSON removal and
 block-before-removal tests with synthetic private-key markers and ASCII email
-addresses. The next milestone is a versioned decision event with fixed action,
-direction and reason categories. See the [Phase 2 results and acceptance matrix](phase2.md).
+addresses. Versioned decision events passed local native/Wasm parity checks.
+Next, qualify the integrated build on each mesh attachment and measure its
+latency and memory against the Phase 1 baseline. See the [Phase 2 results and acceptance matrix](phase2.md).
 
 **Depends on:** proven callback, blocking, and memory semantics.
 

@@ -11,6 +11,7 @@ use std::cell::{Cell, RefCell};
 use std::collections::BTreeMap;
 use std::rc::Rc;
 use std::time::{Duration, SystemTime};
+use veilguard_policy::{BlockReason, DecisionEvent};
 
 const DENIAL: &[u8] = b"veilguard: blocked\n";
 
@@ -22,6 +23,7 @@ proxy_wasm::main!({
 
 #[derive(Default)]
 struct Slot {
+    decision_events: bool,
     deadline: Cell<Option<SystemTime>>,
     blocked: Cell<bool>,
     response: Cell<bool>,
@@ -120,6 +122,10 @@ impl RootContext for Root {
     fn create_http_context(&self, id: u32) -> Option<Box<dyn HttpContext>> {
         let limit = self.config.as_ref().map_or(0, |c| c.max_active_streams);
         let slot = Rc::new(Slot {
+            decision_events: self
+                .config
+                .as_ref()
+                .is_some_and(|c| c.mode == Mode::JsonRemoval),
             binding: self.config.as_ref().and_then(|c| Binding::new(c)),
             ..Slot::default()
         });
@@ -166,7 +172,7 @@ impl RootContext for Root {
             if slot.deadline.get().is_some_and(|deadline| deadline <= now) {
                 slot.deadline.set(None);
                 slot.blocked.set(true);
-                deny_slot(&slot, "timeout");
+                deny_slot(&slot, "timeout", BlockReason::Timeout);
                 continue;
             }
             if let Some(binding) = &slot.binding
@@ -183,7 +189,9 @@ impl RootContext for Root {
                 };
                 if result.is_err() {
                     slot.blocked.set(true);
-                    deny_slot(&slot, "pair-state");
+                    deny_slot(&slot, "pair-state", BlockReason::EnforcementFailed);
+                } else if slot.decision_events {
+                    emit_event(response, Ok(()));
                 }
             }
         }
@@ -222,8 +230,18 @@ fn mark_pair_abort(slot: &Slot) {
     }
 }
 
-fn deny_slot(slot: &Slot, reason: &'static str) {
+fn emit_event(response: bool, result: Result<(), BlockReason>) {
+    let event = DecisionEvent::new(policy_direction(response), result);
+    let _ = hostcalls::log(proxy_wasm::types::LogLevel::Info, &event.to_string());
+}
+
+fn deny_slot(slot: &Slot, reason: &'static str, category: BlockReason) {
+    // The pair's stream-local abort flag also covers reentrant local replies.
+    let first_denial = slot.decision_events && !pair_aborted();
     mark_pair_abort(slot);
+    if first_denial {
+        emit_event(slot.response.get(), Err(category));
+    }
     if slot.response.get() && slot.binding.is_some() && slot.headers_passed.get() {
         // The response inspector no longer owns a headers map after Continue.
         // SDK set_map panics on BadArgument instead of returning Err; attempting
@@ -369,12 +387,23 @@ impl Http {
     }
 
     fn deny(&mut self, response: bool, reason: &'static str) -> Action {
+        let category = match reason {
+            "headers" | "scope" | "body-size" | "response-rejected" => {
+                BlockReason::InspectionRejected
+            }
+            "timeout" => BlockReason::Timeout,
+            _ => BlockReason::EnforcementFailed,
+        };
+        self.deny_with(response, reason, category)
+    }
+
+    fn deny_with(&mut self, response: bool, reason: &'static str, category: BlockReason) -> Action {
         self.request.deny();
         self.response.deny();
         self.slot.deadline.set(None);
         self.slot.blocked.set(true);
         self.slot.response.set(response);
-        deny_slot(&self.slot, reason);
+        deny_slot(&self.slot, reason, category);
         Action::Pause
     }
 
@@ -547,15 +576,15 @@ impl Http {
                 let Some(policy) = &config.policy else {
                     return self.deny(response, "incomplete");
                 };
-                let Ok(body) = policy.redact(
+                edited = match policy.evaluate(
                     &self.path,
                     policy_direction(response),
                     "application/json",
                     &bytes,
-                ) else {
-                    return self.deny(response, "json-rejected");
+                ) {
+                    Ok(body) => body,
+                    Err(category) => return self.deny_with(response, "json-rejected", category),
                 };
-                edited = body;
                 Some(edited.as_slice())
             }
             #[cfg(feature = "replacement-probe")]
@@ -704,7 +733,7 @@ impl HttpContext for Http {
     }
     fn on_http_request_trailers(&mut self, _: usize) -> Action {
         if self.protected(false) {
-            self.deny(false, "request-rejected")
+            self.deny_with(false, "request-rejected", BlockReason::InspectionRejected)
         } else {
             Action::Continue
         }

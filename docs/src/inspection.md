@@ -58,7 +58,8 @@ No applicable allow policy on a protected route means block.
 
 Audit is an event requirement as well as a possible forwarding action. Block and
 redact decisions also emit metadata. The small current core takes a preselected
-obligation; combining rules and building events is future engine work.
+obligation. The Phase 2 JSON engine and paired adapter produce the
+[versioned decision events](operations.md#useful-telemetry-without-payloads).
 
 ## Bounded work
 
