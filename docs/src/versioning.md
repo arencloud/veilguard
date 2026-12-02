@@ -7,7 +7,7 @@
 | Application/workspace | `0.1.0` | Experimental Phase 1 host milestone; no production support |
 | Lab configuration | `phase1.v1alpha1` | Implemented deny/synthetic-probe contract, not a DLP policy |
 | Paired lab configuration | `phase1.v1alpha2` | Separate feature-gated two-filter experiment; no CRD API change |
-| DLP policy schema | Proposed `v1alpha1` | Future policy format, not implemented |
+| DLP policy schema | `v1alpha1`, `v1alpha2` | Removal rules in both versions. The second version requires an explicit detector list on every route. |
 | Kubernetes resource | `extensions.istio.io/v1alpha1` | Istio's WasmPlugin API, independently maintained |
 | Event schema | Proposed `v1alpha1` | Closed metadata-only telemetry format, not implemented |
 

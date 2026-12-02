@@ -1,0 +1,29 @@
+{
+  "schema_version": "v1alpha2",
+  "mode": "enforce",
+  "policy_revision": "synthetic-demo-1",
+  "default_action": "block",
+  "limits": {
+    "max_body_bytes": 4096,
+    "max_json_depth": 16,
+    "max_findings": 32
+  },
+  "routes": [
+    {
+      "id": "synthetic-api",
+      "path": "/demo",
+      "direction": "response",
+      "content_types": [
+        "application/json"
+      ],
+      "action": "redact",
+      "remove_json_pointers": [
+        "/customer/email"
+      ],
+      "block_on": [
+        "private_key_marker",
+        "ascii_email"
+      ]
+    }
+  ]
+}

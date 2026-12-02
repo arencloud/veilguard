@@ -1,0 +1,84 @@
+[
+  {
+    "name": "marker in removed text",
+    "block": true,
+    "body": "{\"customer\":{\"name\":\"Example\",\"email\":\"synthetic-canary {opening_boundary}\"},\"count\":2}",
+    "marker_label": "PRIVATE KEY"
+  },
+  {
+    "name": "encrypted marker in a nested removed value",
+    "block": true,
+    "body": "{\"customer\":{\"name\":\"Example\",\"email\":[{\"sample\":\"{opening_boundary}\"}]},\"count\":2}",
+    "marker_label": "ENCRYPTED PRIVATE KEY"
+  },
+  {
+    "name": "escaped mailbox in prose",
+    "block": true,
+    "body": "{\"customer\":{\"name\":\"Example\",\"email\":\"contact <synthetic-canary+lab\\u0040example.invalid>.\"},\"count\":2}"
+  },
+  {
+    "name": "mailbox in a removed member name",
+    "block": true,
+    "body": "{\"customer\":{\"name\":\"Example\",\"email\":{\"synthetic-canary@example.invalid\":null}},\"count\":2}"
+  },
+  {
+    "name": "mailbox in retained text",
+    "block": true,
+    "body": "{\"customer\":{\"name\":\"Example\",\"email\":null},\"count\":2,\"note\":\"synthetic-canary@example.invalid.\"}"
+  },
+  {
+    "name": "mailbox in a retained member name",
+    "block": true,
+    "body": "{\"customer\":{\"name\":\"Example\",\"email\":false},\"count\":2,\"synthetic-canary@example.invalid\":0}"
+  },
+  {
+    "name": "public-key label only",
+    "block": false,
+    "body": "{\"customer\":{\"name\":\"Example\",\"email\":\"synthetic-canary -----BEGIN PUBLIC KEY-----\"},\"count\":2}"
+  },
+  {
+    "name": "marker with incomplete boundary",
+    "block": false,
+    "body": "{\"customer\":{\"name\":\"Example\",\"email\":\"-----BEGIN PRIVATE KEY----\"},\"count\":2}"
+  },
+  {
+    "name": "separate string values",
+    "block": false,
+    "body": "{\"customer\":{\"name\":\"Example\",\"email\":[\"synthetic-canary@\",\"example.invalid\"]},\"count\":2}"
+  },
+  {
+    "name": "empty domain label",
+    "block": false,
+    "body": "{\"customer\":{\"name\":\"Example\",\"email\":\"synthetic-canary@example..invalid\"},\"count\":2}"
+  },
+  {
+    "name": "empty local atom",
+    "block": false,
+    "body": "{\"customer\":{\"name\":\"Example\",\"email\":\"synthetic..canary@example.invalid\"},\"count\":2}"
+  },
+  {
+    "name": "local domain",
+    "block": false,
+    "body": "{\"customer\":{\"name\":\"Example\",\"email\":\"synthetic-canary@localhost\"},\"count\":2}"
+  },
+  {
+    "name": "oversized local part",
+    "block": false,
+    "body": "{\"customer\":{\"name\":\"Example\",\"email\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa@example.invalid\"},\"count\":2}"
+  },
+  {
+    "name": "maximum local part",
+    "block": true,
+    "body": "{\"customer\":{\"name\":\"Example\",\"email\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa@example.invalid\"},\"count\":2}"
+  },
+  {
+    "name": "internationalized token",
+    "block": false,
+    "body": "{\"customer\":{\"name\":\"Example\",\"email\":\"synthetic-\\u00e9@example.invalid\"},\"count\":2}"
+  },
+  {
+    "name": "ordinary retained values",
+    "block": false,
+    "body": "{\"customer\":{\"name\":\"Example\",\"email\":{\"synthetic-canary\":[false,null,2]}},\"count\":2}"
+  }
+]

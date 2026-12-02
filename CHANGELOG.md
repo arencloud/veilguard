@@ -4,6 +4,8 @@ Release history and development changes. Dates use ISO 8601.
 
 ## Unreleased · Phase 2
 
+- Added `v1alpha2` per-route block rules for PKCS #8 opening markers and a bounded ASCII email subset. A match in a field scheduled for removal now denies the entire message when its detector is enabled. Existing `v1alpha1` policies keep their removal behavior and pair fingerprints.
+
 - Added offline compilation of bounded JSON removal policies with `veilguard policy-check`.
 - Bound compiled policy contents to both Wasm filters. Authenticated stock Envoy checks cover matching policies, same-revision disagreements and invalid rules.
 - Added policy-driven JSON field removal in both HTTP directions, with required selectors, original array indices, exact numeric spellings and bounded parsing.

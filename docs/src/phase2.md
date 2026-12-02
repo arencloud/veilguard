@@ -117,6 +117,24 @@ Run the same `scripts/test-policy-host.py` command above to exercise both the
 compiler and the removal mode. This evidence covers synthetic stock-Envoy
 traffic. The four mesh attachment profiles still need Phase 2 acceptance.
 
+## Detector acceptance on stock Envoy
+
+The same 16 synthetic cases ran through the Rust body engine, native CLI and a
+mandatory mutual-TLS proxy. For each permitted request, the upstream checked
+the exact edited bytes. For each denied request, its header counter stayed
+unchanged. Cases cover decoded escapes, member names, nested removed values,
+retained values, length boundaries and near misses.
+
+A separate chunked request split a mailbox immediately after its `@`. The
+upstream saw zero headers before the second chunk and after the final 403.
+For a response containing a PKCS #8 opening marker in the field selected for
+removal, the client saw neither protected headers nor body bytes before close.
+A subsequent clean response succeeded. Simulation output contained only its
+fixed decision and the synthetic canary was absent from captured proxy logs.
+Peers with different detector lists under the same revision denied the request
+before it reached the upstream. The [policy chapter](policy.md#block-a-match-before-removal) describes the
+supported patterns and how to enable them.
+
 ## Development sequence
 
 | Step | Implementation | Evidence before proceeding |
@@ -137,4 +155,4 @@ For the alpha policy, use the existing deny-on-invalid-update behavior for new s
 - **Privacy.** Use generated fixtures for every check. Simulation should report decisions and bounded counts by default. Keep payloads, identities, dynamic keys, credentials and cluster diagnostics out of logs, events and public artifacts. Verify error paths with the same canary checks as successful requests.
 - **Release evidence.** Record synthetic case counts, pass/fail outcomes, hashes, latency and memory under named limits. Treat the Phase 1 fixture benchmark as a baseline for comparison. Record the new parser and transformation costs before setting an operational budget.
 
-The proposed first detector is intentionally narrow. Provider-specific egress, the broader identifier catalogue, and tenant-aware MCP enforcement have separate milestones in the [roadmap](roadmap.md).
+The first two detectors have deliberately narrow coverage. Provider-specific egress, the broader identifier catalogue, and tenant-aware MCP enforcement have separate milestones in the [roadmap](roadmap.md).

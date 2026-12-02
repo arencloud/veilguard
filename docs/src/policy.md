@@ -24,7 +24,7 @@ detected when the guest receives the serialized configuration.
 
 | Part | Contract |
 | --- | --- |
-| Document | One JSON object, up to 4,096 bytes. The version is `v1alpha1`, mode is `enforce`, and default action is `block`. Unknown and duplicate fields reject the document. |
+| Document | One JSON object, up to 4,096 bytes. Use `v1alpha1` for removal or `v1alpha2` for removal with explicit detector selection. The mode is `enforce`, and default action is `block`. Unknown and duplicate fields reject the document. |
 | Routes | 1–16 rules. Each rule has a unique ID and a unique path/direction combination. IDs and the policy revision are 1–32 lowercase ASCII letters, digits, dots, underscores or hyphens. |
 | Scope | One exact absolute path up to 256 bytes, one direction (`request` or `response`) and one media type (`application/json`). Paths use unreserved ASCII characters within segments. The root path is valid. Empty segments, dot segments, percent escapes and query strings in a configured path are rejected. Lookup excludes the incoming query. |
 | Action | `redact` with 1–16 JSON Pointers per rule. Each starts with `/`, fits in 256 bytes and contains at most the configured depth in segments. Use `~0` for a tilde and `~1` for a slash within a member name. Duplicate selectors, parent/child overlaps, control characters and invalid escapes reject the rule. |
@@ -78,22 +78,49 @@ prints `Block.` (exit 3). An invalid simulation envelope or policy exits with
 code 2. All three diagnostics omit the original and edited bodies. See the
 [Phase 2 results](phase2.md) for wire-level verification.
 
+## Block a match before removal
+
+Use the nested policy version `v1alpha2` and set `block_on` on **each route**.
+The following policy removes a contact field on a clean message and blocks the
+entire message when either detector matches.
+
+```json
+{{#include ../../examples/phase2/block-policy.json}}
+```
+
+The parser checks each original decoded string, including member names and
+values nested inside a selected field. The first match discards the pending
+output. Splitting a token between transport chunks does not change the result.
+Separate JSON strings are evaluated individually. An empty list explicitly
+selects removal alone. Unknown or repeated detector names reject the policy.
+Each role binds the detector set into the policy fingerprint.
+
+| Detector | What triggers a block | Coverage limits |
+| --- | --- | --- |
+| `private_key_marker` | An exact, case-sensitive PEM opening boundary with the label `PRIVATE KEY` or `ENCRYPTED PRIVATE KEY`, anywhere in one decoded string. A matching boundary alone suffices. | Covers these two PKCS #8 labels. Legacy algorithm-specific labels, binary key data and nested encodings are outside this detector. [RFC 7468, §§10–11](https://www.rfc-editor.org/rfc/rfc7468.html#section-10) |
+| `ascii_email` | A mailbox-shaped token up to 254 bytes, with a 1–64 byte local part containing ASCII letters, digits, dot, plus, underscore, percent or hyphen. Dot-separated local atoms must be nonempty. The domain needs at least two labels of up to 63 letters, digits or hyphens, with alphanumeric ends and an alphabetic suffix of at least two characters. | The scanner accepts one sentence-ending period. Other ASCII punctuation separates candidates. Unicode in a candidate prevents a match. Quoted local parts and address literals are outside the supported grammar. A matching substring can occur in technical prose. [SMTP mailbox syntax and limits](https://www.rfc-editor.org/rfc/rfc5321.html#section-4.1.2) |
+
+Both scanners use bounded linear passes over decoded text within the route's
+existing byte and node limits. The CLI reports the same fixed `Block.` for a
+detector match and for other denied bodies. To try the example above, run the
+offline simulation using `examples/phase2/block-policy.json` and put a
+synthetic address such as `sample@example.invalid` in the selected field.
+
 ## Detector catalogue
 
-| Detector family | Planned technique | Limits to communicate |
+| Detector family | Technique or planned work | Limits to communicate |
 | --- | --- | --- |
-| Email | Bounded pattern with structural checks | Identifies a pattern, not a person; internationalized forms need tests |
+| Email | Implemented ASCII subset described above | Identifies a pattern, not a person; internationalized forms need tests |
 | PESEL | Length, digits, checksum, encoded date validation | Synthetic fixtures only; checksum does not establish identity |
 | IBAN | Country length tables, syntax, MOD-97 | Version country tables; valid form does not establish account existence |
 | Phone | Configured country context and vetted parsing | Ambiguous without locale; avoid universal number regexes |
-| Private-key markers | Marker/structure recognition | Obfuscation and encoded material require separate decoding rules |
+| Private-key markers | Implemented PKCS #8 opening-boundary scan | Obfuscation and encoded material require separate decoding rules |
 | Provider token formats | Versioned, reviewed format rules | Unknown formats and random opaque credentials can be missed |
 | Confidential fields | Explicit schema/path policy | Depends on route ownership and complete schema coverage |
 
-Detector implementations must cite their primary specifications when introduced.
-The project does not claim these detectors exist or meet any accuracy threshold.
-Start with explicit field removal and a narrow secret-marker block rule; add
-identifier detectors with separate false-positive and false-negative corpora.
+The remaining identifier and provider-token detectors are planned. The synthetic
+corpus measures defined examples and near misses. Production accuracy needs a
+separate evaluation.
 
 ## AI and MCP
 

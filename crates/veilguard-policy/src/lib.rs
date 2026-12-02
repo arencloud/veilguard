@@ -1,6 +1,8 @@
 //! Strict compilation of the first bounded JSON removal policy.
 mod body;
+mod detector;
 pub use body::Rejected;
+use detector::Detector;
 
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
@@ -55,12 +57,27 @@ struct Route {
     content_types: Vec<String>,
     action: String,
     remove_json_pointers: Vec<String>,
+    // Preserve the exact canonical encoding of previously compiled v1alpha1 rules.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    block_on: Option<Vec<Detector>>,
+}
+
+// Serde also accepts object notation for unit enums. Require detector names as
+// JSON strings and distinguish an absent list from an explicit null.
+fn route_shape(route: &serde_json::Value) -> bool {
+    route.is_object()
+        && route.get("block_on").is_none_or(|value| {
+            value.as_array().is_some_and(|names| {
+                names.len() <= 2 && names.iter().all(serde_json::Value::is_string)
+            })
+        })
 }
 
 struct Rule {
     path: String,
     direction: Direction,
     removals: Vec<Vec<String>>,
+    block_on: Vec<Detector>,
 }
 
 /// Immutable compiled rules. The fingerprint is safe for pair comparison.
@@ -134,13 +151,13 @@ impl Policy {
         if !shape["limits"].is_object()
             || !shape["routes"]
                 .as_array()
-                .is_some_and(|r| r.iter().all(|v| v.is_object()))
+                .is_some_and(|r| r.iter().all(route_shape))
         {
             return Err(InvalidPolicy);
         }
         let mut doc: Document = serde_json::from_slice(input).map_err(|_| InvalidPolicy)?;
         let limits = doc.limits;
-        if doc.schema_version != "v1alpha1"
+        if !matches!(doc.schema_version.as_str(), "v1alpha1" | "v1alpha2")
             || doc.mode != "enforce"
             || doc.default_action != "block"
             || !label(&doc.policy_revision)
@@ -166,6 +183,15 @@ impl Policy {
             {
                 return Err(InvalidPolicy);
             }
+            if route.block_on.is_some() != (doc.schema_version == "v1alpha2") {
+                return Err(InvalidPolicy);
+            }
+            if let Some(detectors) = &mut route.block_on {
+                detectors.sort_unstable();
+                if detectors.windows(2).any(|pair| pair[0] == pair[1]) {
+                    return Err(InvalidPolicy);
+                }
+            }
             route.remove_json_pointers.sort();
             let mut removals = route
                 .remove_json_pointers
@@ -180,6 +206,7 @@ impl Policy {
                 path: route.path.clone(),
                 direction: route.direction,
                 removals,
+                block_on: route.block_on.clone().unwrap_or_default(),
             });
         }
         let canonical = serde_json::to_vec(&doc).map_err(|_| InvalidPolicy)?;
@@ -198,6 +225,11 @@ impl Policy {
         direction: Direction,
         media_type: &str,
     ) -> Option<&[Vec<String>]> {
+        self.rule(target, direction, media_type)
+            .map(|rule| rule.removals.as_slice())
+    }
+
+    fn rule(&self, target: &str, direction: Direction, media_type: &str) -> Option<&Rule> {
         let path = target.split_once('?').map_or(target, |(path, _)| path);
         if !media_type.eq_ignore_ascii_case("application/json") {
             return None;
@@ -205,7 +237,6 @@ impl Policy {
         self.rules
             .iter()
             .find(|r| r.path == path && r.direction == direction)
-            .map(|r| r.removals.as_slice())
     }
 
     /// Whether this policy configures removal rules for the given half of the exchange.

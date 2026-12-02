@@ -30,6 +30,8 @@ against an explicit policy.
 **Phase 2 development** · Validate the sample JSON removal policy locally with
 `cargo run --quiet --locked -p veilguard-cli -- policy-check < examples/phase2/policy.json`.
 The paired filters remove selected JSON fields from requests and responses.
+Policies can also block a private-key opening marker or ASCII email match,
+even inside a field scheduled for removal.
 Authenticated stock Envoy tests verify the edited body at the recipient and
 check that duplicate-key inputs deny before protected bytes arrive.
 [Phase 2 results and release gates](docs/src/phase2.md)

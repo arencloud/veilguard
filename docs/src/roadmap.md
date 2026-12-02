@@ -48,9 +48,10 @@ mandatory external routing and real provider integration remain Phase 3.
 
 ## Phase 2 — Bounded JSON vertical slice · in progress · 0.2.0
 
-Stock Envoy has passed the fixed-body replacement, policy agreement and
-policy-driven JSON removal tests. The next milestone is to evaluate block
-rules on original values before releasing an edited body. See the [Phase 2 results and acceptance matrix](phase2.md).
+Stock Envoy has passed body replacement, policy agreement, JSON removal and
+block-before-removal tests with synthetic private-key markers and ASCII email
+addresses. The next milestone is a versioned decision event with fixed action,
+direction and reason categories. See the [Phase 2 results and acceptance matrix](phase2.md).
 
 **Depends on:** proven callback, blocking, and memory semantics.
 

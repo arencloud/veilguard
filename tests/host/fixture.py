@@ -19,6 +19,13 @@ counts = {}
 lock = threading.Lock()
 
 
+def marker_case(body, label):
+    # Generate only a public opening boundary at test time. Exercise JSON
+    # decoding of the space in the label. No key material is required.
+    boundary = "-" * 5 + "BEGIN " + label.replace(" KEY", r"\u0020KEY") + "-" * 5
+    return body.replace("{opening_boundary}", boundary)
+
+
 class Handler(BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
 
@@ -116,6 +123,9 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/demo":
             if self.path == "/demo?duplicate":
                 body = br'{"customer":{"email":"synthetic-private","\u0065mail":"synthetic-private"}}'
+            elif self.path == "/demo?marker":
+                body = marker_case('{"customer":{"email":"synthetic-canary {opening_boundary}"}}',
+                                   "PRIVATE KEY").encode()
             else:
                 body = br'{"customer":{"name":"Example","\u0065mail":{"value":"synthetic-private"}},"count":9007199254740993}'
         if path in ("/blocked", "/chunked-blocked"):

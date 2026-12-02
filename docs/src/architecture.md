@@ -20,7 +20,7 @@ separate path.
 | `veilguard-core` | Decisions, limits, findings, engine contracts | Decision subset implemented |
 | `veilguard-cli` | Offline policy checks, decision simulation and host preflight tools | Developer tools implemented |
 | `veilguard-policy` | Strict schema, compiled selectors, bounded JSON removal shared by CLI and Wasm | Phase 2 field removal implemented |
-| `veilguard-detectors` | Bounded matching and identifier validation | Planned |
+| Detectors in `veilguard-policy` | Bounded matching on original decoded JSON | PKCS #8 opening markers and an ASCII email subset implemented |
 | `veilguard-wasm` | Proxy-Wasm ABI, bounded lifecycle, strict configuration and peer checks | Experimental adapter implemented; see [evidence](phase1.md) |
 | `veilguard-testkit` | Synthetic fixtures, host tests, parity checks, fault injection | Planned |
 

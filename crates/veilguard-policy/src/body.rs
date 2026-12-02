@@ -1,5 +1,5 @@
 //! Bounded JSON field removal with original array positions and scalar spellings.
-use crate::{Direction, Policy};
+use crate::{Detector, Direction, Policy};
 use serde::Deserialize;
 use serde_json::value::RawValue;
 use std::collections::BTreeSet;
@@ -20,14 +20,14 @@ impl Policy {
         media_type: &str,
         input: &[u8],
     ) -> Result<Vec<u8>, Rejected> {
-        let edits = self
-            .removals(target, direction, media_type)
-            .ok_or(Rejected)?;
+        let rule = self.rule(target, direction, media_type).ok_or(Rejected)?;
+        let edits = &rule.removals;
         if input.len() > self.limits.max_body_bytes || edits.len() > self.limits.max_findings {
             return Err(Rejected);
         }
         let mut parser = Parser {
             rest: input,
+            detectors: &rule.block_on,
             output: Vec::with_capacity(input.len()),
             nodes: MAX_NODES,
             comparisons: SELECTOR_WORK,
@@ -48,7 +48,8 @@ impl Policy {
     }
 }
 
-struct Parser<'a> {
+struct Parser<'a, 'p> {
+    detectors: &'p [Detector],
     rest: &'a [u8],
     output: Vec<u8>,
     nodes: usize,
@@ -57,7 +58,7 @@ struct Parser<'a> {
     depth_limit: usize,
 }
 
-impl<'a> Parser<'a> {
+impl<'a> Parser<'a, '_> {
     fn peek(&mut self) -> Option<u8> {
         while let [b' ' | b'\n' | b'\r' | b'\t', rest @ ..] = self.rest {
             self.rest = rest;
@@ -81,6 +82,18 @@ impl<'a> Parser<'a> {
         Ok((raw, value))
     }
 
+    fn checked_string(&mut self) -> Result<(&'a [u8], String), Rejected> {
+        let (raw, decoded) = self.token::<String>()?;
+        if self
+            .detectors
+            .iter()
+            .any(|detector| detector.matches(&decoded))
+        {
+            return Err(Rejected);
+        }
+        Ok((raw, decoded))
+    }
+
     fn value(&mut self, depth: usize, edits: &[&[String]], emit: bool) -> Result<(), Rejected> {
         self.nodes = self.nodes.checked_sub(1).ok_or(Rejected)?;
         let byte = self.peek().ok_or(Rejected)?;
@@ -93,7 +106,7 @@ impl<'a> Parser<'a> {
             }
             _ => {
                 let raw = match byte {
-                    b'"' => self.token::<String>()?.0,
+                    b'"' => self.checked_string()?.0,
                     b'-' | b'0'..=b'9' | b't' | b'f' | b'n' => self.token::<&RawValue>()?.0,
                     _ => return Err(Rejected),
                 };
@@ -150,7 +163,7 @@ impl<'a> Parser<'a> {
                 if self.peek() != Some(b'"') {
                     return Err(Rejected);
                 }
-                let (raw, key) = self.token::<String>()?;
+                let (raw, key) = self.checked_string()?;
                 let (remove, children) = self.children(edits, &key)?;
                 if !keys.insert(key) {
                     return Err(Rejected);
