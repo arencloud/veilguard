@@ -4,6 +4,12 @@ Release history and development changes. Dates use ISO 8601.
 
 ## Unreleased · Phase 2
 
+- Verified the queue build on inbound sidecar, ingress gateway, egress gateway
+  hop and ambient waypoint. All 128 candidate exchanges returned the expected
+  edits. All four attachments passed rollback to v0.1.0, request and response
+  denial, and HTTP/2 recovery after cancellation.
+  [Queue build mesh qualification](docs/src/phase2-latency.md#mesh-qualification-of-the-queue-build)
+
 - Added same-request timing for fresh TLS, upstream responses, and both holder
   waits. All 12,288 timed exchanges passed. Selected the queue prototype for
   mesh qualification after alternating it with the router control.

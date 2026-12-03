@@ -51,13 +51,13 @@ mandatory external routing and real provider integration remain Phase 3.
 Stock Envoy has passed body replacement, policy agreement, JSON removal and
 block-before-removal tests with synthetic private-key markers and ASCII email
 addresses. Versioned decision events passed local native/Wasm parity checks.
-The unreleased candidate passed request and response enforcement and a return
-to v0.1.0 on all four mesh attachments. The 8 KiB local benchmark measured
-16.17 ms added p95 against the 2 ms target. Timing separated the 9–11 ms p95 wait for the holder from 30–36 µs
-of JSON evaluation. A local queue prototype reduced the holder wait to under
-0.31 ms at p95. End-to-end latency met the target in two of four runs. The same-request study selected the queue build for
-four-attachment functional testing. The fresh-connection performance target
-remains open. See the [latency results and selection](phase2-latency.md).
+The original polling build and the queue build each passed request and response
+enforcement and rollback to v0.1.0 on all four mesh attachments. The polling
+build added 16.17 ms at p95 on the local 8 KiB benchmark. In the latest
+comparison the queue build met the 2 ms target in four of four rounds with
+alternating traffic and one of four rounds with separate proxy runs. The
+fresh-connection performance gate remains open.
+[Latency measurements and mesh qualification](phase2-latency.md)
 
 **Depends on:** proven callback, blocking, and memory semantics.
 

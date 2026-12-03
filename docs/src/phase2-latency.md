@@ -27,13 +27,37 @@ then 16 to the other. The first proxy alternated between windows. This reduces
 the time between observations of the two profiles. Negative deltas mean the
 router's measured p95 was higher in that round.
 
-**Select the queue build for four-attachment functional qualification.** It
-had the shortest measured holder waits and met the target in all four
-alternating comparisons. The original fresh-proxy result is still variable,
-so the performance release gate stays open. The existing mesh acceptance
-record applies to the earlier 10 ms candidate. Functional checks on the queue
-image exercise enforcement and rollback. A successful response alone cannot
-show whether the queue or its timer fallback released a stream.
+The alternating comparison selected the queue build for functional mesh
+testing. The original fresh-proxy result is still variable, so the performance
+release gate stays open.
+
+## Mesh qualification of the queue build
+
+The same queue module ran on the inbound sidecar, mutual-TLS ingress gateway,
+egress gateway hop and Service-targeted ambient waypoint. Each attachment
+accepted 32 synthetic exchanges on v0.1.0, 32 on the queue build, and 32 after
+rollback to v0.1.0. In each candidate batch the upstream verified the edited
+request and the client verified the edited response. Both workers handled
+traffic, including 31 resumed TLS sessions per candidate batch. On each
+attachment the two rejected requests delivered zero upstream headers, and the
+two rejected responses withheld protected headers and body bytes.
+
+On a single HTTP/2 connection per attachment, one stream returned its edited
+response while a partial request remained held on another. Finishing the
+partial request with a detector match split across DATA frames caused a denial.
+A response-side match was withheld, and a fresh stream succeeded after another
+partial stream was cancelled. The runner verified HTTP/2 at the application
+listener and checked the number of headers received upstream.
+
+On the first waypoint HTTP/2 attempt, the isolation check reached its 60-second
+deadline after a cold proxy replacement. The runner stopped before installing
+the candidate for that test. Three subsequent probes confirmed isolation, and
+the waypoint then passed the full HTTP/2 stage with the original deadline.
+
+The mesh tests measured recipient-visible behavior. Determining whether the
+queue notification or the fallback timer released a particular stream requires
+instrumentation. The latency figures in this chapter come from the local
+benchmark.
 
 The selected public image is pinned in `tests/mesh/phase2-wakeup-candidate.json`.
 For a new isolated run, pass `--candidate wakeup` at the `prepare` stage of
@@ -41,6 +65,18 @@ the [mesh qualification procedure](phase2.md#reproduce-the-mesh-qualification).
 Later stages and the aggregate exporter use that saved selection. The image
 contains the standard queue guest, license and notice. Timing headers are
 created only by the diagnostic Docker configuration.
+
+Cleanup removed the owned lab resources and verified the recorded WasmPlugin
+CRD and shared control-plane specifications against their pre-test snapshots.
+
+<details>
+<summary>View the queue build digests and per-attachment results</summary>
+
+```json
+{{#include ../../tests/mesh/phase2-wakeup-acceptance.json}}
+```
+
+</details>
 
 ## Measuring a single exchange
 

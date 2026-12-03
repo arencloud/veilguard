@@ -31,10 +31,10 @@ The paired filters remove selected JSON fields from requests and responses.
 Policies can also block a private-key opening marker or ASCII email match,
 even inside a field scheduled for removal. Use `veilguard simulate --event`
 to see the versioned decision record for an offline case.
-The unreleased candidate passed request and response enforcement and rollback
-on all four mesh attachments. On the local 8 KiB benchmark it added 16.17 ms
-at p95 over the router. The project target is 2 ms.
-[Phase 2 results and release gates](docs/src/phase2.md)
+The unreleased queue build passed request and response enforcement and rollback
+on all four mesh attachments. Phase 2 still has an open performance gate of
+at most 2 ms added p95 over the router for an 8 KiB exchange on a fresh
+mutual-TLS connection. [Mesh results and latency measurements](docs/src/phase2-latency.md)
 
 [Download v0.1.0](https://github.com/arencloud/veilguard/releases/tag/v0.1.0) ·
 [Read the book](docs/src/README.md) ·

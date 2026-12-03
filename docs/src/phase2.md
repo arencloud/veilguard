@@ -340,10 +340,10 @@ fault run the queue holder observed two premature callbacks while a request
 body was incomplete. The recipient got zero headers. After the valid edit,
 the regular timer released the request despite the missing final notification.
 
-The four-attachment mesh record above applies to its pinned candidate.
-The [same-request latency study](phase2-latency.md) measured TLS, upstream
-latency and both holder waits together and selected the queue build for mesh
-qualification.
+The mesh record above covers the original 10 ms polling build. The queue build
+has its own [four-attachment qualification record](phase2-latency.md#mesh-qualification-of-the-queue-build).
+The local [latency study](phase2-latency.md) explains how the two builds spent
+their time on fresh TLS connections.
 
 To reproduce, extract the qualified module as shown above and use the same local Docker setup.
 
