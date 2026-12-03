@@ -7,3 +7,9 @@ pub mod stream;
 
 #[cfg(target_arch = "wasm32")]
 mod adapter;
+
+#[cfg(all(target_arch = "wasm32", feature = "lab-timing"))]
+mod timing;
+
+#[cfg(all(target_arch = "wasm32", feature = "lab-wakeup"))]
+mod wakeup;

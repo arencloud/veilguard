@@ -176,6 +176,8 @@ impl Config {
             Some("trap_on_request" | "exhaust_memory_on_request") => {
                 !matches!(config.mode, Mode::CompileOnly | Mode::JsonRemoval)
             }
+            #[cfg(feature = "lab-wakeup")]
+            Some("early_wakeup_only") => config.mode == Mode::JsonRemoval,
             Some("withhold_replacement" | "expire_after_replacement") => match config.mode {
                 Mode::JsonRemoval => true,
                 #[cfg(feature = "replacement-probe")]

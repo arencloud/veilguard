@@ -39,15 +39,7 @@ def memory(lab, port):
     return memory_fields
 
 
-def run(lab, baseline):
-    candidate = host.ROOT / "dist/veilguard-paired.wasm"
-    pins = {}
-    for name, module, pin in (
-        ("phase1", baseline, "deploy/istio/phase1-paired-artifact.json"),
-        ("phase2", candidate, "tests/mesh/phase2-candidate.json"),
-    ):
-        pins[name] = hashlib.sha256(module.read_bytes()).hexdigest()
-        assert pins[name] == json.loads((host.ROOT / pin).read_bytes())["wasm_sha256"]
+def removal_policy():
     policy = json.loads((host.ROOT / "examples/phase2/block-policy.json").read_bytes())
     policy["limits"]["max_body_bytes"] = 65536
     rule = dict(
@@ -57,41 +49,58 @@ def run(lab, baseline):
         dict(rule, id=direction, direction=direction)
         for direction in ("request", "response")
     ]
+    return policy
+
+
+def start_proxy(lab, module, profile, size, policy):
+    configs = [
+        paired.policy(
+            role,
+            require_peer_identity=True,
+            identity_source="validated_mtls_listener",
+        )
+        for role in ("front", "back")
+    ]
+    if profile == "phase2":
+        for config in configs:
+            config.update(
+                schema_version="phase2.removal-alpha1",
+                mode="json_removal",
+                policy=policy,
+                max_body_bytes=65536,
+            )
+    filters = [] if profile == "router" else paired.filters(*configs)
+    return lab.proxy(
+        {},
+        module,
+        http_filters=filters,
+        workers=2,
+        tls=True,
+        require_client_certificate=True,
+        memory_limit="128m",
+        cpu_limit=1,
+        wasm_info=profile == "phase2",
+        listener_buffer_bytes=max(8192, size),
+    )
+
+
+def run(lab, baseline, candidate):
+    pins = {}
+    for name, module, pin in (
+        ("phase1", baseline, "deploy/istio/phase1-paired-artifact.json"),
+        ("phase2", candidate, "tests/mesh/phase2-candidate.json"),
+    ):
+        pins[name] = hashlib.sha256(module.read_bytes()).hexdigest()
+        assert pins[name] == json.loads((host.ROOT / pin).read_bytes())["wasm_sha256"]
+    policy = removal_policy()
     results = []
     for size in (30, 8192, 65536):
         original, edited = benchmark_messages(size)
         for name in (
             ("router", "phase1", "phase2") if size == 30 else ("router", "phase2")
         ):
-            configs = [
-                paired.policy(
-                    role,
-                    require_peer_identity=True,
-                    identity_source="validated_mtls_listener",
-                )
-                for role in ("front", "back")
-            ]
-            if name == "phase2":
-                for config in configs:
-                    config.update(
-                        schema_version="phase2.removal-alpha1",
-                        mode="json_removal",
-                        policy=policy,
-                        max_body_bytes=65536,
-                    )
-            filters = [] if name == "router" else paired.filters(*configs)
-            port = lab.proxy(
-                {},
-                baseline if name == "phase1" else candidate,
-                http_filters=filters,
-                workers=2,
-                tls=True,
-                require_client_certificate=True,
-                memory_limit="128m",
-                cpu_limit=1,
-                wasm_info=name == "phase2",
-                listener_buffer_bytes=max(8192, size),
-            )
+            module = baseline if name == "phase1" else candidate
+            port = start_proxy(lab, module, name, size, policy)
             contexts = [lab.tls_client("client") for _ in range(4)]
             editing = name == "phase2"
             path = ("/bench-edited" if editing else "/bench-plain") + "?" + str(size)
@@ -131,12 +140,15 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--image", required=True)
     parser.add_argument("--phase1-module", required=True, type=Path)
+    parser.add_argument(
+        "--phase2-module", type=Path, default=host.ROOT / "dist/veilguard-paired.wasm"
+    )
     args = parser.parse_args()
     lab = host.Lab(args.image)
     try:
         lab.start()
         lab.certificates()
-        print(json.dumps(run(lab, args.phase1_module), indent=2))
+        print(json.dumps(run(lab, args.phase1_module, args.phase2_module), indent=2))
     except Exception:
         (lab.temp / "benchmark-failure.log").write_text(traceback.format_exc())
         raise SystemExit(

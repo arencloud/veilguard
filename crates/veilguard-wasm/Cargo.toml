@@ -17,6 +17,10 @@ lab-faults = []
 paired-filter = []
 # Fixed-fixture body replacement experiment on a stock local host.
 replacement-probe = ["paired-filter"]
+# Local benchmark variants, built separately from the qualified mesh artifact.
+lab-timing = ["paired-filter"]
+lab-fast-poll = ["paired-filter"]
+lab-wakeup = ["paired-filter"]
 
 [dependencies]
 veilguard-policy = { path = "../veilguard-policy" }

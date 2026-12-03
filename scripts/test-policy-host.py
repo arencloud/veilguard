@@ -8,6 +8,7 @@ import json
 import socket
 import subprocess
 import time
+import urllib.request
 from pathlib import Path
 
 spec = importlib.util.spec_from_file_location("paired", Path(__file__).with_name("test-paired-host.py"))
@@ -28,7 +29,7 @@ def run(lab):
                                  max_body_bytes=4096, require_peer_identity=True,
                                  identity_source="validated_mtls_listener", policy=document)
                    for role, document in [("front", policy), ("back", peer_policy)]]
-        port = paired.proxy(lab, paired.host.ROOT / "dist/veilguard-paired.wasm",
+        port = paired.proxy(lab, lab.module,
                             *configs, tls=True, require_client_certificate=True)
         before = lab.received()
         result = paired.host.request(port, "/demo", body=paired.host.FIXTURE,
@@ -41,18 +42,18 @@ def run(lab):
         assert lab.received() == before, "Request headers reached the synthetic recipient"
     print("Matched and same-revision skewed policies distinguished. All three cases held recipient headers.")
 
-def removal_port(lab, policy, direction, *, back_policy=None, fault=None):
+def removal_port(lab, policy, direction, *, back_policy=None, fault=None, workers=1, **overrides):
     configs = [paired.policy(role, schema_version="phase2.removal-alpha1", mode="json_removal",
                              direction=direction, max_body_bytes=policy["limits"]["max_body_bytes"],
                              require_peer_identity=True, identity_source="validated_mtls_listener",
-                             policy=document) for role, document in (("front", policy),
+                             policy=document, **overrides) for role, document in (("front", policy),
                                                                      ("back", policy if back_policy is None else back_policy))]
-    module = "veilguard-paired.wasm"
+    module = lab.module
     if fault:
-        module = "veilguard-paired-fault.wasm"
+        module = lab.fault_module
         role_index, name = fault
         configs[role_index]["lab_fault"] = name
-    return paired.proxy(lab, paired.host.ROOT / "dist" / module, *configs,
+    return paired.proxy(lab, module, *configs, workers=workers,
                         tls=True, require_client_certificate=True, wasm_info=True)
 
 
@@ -217,6 +218,56 @@ def detection(lab):
     print(f"{len(corpus)} native and Wasm detector decisions agreed. Chunk-split and response denials held.")
 
 
+def multiplex(lab):
+    policy = json.loads((paired.host.ROOT / "examples/phase2/block-policy.json").read_bytes())
+    base = policy["routes"].pop()
+    for path in ("/replacement", "/chunked-replacement"):
+        for direction in ("request", "response"):
+            detectors = (["private_key_marker"] if direction == "response" and path == "/replacement"
+                         else base["block_on"])
+            policy["routes"].append(dict(base, path=path, id=path[1:] + "-" + direction,
+                                         direction=direction, block_on=detectors))
+    port = removal_port(lab, policy, "both", workers=2)
+    ctx = lab.tls_client("client")
+    def connect(host, port):
+        return ctx.wrap_socket(socket.create_connection((host, port), timeout=4), server_hostname=host)
+    before = lab.received()
+    result = paired.h2_probe.policy_removal("127.0.0.1", port, connect)
+    assert all(result["checks"].values())
+    assert lab.received() - before == result["expected_recipient_headers"]
+    print("Authenticated concurrent HTTP/2 edit, split detection, cancellation and recovery passed.")
+
+
+def premature_hints(lab):
+    from fixture import REPLACEMENT_INPUT
+    policy = json.loads((paired.host.ROOT / "examples/phase2/policy.json").read_bytes())
+    policy["routes"][0].update(direction="request", path="/replacement")
+    port = removal_port(lab, policy, "request", fault=(1, "early_wakeup_only"), buffer_timeout_ms=3000)
+    context = lab.tls_client("client")
+    before = lab.received()
+    with socket.create_connection(("127.0.0.1", port), timeout=4) as tcp:
+        with context.wrap_socket(tcp, server_hostname="127.0.0.1") as wire:
+            headers = (f"POST /replacement HTTP/1.1\r\nHost: lab\r\nContent-Type: application/json\r\n"
+                       f"Content-Length: {len(REPLACEMENT_INPUT)}\r\nConnection: close\r\n\r\n")
+            wire.sendall(headers.encode() + REPLACEMENT_INPUT[:1])
+            deadline = time.monotonic() + 2
+            while True:
+                url = f"http://127.0.0.1:{lab.admin_ports[port]}/stats?format=json&filter=early_hint"
+                with urllib.request.urlopen(url, timeout=1) as response:
+                    counts = json.load(response)["stats"]
+                if sum(stat["value"] for stat in counts if stat["name"].endswith("veilguard.lab.early_hint")) == 2:
+                    break
+                assert time.monotonic() < deadline, "Expected both premature callbacks at the holder"
+                time.sleep(0.01)
+            assert lab.received() == before
+            wire.sendall(REPLACEMENT_INPUT[1:])
+            reply = http.client.HTTPResponse(wire)
+            reply.begin()
+            assert reply.status == 200 and reply.read() == REPLACEMENT_INPUT
+    assert lab.received() == before + 1
+    print("Two observed premature hints held all request headers. A missing final hint recovered on the tick.")
+
+
 def event_failures(lab):
     policy = json.loads((paired.host.ROOT / "examples/phase2/policy.json").read_text())
     context = lab.tls_client("client")
@@ -253,13 +304,21 @@ def event_failures(lab):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--image", required=True)
+    parser.add_argument("--variant", choices=("paired", "fast-poll", "wakeup"), default="paired")
+    args = parser.parse_args()
     (paired.host.ROOT / "tmp").mkdir(exist_ok=True)
-    lab = paired.host.Lab(parser.parse_args().image)
+    lab = paired.host.Lab(args.image)
+    module = paired.host.ROOT / "dist" / ("veilguard-" + args.variant)
+    lab.module = module.with_suffix(".wasm")
+    lab.fault_module = module.with_name(module.name + "-fault.wasm")
     try:
         lab.start()
         run(lab)
         removal(lab)
         detection(lab)
         event_failures(lab)
+        multiplex(lab)
+        if args.variant == "wakeup":
+            premature_hints(lab)
     finally:
         lab.close()

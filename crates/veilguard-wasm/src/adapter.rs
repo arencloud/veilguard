@@ -36,6 +36,8 @@ struct Slot {
 type Slots = Rc<RefCell<BTreeMap<u32, Rc<Slot>>>>;
 
 struct Root {
+    #[cfg(feature = "lab-wakeup")]
+    wakeup: crate::wakeup::Queue,
     id: u32,
     config: Option<Rc<Config>>,
     slots: Slots,
@@ -44,9 +46,68 @@ struct Root {
 impl Root {
     fn new(id: u32) -> Self {
         Self {
+            #[cfg(feature = "lab-wakeup")]
+            wakeup: Default::default(),
             id,
             config: None,
             slots: Rc::default(),
+        }
+    }
+
+    fn check_pending(id: u32, slot: &Slot, _source: &'static str) {
+        let Some(deadline) = slot.deadline.get() else {
+            return;
+        };
+        if slot.blocked.get() || hostcalls::set_effective_context(id).is_err() {
+            return;
+        }
+        let response = slot.response.get();
+        if slot.binding.is_some() && pair_aborted() {
+            slot.deadline.set(None);
+            slot.blocked.set(true);
+            return;
+        }
+        let approved = slot.holding.get()
+            && slot
+                .binding
+                .as_ref()
+                .is_some_and(|binding| pair_matches(binding, response, false, State::Approved));
+        #[cfg(all(feature = "lab-wakeup", feature = "lab-faults"))]
+        if _source == "queue" && !approved {
+            crate::wakeup::record_early_hint();
+        }
+        // Read this slot's clock after checking approval. A batch of pending
+        // slots can span a deadline even when its first slot was still timely.
+        if hostcalls::get_current_time().map_or(true, |now| deadline <= now) {
+            slot.deadline.set(None);
+            slot.blocked.set(true);
+            deny_slot(slot, "timeout", BlockReason::Timeout);
+            return;
+        }
+        if approved {
+            slot.deadline.set(None);
+            slot.holding.set(false);
+            slot.released.set(true);
+            #[cfg(feature = "lab-timing")]
+            let timing = slot
+                .decision_events
+                .then(|| crate::timing::at_release(response))
+                .flatten();
+            let result = if response {
+                hostcalls::resume_http_response()
+            } else {
+                hostcalls::resume_http_request()
+            };
+            if result.is_err() {
+                slot.blocked.set(true);
+                deny_slot(slot, "pair-state", BlockReason::EnforcementFailed);
+            } else if slot.decision_events {
+                emit_event(response, Ok(()));
+                #[cfg(feature = "lab-timing")]
+                if let Some(sample) = timing {
+                    sample.record(response, _source);
+                }
+            }
         }
     }
 }
@@ -108,6 +169,12 @@ impl RootContext for Root {
             return true;
         };
         let tick_ms = if config.pair.is_some() { 10 } else { 100 };
+        #[cfg(feature = "lab-fast-poll")]
+        let tick_ms = if config.mode == Mode::JsonRemoval {
+            1
+        } else {
+            tick_ms
+        };
         if hostcalls::set_tick_period(Duration::from_millis(tick_ms)).is_err() {
             return true;
         }
@@ -137,6 +204,8 @@ impl RootContext for Root {
         }
         let body_limit = self.config.as_ref().map_or(0, |c| c.max_body_bytes);
         Some(Box::new(Http {
+            #[cfg(feature = "lab-wakeup")]
+            wakeup: self.wakeup.clone(),
             id,
             config: self.config.clone(),
             slot,
@@ -148,8 +217,24 @@ impl RootContext for Root {
         }))
     }
 
+    #[cfg(feature = "lab-wakeup")]
+    fn on_queue_ready(&mut self, token: u32) {
+        if self.wakeup.get() != Some(&Some(token)) {
+            return;
+        }
+        let Some(id) = crate::wakeup::next(token) else {
+            return;
+        };
+        let slot = self.slots.borrow().get(&id).cloned();
+        if let Some(slot) = slot
+            && slot.holding.get()
+        {
+            Self::check_pending(id, &slot, "queue");
+            hostcalls::set_effective_context(self.id).expect("VG_CONTEXT");
+        }
+    }
+
     fn on_tick(&mut self) {
-        let now = hostcalls::get_current_time().expect("VG_CLOCK");
         // Collect before host calls: a local reply can trigger stream deletion.
         let pending: Vec<_> = self
             .slots
@@ -159,47 +244,15 @@ impl RootContext for Root {
             .map(|(id, slot)| (*id, slot.clone()))
             .collect();
         for (id, slot) in pending {
-            if hostcalls::set_effective_context(id).is_err() {
-                continue;
-            }
-            let response = slot.response.get();
-            if slot.binding.is_some() && pair_aborted() {
-                slot.deadline.set(None);
-                slot.blocked.set(true);
-                continue;
-            }
-            // Deadline wins over approval: never release an expired message.
-            if slot.deadline.get().is_some_and(|deadline| deadline <= now) {
-                slot.deadline.set(None);
-                slot.blocked.set(true);
-                deny_slot(&slot, "timeout", BlockReason::Timeout);
-                continue;
-            }
-            if let Some(binding) = &slot.binding
-                && slot.holding.get()
-                && pair_matches(binding, response, false, State::Approved)
-            {
-                slot.deadline.set(None);
-                slot.holding.set(false);
-                slot.released.set(true);
-                let result = if response {
-                    hostcalls::resume_http_response()
-                } else {
-                    hostcalls::resume_http_request()
-                };
-                if result.is_err() {
-                    slot.blocked.set(true);
-                    deny_slot(&slot, "pair-state", BlockReason::EnforcementFailed);
-                } else if slot.decision_events {
-                    emit_event(response, Ok(()));
-                }
-            }
+            Self::check_pending(id, &slot, "tick");
         }
         hostcalls::set_effective_context(self.id).expect("VG_CONTEXT");
     }
 }
 
 struct Http {
+    #[cfg(feature = "lab-wakeup")]
+    wakeup: crate::wakeup::Queue,
     id: u32,
     config: Option<Rc<Config>>,
     slot: Rc<Slot>,
@@ -498,6 +551,29 @@ impl Http {
             {
                 return self.deny(response, "pair-state");
             }
+            #[cfg(feature = "lab-wakeup")]
+            if !inspector
+                && config.mode == Mode::JsonRemoval
+                && let Some(pair) = &config.pair
+                && let Some(token) = *self
+                    .wakeup
+                    .get_or_init(|| crate::wakeup::register(pair.role))
+            {
+                #[cfg(feature = "lab-faults")]
+                let early_only = config.lab_fault.as_deref() == Some("early_wakeup_only");
+                #[cfg(not(feature = "lab-faults"))]
+                let early_only = false;
+                if early_only {
+                    // Duplicate premature notifications; omit the real destination
+                    // so a later valid approval must use the watchdog.
+                    for _ in 0..2 {
+                        let _ =
+                            hostcalls::enqueue_shared_queue(token, Some(&self.id.to_le_bytes()));
+                    }
+                } else {
+                    crate::wakeup::listen(response, token, self.id);
+                }
+            }
             self.slot.holding.set(!inspector);
             self.slot.released.set(false);
             // Safe only with the companion present later in this direction's
@@ -570,12 +646,16 @@ impl Http {
         if bytes.len() != size || expected.is_some_and(|fixture| fixture != bytes) {
             return self.deny(response, "fixture-mismatch");
         }
+        #[cfg(feature = "lab-timing")]
+        let mut inspection_us = None;
         let edited;
         let output = match config.mode {
             Mode::JsonRemoval => {
                 let Some(policy) = &config.policy else {
                     return self.deny(response, "incomplete");
                 };
+                #[cfg(feature = "lab-timing")]
+                let started = crate::timing::now_us();
                 edited = match policy.evaluate(
                     &self.path,
                     policy_direction(response),
@@ -585,6 +665,11 @@ impl Http {
                     Ok(body) => body,
                     Err(category) => return self.deny_with(response, "json-rejected", category),
                 };
+                #[cfg(feature = "lab-timing")]
+                {
+                    inspection_us =
+                        started.and_then(|start| crate::timing::now_us()?.checked_sub(start));
+                }
                 Some(edited.as_slice())
             }
             #[cfg(feature = "replacement-probe")]
@@ -624,6 +709,10 @@ impl Http {
                 return self.deny(response, "timeout");
             }
         }
+        #[cfg(feature = "lab-timing")]
+        if let Some(elapsed) = inspection_us {
+            crate::timing::at_approval(response, elapsed);
+        }
         if let Some(binding) = &self.slot.binding
             && hostcalls::set_property(
                 vec![pair::key(response, false)],
@@ -632,6 +721,10 @@ impl Http {
             .is_err()
         {
             return self.deny(response, "pair-state");
+        }
+        #[cfg(feature = "lab-wakeup")]
+        if config.mode == Mode::JsonRemoval {
+            crate::wakeup::notify(response);
         }
         self.slot.deadline.set(None);
         Action::Continue

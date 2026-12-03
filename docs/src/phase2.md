@@ -272,13 +272,94 @@ measurements under a declared load. The machine-readable results, including
 p99 and the exact module digests, are in `tests/mesh/phase2-benchmark.json`.
 
 Reproduce from the repository root with the Phase 1 paired Wasm downloaded
-from the v0.1.0 release and the candidate built by the command above. The
+from the v0.1.0 release and the Phase 2 guest extracted from the qualified OCI
+image. The commands below copy the module out of a disposable container. The
 runner checks both module hashes before measuring.
 
 ```sh
+mkdir -p tmp/holder-bench
+image=$(python3 -c 'import json; print(json.load(open("tests/mesh/phase2-candidate.json"))["image"])')
+container=$(docker create --platform linux/amd64 "$image" /plugin.wasm)
+docker cp "$container:/plugin.wasm" tmp/holder-bench/qualified.wasm
+docker rm "$container"
 .tools/host-tests/bin/python scripts/benchmark-phase2.py \
+  --phase2-module tmp/holder-bench/qualified.wasm \
   --phase1-module path/to/v0.1.0/veilguard-paired.wasm \
   --image envoyproxy/envoy@sha256:8de97e654644827d62afdbf7e1d3dc9fee01a8690d410dd1c63a30dc6b6cecbb
+```
+
+## Where the holder spends time
+
+This local experiment uses the 8 KiB profile above. Four fresh proxy starts
+per variant rotate the run order. Each start processes 16 warmups and 256 timed
+requests. The fixture checks the edited request before returning a response,
+and the client checks the edited response. For the idle CPU estimate, the harness samples cgroup CPU usage around a
+two-second sleep. Counter reads add some overhead. A separate counter covers
+the warmups and timed load.
+
+Separate instrumented binaries time the Rust policy evaluation call and the
+interval from just before publishing approval to just before calling resume.
+The second interval includes host calls and worker scheduling. Each direction
+contributes 256 post-warmup samples. The log contains the direction, the two
+durations and whether the timer or queue triggered the check. The checked-in
+report contains aggregates.
+
+With the 10 ms timer, the p95 request took 36 µs in policy evaluation and
+9.44 ms waiting for release. The response took 30 µs and 11.12 ms respectively.
+
+| Release mechanism | Request wait p95 | Response wait p95 | Added end-to-end p95 by round (ms) | Idle CPU | Peak container memory |
+| --- | ---: | ---: | --- | ---: | ---: |
+| Qualified pair, 10 ms timer | 9.44 ms | 11.12 ms | 16.02 / 24.10 / 21.88 / 17.75 | 5.7% | 76.0 MiB |
+| Local pair, 1 ms timer | 1.32 ms | 1.70 ms | 2.68 / 0.91 / 2.74 / 1.87 | 10.0% | 75.0 MiB |
+| Local pair, queue and 10 ms fallback | 0.14–0.19 ms | 0.21–0.30 ms | 0.12 / 6.84 / 0.11 / 2.64 | 5.0% | 71.9 MiB |
+
+End-to-end columns compare uninstrumented pairs with the router in the same
+round. The wait columns use separate timing builds of each mechanism. CPU and
+memory are medians over four starts. Across 22 runs all 5,632 timed requests
+succeeded. Both prototypes met the 2 ms target in two of four rounds. The queue
+showed a short release interval across four instrumented starts. Those starts
+do not identify the cause of the slower end-to-end rounds. Raw per-run
+aggregates and module digests are in `tests/host/holder-benchmark.json`.
+
+The queue prototype posts a holder context ID after a successful edit. On
+delivery, the holder selects the live context, checks the stream-local approval
+against its own policy binding, and checks abort state and its deadline.
+The ordinary 10 ms timer still enforces timeouts and picks up missed hints.
+Each worker's root registers lazily on its first live holder. A host-provided
+connection counter selects a starting slot in a pool of 64 queue names per
+role and VM ID. The guest discards the counter after registration. An unavailable
+counter or a full pool leaves that root on the normal timer. Concurrent
+registration can redirect hints to a different worker. The receiver can only
+release a locally held, independently approved stream. Queue ownership through
+hot reload remains a qualification question.
+[Proxy-Wasm host queue implementation](https://github.com/proxy-wasm/proxy-wasm-cpp-host/blob/main/src/shared_queue.cc)
+
+Both prototypes passed local request and response denial, failed edits, expired
+deadlines, HTTP/2 stream isolation and cancellation recovery. In a separate
+fault run the queue holder observed two premature callbacks while a request
+body was incomplete. The recipient got zero headers. After the valid edit,
+the regular timer released the request despite the missing final notification.
+
+The four-attachment mesh record above applies to its pinned candidate.
+The new Wasm builds have local evidence. The next measurement is to capture
+TLS, upstream round trip and holder waits in the same slow requests, using only
+durations in the synthetic lab. Requalify the selected digest across all four
+attachments before release.
+
+To reproduce, extract the qualified module as shown above and use the same local Docker setup.
+
+```sh
+set -e
+for variant in timing fast-poll fast-poll-timing wakeup wakeup-timing; do
+  bash scripts/build-wasm.sh "--$variant"
+done
+envoy=envoyproxy/envoy@sha256:8de97e654644827d62afdbf7e1d3dc9fee01a8690d410dd1c63a30dc6b6cecbb
+.tools/host-tests/bin/python scripts/benchmark-holder.py \
+  --qualified-module tmp/holder-bench/qualified.wasm --image "$envoy"
+for variant in fast-poll wakeup; do
+  bash scripts/build-wasm.sh "--$variant-faults"
+  .tools/host-tests/bin/python scripts/test-policy-host.py --variant "$variant" --image "$envoy"
+done
 ```
 
 ## Development sequence
