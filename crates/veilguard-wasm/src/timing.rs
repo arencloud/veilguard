@@ -36,14 +36,24 @@ pub(super) struct Sample {
     wait_us: u64,
 }
 
-pub(super) fn at_release(response: bool) -> Option<Sample> {
+pub(super) fn at_release(response: bool, source: &str) -> Option<Sample> {
     let now = now_us()?;
     let record = hostcalls::get_property(vec![key(response)]).ok()??;
     let (approved, elapsed) = record.split_at_checked(8)?;
-    Some(Sample {
+    let sample = Sample {
         inspect_us: u64::from_le_bytes(elapsed.try_into().ok()?),
         wait_us: now.checked_sub(u64::from_le_bytes(approved.try_into().ok()?))?,
-    })
+    };
+    // A downstream observer in the synthetic lab reads these durations from
+    // this stream. No request identifier or clock timestamp leaves the guest.
+    let key = if response {
+        "veilguard.bench.response_sample"
+    } else {
+        "veilguard.bench.request_sample"
+    };
+    let value = format!("{} {} {source}", sample.inspect_us, sample.wait_us);
+    let _ = hostcalls::set_property(vec![key], Some(value.as_bytes()));
+    Some(sample)
 }
 
 impl Sample {

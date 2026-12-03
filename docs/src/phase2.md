@@ -341,10 +341,9 @@ body was incomplete. The recipient got zero headers. After the valid edit,
 the regular timer released the request despite the missing final notification.
 
 The four-attachment mesh record above applies to its pinned candidate.
-The new Wasm builds have local evidence. The next measurement is to capture
-TLS, upstream round trip and holder waits in the same slow requests, using only
-durations in the synthetic lab. Requalify the selected digest across all four
-attachments before release.
+The [same-request latency study](phase2-latency.md) measured TLS, upstream
+latency and both holder waits together and selected the queue build for mesh
+qualification.
 
 To reproduce, extract the qualified module as shown above and use the same local Docker setup.
 

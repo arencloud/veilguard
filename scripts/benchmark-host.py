@@ -23,17 +23,19 @@ spec.loader.exec_module(paired)
 host = paired.host
 
 
+def request_batch(port, context, path, payload, expected, count):
+    samples = []
+    for _ in range(count):
+        start = time.perf_counter_ns()
+        response = host.request(port, path, body=payload, tls_context=context)
+        samples.append((time.perf_counter_ns() - start) / 1_000_000)
+        assert response[0] == 200 and response[2] == expected, f"Synthetic response mismatch (status {response[0]})"
+    return samples
+
+
 def measure(port, contexts, path, payload, expected):
     def batch(index, count):
-        samples = []
-        for _ in range(count):
-            start = time.perf_counter_ns()
-            response = host.request(
-                port, path, body=payload, tls_context=contexts[index]
-            )
-            samples.append((time.perf_counter_ns() - start) / 1_000_000)
-            assert response[0] == 200 and response[2] == expected, f"Synthetic response mismatch (status {response[0]})"
-        return samples
+        return request_batch(port, contexts[index], path, payload, expected, count)
 
     with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
         list(pool.map(lambda index: batch(index, 4), range(4)))

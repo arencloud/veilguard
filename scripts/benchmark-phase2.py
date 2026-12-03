@@ -52,7 +52,7 @@ def removal_policy():
     return policy
 
 
-def start_proxy(lab, module, profile, size, policy):
+def start_proxy(lab, module, profile, size, policy, *, observer=None):
     configs = [
         paired.policy(
             role,
@@ -70,6 +70,8 @@ def start_proxy(lab, module, profile, size, policy):
                 max_body_bytes=65536,
             )
     filters = [] if profile == "router" else paired.filters(*configs)
+    if observer is not None:
+        filters.insert(0, observer)
     return lab.proxy(
         {},
         module,

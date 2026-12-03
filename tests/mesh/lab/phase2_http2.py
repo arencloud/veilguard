@@ -3,6 +3,7 @@
 import json
 
 import lab as m
+import phase2_pin
 from profiles import Profile, selected_profiles
 from h2_auth import h2
 from lifecycle_auth import close
@@ -20,7 +21,7 @@ def run(p):
     # barrier again before replacing its process or opening admission.
     wait_barrier(p)
     close(p)
-    artifact = json.loads((m.ROOT / "tests/mesh/phase2-candidate.json").read_text())
+    artifact = phase2_pin.selected(m.PRIVATE)
     p.install(artifact=artifact, **configuration())
     open_pair(p)
     try:

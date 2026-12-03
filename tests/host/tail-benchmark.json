@@ -1,0 +1,1072 @@
+{
+  "format": "veilguard.phase2.tail-benchmark/1",
+  "envoy_image": "envoyproxy/envoy@sha256:8de97e654644827d62afdbf7e1d3dc9fee01a8690d410dd1c63a30dc6b6cecbb",
+  "wasm_sha256": {
+    "qualified": "48100736a70e775c949b96bebac6dd8f649da5f2f11cdea7b3f783665252fdf3",
+    "fast_poll": "e919ac1a8c71033be63a7d28013a0dca3794b6be564db2d237e7d5f00be0d9dd",
+    "wakeup": "b942aa08e35e1a3dd422b083b9be3d8a3bc0d9161b73f55c19e3d10c1cbeffe5",
+    "timing": "4604cd6f472859bed5aa43805d759c174cae9df244751bb3a9d382737efd95c0",
+    "fast_poll_timing": "e33d1dc7bcee6d0e40ddf3df9eba275a3bfc43e0e6deb0508b72f1acb05b3e0c",
+    "wakeup_timing": "6e6cc6364d4ed9b420d152be9c36ad22c39c300cea466e06ce1f50a61fdc0ee4"
+  },
+  "input_bytes": 8192,
+  "clients": 4,
+  "workers": 2,
+  "proxy_cpus": 1,
+  "memory_limit_mib": 128,
+  "fresh_mtls": true,
+  "warmup_per_run": 16,
+  "samples_per_run": 256,
+  "rounds": [
+    {
+      "score": {
+        "router": {
+          "successful_requests": 256,
+          "elapsed_seconds": 0.368,
+          "requests_per_second": 695.95,
+          "latency_ms": {
+            "median": 5.04,
+            "p95": 10.034,
+            "p99": 14.488
+          }
+        },
+        "qualified": {
+          "successful_requests": 256,
+          "elapsed_seconds": 1.396,
+          "requests_per_second": 183.4,
+          "latency_ms": {
+            "median": 20.964,
+            "p95": 25.947,
+            "p99": 27.984
+          }
+        },
+        "fast_poll": {
+          "successful_requests": 256,
+          "elapsed_seconds": 0.418,
+          "requests_per_second": 612.13,
+          "latency_ms": {
+            "median": 6.22,
+            "p95": 8.578,
+            "p99": 14.97
+          }
+        },
+        "wakeup": {
+          "successful_requests": 256,
+          "elapsed_seconds": 0.429,
+          "requests_per_second": 596.71,
+          "latency_ms": {
+            "median": 5.633,
+            "p95": 11.365,
+            "p99": 26.907
+          }
+        }
+      },
+      "diagnostic": {
+        "wakeup": {
+          "samples": 256,
+          "post_handshake_p95_us": 5053,
+          "p95_us": 18412,
+          "slowest_5pct": {
+            "n": 13,
+            "mean_us": {
+              "total": 26202.3,
+              "tcp": 203.1,
+              "tls": 9767.8,
+              "request_evaluate": 22.5,
+              "request_wait": 140.8,
+              "before_upstream_other": 2343.6,
+              "upstream_to_headers": 5477.2,
+              "response_evaluate": 23.9,
+              "response_wait": 103.1,
+              "body_and_close": 59.6,
+              "remaining": 8060.8
+            },
+            "tick_releases": {
+              "request": 6,
+              "response": 3
+            }
+          },
+          "other_95pct": {
+            "n": 243,
+            "mean_us": {
+              "total": 5594.3,
+              "tcp": 200.1,
+              "tls": 2882.2,
+              "request_evaluate": 23.7,
+              "request_wait": 64.0,
+              "before_upstream_other": 356.8,
+              "upstream_to_headers": 646.2,
+              "response_evaluate": 23.1,
+              "response_wait": 99.6,
+              "body_and_close": 51.1,
+              "remaining": 1247.5
+            },
+            "tick_releases": {
+              "request": 16,
+              "response": 10
+            }
+          },
+          "negative_residuals": {
+            "before_upstream_other": 0,
+            "remaining": 0
+          }
+        },
+        "fast_poll": {
+          "samples": 256,
+          "post_handshake_p95_us": 6709,
+          "p95_us": 11080,
+          "slowest_5pct": {
+            "n": 13,
+            "mean_us": {
+              "total": 15053.7,
+              "tcp": 199.2,
+              "tls": 4170.7,
+              "request_evaluate": 23.5,
+              "request_wait": 178.2,
+              "before_upstream_other": 489.7,
+              "upstream_to_headers": 1314.4,
+              "response_evaluate": 29.8,
+              "response_wait": 1712.5,
+              "body_and_close": 52,
+              "remaining": 6883.8
+            },
+            "tick_releases": {
+              "request": 13,
+              "response": 13
+            }
+          },
+          "other_95pct": {
+            "n": 243,
+            "mean_us": {
+              "total": 6376.5,
+              "tcp": 224.4,
+              "tls": 2817.4,
+              "request_evaluate": 24.4,
+              "request_wait": 355.3,
+              "before_upstream_other": 386.7,
+              "upstream_to_headers": 528.4,
+              "response_evaluate": 23.0,
+              "response_wait": 619.4,
+              "body_and_close": 60.4,
+              "remaining": 1336.8
+            },
+            "tick_releases": {
+              "request": 243,
+              "response": 243
+            }
+          },
+          "negative_residuals": {
+            "before_upstream_other": 0,
+            "remaining": 0
+          }
+        },
+        "qualified": {
+          "samples": 256,
+          "post_handshake_p95_us": 21276,
+          "p95_us": 25046,
+          "slowest_5pct": {
+            "n": 13,
+            "mean_us": {
+              "total": 27279.2,
+              "tcp": 445.8,
+              "tls": 4252.5,
+              "request_evaluate": 26.2,
+              "request_wait": 8543.7,
+              "before_upstream_other": 398.2,
+              "upstream_to_headers": 339.3,
+              "response_evaluate": 22.5,
+              "response_wait": 10262.2,
+              "body_and_close": 565.4,
+              "remaining": 2423.4
+            },
+            "tick_releases": {
+              "request": 13,
+              "response": 13
+            }
+          },
+          "other_95pct": {
+            "n": 243,
+            "mean_us": {
+              "total": 20902.8,
+              "tcp": 480.0,
+              "tls": 3380.6,
+              "request_evaluate": 25.8,
+              "request_wait": 3899.8,
+              "before_upstream_other": 380.8,
+              "upstream_to_headers": 570.3,
+              "response_evaluate": 24,
+              "response_wait": 9822.8,
+              "body_and_close": 181.2,
+              "remaining": 2137.6
+            },
+            "tick_releases": {
+              "request": 243,
+              "response": 243
+            }
+          },
+          "negative_residuals": {
+            "before_upstream_other": 0,
+            "remaining": 0
+          }
+        },
+        "router": {
+          "samples": 256,
+          "post_handshake_p95_us": 3972,
+          "p95_us": 9940,
+          "slowest_5pct": {
+            "n": 13,
+            "mean_us": {
+              "total": 14917.6,
+              "tcp": 252.4,
+              "tls": 9956.2,
+              "request_evaluate": 0,
+              "request_wait": 0,
+              "before_upstream_other": 247,
+              "upstream_to_headers": 1664.2,
+              "response_evaluate": 0,
+              "response_wait": 0,
+              "body_and_close": 100.8,
+              "remaining": 2697
+            },
+            "tick_releases": {
+              "request": 0,
+              "response": 0
+            }
+          },
+          "other_95pct": {
+            "n": 243,
+            "mean_us": {
+              "total": 5416.5,
+              "tcp": 192.4,
+              "tls": 2953.9,
+              "request_evaluate": 0,
+              "request_wait": 0,
+              "before_upstream_other": 275.4,
+              "upstream_to_headers": 644.9,
+              "response_evaluate": 0,
+              "response_wait": 0,
+              "body_and_close": 82.1,
+              "remaining": 1267.7
+            },
+            "tick_releases": {
+              "request": 0,
+              "response": 0
+            }
+          },
+          "negative_residuals": {
+            "before_upstream_other": 0,
+            "remaining": 0
+          }
+        }
+      }
+    },
+    {
+      "score": {
+        "qualified": {
+          "successful_requests": 256,
+          "elapsed_seconds": 1.361,
+          "requests_per_second": 188.15,
+          "latency_ms": {
+            "median": 20.963,
+            "p95": 24.567,
+            "p99": 31.88
+          }
+        },
+        "fast_poll": {
+          "successful_requests": 256,
+          "elapsed_seconds": 0.443,
+          "requests_per_second": 577.59,
+          "latency_ms": {
+            "median": 6.29,
+            "p95": 10.954,
+            "p99": 20.641
+          }
+        },
+        "wakeup": {
+          "successful_requests": 256,
+          "elapsed_seconds": 0.433,
+          "requests_per_second": 591.75,
+          "latency_ms": {
+            "median": 5.468,
+            "p95": 16.846,
+            "p99": 26.77
+          }
+        },
+        "router": {
+          "successful_requests": 256,
+          "elapsed_seconds": 0.419,
+          "requests_per_second": 611.15,
+          "latency_ms": {
+            "median": 5.248,
+            "p95": 10.681,
+            "p99": 31.215
+          }
+        }
+      },
+      "diagnostic": {
+        "router": {
+          "samples": 256,
+          "post_handshake_p95_us": 4157,
+          "p95_us": 9445,
+          "slowest_5pct": {
+            "n": 13,
+            "mean_us": {
+              "total": 13394.8,
+              "tcp": 176.2,
+              "tls": 7123.2,
+              "request_evaluate": 0,
+              "request_wait": 0,
+              "before_upstream_other": 311.1,
+              "upstream_to_headers": 746.7,
+              "response_evaluate": 0,
+              "response_wait": 0,
+              "body_and_close": 169.2,
+              "remaining": 4868.4
+            },
+            "tick_releases": {
+              "request": 0,
+              "response": 0
+            }
+          },
+          "other_95pct": {
+            "n": 243,
+            "mean_us": {
+              "total": 5496.1,
+              "tcp": 204.7,
+              "tls": 3029.3,
+              "request_evaluate": 0,
+              "request_wait": 0,
+              "before_upstream_other": 267.3,
+              "upstream_to_headers": 605.3,
+              "response_evaluate": 0,
+              "response_wait": 0,
+              "body_and_close": 95.5,
+              "remaining": 1293.9
+            },
+            "tick_releases": {
+              "request": 0,
+              "response": 0
+            }
+          },
+          "negative_residuals": {
+            "before_upstream_other": 0,
+            "remaining": 0
+          }
+        },
+        "wakeup": {
+          "samples": 256,
+          "post_handshake_p95_us": 5396,
+          "p95_us": 21277,
+          "slowest_5pct": {
+            "n": 13,
+            "mean_us": {
+              "total": 25232.6,
+              "tcp": 207.8,
+              "tls": 8670,
+              "request_evaluate": 23.2,
+              "request_wait": 69.2,
+              "before_upstream_other": 1870.5,
+              "upstream_to_headers": 3149.9,
+              "response_evaluate": 23.2,
+              "response_wait": 211,
+              "body_and_close": 75.4,
+              "remaining": 10932.3
+            },
+            "tick_releases": {
+              "request": 5,
+              "response": 2
+            }
+          },
+          "other_95pct": {
+            "n": 243,
+            "mean_us": {
+              "total": 5645.5,
+              "tcp": 189.8,
+              "tls": 2917.0,
+              "request_evaluate": 23.5,
+              "request_wait": 62.3,
+              "before_upstream_other": 348.4,
+              "upstream_to_headers": 638.3,
+              "response_evaluate": 23.2,
+              "response_wait": 85.7,
+              "body_and_close": 50.1,
+              "remaining": 1307.1
+            },
+            "tick_releases": {
+              "request": 15,
+              "response": 6
+            }
+          },
+          "negative_residuals": {
+            "before_upstream_other": 0,
+            "remaining": 0
+          }
+        },
+        "fast_poll": {
+          "samples": 256,
+          "post_handshake_p95_us": 5732,
+          "p95_us": 12911,
+          "slowest_5pct": {
+            "n": 13,
+            "mean_us": {
+              "total": 15400.4,
+              "tcp": 201.4,
+              "tls": 4477.5,
+              "request_evaluate": 22.3,
+              "request_wait": 1195.4,
+              "before_upstream_other": 1098.8,
+              "upstream_to_headers": 2305.8,
+              "response_evaluate": 23.6,
+              "response_wait": 494.5,
+              "body_and_close": 44.2,
+              "remaining": 5536.9
+            },
+            "tick_releases": {
+              "request": 13,
+              "response": 13
+            }
+          },
+          "other_95pct": {
+            "n": 243,
+            "mean_us": {
+              "total": 6322.8,
+              "tcp": 207.8,
+              "tls": 2781.6,
+              "request_evaluate": 23.4,
+              "request_wait": 316.5,
+              "before_upstream_other": 358.4,
+              "upstream_to_headers": 529.9,
+              "response_evaluate": 23.1,
+              "response_wait": 696.0,
+              "body_and_close": 61.0,
+              "remaining": 1325.1
+            },
+            "tick_releases": {
+              "request": 243,
+              "response": 243
+            }
+          },
+          "negative_residuals": {
+            "before_upstream_other": 0,
+            "remaining": 0
+          }
+        },
+        "qualified": {
+          "samples": 256,
+          "post_handshake_p95_us": 22093,
+          "p95_us": 26948,
+          "slowest_5pct": {
+            "n": 13,
+            "mean_us": {
+              "total": 29940.7,
+              "tcp": 1134.9,
+              "tls": 5438.8,
+              "request_evaluate": 24,
+              "request_wait": 9546.6,
+              "before_upstream_other": 370.8,
+              "upstream_to_headers": 457.9,
+              "response_evaluate": 24.2,
+              "response_wait": 10304.4,
+              "body_and_close": 117.7,
+              "remaining": 2521.4
+            },
+            "tick_releases": {
+              "request": 13,
+              "response": 13
+            }
+          },
+          "other_95pct": {
+            "n": 243,
+            "mean_us": {
+              "total": 21055.6,
+              "tcp": 447.6,
+              "tls": 3898.6,
+              "request_evaluate": 24.6,
+              "request_wait": 4188.6,
+              "before_upstream_other": 331.9,
+              "upstream_to_headers": 471.9,
+              "response_evaluate": 23.3,
+              "response_wait": 9817.5,
+              "body_and_close": 174.5,
+              "remaining": 1677.3
+            },
+            "tick_releases": {
+              "request": 243,
+              "response": 243
+            }
+          },
+          "negative_residuals": {
+            "before_upstream_other": 0,
+            "remaining": 0
+          }
+        }
+      }
+    },
+    {
+      "score": {
+        "fast_poll": {
+          "successful_requests": 256,
+          "elapsed_seconds": 0.468,
+          "requests_per_second": 546.6,
+          "latency_ms": {
+            "median": 6.395,
+            "p95": 13.914,
+            "p99": 20.344
+          }
+        },
+        "wakeup": {
+          "successful_requests": 256,
+          "elapsed_seconds": 0.438,
+          "requests_per_second": 584.61,
+          "latency_ms": {
+            "median": 5.455,
+            "p95": 20.839,
+            "p99": 25.659
+          }
+        },
+        "router": {
+          "successful_requests": 256,
+          "elapsed_seconds": 0.382,
+          "requests_per_second": 669.28,
+          "latency_ms": {
+            "median": 5.431,
+            "p95": 9.147,
+            "p99": 13.504
+          }
+        },
+        "qualified": {
+          "successful_requests": 256,
+          "elapsed_seconds": 1.395,
+          "requests_per_second": 183.57,
+          "latency_ms": {
+            "median": 21.475,
+            "p95": 25.643,
+            "p99": 27.311
+          }
+        }
+      },
+      "diagnostic": {
+        "qualified": {
+          "samples": 256,
+          "post_handshake_p95_us": 22072,
+          "p95_us": 26862,
+          "slowest_5pct": {
+            "n": 13,
+            "mean_us": {
+              "total": 30085.7,
+              "tcp": 1000,
+              "tls": 6739.7,
+              "request_evaluate": 23.9,
+              "request_wait": 8336.8,
+              "before_upstream_other": 394.5,
+              "upstream_to_headers": 515,
+              "response_evaluate": 24.8,
+              "response_wait": 10020.8,
+              "body_and_close": 201.7,
+              "remaining": 2828.5
+            },
+            "tick_releases": {
+              "request": 13,
+              "response": 13
+            }
+          },
+          "other_95pct": {
+            "n": 243,
+            "mean_us": {
+              "total": 21743.9,
+              "tcp": 555.4,
+              "tls": 4089.0,
+              "request_evaluate": 26.0,
+              "request_wait": 3799.9,
+              "before_upstream_other": 405.6,
+              "upstream_to_headers": 612.7,
+              "response_evaluate": 23.8,
+              "response_wait": 9962.6,
+              "body_and_close": 223.1,
+              "remaining": 2045.8
+            },
+            "tick_releases": {
+              "request": 243,
+              "response": 243
+            }
+          },
+          "negative_residuals": {
+            "before_upstream_other": 0,
+            "remaining": 0
+          }
+        },
+        "router": {
+          "samples": 256,
+          "post_handshake_p95_us": 4317,
+          "p95_us": 11533,
+          "slowest_5pct": {
+            "n": 13,
+            "mean_us": {
+              "total": 17989,
+              "tcp": 234.6,
+              "tls": 12327,
+              "request_evaluate": 0,
+              "request_wait": 0,
+              "before_upstream_other": 272.5,
+              "upstream_to_headers": 1218.5,
+              "response_evaluate": 0,
+              "response_wait": 0,
+              "body_and_close": 72,
+              "remaining": 3864.3
+            },
+            "tick_releases": {
+              "request": 0,
+              "response": 0
+            }
+          },
+          "other_95pct": {
+            "n": 243,
+            "mean_us": {
+              "total": 5880.4,
+              "tcp": 218.0,
+              "tls": 3404.4,
+              "request_evaluate": 0,
+              "request_wait": 0,
+              "before_upstream_other": 237.4,
+              "upstream_to_headers": 629.2,
+              "response_evaluate": 0,
+              "response_wait": 0,
+              "body_and_close": 126.3,
+              "remaining": 1265.1
+            },
+            "tick_releases": {
+              "request": 0,
+              "response": 0
+            }
+          },
+          "negative_residuals": {
+            "before_upstream_other": 0,
+            "remaining": 0
+          }
+        },
+        "wakeup": {
+          "samples": 256,
+          "post_handshake_p95_us": 5183,
+          "p95_us": 14504,
+          "slowest_5pct": {
+            "n": 13,
+            "mean_us": {
+              "total": 20948.4,
+              "tcp": 210,
+              "tls": 9152.4,
+              "request_evaluate": 24.6,
+              "request_wait": 123.1,
+              "before_upstream_other": 495.5,
+              "upstream_to_headers": 2132.5,
+              "response_evaluate": 23.2,
+              "response_wait": 168.4,
+              "body_and_close": 86.5,
+              "remaining": 8532.3
+            },
+            "tick_releases": {
+              "request": 4,
+              "response": 1
+            }
+          },
+          "other_95pct": {
+            "n": 243,
+            "mean_us": {
+              "total": 6240.2,
+              "tcp": 228,
+              "tls": 3291.0,
+              "request_evaluate": 24.7,
+              "request_wait": 44.5,
+              "before_upstream_other": 376.4,
+              "upstream_to_headers": 663.5,
+              "response_evaluate": 24,
+              "response_wait": 95.7,
+              "body_and_close": 57.3,
+              "remaining": 1435.0
+            },
+            "tick_releases": {
+              "request": 14,
+              "response": 6
+            }
+          },
+          "negative_residuals": {
+            "before_upstream_other": 0,
+            "remaining": 0
+          }
+        },
+        "fast_poll": {
+          "samples": 256,
+          "post_handshake_p95_us": 5860,
+          "p95_us": 10051,
+          "slowest_5pct": {
+            "n": 13,
+            "mean_us": {
+              "total": 13196.2,
+              "tcp": 222.7,
+              "tls": 6745,
+              "request_evaluate": 22.9,
+              "request_wait": 720.3,
+              "before_upstream_other": 318,
+              "upstream_to_headers": 1199.3,
+              "response_evaluate": 24.4,
+              "response_wait": 1191.1,
+              "body_and_close": 70.2,
+              "remaining": 2682.2
+            },
+            "tick_releases": {
+              "request": 13,
+              "response": 13
+            }
+          },
+          "other_95pct": {
+            "n": 243,
+            "mean_us": {
+              "total": 6963.1,
+              "tcp": 225.6,
+              "tls": 3136.7,
+              "request_evaluate": 24.4,
+              "request_wait": 351.7,
+              "before_upstream_other": 428.0,
+              "upstream_to_headers": 557.1,
+              "response_evaluate": 24.3,
+              "response_wait": 684.3,
+              "body_and_close": 67.2,
+              "remaining": 1463.7
+            },
+            "tick_releases": {
+              "request": 243,
+              "response": 243
+            }
+          },
+          "negative_residuals": {
+            "before_upstream_other": 0,
+            "remaining": 0
+          }
+        }
+      }
+    },
+    {
+      "score": {
+        "wakeup": {
+          "successful_requests": 256,
+          "elapsed_seconds": 0.446,
+          "requests_per_second": 573.56,
+          "latency_ms": {
+            "median": 6.107,
+            "p95": 15.189,
+            "p99": 19.232
+          }
+        },
+        "router": {
+          "successful_requests": 256,
+          "elapsed_seconds": 0.401,
+          "requests_per_second": 638.07,
+          "latency_ms": {
+            "median": 5.441,
+            "p95": 10.615,
+            "p99": 15.389
+          }
+        },
+        "qualified": {
+          "successful_requests": 256,
+          "elapsed_seconds": 1.498,
+          "requests_per_second": 170.89,
+          "latency_ms": {
+            "median": 22.287,
+            "p95": 32.028,
+            "p99": 33.791
+          }
+        },
+        "fast_poll": {
+          "successful_requests": 256,
+          "elapsed_seconds": 0.448,
+          "requests_per_second": 570.8,
+          "latency_ms": {
+            "median": 6.292,
+            "p95": 10.099,
+            "p99": 15.379
+          }
+        }
+      },
+      "diagnostic": {
+        "fast_poll": {
+          "samples": 256,
+          "post_handshake_p95_us": 5830,
+          "p95_us": 10586,
+          "slowest_5pct": {
+            "n": 13,
+            "mean_us": {
+              "total": 13282.8,
+              "tcp": 180.1,
+              "tls": 7085,
+              "request_evaluate": 27.1,
+              "request_wait": 1449.3,
+              "before_upstream_other": 417.1,
+              "upstream_to_headers": 797.2,
+              "response_evaluate": 21.9,
+              "response_wait": 1445.7,
+              "body_and_close": 46.8,
+              "remaining": 1812.6
+            },
+            "tick_releases": {
+              "request": 13,
+              "response": 13
+            }
+          },
+          "other_95pct": {
+            "n": 243,
+            "mean_us": {
+              "total": 6700.1,
+              "tcp": 207.8,
+              "tls": 3115.5,
+              "request_evaluate": 24.0,
+              "request_wait": 327.4,
+              "before_upstream_other": 412.0,
+              "upstream_to_headers": 564.9,
+              "response_evaluate": 23.6,
+              "response_wait": 623.8,
+              "body_and_close": 54.1,
+              "remaining": 1347.0
+            },
+            "tick_releases": {
+              "request": 243,
+              "response": 243
+            }
+          },
+          "negative_residuals": {
+            "before_upstream_other": 0,
+            "remaining": 0
+          }
+        },
+        "qualified": {
+          "samples": 256,
+          "post_handshake_p95_us": 21657,
+          "p95_us": 27431,
+          "slowest_5pct": {
+            "n": 13,
+            "mean_us": {
+              "total": 30773.4,
+              "tcp": 639.6,
+              "tls": 6872.2,
+              "request_evaluate": 24.7,
+              "request_wait": 9301.7,
+              "before_upstream_other": 380.4,
+              "upstream_to_headers": 644.8,
+              "response_evaluate": 24.2,
+              "response_wait": 9502.2,
+              "body_and_close": 231.3,
+              "remaining": 3152.4
+            },
+            "tick_releases": {
+              "request": 13,
+              "response": 13
+            }
+          },
+          "other_95pct": {
+            "n": 243,
+            "mean_us": {
+              "total": 21845.9,
+              "tcp": 681.6,
+              "tls": 3978.0,
+              "request_evaluate": 25.7,
+              "request_wait": 3540.6,
+              "before_upstream_other": 385.9,
+              "upstream_to_headers": 625.1,
+              "response_evaluate": 23.2,
+              "response_wait": 9931.1,
+              "body_and_close": 269.3,
+              "remaining": 2385.6
+            },
+            "tick_releases": {
+              "request": 243,
+              "response": 243
+            }
+          },
+          "negative_residuals": {
+            "before_upstream_other": 0,
+            "remaining": 0
+          }
+        },
+        "router": {
+          "samples": 256,
+          "post_handshake_p95_us": 4943,
+          "p95_us": 9885,
+          "slowest_5pct": {
+            "n": 13,
+            "mean_us": {
+              "total": 14901.2,
+              "tcp": 220.2,
+              "tls": 7989.5,
+              "request_evaluate": 0,
+              "request_wait": 0,
+              "before_upstream_other": 379.6,
+              "upstream_to_headers": 1835.1,
+              "response_evaluate": 0,
+              "response_wait": 0,
+              "body_and_close": 210.8,
+              "remaining": 4265.8
+            },
+            "tick_releases": {
+              "request": 0,
+              "response": 0
+            }
+          },
+          "other_95pct": {
+            "n": 243,
+            "mean_us": {
+              "total": 5480.6,
+              "tcp": 200.2,
+              "tls": 3073.0,
+              "request_evaluate": 0,
+              "request_wait": 0,
+              "before_upstream_other": 216.3,
+              "upstream_to_headers": 630.7,
+              "response_evaluate": 0,
+              "response_wait": 0,
+              "body_and_close": 86.5,
+              "remaining": 1273.9
+            },
+            "tick_releases": {
+              "request": 0,
+              "response": 0
+            }
+          },
+          "negative_residuals": {
+            "before_upstream_other": 0,
+            "remaining": 0
+          }
+        },
+        "wakeup": {
+          "samples": 256,
+          "post_handshake_p95_us": 4528,
+          "p95_us": 20291,
+          "slowest_5pct": {
+            "n": 13,
+            "mean_us": {
+              "total": 25028.7,
+              "tcp": 173,
+              "tls": 15269,
+              "request_evaluate": 27.7,
+              "request_wait": 33.5,
+              "before_upstream_other": 404.2,
+              "upstream_to_headers": 5993.1,
+              "response_evaluate": 24.7,
+              "response_wait": 113.7,
+              "body_and_close": 53,
+              "remaining": 2936.8
+            },
+            "tick_releases": {
+              "request": 1,
+              "response": 4
+            }
+          },
+          "other_95pct": {
+            "n": 243,
+            "mean_us": {
+              "total": 6016.0,
+              "tcp": 201.8,
+              "tls": 3196.3,
+              "request_evaluate": 23.2,
+              "request_wait": 44.5,
+              "before_upstream_other": 386,
+              "upstream_to_headers": 617.9,
+              "response_evaluate": 24.0,
+              "response_wait": 81.7,
+              "body_and_close": 53.2,
+              "remaining": 1387.4
+            },
+            "tick_releases": {
+              "request": 14,
+              "response": 7
+            }
+          },
+          "negative_residuals": {
+            "before_upstream_other": 0,
+            "remaining": 0
+          }
+        }
+      }
+    }
+  ],
+  "interleaved": [
+    {
+      "round": 1,
+      "candidate": "fast_poll",
+      "samples_each": 256,
+      "p95_ms": {
+        "router": 6.711,
+        "fast_poll": 8.597
+      },
+      "added_p95_ms": 1.886
+    },
+    {
+      "round": 1,
+      "candidate": "wakeup",
+      "samples_each": 256,
+      "p95_ms": {
+        "router": 8.103,
+        "wakeup": 7.537
+      },
+      "added_p95_ms": -0.566
+    },
+    {
+      "round": 2,
+      "candidate": "wakeup",
+      "samples_each": 256,
+      "p95_ms": {
+        "router": 7.105,
+        "wakeup": 8.474
+      },
+      "added_p95_ms": 1.369
+    },
+    {
+      "round": 2,
+      "candidate": "fast_poll",
+      "samples_each": 256,
+      "p95_ms": {
+        "router": 7.764,
+        "fast_poll": 8.773
+      },
+      "added_p95_ms": 1.009
+    },
+    {
+      "round": 3,
+      "candidate": "fast_poll",
+      "samples_each": 256,
+      "p95_ms": {
+        "router": 7.43,
+        "fast_poll": 8.396
+      },
+      "added_p95_ms": 0.966
+    },
+    {
+      "round": 3,
+      "candidate": "wakeup",
+      "samples_each": 256,
+      "p95_ms": {
+        "router": 8.333,
+        "wakeup": 8.035
+      },
+      "added_p95_ms": -0.298
+    },
+    {
+      "round": 4,
+      "candidate": "wakeup",
+      "samples_each": 256,
+      "p95_ms": {
+        "router": 8.343,
+        "wakeup": 7.431
+      },
+      "added_p95_ms": -0.912
+    },
+    {
+      "round": 4,
+      "candidate": "fast_poll",
+      "samples_each": 256,
+      "p95_ms": {
+        "router": 7.667,
+        "fast_poll": 9.744
+      },
+      "added_p95_ms": 2.077
+    }
+  ]
+}

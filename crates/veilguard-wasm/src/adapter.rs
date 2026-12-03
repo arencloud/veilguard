@@ -91,7 +91,7 @@ impl Root {
             #[cfg(feature = "lab-timing")]
             let timing = slot
                 .decision_events
-                .then(|| crate::timing::at_release(response))
+                .then(|| crate::timing::at_release(response, _source))
                 .flatten();
             let result = if response {
                 hostcalls::resume_http_response()

@@ -3,9 +3,12 @@
 
 import argparse
 import json
+import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "tests/mesh/lab"))
+import phase2_pin
 GROUPS = {
     "all": {"sidecar", "ambient", "ingress", "egress"},
     "sidecar": {"sidecar"},
@@ -27,7 +30,7 @@ def summary(private):
     baseline = json.loads(
         (ROOT / "deploy/istio/phase1-paired-artifact.json").read_bytes()
     )
-    candidate = json.loads((ROOT / "tests/mesh/phase2-candidate.json").read_bytes())
+    candidate = phase2_pin.selected(private)
     cleanup = json.loads((private / "cleanup-receipt.json").read_bytes())
     assert all(
         cleanup.get(key) is True

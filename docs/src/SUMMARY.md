@@ -28,6 +28,7 @@
 - [Artifact loading and activation](host-activation.md)
 - [Development phases](roadmap.md)
 - [Phase 2: bounded JSON implementation plan](phase2.md)
+  - [Latency on the slowest requests](phase2-latency.md)
 - [Testing and acceptance](testing.md)
 - [Operations and incidents](operations.md)
 - [Versioning and releases](versioning.md)

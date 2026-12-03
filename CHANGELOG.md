@@ -4,6 +4,10 @@ Release history and development changes. Dates use ISO 8601.
 
 ## Unreleased · Phase 2
 
+- Added same-request timing for fresh TLS, upstream responses, and both holder
+  waits. All 12,288 timed exchanges passed. Selected the queue prototype for
+  mesh qualification after alternating it with the router control.
+
 - Measured the 8 KiB request and response paths separately. The holder's 10 ms
   timer dominated JSON evaluation. Local 1 ms timer and queue experiments each
   met the end-to-end target in two of four rounds. The queue recovered from

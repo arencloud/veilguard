@@ -16,6 +16,8 @@ import traceback
 
 ROOT = Path(__file__).resolve().parents[1]
 HELPERS = ROOT / "tests/mesh/lab"
+sys.path.insert(0, str(HELPERS))
+import phase2_pin
 PHASE2_STAGES = ("phase2_auth", "phase2_http2")
 STAGES = (
     "setup",
@@ -31,8 +33,8 @@ STAGES = (
 )
 
 
-def prepare(private, settings):
-    if (private / "state.json").exists():
+def prepare(private, settings, candidate):
+    if (private / "state.json").exists() or (private / "phase2-profile").exists():
         raise ValueError("Preparation requires a new private directory")
     config = json.loads(settings.read_text())
     if set(config) != {"context", "control_plane"}:
@@ -81,6 +83,7 @@ def prepare(private, settings):
         ("lab/phase1-fault-artifact.json", "fault-artifact.json"),
     ):
         (private / name).write_bytes((ROOT / "deploy/istio" / source).read_bytes())
+    (private / "phase2-profile").write_text(candidate + "\n")
     print(
         "Private baseline prepared; no cluster resource has been changed.", flush=True
     )
@@ -142,6 +145,7 @@ def main():
         raise SystemExit("Mesh acceptance requires enabled Python assertions.")
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--private-dir", required=True, type=Path)
+    parser.add_argument("--candidate", choices=phase2_pin.PINS, help="Phase 2 candidate selected during prepare")
     parser.add_argument(
         "--settings", type=Path, help="private JSON used only by prepare"
     )
@@ -155,6 +159,8 @@ def main():
     )
     parser.add_argument("--acknowledge-isolated-lab", action="store_true")
     args = parser.parse_args()
+    if args.candidate is not None and args.stage != "prepare":
+        parser.error("--candidate is selected during prepare")
     private = args.private_dir.resolve()
     if not private.is_relative_to(ROOT / "tmp") or private == ROOT / "tmp":
         parser.error(
@@ -169,11 +175,10 @@ def main():
         if args.stage == "prepare":
             if args.settings is None:
                 raise ValueError("Preparation requires private settings")
-            prepare(private, args.settings)
+            prepare(private, args.settings, args.candidate or "qualified")
             return
         if not args.acknowledge_isolated_lab:
             raise ValueError("Explicit isolated-lab acknowledgment required")
-        sys.path.insert(0, str(HELPERS))
         import lab as m
 
         if args.stage == "cleanup":
@@ -232,7 +237,7 @@ def main():
                 )
                 normal = json.loads((private / "artifact.json").read_text())
                 if stage in PHASE2_STAGES:
-                    candidate = json.loads((ROOT / "tests/mesh/phase2-candidate.json").read_bytes())
+                    candidate = phase2_pin.selected(private)
                     stage_artifact = {
                         "candidate_wasm_sha256": candidate["wasm_sha256"],
                         "candidate_image": candidate["image"],

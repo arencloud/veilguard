@@ -4,6 +4,7 @@ import json
 import time
 
 import lab as m
+import phase2_pin
 from profiles import Profile, selected_profiles
 from lifecycle_auth import close, sealed
 from maintenance import health, network_barrier, wait_barrier
@@ -73,7 +74,7 @@ def configuration():
 
 def run(p):
     baseline = json.loads((m.PRIVATE / "artifact.json").read_text())
-    candidate = json.loads((m.ROOT / "tests/mesh/phase2-candidate.json").read_text())
+    candidate = phase2_pin.selected(m.PRIVATE)
     assert health(p)["ready"], (
         "Establish a positive health baseline before closing the independent barrier"
     )

@@ -55,9 +55,9 @@ The unreleased candidate passed request and response enforcement and a return
 to v0.1.0 on all four mesh attachments. The 8 KiB local benchmark measured
 16.17 ms added p95 against the 2 ms target. Timing separated the 9–11 ms p95 wait for the holder from 30–36 µs
 of JSON evaluation. A local queue prototype reduced the holder wait to under
-0.31 ms at p95. End-to-end latency met the target in two of four runs. Next,
-attribute the remaining tail on the same requests, then requalify the selected
-module on the mesh. See the [holder benchmark](phase2.md#where-the-holder-spends-time).
+0.31 ms at p95. End-to-end latency met the target in two of four runs. The same-request study selected the queue build for
+four-attachment functional testing. The fresh-connection performance target
+remains open. See the [latency results and selection](phase2-latency.md).
 
 **Depends on:** proven callback, blocking, and memory semantics.
 
