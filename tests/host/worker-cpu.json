@@ -1,0 +1,105 @@
+{
+  "format": "veilguard.phase2.worker-cpu/1",
+  "synthetic_only": true,
+  "envoy_image": "envoyproxy/envoy@sha256:8de97e654644827d62afdbf7e1d3dc9fee01a8690d410dd1c63a30dc6b6cecbb",
+  "pinned_wasm_sha256": "b942aa08e35e1a3dd422b083b9be3d8a3bc0d9161b73f55c19e3d10c1cbeffe5",
+  "workers": 2,
+  "clients": 4,
+  "fresh_mtls": true,
+  "cpu_quota_us": 100000,
+  "cpu_period_us": 100000,
+  "memory_limit_mib": 128,
+  "input_bytes": 8192,
+  "warmup_per_proxy": 16,
+  "timed_per_proxy": 256,
+  "rounds": [
+    {
+      "router": {
+        "workers_total_us": 398337,
+        "cgroup_usage_us": 408381,
+        "p95_ms": 8.243
+      },
+      "pinned": {
+        "workers_total_us": 469775,
+        "cgroup_usage_us": 480482,
+        "p95_ms": 10.084
+      },
+      "quiet_sink": {
+        "workers_total_us": 460855,
+        "cgroup_usage_us": 471425,
+        "p95_ms": 16.077
+      },
+      "marker_only": {
+        "workers_total_us": 453027,
+        "cgroup_usage_us": 464233,
+        "p95_ms": 15.346
+      }
+    },
+    {
+      "pinned": {
+        "workers_total_us": 479550,
+        "cgroup_usage_us": 489927,
+        "p95_ms": 16.723
+      },
+      "marker_only": {
+        "workers_total_us": 469358,
+        "cgroup_usage_us": 480661,
+        "p95_ms": 10.076
+      },
+      "router": {
+        "workers_total_us": 394070,
+        "cgroup_usage_us": 403937,
+        "p95_ms": 7.975
+      },
+      "quiet_sink": {
+        "workers_total_us": 540203,
+        "cgroup_usage_us": 552560,
+        "p95_ms": 18.601
+      }
+    },
+    {
+      "marker_only": {
+        "workers_total_us": 489449,
+        "cgroup_usage_us": 500099,
+        "p95_ms": 13.811
+      },
+      "quiet_sink": {
+        "workers_total_us": 477898,
+        "cgroup_usage_us": 489588,
+        "p95_ms": 16.819
+      },
+      "pinned": {
+        "workers_total_us": 492721,
+        "cgroup_usage_us": 505662,
+        "p95_ms": 18.877
+      },
+      "router": {
+        "workers_total_us": 404612,
+        "cgroup_usage_us": 414579,
+        "p95_ms": 9.34
+      }
+    },
+    {
+      "quiet_sink": {
+        "workers_total_us": 456494,
+        "cgroup_usage_us": 468414,
+        "p95_ms": 13.187
+      },
+      "router": {
+        "workers_total_us": 398266,
+        "cgroup_usage_us": 408039,
+        "p95_ms": 8.404
+      },
+      "marker_only": {
+        "workers_total_us": 477449,
+        "cgroup_usage_us": 488378,
+        "p95_ms": 10.677
+      },
+      "pinned": {
+        "workers_total_us": 474229,
+        "cgroup_usage_us": 485823,
+        "p95_ms": 12.36
+      }
+    }
+  ]
+}

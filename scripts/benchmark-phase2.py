@@ -52,7 +52,7 @@ def removal_policy():
     return policy
 
 
-def start_proxy(lab, module, profile, size, policy, *, observer=None, cpu_period_us=None):
+def start_proxy(lab, module, profile, size, policy, *, observer=None, cpu_period_us=None, log_decisions=True):
     configs = [
         paired.policy(
             role,
@@ -82,7 +82,7 @@ def start_proxy(lab, module, profile, size, policy, *, observer=None, cpu_period
         memory_limit="128m",
         cpu_limit=1,
         cpu_period_us=cpu_period_us,
-        wasm_info=profile == "phase2",
+        wasm_info=profile == "phase2" and log_decisions,
         listener_buffer_bytes=max(8192, size),
     )
 

@@ -1,0 +1,152 @@
+#!/usr/bin/env python3
+"""Measure worker CPU costs on the sustained 8 KiB local mesh-candidate workload."""
+
+import argparse
+import hashlib
+import importlib.util
+import json
+from pathlib import Path
+import sys
+import time
+import traceback
+
+spec = importlib.util.spec_from_file_location("control", Path(__file__).with_name("benchmark-router-control.py"))
+control = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(control)
+phase2 = control.phase2
+
+# The first schedstat field is CPU runtime in ns. Keep thread identities local
+# so a replacement cannot masquerade as an interval on the original worker.
+WORKER_CLOCKS = """
+set -eu
+for task in /proc/1/task/*; do
+    read -r name < "$task/comm" || continue
+    case "$name" in
+        wrk:worker_0|wrk:worker_1)
+            read -r runtime delay slices < "$task/schedstat"
+            echo "$name ${task##*/} $runtime"
+            ;;
+    esac
+done
+"""
+
+
+def worker_clocks(lab, port):
+    raw = lab.docker("exec", lab.proxy_names[port], "sh", "-c", WORKER_CLOCKS)
+    clocks = {}
+    for line in raw.splitlines():
+        worker, tid, ns = line.split()
+        clocks[(worker, int(tid))] = int(ns)
+    assert len(clocks) == 2 and {w for w, _ in clocks} == {"wrk:worker_0", "wrk:worker_1"}
+    return clocks
+
+
+def measure(lab, module, profile, guest_timing):
+    policy = phase2.removal_policy()
+    if profile == "marker_only":
+        for route in policy["routes"]:
+            assert set(route["block_on"]) == {"ascii_email", "private_key_marker"}
+            route["block_on"] = ["private_key_marker"]
+    plain = profile == "router"
+    port = phase2.start_proxy(
+        lab, module, "router" if plain else "phase2", control.holder.SIZE, policy,
+        log_decisions=profile != "quiet_sink",
+    )
+    name = lab.proxy_names[port]
+    assert lab.docker("exec", name, "cat", "/sys/fs/cgroup/cpu.max") == "100000 100000"
+    original, edited = phase2.benchmark_messages(control.holder.SIZE)
+    contexts = [lab.tls_client("client") for _ in range(4)]
+    before = worker_clocks(lab, port)
+    cpu = control.cpu_counters(lab, port)
+    sample = phase2.benchmark.measure(
+        port, contexts, "/bench-plain?8192" if plain else "/bench-edited?8192",
+        original, original if plain else edited,
+    )
+    end_cpu = control.cpu_counters(lab, port)
+    after = worker_clocks(lab, port)
+    assert before.keys() == after.keys()
+    runtime = [after[k] - before[k] for k in before]
+    assert min(runtime) > 0 and sample["successful_requests"] == control.holder.COUNT
+    for context in contexts:
+        stats = context.session_stats()
+        assert stats["connect_good"] == (control.holder.COUNT + control.holder.WARMUP) // 4
+        assert stats["hits"] == 0
+    result = {
+        "workers_total_us": round(sum(runtime) / 1000),
+        "cgroup_usage_us": end_cpu["usage_usec"] - cpu["usage_usec"],
+        "p95_ms": sample["latency_ms"]["p95"],
+    }
+    if guest_timing:
+        timings = control.holder.timings(lab, port)
+        result["evaluation_us"] = {side: stats["evaluate_us"] for side, stats in timings.items()}
+    lab.docker("rm", "-f", name)
+    lab.containers.remove(name)
+    return result
+
+
+def run(module, trial, guest_timing):
+    root = phase2.host.ROOT
+    digest = hashlib.sha256(module.read_bytes()).hexdigest()
+    if guest_timing:
+        previous = json.loads((root / "tests/host/tail-benchmark.json").read_bytes())
+        assert digest == previous["wasm_sha256"]["wakeup_timing"]
+        modules = {"baseline_timing_wasm_sha256": digest}
+    else:
+        pin = json.loads((root / "tests/mesh/phase2-wakeup-acceptance.json").read_bytes())
+        assert digest == pin["candidate_wasm_sha256"]
+        modules = {"pinned_wasm_sha256": digest}
+    image = json.loads((root / "tests/host/quota-period.json").read_bytes())["envoy_image"]
+    profiles = ("router", "pinned", "marker_only", "quiet_sink")
+    if trial:
+        trial_digest = hashlib.sha256(trial.read_bytes()).hexdigest()
+        assert trial_digest != digest
+        modules["trial_timing_wasm_sha256" if guest_timing else "trial_wasm_sha256"] = trial_digest
+        profiles = ("router", "pinned", "trial", "second_router")
+    rounds = []
+    # Each lane occupies every position once and follows every other lane once.
+    for index in range(4):
+        if index:
+            time.sleep(20)
+        lab = phase2.host.Lab(image)
+        try:
+            lab.start()
+            lab.certificates()
+            row = {}
+            if guest_timing:
+                order = ("baseline_timing", "trial") if index % 2 == 0 else ("trial", "baseline_timing")
+            else:
+                order = [profiles[(index + offset) % 4] for offset in (0, 1, 3, 2)]
+            for profile in order:
+                print(f"Worker study round {index + 1} {profile}", file=sys.stderr, flush=True)
+                row[profile] = measure(
+                    lab, trial if profile == "trial" else module,
+                    "router" if profile == "second_router" else profile, guest_timing,
+                )
+            rounds.append(row)
+        except Exception:
+            (lab.temp / "worker-cpu-failure.log").write_text(traceback.format_exc())
+            raise SystemExit("Worker study failed; diagnostics retained privately.") from None
+        finally:
+            lab.close()
+    return {
+        "format": "veilguard.phase2.worker-cpu/1", "synthetic_only": True,
+        "envoy_image": image,
+        **modules,
+        "workers": 2, "clients": 4, "fresh_mtls": True, "cpu_quota_us": 100000,
+        "cpu_period_us": 100000, "memory_limit_mib": 128, "input_bytes": control.holder.SIZE,
+        "warmup_per_proxy": control.holder.WARMUP, "timed_per_proxy": control.holder.COUNT,
+        "rounds": rounds,
+    }
+
+
+if __name__ == "__main__":
+    if not __debug__:
+        raise SystemExit("Benchmark verification requires enabled assertions.")
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--queue-module", type=Path, required=True)
+    parser.add_argument("--trial-module", type=Path, help="Compare a new full-policy build with the pinned module")
+    parser.add_argument("--guest-timing", action="store_true", help="Compare policy evaluation using the two timing builds")
+    args = parser.parse_args()
+    if args.guest_timing and args.trial_module is None:
+        parser.error("--guest-timing requires a trial timing module")
+    print(json.dumps(run(args.queue_module, args.trial_module, args.guest_timing), indent=2))

@@ -47,6 +47,22 @@ fn original_values_and_names_decide_release() {
 }
 
 #[test]
+fn email_after_long_padding_still_blocks_a_removed_field() {
+    let policy = Policy::compile(POLICY).unwrap();
+    let padding = "x".repeat(2048);
+    let input = format!(r#"{{"customer":{{"email":"{padding} user\u0040example.invalid"}}}}"#);
+    assert_eq!(
+        policy.evaluate(
+            "/demo",
+            Direction::Response,
+            "application/json",
+            input.as_bytes()
+        ),
+        Err(veilguard_policy::BlockReason::DetectorMatch)
+    );
+}
+
+#[test]
 fn versions_and_fingerprints_bind_the_effective_detectors() {
     // Digest produced by the pre-detector compiler for this checked-in example.
     let legacy = Policy::compile(LEGACY).unwrap();

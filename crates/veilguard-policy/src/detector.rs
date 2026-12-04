@@ -16,6 +16,8 @@ impl Detector {
                 label.starts_with("PRIVATE KEY-----")
                     || label.starts_with("ENCRYPTED PRIVATE KEY-----")
             }),
+            // A decoded mailbox must contain an ASCII at sign.
+            Self::AsciiEmail if !text.contains('@') => false,
             Self::AsciiEmail => text
                 .split(|c: char| {
                     c.is_ascii() && !(c.is_ascii_alphanumeric() || ".+_%@-".contains(c))

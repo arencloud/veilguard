@@ -1,0 +1,106 @@
+{
+  "format": "veilguard.phase2.worker-cpu/1",
+  "synthetic_only": true,
+  "envoy_image": "envoyproxy/envoy@sha256:8de97e654644827d62afdbf7e1d3dc9fee01a8690d410dd1c63a30dc6b6cecbb",
+  "pinned_wasm_sha256": "b942aa08e35e1a3dd422b083b9be3d8a3bc0d9161b73f55c19e3d10c1cbeffe5",
+  "trial_wasm_sha256": "b8b73bf1f06922afbcd40b33ab724019d475222d8f9e931470473094b6b758c4",
+  "workers": 2,
+  "clients": 4,
+  "fresh_mtls": true,
+  "cpu_quota_us": 100000,
+  "cpu_period_us": 100000,
+  "memory_limit_mib": 128,
+  "input_bytes": 8192,
+  "warmup_per_proxy": 16,
+  "timed_per_proxy": 256,
+  "rounds": [
+    {
+      "router": {
+        "workers_total_us": 391850,
+        "cgroup_usage_us": 401603,
+        "p95_ms": 7.789
+      },
+      "pinned": {
+        "workers_total_us": 485563,
+        "cgroup_usage_us": 496630,
+        "p95_ms": 15.297
+      },
+      "second_router": {
+        "workers_total_us": 400738,
+        "cgroup_usage_us": 411004,
+        "p95_ms": 9.467
+      },
+      "trial": {
+        "workers_total_us": 487236,
+        "cgroup_usage_us": 498139,
+        "p95_ms": 16.929
+      }
+    },
+    {
+      "pinned": {
+        "workers_total_us": 484819,
+        "cgroup_usage_us": 496170,
+        "p95_ms": 17.102
+      },
+      "trial": {
+        "workers_total_us": 474310,
+        "cgroup_usage_us": 486951,
+        "p95_ms": 11.143
+      },
+      "router": {
+        "workers_total_us": 397520,
+        "cgroup_usage_us": 407300,
+        "p95_ms": 8.764
+      },
+      "second_router": {
+        "workers_total_us": 400344,
+        "cgroup_usage_us": 410413,
+        "p95_ms": 9.59
+      }
+    },
+    {
+      "trial": {
+        "workers_total_us": 493019,
+        "cgroup_usage_us": 505356,
+        "p95_ms": 18.364
+      },
+      "second_router": {
+        "workers_total_us": 411782,
+        "cgroup_usage_us": 422474,
+        "p95_ms": 10.252
+      },
+      "pinned": {
+        "workers_total_us": 473979,
+        "cgroup_usage_us": 484978,
+        "p95_ms": 12.602
+      },
+      "router": {
+        "workers_total_us": 395529,
+        "cgroup_usage_us": 405132,
+        "p95_ms": 7.506
+      }
+    },
+    {
+      "second_router": {
+        "workers_total_us": 392281,
+        "cgroup_usage_us": 402039,
+        "p95_ms": 8.685
+      },
+      "router": {
+        "workers_total_us": 390604,
+        "cgroup_usage_us": 400671,
+        "p95_ms": 9.335
+      },
+      "trial": {
+        "workers_total_us": 476407,
+        "cgroup_usage_us": 488285,
+        "p95_ms": 11.471
+      },
+      "pinned": {
+        "workers_total_us": 485548,
+        "cgroup_usage_us": 496083,
+        "p95_ms": 14.241
+      }
+    }
+  ]
+}

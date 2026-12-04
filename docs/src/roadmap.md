@@ -57,8 +57,9 @@ build added 16.17 ms at p95 on the local 8 KiB benchmark. Under sustained
 traffic the queue build met the 2 ms target in one of eight rounds at the
 original 100 ms CPU quota period. At a 10 ms period with the same one-CPU
 allowance it met the target in six of eight rounds. The fresh-connection
-performance gate remains open. The next step is to locate the queue build's
-extra CPU cost under the original limit.
+performance gate remains open. A local email-detector optimization roughly
+halved policy evaluation time on the synthetic fixture. The trial missed
+the end-to-end target in four sustained rounds. [Worker CPU study](phase2-worker-cpu.md)
 [CPU quota experiment](phase2-latency.md#does-the-cpu-quota-period-affect-sustained-latency)
 
 **Depends on:** proven callback, blocking, and memory semantics.

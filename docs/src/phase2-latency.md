@@ -115,8 +115,8 @@ exchanges per round, or 104 exchanges per row.
 With more frequent replenishment the queue proxy accumulated **more** throttled
 time while its slow exchanges completed sooner. CPU demand stayed near 491 ms
 per batch at both periods, about 82–85 ms above the corresponding router.
-The next step is to attribute that extra CPU time on the original sustained
-profile.
+The [worker CPU study](phase2-worker-cpu.md) measured the two workers directly
+and tested a change to the email detector on the original sustained profile.
 
 All 32,768 timed exchanges across the completed score and diagnostic runs
 passed. The per-round p95 values are in `tests/host/quota-period.json` and
