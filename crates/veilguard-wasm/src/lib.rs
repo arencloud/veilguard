@@ -13,3 +13,6 @@ mod timing;
 
 #[cfg(all(target_arch = "wasm32", feature = "lab-wakeup"))]
 mod wakeup;
+
+#[cfg(all(target_arch = "wasm32", feature = "lab-hostcalls"))]
+mod hostcall_profile;

@@ -1,7 +1,10 @@
 //! Optional local wake-up experiment. A hint identifies a potentially ready
 //! context. Approval, abort state and deadlines are checked by the holder.
 
+#[cfg(feature = "lab-hostcalls")]
+use crate::hostcall_profile as hostcalls;
 use crate::pair::Role;
+#[cfg(not(feature = "lab-hostcalls"))]
 use proxy_wasm::hostcalls;
 use std::{cell::OnceCell, rc::Rc};
 

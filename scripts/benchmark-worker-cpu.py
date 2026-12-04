@@ -41,7 +41,7 @@ def worker_clocks(lab, port):
     return clocks
 
 
-def measure(lab, module, profile, guest_timing):
+def measure(lab, module, profile, guest_timing, *, collect=None):
     policy = phase2.removal_policy()
     if profile == "marker_only":
         for route in policy["routes"]:
@@ -79,6 +79,8 @@ def measure(lab, module, profile, guest_timing):
     if guest_timing:
         timings = control.holder.timings(lab, port)
         result["evaluation_us"] = {side: stats["evaluate_us"] for side, stats in timings.items()}
+    if collect is not None:
+        result.update(collect(lab, port))
     lab.docker("rm", "-f", name)
     lab.containers.remove(name)
     return result

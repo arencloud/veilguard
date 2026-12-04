@@ -1,9 +1,12 @@
 //! Thin host adapter. All errors are fixed codes; no payload or identity logging.
 
 use crate::config::{Config, Direction, IdentitySource, MAX_CONFIG_BYTES, Mode};
+#[cfg(feature = "lab-hostcalls")]
+use crate::hostcall_profile as hostcalls;
 use crate::identity::is_spiffe_id;
 use crate::pair::{self, Binding, Role, State};
 use crate::stream::{Outcome, Stream};
+#[cfg(not(feature = "lab-hostcalls"))]
 use proxy_wasm::hostcalls;
 use proxy_wasm::traits::{Context, HttpContext, RootContext};
 use proxy_wasm::types::{Action, BufferType, ContextType, MapType};
@@ -247,6 +250,8 @@ impl RootContext for Root {
             Self::check_pending(id, &slot, "tick");
         }
         hostcalls::set_effective_context(self.id).expect("VG_CONTEXT");
+        #[cfg(feature = "lab-hostcalls")]
+        hostcalls::flush();
     }
 }
 

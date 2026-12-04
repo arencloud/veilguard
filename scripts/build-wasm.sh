@@ -10,6 +10,7 @@ case "${1:-}" in
   --wakeup-faults) cargo_args+=(--features lab-wakeup,lab-faults); output_name=veilguard-wakeup-fault ;;
   --fast-poll-faults) cargo_args+=(--features lab-fast-poll,lab-faults); output_name=veilguard-fast-poll-fault ;;
   --wakeup) cargo_args+=(--features lab-wakeup); output_name=veilguard-wakeup ;;
+  --hostcalls) cargo_args+=(--features lab-hostcalls); output_name=veilguard-hostcalls ;;
   --wakeup-timing) cargo_args+=(--features lab-wakeup,lab-timing); output_name=veilguard-wakeup-timing ;;
   --timing) cargo_args+=(--features lab-timing); output_name=veilguard-timing ;;
   --fast-poll) cargo_args+=(--features lab-fast-poll); output_name=veilguard-fast-poll ;;
@@ -17,7 +18,7 @@ case "${1:-}" in
   --replacement-probe-faults) cargo_args+=(--features replacement-probe,lab-faults); output_name=veilguard-replacement-probe-fault ;;
   --replacement-probe) cargo_args+=(--features replacement-probe); output_name=veilguard-replacement-probe ;;
   --paired-faults) cargo_args+=(--features paired-filter,lab-faults); output_name=veilguard-paired-fault ;;
-  *) echo 'Usage: build-wasm.sh [--wakeup-faults|--fast-poll-faults|--wakeup|--wakeup-timing|--timing|--fast-poll|--fast-poll-timing|--lab-faults|--paired|--paired-faults|--replacement-probe|--replacement-probe-faults]' >&2; exit 2 ;;
+  *) echo 'Usage: build-wasm.sh [--hostcalls|--wakeup-faults|--fast-poll-faults|--wakeup|--wakeup-timing|--timing|--fast-poll|--fast-poll-timing|--lab-faults|--paired|--paired-faults|--replacement-probe|--replacement-probe-faults]' >&2; exit 2 ;;
 esac
 rustup target add wasm32-unknown-unknown
 # Bound guest linear memory to 16 MiB. Host buffers need independent limits.
