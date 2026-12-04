@@ -102,3 +102,74 @@ trial=tmp/worker-cpu/email-trial/dist
 All 10,240 timed exchanges passed across the three studies. The digests and
 per-round measurements are in `tests/host/worker-cpu.json`,
 `tests/host/worker-cpu-trial.json`, and `tests/host/worker-cpu-evaluation.json`.
+
+## Does one worker change latency under the same CPU quota?
+
+The [approval study](phase2-approval.md) retained the ordinary build that
+prepares approval records per stream. We ran that exact Wasm with one Envoy
+worker and with two. Each had its own plain router with the same worker count.
+The question was whether serving the same traffic with a different number
+of workers changes the latency added by VeilGuard.
+
+Each of eight rounds started a new local fixture and measured four fresh
+proxies, one at a time. The router and VeilGuard runs for each worker count
+were adjacent. All eight combinations of worker-count order and router-first
+or VeilGuard-first order occurred once. Four clients sent sustained 8 KiB
+JSON over fresh HTTP/1.1 mutual-TLS connections. The same policy applied both
+detectors, removed the selected field in both directions and logged decisions.
+The runner checked the kernel's 100 ms quota per 100 ms period and the actual
+worker threads in every proxy. Each proxy had a 128 MiB memory limit.
+
+**One worker met the 2 ms target in all eight rounds. Two workers met it
+once.** Each entry is VeilGuard's p95 minus its matching router's p95,
+in milliseconds. In round one the two-worker router had the higher p95
+(13.133 ms versus 9.893 ms), giving a negative difference.
+
+| Workers | Round 1 | Round 2 | Round 3 | Round 4 | Round 5 | Round 6 | Round 7 | Round 8 | Median added p95 |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 1 | 0.547 | 1.168 | 1.435 | 0.866 | 1.461 | 0.009 | 0.668 | 0.800 | **0.83 ms** |
+| 2 | −3.240 | 7.087 | 4.196 | 5.074 | 11.541 | 6.464 | 10.084 | 11.798 | **6.78 ms** |
+
+| Workers | Proxy | Worker CPU per batch | Throttled time per batch | Throttled periods across eight batches | Requests/s |
+| ---: | --- | ---: | ---: | ---: | ---: |
+| 1 | Router | 362.5 ms | 0 ms | 0 / 36 | 662 |
+| 1 | VeilGuard | 431.3 ms | 0 ms | 0 / 46 | 572 |
+| 2 | Router | 387.0 ms | 40.4 ms | 24 / 37 | 713 |
+| 2 | VeilGuard | 455.0 ms | 102.7 ms | 31 / 40 | 602 |
+
+CPU, throttled time and requests/s are medians over eight batches. The
+median extra worker CPU over the matched router was 67.8 ms with one
+worker and 64.8 ms with two. The one-worker proxy had
+lower throughput and steadier latency. The kernel recorded zero throttled
+periods in every one-worker run and throttling in every two-worker run.
+This pattern is consistent with the workers consuming their shared CPU
+allowance earlier in a period. The counters cover whole batches and cannot
+locate a particular slow request within a throttled interval.
+
+All 8,192 timed exchanges returned the expected bytes. The two-worker profile
+remains the Phase 2 release criterion. The next local test will keep both
+workers and the original quota, then compare allowing them to run on separate
+CPUs with restricting the proxy to one logical CPU. Each arrangement needs
+its own router control.
+
+### Reproduce the worker-count comparison
+
+Use the [local Docker setup](phase2.md#integrated-build-benchmark) with cgroup
+v2. From the repository root, build the retained module from its measured
+revision. The runner verifies its digest against `tests/host/approval-retained.json`
+and selects the same pinned Envoy image.
+
+```sh
+set -e
+study=tmp/worker-count
+mkdir -p "$study/source"
+git archive bace3af | tar -x -C "$study/source"
+(cd "$study/source" && bash scripts/build-wasm.sh --wakeup)
+.tools/host-tests/bin/python scripts/benchmark-worker-cpu.py --worker-counts \
+  --queue-module "$study/source/dist/veilguard-wakeup.wasm" >"$study/results.json"
+```
+
+In `tests/host/worker-count.json`, each round lists the proxies in measurement
+order. Worker CPU sums the scheduler runtime over the observed worker threads.
+The kernel's throttling counters cover the whole proxy cgroup. Both include
+the 16 warmup exchanges. The p95 and throughput use the following 256 exchanges.

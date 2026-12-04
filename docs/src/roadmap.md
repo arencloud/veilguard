@@ -72,10 +72,12 @@ of measured guest work per exchange. The trial missed the 2 ms target in
 all eight matched rounds and used more worker CPU in six. Phase 2 keeps
 the current per-stream approval path. [Approval study](phase2-approval.md)
 
-The next local comparison will run one Envoy worker and two Envoy workers
-under the same one-CPU limit, using a plain router control at each worker
-count. Collect worker CPU, cgroup throttling and added p95 under sustained
-fresh TLS traffic. The two-worker profile remains the release criterion.
+Under the original one-CPU quota the retained build met the 2 ms target in
+eight of eight rounds with one worker and one of eight with two. Median
+added p95 was 0.83 ms and 6.78 ms respectively. The two-worker release gate
+remains open. Next, hold the worker count at two and test whether restricting
+the proxy to one logical CPU changes throttling and added p95.
+[Worker-count comparison](phase2-worker-cpu.md#does-one-worker-change-latency-under-the-same-cpu-quota)
 
 **Depends on:** proven callback, blocking, and memory semantics.
 

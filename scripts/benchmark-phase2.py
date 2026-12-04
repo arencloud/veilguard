@@ -52,7 +52,8 @@ def removal_policy():
     return policy
 
 
-def start_proxy(lab, module, profile, size, policy, *, observer=None, cpu_period_us=None, log_decisions=True):
+def start_proxy(lab, module, profile, size, policy, *, observer=None, cpu_period_us=None,
+                log_decisions=True, workers=2):
     configs = [
         paired.policy(
             role,
@@ -76,7 +77,7 @@ def start_proxy(lab, module, profile, size, policy, *, observer=None, cpu_period
         {},
         module,
         http_filters=filters,
-        workers=2,
+        workers=workers,
         tls=True,
         require_client_certificate=True,
         memory_limit="128m",

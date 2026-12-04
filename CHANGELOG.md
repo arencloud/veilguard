@@ -4,6 +4,11 @@ Release history and development changes. Dates use ISO 8601.
 
 ## Unreleased · Phase 2
 
+- Measured the retained Wasm with matched one-worker and two-worker routers
+  under the same one-CPU quota. One worker met the 2 ms added-p95 target
+  in eight of eight rounds. Two workers met it once. All 8,192 timed
+  exchanges passed. [Worker-count comparison](docs/src/phase2-worker-cpu.md#does-one-worker-change-latency-under-the-same-cpu-quota)
+
 - Added separate local measurements for approval reads, writes, abort checks,
   queue notifications and record preparation. Retained per-stream preparation
   after a configuration-time trial missed the 2 ms target in eight matched
