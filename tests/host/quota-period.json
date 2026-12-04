@@ -1,0 +1,328 @@
+{
+  "format": "veilguard.phase2.quota-period/1",
+  "synthetic_only": true,
+  "envoy_image": "envoyproxy/envoy@sha256:8de97e654644827d62afdbf7e1d3dc9fee01a8690d410dd1c63a30dc6b6cecbb",
+  "candidate_wasm_sha256": "b942aa08e35e1a3dd422b083b9be3d8a3bc0d9161b73f55c19e3d10c1cbeffe5",
+  "input_bytes": 8192,
+  "clients": 4,
+  "workers": 2,
+  "proxy_cpus": 1,
+  "memory_limit_mib": 128,
+  "fresh_mtls": true,
+  "warmup_per_proxy": 16,
+  "timed_per_proxy": 256,
+  "period_us": {
+    "default": 100000,
+    "short": 10000
+  },
+  "cpu_max_verified_per_proxy": true,
+  "round_idle_seconds": 20,
+  "fresh_lab_per_round": true,
+  "profiled": false,
+  "rounds": [
+    {
+      "default": {
+        "second_router": {
+          "first": "router",
+          "p95_ms": {
+            "router": 9.072,
+            "second_router": 7.814
+          },
+          "delta_ms": -1.258
+        },
+        "wakeup": {
+          "first": "router",
+          "p95_ms": {
+            "router": 8.072,
+            "wakeup": 10.772
+          },
+          "delta_ms": 2.7
+        }
+      },
+      "short": {
+        "second_router": {
+          "first": "router",
+          "p95_ms": {
+            "router": 8.81,
+            "second_router": 9.108
+          },
+          "delta_ms": 0.298
+        },
+        "wakeup": {
+          "first": "router",
+          "p95_ms": {
+            "router": 10.137,
+            "wakeup": 10.906
+          },
+          "delta_ms": 0.769
+        }
+      }
+    },
+    {
+      "short": {
+        "wakeup": {
+          "first": "wakeup",
+          "p95_ms": {
+            "wakeup": 10.468,
+            "router": 8.504
+          },
+          "delta_ms": 1.964
+        },
+        "second_router": {
+          "first": "second_router",
+          "p95_ms": {
+            "second_router": 8.243,
+            "router": 8.907
+          },
+          "delta_ms": -0.664
+        }
+      },
+      "default": {
+        "wakeup": {
+          "first": "wakeup",
+          "p95_ms": {
+            "wakeup": 17.385,
+            "router": 9.103
+          },
+          "delta_ms": 8.282
+        },
+        "second_router": {
+          "first": "second_router",
+          "p95_ms": {
+            "second_router": 9.003,
+            "router": 10.448
+          },
+          "delta_ms": -1.445
+        }
+      }
+    },
+    {
+      "default": {
+        "wakeup": {
+          "first": "wakeup",
+          "p95_ms": {
+            "wakeup": 9.004,
+            "router": 9.03
+          },
+          "delta_ms": -0.026
+        },
+        "second_router": {
+          "first": "second_router",
+          "p95_ms": {
+            "second_router": 9.995,
+            "router": 8.299
+          },
+          "delta_ms": 1.696
+        }
+      },
+      "short": {
+        "wakeup": {
+          "first": "wakeup",
+          "p95_ms": {
+            "wakeup": 10.258,
+            "router": 8.163
+          },
+          "delta_ms": 2.095
+        },
+        "second_router": {
+          "first": "second_router",
+          "p95_ms": {
+            "second_router": 8.559,
+            "router": 9.14
+          },
+          "delta_ms": -0.581
+        }
+      }
+    },
+    {
+      "short": {
+        "second_router": {
+          "first": "router",
+          "p95_ms": {
+            "router": 9.053,
+            "second_router": 9.84
+          },
+          "delta_ms": 0.787
+        },
+        "wakeup": {
+          "first": "router",
+          "p95_ms": {
+            "router": 8.912,
+            "wakeup": 9.624
+          },
+          "delta_ms": 0.712
+        }
+      },
+      "default": {
+        "second_router": {
+          "first": "router",
+          "p95_ms": {
+            "router": 8.326,
+            "second_router": 9.548
+          },
+          "delta_ms": 1.222
+        },
+        "wakeup": {
+          "first": "router",
+          "p95_ms": {
+            "router": 9.499,
+            "wakeup": 14.347
+          },
+          "delta_ms": 4.848
+        }
+      }
+    },
+    {
+      "default": {
+        "second_router": {
+          "first": "second_router",
+          "p95_ms": {
+            "second_router": 7.831,
+            "router": 8.533
+          },
+          "delta_ms": -0.702
+        },
+        "wakeup": {
+          "first": "wakeup",
+          "p95_ms": {
+            "wakeup": 17.048,
+            "router": 8.646
+          },
+          "delta_ms": 8.402
+        }
+      },
+      "short": {
+        "second_router": {
+          "first": "second_router",
+          "p95_ms": {
+            "second_router": 9.255,
+            "router": 9.334
+          },
+          "delta_ms": -0.079
+        },
+        "wakeup": {
+          "first": "wakeup",
+          "p95_ms": {
+            "wakeup": 10.161,
+            "router": 8.78
+          },
+          "delta_ms": 1.381
+        }
+      }
+    },
+    {
+      "short": {
+        "wakeup": {
+          "first": "router",
+          "p95_ms": {
+            "router": 8.558,
+            "wakeup": 10.349
+          },
+          "delta_ms": 1.791
+        },
+        "second_router": {
+          "first": "router",
+          "p95_ms": {
+            "router": 8.787,
+            "second_router": 9.125
+          },
+          "delta_ms": 0.338
+        }
+      },
+      "default": {
+        "wakeup": {
+          "first": "router",
+          "p95_ms": {
+            "router": 8.771,
+            "wakeup": 21.28
+          },
+          "delta_ms": 12.509
+        },
+        "second_router": {
+          "first": "router",
+          "p95_ms": {
+            "router": 9.079,
+            "second_router": 8.76
+          },
+          "delta_ms": -0.319
+        }
+      }
+    },
+    {
+      "default": {
+        "wakeup": {
+          "first": "router",
+          "p95_ms": {
+            "router": 7.857,
+            "wakeup": 18.928
+          },
+          "delta_ms": 11.071
+        },
+        "second_router": {
+          "first": "router",
+          "p95_ms": {
+            "router": 8.9,
+            "second_router": 13.615
+          },
+          "delta_ms": 4.715
+        }
+      },
+      "short": {
+        "wakeup": {
+          "first": "router",
+          "p95_ms": {
+            "router": 9.297,
+            "wakeup": 11.526
+          },
+          "delta_ms": 2.229
+        },
+        "second_router": {
+          "first": "router",
+          "p95_ms": {
+            "router": 8.348,
+            "second_router": 8.523
+          },
+          "delta_ms": 0.175
+        }
+      }
+    },
+    {
+      "short": {
+        "second_router": {
+          "first": "second_router",
+          "p95_ms": {
+            "second_router": 9.256,
+            "router": 9.29
+          },
+          "delta_ms": -0.034
+        },
+        "wakeup": {
+          "first": "wakeup",
+          "p95_ms": {
+            "wakeup": 10.376,
+            "router": 9.133
+          },
+          "delta_ms": 1.243
+        }
+      },
+      "default": {
+        "second_router": {
+          "first": "second_router",
+          "p95_ms": {
+            "second_router": 9.012,
+            "router": 9.018
+          },
+          "delta_ms": -0.006
+        },
+        "wakeup": {
+          "first": "wakeup",
+          "p95_ms": {
+            "wakeup": 18.439,
+            "router": 9.118
+          },
+          "delta_ms": 9.321
+        }
+      }
+    }
+  ]
+}

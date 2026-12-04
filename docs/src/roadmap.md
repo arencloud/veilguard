@@ -53,13 +53,13 @@ block-before-removal tests with synthetic private-key markers and ASCII email
 addresses. Versioned decision events passed local native/Wasm parity checks.
 The original polling build and the queue build each passed request and response
 enforcement and rollback to v0.1.0 on all four mesh attachments. The polling
-build added 16.17 ms at p95 on the local 8 KiB benchmark. In the latest
-comparison the queue build met the 2 ms target in four of four rounds with
-alternating traffic and one of four rounds with separate proxy runs. The
-fresh-connection performance gate remains open. On the sustained profile the
-two plain routers differed by up to 1.68 ms. The queue build experienced CPU
-throttling in all four diagnostic rounds. The next experiment isolates the
-effect of the CPU quota period. [Router control and CPU measurements](phase2-latency.md#how-much-do-two-identical-routers-differ)
+build added 16.17 ms at p95 on the local 8 KiB benchmark. Under sustained
+traffic the queue build met the 2 ms target in one of eight rounds at the
+original 100 ms CPU quota period. At a 10 ms period with the same one-CPU
+allowance it met the target in six of eight rounds. The fresh-connection
+performance gate remains open. The next step is to locate the queue build's
+extra CPU cost under the original limit.
+[CPU quota experiment](phase2-latency.md#does-the-cpu-quota-period-affect-sustained-latency)
 
 **Depends on:** proven callback, blocking, and memory semantics.
 

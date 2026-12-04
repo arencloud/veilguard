@@ -71,9 +71,61 @@ are means over the slowest 13 end-to-end exchanges from each round, giving
 The sustained queue build used 481–489 ms of CPU per round. Its corresponding
 routers used 405–425 ms. The extra CPU demand and throttling identify a
 scheduling effect worth isolating. These counters cover the whole proxy and
-cannot attribute a particular slow request to a quota period. The next
-experiment is to vary the quota period at the same one-CPU allowance and
-repeat the sustained comparison.
+cannot attribute a particular slow request to a quota period.
+
+## Does the CPU quota period affect sustained latency?
+
+The baseline used the original Docker one-CPU limit, which supplied 100 ms of
+CPU time every 100 ms. The comparison supplied 10 ms every 10 ms. Two proxy
+workers shared the same CPU allowance at both settings. The runner verified
+the quota and period inside every proxy before its warmup.
+
+Each round ran two identical routers and the queue build against its own router
+control at both periods. All eight combinations of period order, comparison
+order and first proxy ran once. Each proxy started fresh and served 16 warmups
+and 256 timed exchanges. Both settings shared a local network, synthetic
+certificates and upstream fixture within a round. A fixed 20-second pause
+between rounds gave closed connections time to drain. The timed traffic used
+four clients and fresh mutual-TLS connections throughout.
+
+| Scored measurement | 100 ms period | 10 ms period |
+| --- | ---: | ---: |
+| Queue added p95, median of eight round deltas | 8.342 ms | 1.586 ms |
+| Queue added p95, range | −0.026 to 12.509 ms | 0.712 to 2.229 ms |
+| Queue rounds within the 2 ms budget | 1 / 8 | 6 / 8 |
+| Largest absolute difference between identical routers | 4.715 ms | 0.787 ms |
+
+The shorter period reduced the queue's added p95 in seven paired rounds.
+The median within-round reduction was 6.670 ms. This supports a contribution
+from CPU scheduling on this host. The original 100 ms benchmark remains the
+release criterion.
+
+The diagnostic run repeated the same eight rounds with client timers and
+cgroup counters. CPU and throttled time below are means per proxy batch,
+including warmup. TLS and after-TLS times are means over the slowest 13 timed
+exchanges per round, or 104 exchanges per row.
+
+| Period and proxy | CPU used | Cumulative throttled time | Periods throttled | TLS in slow exchanges | After TLS in slow exchanges |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 100 ms, router | 410.3 ms | 37.5 ms | 24 / 34 | 6.62 ms | 6.59 ms |
+| 100 ms, queue | 491.9 ms | 94.0 ms | 31 / 41 | 10.22 ms | 11.69 ms |
+| 10 ms, router | 405.6 ms | 72.3 ms | 259 / 359 | 4.96 ms | 5.15 ms |
+| 10 ms, queue | 490.6 ms | 146.2 ms | 347 / 426 | 6.21 ms | 6.67 ms |
+
+With more frequent replenishment the queue proxy accumulated **more** throttled
+time while its slow exchanges completed sooner. CPU demand stayed near 491 ms
+per batch at both periods, about 82–85 ms above the corresponding router.
+The next step is to attribute that extra CPU time on the original sustained
+profile.
+
+All 32,768 timed exchanges across the completed score and diagnostic runs
+passed. The per-round p95 values are in `tests/host/quota-period.json` and
+the client timings and cgroup counters are in `tests/host/quota-period-profile.json`.
+
+Four preliminary attempts without the inter-round pause stopped during a TLS
+handshake in round five. That round passed when run alone. The failed attempts
+produced no complete score. The timing of the failure was consistent with
+pressure on local connections, but its cause was unconfirmed.
 
 ### Reproduce the router control
 
@@ -101,6 +153,15 @@ run_control --profile >tmp/router-control/profile.json
 The repository records both p95s and their signed difference for every round
 in `tests/host/router-control.json`. The corresponding timing and CPU
 observations are in `tests/host/router-control-profile.json`.
+
+The quota-period study uses the same module and Envoy image. With the
+`run_control` shell function above, run its score and diagnostics separately.
+It requires local Docker with cgroup v2.
+
+```sh
+run_control --short-period-us 10000 >tmp/router-control/quota-score.json
+run_control --short-period-us 10000 --profile >tmp/router-control/quota-profile.json
+```
 
 ## Mesh qualification of the queue build
 

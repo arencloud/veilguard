@@ -8,6 +8,7 @@ import json
 from pathlib import Path
 import statistics
 import sys
+import time
 import traceback
 
 
@@ -47,7 +48,8 @@ def client_summary(rows):
 
 
 def control_round(
-    lab, module, policy, messages, comparison, method, order, profile_client
+    lab, module, policy, messages, comparison, method, order, profile_client,
+    *, cpu_period_us=None, expected_period_us=None
 ):
     original, edited = messages
     lanes = {}
@@ -86,8 +88,14 @@ def control_round(
     for profile in order:
         editing = profile == "wakeup"
         port = phase2.start_proxy(
-            lab, module, "phase2" if editing else "router", holder.SIZE, policy
+            lab, module, "phase2" if editing else "router", holder.SIZE, policy,
+            cpu_period_us=cpu_period_us,
         )
+        if expected_period_us is not None:
+            cpu_max = lab.docker("exec", lab.proxy_names[port], "cat", "/sys/fs/cgroup/cpu.max")
+            assert tuple(map(int, cpu_max.split())) == (expected_period_us, expected_period_us), (
+                "Measured proxy has an unexpected CPU quota or period"
+            )
         lanes[profile] = (
             port,
             [lab.tls_client("client") for _ in range(4)],
@@ -117,15 +125,7 @@ def control_round(
     return result
 
 
-def run_control(lab, module, profile_client):
-    root = holder.phase2.host.ROOT
-    mesh = json.loads((root / "tests/mesh/phase2-wakeup-acceptance.json").read_bytes())
-    digest = hashlib.sha256(module.read_bytes()).hexdigest()
-    assert digest == mesh["candidate_wasm_sha256"], "Expected the mesh-qualified queue build"
-    previous = json.loads((root / "tests/host/tail-benchmark.json").read_bytes())
-    assert lab.image == previous["envoy_image"], "Expected the original benchmark Envoy image"
-    policy = holder.phase2.removal_policy()
-    messages = holder.phase2.benchmark_messages(holder.SIZE)
+def schedule_rounds(lab, module, policy, messages, profile_client):
     rounds = []
     # Balance method order, comparison order and the first proxy across four rounds.
     for index in range(4):
@@ -141,8 +141,79 @@ def run_control(lab, module, profile_client):
                     lab, module, policy, messages, comparison, method, order, profile_client
                 )
         rounds.append(rows)
+    return rounds
+
+
+def measure_quota_round(index, image, module, policy, messages, profile_client, periods):
+    # Cross all three order choices once so none always accompanies another.
+    periods_in_order = ("short", "default") if index % 2 else ("default", "short")
+    queue_first = index in (1, 2, 5, 6)
+    comparisons = ("wakeup", "second_router") if queue_first else ("second_router", "wakeup")
+    reference_first = index in (0, 3, 5, 6)
+    rows = {}
+    lab = phase2.host.Lab(image)
+    try:
+        lab.start()
+        lab.certificates()
+        for setting in periods_in_order:
+            rows[setting] = {}
+            for comparison in comparisons:
+                order = ("router", comparison) if reference_first else (comparison, "router")
+                print(f"Quota round {index + 1} {setting} {comparison}", file=sys.stderr, flush=True)
+                rows[setting][comparison] = control_round(
+                    lab, module, policy, messages, comparison, "separate", order, profile_client,
+                    cpu_period_us=periods["short"] if setting == "short" else None,
+                    expected_period_us=periods[setting],
+                )
+    finally:
+        lab.close()
+    return rows
+
+
+def quota_rounds(lab, module, policy, messages, profile_client, short_period_us):
+    raw = lab.docker("run", "--rm", "--network", "none", "--cpus", "1",
+                     "--entrypoint", "cat", lab.image, "/sys/fs/cgroup/cpu.max")
+    quota, default_period = map(int, raw.split())
+    if quota != default_period or not 1000 <= short_period_us < default_period:
+        raise ValueError("Expected one CPU and a shorter comparison period of at least 1 ms")
+    periods = {"default": default_period, "short": short_period_us}
+    rounds = []
+    # Let recently closed local connections drain between independent rounds.
+    # Both quota settings receive the same sustained load within each round.
+    idle_seconds = 20
+    for index in range(8):
+        if index:
+            time.sleep(idle_seconds)
+        rounds.append(measure_quota_round(
+            index, lab.image, module, policy, messages, profile_client, periods,
+        ))
     return {
-        "format": "veilguard.phase2.router-control/1",
+        "period_us": periods,
+        "cpu_max_verified_per_proxy": True,
+        "round_idle_seconds": idle_seconds,
+        "fresh_lab_per_round": True,
+        "profiled": profile_client,
+        "rounds": rounds,
+    }
+
+
+def run_control(lab, module, profile_client, short_period_us=None):
+    root = holder.phase2.host.ROOT
+    mesh = json.loads((root / "tests/mesh/phase2-wakeup-acceptance.json").read_bytes())
+    digest = hashlib.sha256(module.read_bytes()).hexdigest()
+    assert digest == mesh["candidate_wasm_sha256"], "Expected the mesh-qualified queue build"
+    previous = json.loads((root / "tests/host/tail-benchmark.json").read_bytes())
+    assert lab.image == previous["envoy_image"], "Expected the original benchmark Envoy image"
+    policy = phase2.removal_policy()
+    messages = phase2.benchmark_messages(holder.SIZE)
+    if short_period_us is None:
+        study = "router-control"
+        result = {"rounds": schedule_rounds(lab, module, policy, messages, profile_client)}
+    else:
+        study = "quota-period"
+        result = quota_rounds(lab, module, policy, messages, profile_client, short_period_us)
+    return {
+        "format": f"veilguard.phase2.{study}/1",
         "synthetic_only": True,
         "envoy_image": lab.image,
         "candidate_wasm_sha256": digest,
@@ -154,7 +225,7 @@ def run_control(lab, module, profile_client):
         "fresh_mtls": True,
         "warmup_per_proxy": holder.WARMUP,
         "timed_per_proxy": holder.COUNT,
-        "rounds": rounds,
+        **result,
     }
 
 
@@ -165,15 +236,18 @@ if __name__ == "__main__":
     parser.add_argument("--queue-module", type=Path, required=True)
     parser.add_argument("--image", required=True)
     parser.add_argument("--profile", action="store_true", help="Collect client timing and cgroup counters")
+    parser.add_argument("--short-period-us", type=int, help="Compare sustained traffic at the default and shorter CPU quota periods")
     args = parser.parse_args()
     lab = phase2.host.Lab(args.image)
     try:
-        lab.start()
-        lab.certificates()
-        result = run_control(lab, args.queue_module, args.profile)
+        if args.short_period_us is None:
+            lab.start()
+            lab.certificates()
+        result = run_control(lab, args.queue_module, args.profile, args.short_period_us)
         print(json.dumps(result, indent=2))
     except Exception:
         (lab.temp / "router-control-failure.log").write_text(traceback.format_exc())
         raise SystemExit("Benchmark failed; diagnostics retained privately.") from None
     finally:
-        lab.close()
+        if args.short_period_us is None:
+            lab.close()

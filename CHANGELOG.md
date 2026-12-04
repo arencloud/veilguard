@@ -4,6 +4,11 @@ Release history and development changes. Dates use ISO 8601.
 
 ## Unreleased · Phase 2
 
+- Measured the mesh-qualified queue build under two CPU quota periods with a
+  fixed one-CPU allowance. Median added p95 under sustained traffic fell from
+  8.34 ms at 100 ms to 1.59 ms at 10 ms. The original release gate is open.
+  [Quota-period results](docs/src/phase2-latency.md#does-the-cpu-quota-period-affect-sustained-latency)
+
 - Added a plain-router control for the 8 KiB latency benchmark. The queue
   build met the 2 ms budget in one of four sustained rounds and all four
   alternating rounds. A separate diagnostic run observed CPU throttling in
