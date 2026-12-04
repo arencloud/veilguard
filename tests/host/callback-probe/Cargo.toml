@@ -13,6 +13,13 @@ crate-type = ["cdylib"]
 [dependencies]
 proxy-wasm = "=0.2.5"
 
+[features]
+dispatch-counts = []
+
+[[example]]
+name = "dispatch"
+crate-type = ["cdylib"]
+
 [profile.release]
 panic = "abort"
 strip = "symbols"

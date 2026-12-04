@@ -58,8 +58,9 @@ jobs:
       - name: Build and lint isolated callback probe
         run: |
           bash scripts/build-callback-probe.sh
+          bash scripts/build-callback-probe.sh --dispatch
           cargo fmt --manifest-path tests/host/callback-probe/Cargo.toml -- --check
-          CARGO_TARGET_DIR=target/callback-probe cargo clippy --manifest-path tests/host/callback-probe/Cargo.toml --target wasm32-unknown-unknown --locked -- -D warnings
+          CARGO_TARGET_DIR=target/callback-probe cargo clippy --manifest-path tests/host/callback-probe/Cargo.toml --lib --examples --all-features --target wasm32-unknown-unknown --locked -- -D warnings
       - name: Reproduce stock-host feasibility boundary (not Phase 1 acceptance)
         run: >-
           python3 scripts/test-stock-host.py

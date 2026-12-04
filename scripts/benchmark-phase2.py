@@ -71,6 +71,9 @@ def start_proxy(lab, module, profile, size, policy, *, observer=None, cpu_period
                 max_body_bytes=65536,
             )
     filters = [] if profile == "router" else paired.filters(*configs)
+    if profile == "dispatch":
+        for role, entry in zip(("front", "back"), filters, strict=True):
+            entry["typed_config"]["config"]["configuration"]["value"] = "dispatch-" + role
     if observer is not None:
         filters.insert(0, observer)
     return lab.proxy(
