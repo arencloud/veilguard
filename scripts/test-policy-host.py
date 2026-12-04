@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
 """Verify policy agreement and recipient-visible JSON edits under mutual TLS."""
 import argparse
+from contextlib import closing
 import copy
 import http.client
 import importlib.util
 import json
+import shutil
 import socket
 import subprocess
 import time
@@ -301,10 +303,85 @@ def event_failures(lab):
     print("Both directions emitted a single block after failed write verification or an expired deadline.")
 
 
+def approval_rollback(lab, previous):
+    """Update each role independently and verify in-flight policy snapshots."""
+    from fixture import benchmark_messages
+
+    if lab.module.read_bytes() == previous.read_bytes():
+        raise ValueError("Binary rollback requires two distinct modules")
+    policy = json.loads((paired.host.ROOT / "examples/phase2/block-policy.json").read_bytes())
+    rule = dict(policy["routes"][0], path="/bench-edited", remove_json_pointers=["/fixture"])
+    policy["routes"] = [dict(rule, id=side, direction=side) for side in ("request", "response")]
+    configs = [paired.policy(
+        role, schema_version="phase2.removal-alpha1", mode="json_removal", direction="both",
+        max_body_bytes=4096, buffer_timeout_ms=4000, require_peer_identity=True,
+        identity_source="validated_mtls_listener", policy=policy,
+    ) for role in ("front", "back")]
+    payload, edited = benchmark_messages(30)
+    path = "/bench-edited?30"
+    ctx = lab.tls_client("client")
+    for index, config in enumerate(configs):
+        port = paired.proxy(lab, previous, *configs, dynamic=True, dynamic_index=index,
+                            tls=True, require_client_certificate=True)
+        lab.wait_extension_version(port, "1")
+
+        def exchange():
+            return paired.host.request(port, path, body=payload, tls_context=ctx)
+
+        status, _, body = exchange()
+        assert status == 200 and body == edited
+        # The existing private ECDS directory is mounted read-only in this proxy.
+        shutil.copyfile(lab.module, lab.dynamic[port]["directory"] / "trial.wasm")
+        lab.update_extension(port, config, "2", module_path="/ecds/trial.wasm")
+        lab.wait_extension_version(port, "2")
+        status, _, body = exchange()
+        assert status == 200 and body == edited
+
+        # Hold a partial stream from the mixed-binary generation. A fresh request
+        # under the same revision but different policy contents must be denied.
+        before = lab.received()
+        with closing(http.client.HTTPSConnection("127.0.0.1", port, context=ctx, timeout=5)) as conn:
+            conn.putrequest("POST", path)
+            conn.putheader("Content-Type", "application/json")
+            conn.putheader("Content-Length", str(len(payload)))
+            conn.endheaders(payload[:1])
+            admin = lab.admin_ports[port]
+            stat_name = "http.lab.downstream_rq_active"
+            stats_url = f"http://127.0.0.1:{admin}/stats?filter=^http.lab.downstream_rq_active$&format=json"
+            deadline = time.monotonic() + 2
+            while time.monotonic() < deadline:
+                with urllib.request.urlopen(stats_url, timeout=1) as resp:
+                    stats = json.load(resp)["stats"]
+                if any(v["name"] == stat_name and v["value"] == 1 for v in stats):
+                    break
+                time.sleep(0.02)
+            else:
+                raise AssertionError("Partial request did not reach the listener")
+
+            skewed = copy.deepcopy(config)
+            skewed["policy"]["routes"][0]["block_on"] = ["ascii_email"]
+            lab.update_extension(port, skewed, "3", module_path="/ecds/trial.wasm")
+            lab.wait_extension_version(port, "3")
+            rejected = exchange()
+            paired.host.denied(rejected)
+            assert rejected[0] == 403 and rejected[1].get("x-veilguard-reason") == "pair-mismatch"
+            assert lab.received() == before
+            conn.send(payload[1:])
+            response = conn.getresponse()
+            assert response.status == 200 and response.read() == edited
+        assert lab.received() == before + 1
+        lab.update_extension(port, config, "4", module_path="/lab/module.wasm")
+        lab.wait_extension_version(port, "4")
+        status, _, body = exchange()
+        assert status == 200 and body == edited
+    print("Both roles passed mixed-binary redaction, same-revision skew denial, in-flight completion and binary rollback.")
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--image", required=True)
     parser.add_argument("--variant", choices=("paired", "fast-poll", "wakeup"), default="paired")
+    parser.add_argument("--rollback-module", type=Path, help="Verify trial and previous modules across ECDS rollback")
     args = parser.parse_args()
     (paired.host.ROOT / "tmp").mkdir(exist_ok=True)
     lab = paired.host.Lab(args.image)
@@ -320,5 +397,7 @@ if __name__ == "__main__":
         multiplex(lab)
         if args.variant == "wakeup":
             premature_hints(lab)
+        if args.rollback_module:
+            approval_rollback(lab, args.rollback_module)
     finally:
         lab.close()
