@@ -1,0 +1,244 @@
+{
+  "format": "veilguard.phase2.hostcalls/2",
+  "synthetic_only": true,
+  "envoy_image": "envoyproxy/envoy@sha256:8de97e654644827d62afdbf7e1d3dc9fee01a8690d410dd1c63a30dc6b6cecbb",
+  "wasm_sha256": {
+    "baseline": "68b8bf6d8b92aa233b4317f72e372d879d2edffaee7a16df37db968e39590eb0",
+    "diagnostic": "82a37a599271661031d58fb8a419e7de58fee493a5665662703d596c1989b233"
+  },
+  "workers": 2,
+  "clients": 4,
+  "fresh_mtls": true,
+  "cpu_quota_us": 100000,
+  "cpu_period_us": 100000,
+  "memory_limit_mib": 128,
+  "input_bytes": 8192,
+  "warmup_per_proxy": 16,
+  "timed_per_proxy": 256,
+  "rounds": [
+    {
+      "router": {
+        "workers_total_us": 403248,
+        "cgroup_usage_us": 413608,
+        "p95_ms": 8.628
+      },
+      "baseline": {
+        "workers_total_us": 451503,
+        "cgroup_usage_us": 462028,
+        "p95_ms": 8.864
+      },
+      "second_router": {
+        "workers_total_us": 400375,
+        "cgroup_usage_us": 410262,
+        "p95_ms": 8.891
+      },
+      "diagnostic": {
+        "workers_total_us": 490848,
+        "cgroup_usage_us": 503497,
+        "p95_ms": 18.261,
+        "hostcalls": {
+          "header_identity_read": {
+            "calls": 3264,
+            "elapsed_ns": 9836000
+          },
+          "header_write": {
+            "calls": 3536,
+            "elapsed_ns": 2393000
+          },
+          "body_buffer": {
+            "calls": 1632,
+            "elapsed_ns": 2641000
+          },
+          "state_read": {
+            "calls": 2732,
+            "elapsed_ns": 3710000
+          },
+          "state_write": {
+            "calls": 1904,
+            "elapsed_ns": 1882000
+          },
+          "abort_state": {
+            "calls": 1920,
+            "elapsed_ns": 2873000
+          },
+          "wake_queue": {
+            "calls": 2188,
+            "elapsed_ns": 3662000
+          },
+          "record_bytes": {
+            "calls": 4908,
+            "elapsed_ns": 1703000
+          }
+        }
+      }
+    },
+    {
+      "baseline": {
+        "workers_total_us": 458231,
+        "cgroup_usage_us": 468818,
+        "p95_ms": 18.922
+      },
+      "diagnostic": {
+        "workers_total_us": 477078,
+        "cgroup_usage_us": 488274,
+        "p95_ms": 16.977,
+        "hostcalls": {
+          "header_identity_read": {
+            "calls": 3264,
+            "elapsed_ns": 9529000
+          },
+          "header_write": {
+            "calls": 3536,
+            "elapsed_ns": 2357000
+          },
+          "body_buffer": {
+            "calls": 1632,
+            "elapsed_ns": 2676000
+          },
+          "state_read": {
+            "calls": 2727,
+            "elapsed_ns": 3652000
+          },
+          "state_write": {
+            "calls": 1904,
+            "elapsed_ns": 1792000
+          },
+          "abort_state": {
+            "calls": 1914,
+            "elapsed_ns": 2673000
+          },
+          "wake_queue": {
+            "calls": 2188,
+            "elapsed_ns": 3725000
+          },
+          "record_bytes": {
+            "calls": 4903,
+            "elapsed_ns": 1702000
+          }
+        }
+      },
+      "router": {
+        "workers_total_us": 393928,
+        "cgroup_usage_us": 404533,
+        "p95_ms": 7.978
+      },
+      "second_router": {
+        "workers_total_us": 393412,
+        "cgroup_usage_us": 403525,
+        "p95_ms": 8.499
+      }
+    },
+    {
+      "diagnostic": {
+        "workers_total_us": 485089,
+        "cgroup_usage_us": 496383,
+        "p95_ms": 18.66,
+        "hostcalls": {
+          "header_identity_read": {
+            "calls": 3264,
+            "elapsed_ns": 9917000
+          },
+          "header_write": {
+            "calls": 3536,
+            "elapsed_ns": 2383000
+          },
+          "body_buffer": {
+            "calls": 1632,
+            "elapsed_ns": 2728000
+          },
+          "state_read": {
+            "calls": 2727,
+            "elapsed_ns": 3966000
+          },
+          "state_write": {
+            "calls": 1904,
+            "elapsed_ns": 1936000
+          },
+          "abort_state": {
+            "calls": 1914,
+            "elapsed_ns": 2683000
+          },
+          "wake_queue": {
+            "calls": 2188,
+            "elapsed_ns": 3526000
+          },
+          "record_bytes": {
+            "calls": 4903,
+            "elapsed_ns": 1701000
+          }
+        }
+      },
+      "second_router": {
+        "workers_total_us": 398870,
+        "cgroup_usage_us": 408988,
+        "p95_ms": 8.813
+      },
+      "baseline": {
+        "workers_total_us": 457310,
+        "cgroup_usage_us": 468064,
+        "p95_ms": 19.567
+      },
+      "router": {
+        "workers_total_us": 419165,
+        "cgroup_usage_us": 429346,
+        "p95_ms": 9.204
+      }
+    },
+    {
+      "second_router": {
+        "workers_total_us": 381479,
+        "cgroup_usage_us": 391045,
+        "p95_ms": 7.118
+      },
+      "router": {
+        "workers_total_us": 384179,
+        "cgroup_usage_us": 394226,
+        "p95_ms": 8.048
+      },
+      "diagnostic": {
+        "workers_total_us": 466955,
+        "cgroup_usage_us": 477953,
+        "p95_ms": 18.195,
+        "hostcalls": {
+          "header_identity_read": {
+            "calls": 3264,
+            "elapsed_ns": 9520000
+          },
+          "header_write": {
+            "calls": 3536,
+            "elapsed_ns": 2427000
+          },
+          "body_buffer": {
+            "calls": 1632,
+            "elapsed_ns": 2612000
+          },
+          "state_read": {
+            "calls": 2730,
+            "elapsed_ns": 3679000
+          },
+          "state_write": {
+            "calls": 1904,
+            "elapsed_ns": 1732000
+          },
+          "abort_state": {
+            "calls": 1918,
+            "elapsed_ns": 2741000
+          },
+          "wake_queue": {
+            "calls": 2188,
+            "elapsed_ns": 16809000
+          },
+          "record_bytes": {
+            "calls": 4906,
+            "elapsed_ns": 1558000
+          }
+        }
+      },
+      "baseline": {
+        "workers_total_us": 482903,
+        "cgroup_usage_us": 493765,
+        "p95_ms": 18.028
+      }
+    }
+  ]
+}

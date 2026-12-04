@@ -56,42 +56,55 @@ impl Binding {
     #[must_use]
     pub fn new(config: &Config) -> Option<Self> {
         let pair = config.pair.as_ref()?;
-        let mut bytes = b"VGPAIR\x01".to_vec();
-        bytes.push(match config.mode {
-            Mode::Deny => 0,
-            Mode::SyntheticProbe => 1,
-            Mode::CompileOnly => 3,
-            Mode::JsonRemoval => 4,
-            #[cfg(feature = "replacement-probe")]
-            Mode::ReplacementProbe => 2,
-        });
-        bytes.push(match config.direction {
-            Direction::Request => 1,
-            Direction::Response => 2,
-            Direction::Both => 3,
-        });
-        bytes.push(u8::from(config.require_peer_identity));
-        bytes.push(match config.identity_source {
-            IdentitySource::DownstreamTls => 1,
-            IdentitySource::IstioPeerPrincipal => 2,
-            IdentitySource::ValidatedMtlsListener => 3,
-        });
-        bytes.extend_from_slice(&(config.max_body_bytes as u64).to_le_bytes());
-        bytes.extend_from_slice(&(config.max_active_streams as u64).to_le_bytes());
-        bytes.extend_from_slice(&config.buffer_timeout_ms.to_le_bytes());
-        if let Some(policy) = &config.policy {
-            bytes.extend_from_slice(policy.fingerprint());
-        }
-        bytes.extend_from_slice(pair.revision.as_bytes());
+        let build = || {
+            let mut bytes = b"VGPAIR\x01".to_vec();
+            bytes.push(match config.mode {
+                Mode::Deny => 0,
+                Mode::SyntheticProbe => 1,
+                Mode::CompileOnly => 3,
+                Mode::JsonRemoval => 4,
+                #[cfg(feature = "replacement-probe")]
+                Mode::ReplacementProbe => 2,
+            });
+            bytes.push(match config.direction {
+                Direction::Request => 1,
+                Direction::Response => 2,
+                Direction::Both => 3,
+            });
+            bytes.push(u8::from(config.require_peer_identity));
+            bytes.push(match config.identity_source {
+                IdentitySource::DownstreamTls => 1,
+                IdentitySource::IstioPeerPrincipal => 2,
+                IdentitySource::ValidatedMtlsListener => 3,
+            });
+            bytes.extend_from_slice(&(config.max_body_bytes as u64).to_le_bytes());
+            bytes.extend_from_slice(&(config.max_active_streams as u64).to_le_bytes());
+            bytes.extend_from_slice(&config.buffer_timeout_ms.to_le_bytes());
+            if let Some(policy) = &config.policy {
+                bytes.extend_from_slice(policy.fingerprint());
+            }
+            bytes.extend_from_slice(pair.revision.as_bytes());
+            bytes
+        };
+        #[cfg(all(target_arch = "wasm32", feature = "lab-hostcalls"))]
+        let bytes = crate::hostcall_profile::record_bytes(build);
+        #[cfg(not(all(target_arch = "wasm32", feature = "lab-hostcalls")))]
+        let bytes = build();
         Some(Self(bytes))
     }
 
     /// Encode a fixed state together with this stream's immutable configuration.
     #[must_use]
     pub fn record(&self, state: State) -> Vec<u8> {
-        let mut bytes = self.0.clone();
-        bytes.push(state as u8);
-        bytes
+        let build = || {
+            let mut bytes = self.0.clone();
+            bytes.push(state as u8);
+            bytes
+        };
+        #[cfg(all(target_arch = "wasm32", feature = "lab-hostcalls"))]
+        return crate::hostcall_profile::record_bytes(build);
+        #[cfg(not(all(target_arch = "wasm32", feature = "lab-hostcalls")))]
+        build()
     }
 }
 
