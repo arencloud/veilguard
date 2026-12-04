@@ -4,6 +4,11 @@ Release history and development changes. Dates use ISO 8601.
 
 ## Unreleased · Phase 2
 
+- Measured two Envoy workers sharing one logical CPU under the original
+  quota. Median added p95 fell from 5.52 ms to 1.30 ms, and VeilGuard
+  throughput fell from 600 to 483 requests/s. All 8,192 timed exchanges
+  passed. [CPU affinity results](docs/src/phase2-worker-cpu.md#can-two-workers-share-one-logical-cpu)
+
 - Measured the retained Wasm with matched one-worker and two-worker routers
   under the same one-CPU quota. One worker met the 2 ms added-p95 target
   in eight of eight rounds. Two workers met it once. All 8,192 timed

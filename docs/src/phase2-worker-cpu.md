@@ -147,10 +147,8 @@ allowance earlier in a period. The counters cover whole batches and cannot
 locate a particular slow request within a throttled interval.
 
 All 8,192 timed exchanges returned the expected bytes. The two-worker profile
-remains the Phase 2 release criterion. The next local test will keep both
-workers and the original quota, then compare allowing them to run on separate
-CPUs with restricting the proxy to one logical CPU. Each arrangement needs
-its own router control.
+remains the Phase 2 release criterion. The [CPU affinity comparison](#can-two-workers-share-one-logical-cpu)
+tests whether placement alone changes this result.
 
 ### Reproduce the worker-count comparison
 
@@ -173,3 +171,67 @@ In `tests/host/worker-count.json`, each round lists the proxies in measurement
 order. Worker CPU sums the scheduler runtime over the observed worker threads.
 The kernel's throttling counters cover the whole proxy cgroup. Both include
 the 16 warmup exchanges. The p95 and throughput use the following 256 exchanges.
+
+## Can two workers share one logical CPU?
+
+Both proxy configurations had two Envoy workers and a budget of 100 ms of CPU
+time per 100 ms period. With default placement, the scheduler could run the
+workers on different logical CPUs at the same time. In the single-CPU setup,
+Docker restricted the entire proxy to the first logical CPU in its default
+set. The scheduler could switch between the two workers there. The clients
+and upstream fixture used their usual placement.
+
+Before warmup and again after the timed exchanges, the runner checked the
+proxy's effective CPU set and each worker's allowed CPU list against the
+expected set. It also checked that the same two worker threads accumulated CPU
+time. These checks establish where the workers could run. The counters do
+not identify which CPU executed an individual request.
+
+Each placement had its own plain-router control. The eight rounds used the
+same balanced order, retained Wasm, four clients, fresh mutual TLS, 8 KiB
+payload and memory limit as the worker-count study. Throttling and worker
+CPU cover warmup and measurement. Latency and throughput cover the 256 timed
+exchanges per proxy.
+
+**Two workers sharing one logical CPU met the 2 ms target in seven of eight
+rounds. Default placement missed it in all eight.** Each entry is VeilGuard's
+p95 minus the matching router's p95, in milliseconds.
+
+| Placement | Round 1 | Round 2 | Round 3 | Round 4 | Round 5 | Round 6 | Round 7 | Round 8 | Median added p95 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Single CPU | 1.463 | 1.201 | 3.414 | −0.471 | 1.880 | 1.406 | 0.882 | 0.963 | **1.30 ms** |
+| Default | 3.557 | 5.579 | 2.490 | 9.748 | 5.458 | 7.747 | 11.823 | 4.488 | **5.52 ms** |
+
+| Placement | Proxy | Worker CPU per batch | Throttled time per batch | Throttled periods across eight batches | Requests/s |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Single CPU | Router | 400.2 ms | 0 ms | 0 / 44 | 551 |
+| Single CPU | VeilGuard | 477.5 ms | 0 ms | 0 / 50 | 483 |
+| Default | Router | 384.9 ms | 44.3 ms | 23 / 34 | 713 |
+| Default | VeilGuard | 459.1 ms | 102.2 ms | 32 / 40 | 600 |
+
+CPU, throttled time and requests/s are medians over eight batches. Restricting
+placement removed observed throttling and lowered added p95 in seven matched
+rounds. VeilGuard still consumed a median 79.2 ms of extra worker CPU over its
+router per batch on one CPU and 72.8 ms with default placement. The restricted
+proxy served about 20% fewer requests per second. Its 3.414 ms miss in round
+three occurred without any recorded throttling.
+
+All 8,192 timed exchanges returned the expected bytes. CPU placement helps
+explain the latency gap on this fixture. The original two-worker,
+default-placement release gate remains open.
+
+### Reproduce the affinity comparison
+
+Use the retained module and Python environment from the
+[worker-count reproduction](#reproduce-the-worker-count-comparison).
+Local Docker must expose at least two eligible logical CPUs and cgroup v2.
+
+```sh
+.tools/host-tests/bin/python scripts/benchmark-worker-cpu.py --cpu-affinity \
+  --queue-module tmp/worker-count/source/dist/veilguard-wakeup.wasm \
+  >tmp/worker-count/affinity.json
+```
+
+The aggregate record in `tests/host/cpu-affinity.json` lists the proxies in
+run order. Its `affinity` field uses `single` for one eligible logical CPU
+and `default` for the inherited set.

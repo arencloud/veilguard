@@ -19,10 +19,17 @@ phase2 = control.phase2
 # so a replacement cannot masquerade as an interval on the original worker.
 WORKER_CLOCKS = """
 set -eu
+expected=${1:-}
+if [ -n "$expected" ]; then
+    test "$(cat /sys/fs/cgroup/cpuset.cpus.effective)" = "$expected"
+fi
 for task in /proc/1/task/*; do
     read -r name < "$task/comm" || continue
     case "$name" in
         wrk:worker_*)
+            if [ -n "$expected" ]; then
+                test "$(awk '/^Cpus_allowed_list:/ {print $2}' "$task/status")" = "$expected"
+            fi
             read -r runtime delay slices < "$task/schedstat"
             echo "$name ${task##*/} $runtime"
             ;;
@@ -31,8 +38,8 @@ done
 """
 
 
-def worker_clocks(lab, port, workers=2):
-    raw = lab.docker("exec", lab.proxy_names[port], "sh", "-c", WORKER_CLOCKS)
+def worker_clocks(lab, port, workers=2, expected_cpuset=None):
+    raw = lab.docker("exec", lab.proxy_names[port], "sh", "-c", WORKER_CLOCKS, "sh", expected_cpuset or "")
     clocks = {}
     for line in raw.splitlines():
         worker, tid, ns = line.split()
@@ -42,7 +49,8 @@ def worker_clocks(lab, port, workers=2):
     return clocks
 
 
-def measure(lab, module, profile, guest_timing, *, collect=None, workers=2, throttling=False):
+def measure(lab, module, profile, guest_timing, *, collect=None, workers=2, throttling=False,
+            cpuset=None, expected_cpuset=None):
     policy = phase2.removal_policy()
     if profile == "marker_only":
         for route in policy["routes"]:
@@ -51,20 +59,20 @@ def measure(lab, module, profile, guest_timing, *, collect=None, workers=2, thro
     plain = profile == "router"
     port = phase2.start_proxy(
         lab, module, "router" if plain else "phase2", control.holder.SIZE, policy,
-        log_decisions=profile != "quiet_sink", workers=workers,
+        log_decisions=profile != "quiet_sink", workers=workers, cpuset=cpuset,
     )
     name = lab.proxy_names[port]
     assert lab.docker("exec", name, "cat", "/sys/fs/cgroup/cpu.max") == "100000 100000"
     original, edited = phase2.benchmark_messages(control.holder.SIZE)
     contexts = [lab.tls_client("client") for _ in range(4)]
-    before = worker_clocks(lab, port, workers)
+    before = worker_clocks(lab, port, workers, expected_cpuset)
     cpu = control.cpu_counters(lab, port)
     sample = phase2.benchmark.measure(
         port, contexts, "/bench-plain?8192" if plain else "/bench-edited?8192",
         original, original if plain else edited,
     )
     end_cpu = control.cpu_counters(lab, port)
-    after = worker_clocks(lab, port, workers)
+    after = worker_clocks(lab, port, workers, expected_cpuset)
     assert before.keys() == after.keys()
     runtime = [after[k] - before[k] for k in before]
     assert min(runtime) > 0 and sample["successful_requests"] == control.holder.COUNT
@@ -91,38 +99,56 @@ def measure(lab, module, profile, guest_timing, *, collect=None, workers=2, thro
     return result
 
 
-def run_worker_counts(module):
+def run_worker_counts(module, *, affinity=False):
     root = phase2.host.ROOT
     pin = json.loads((root / "tests/host/approval-retained.json").read_bytes())
     digest = hashlib.sha256(module.read_bytes()).hexdigest()
     assert digest == pin["wasm_sha256"]["trial"], "Expected the retained per-stream build"
+    study = "cpu-affinity" if affinity else "worker-count"
+    settings = ("single", "default") if affinity else (1, 2)
+    default_cpuset = None
+    single_cpu = None
     rounds = []
     for index in range(8):
         if index:
             time.sleep(20)
-        # Cross all eight combinations of worker-count order and which proxy
+        # Cross all eight combinations of setting order and which proxy
         # runs first within each matched pair. Keep each pair adjacent.
-        counts = (1, 2) if index % 2 == 0 else (2, 1)
-        candidate_first = {1: index % 4 < 2, 2: index in (0, 3, 5, 6)}
+        order = settings if index % 2 == 0 else settings[::-1]
+        candidate_first = {settings[0]: index % 4 < 2, settings[1]: index in (0, 3, 5, 6)}
         lab = phase2.host.Lab(pin["envoy_image"])
         try:
             lab.start()
             lab.certificates()
+            if affinity and default_cpuset is None:
+                # The kernel emits a canonical CPU list. The default must permit
+                # parallel execution. Keep logical CPU IDs in the private lab.
+                default_cpuset = lab.docker("run", "--rm", "--network", "none", "--entrypoint", "cat",
+                                            lab.image, "/sys/fs/cgroup/cpuset.cpus.effective")
+                single_cpu = default_cpuset.split(",")[0].split("-")[0]
+                if not single_cpu.isdecimal() or default_cpuset == single_cpu:
+                    raise ValueError("Affinity comparison needs at least two eligible logical CPUs")
             row = []
-            for workers in counts:
-                profiles = ("veilguard", "router") if candidate_first[workers] else ("router", "veilguard")
+            for setting in order:
+                workers = 2 if affinity else setting
+                cpuset = single_cpu if setting == "single" else None
+                expected_cpuset = cpuset or default_cpuset
+                profiles = ("veilguard", "router") if candidate_first[setting] else ("router", "veilguard")
                 for profile in profiles:
-                    print(f"Worker-count round {index + 1}, {workers} worker(s), {profile}", file=sys.stderr, flush=True)
-                    result = measure(lab, module, profile, False, workers=workers, throttling=True)
+                    print(f"{study} round {index + 1}, {setting}, {profile}", file=sys.stderr, flush=True)
+                    result = measure(lab, module, profile, False, workers=workers, throttling=True,
+                                     cpuset=cpuset, expected_cpuset=expected_cpuset)
+                    if affinity:
+                        result["affinity"] = setting
                     row.append(dict(workers=workers, profile=profile, **result))
             rounds.append(row)
         except Exception:
-            (lab.temp / "worker-count-failure.log").write_text(traceback.format_exc())
-            raise SystemExit("Worker-count study failed; diagnostics retained privately.") from None
+            (lab.temp / f"{study}-failure.log").write_text(traceback.format_exc())
+            raise SystemExit(f"{study} study failed; diagnostics retained privately.") from None
         finally:
             lab.close()
     return {
-        "format": "veilguard.phase2.worker-count/1", "synthetic_only": True,
+        "format": f"veilguard.phase2.{study}/1", "synthetic_only": True,
         "envoy_image": pin["envoy_image"], "wasm_sha256": digest,
         "clients": 4, "fresh_mtls": True, "cpu_quota_us": 100000, "cpu_period_us": 100000,
         "memory_limit_mib": 128, "input_bytes": control.holder.SIZE,
@@ -193,13 +219,16 @@ if __name__ == "__main__":
     parser.add_argument("--queue-module", type=Path, required=True)
     parser.add_argument("--trial-module", type=Path, help="Compare a new full-policy build with the pinned module")
     parser.add_argument("--guest-timing", action="store_true", help="Compare policy evaluation using the two timing builds")
-    parser.add_argument("--worker-counts", action="store_true", help="Compare one and two workers using the retained ordinary module")
+    schedule = parser.add_mutually_exclusive_group()
+    schedule.add_argument("--worker-counts", action="store_true", help="Compare one and two workers using the retained ordinary module")
+    schedule.add_argument("--cpu-affinity", action="store_true", help="Compare one eligible CPU with default placement using two workers")
     args = parser.parse_args()
     if args.guest_timing and args.trial_module is None:
         parser.error("--guest-timing requires a trial timing module")
-    if args.worker_counts and (args.trial_module or args.guest_timing):
-        parser.error("--worker-counts takes only the retained --queue-module")
-    result = run_worker_counts(args.queue_module) if args.worker_counts else run(
-        args.queue_module, args.trial_module, args.guest_timing
-    )
+    if args.worker_counts or args.cpu_affinity:
+        if args.trial_module or args.guest_timing:
+            parser.error("Scheduling studies take only the retained --queue-module")
+        result = run_worker_counts(args.queue_module, affinity=args.cpu_affinity)
+    else:
+        result = run(args.queue_module, args.trial_module, args.guest_timing)
     print(json.dumps(result, indent=2))

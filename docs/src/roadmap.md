@@ -75,9 +75,15 @@ the current per-stream approval path. [Approval study](phase2-approval.md)
 Under the original one-CPU quota the retained build met the 2 ms target in
 eight of eight rounds with one worker and one of eight with two. Median
 added p95 was 0.83 ms and 6.78 ms respectively. The two-worker release gate
-remains open. Next, hold the worker count at two and test whether restricting
-the proxy to one logical CPU changes throttling and added p95.
+remains open.
 [Worker-count comparison](phase2-worker-cpu.md#does-one-worker-change-latency-under-the-same-cpu-quota)
+
+With two workers sharing one logical CPU, the retained build met the target
+in seven of eight rounds and served a median 483 requests/s. With default
+placement it met the target in zero rounds and served 600 requests/s. The
+next local comparison will measure the CPU cost of invoking two minimal Wasm
+filters alongside the plain router and the enforcing pair, all under the
+original two-worker profile. [CPU affinity results](phase2-worker-cpu.md#can-two-workers-share-one-logical-cpu)
 
 **Depends on:** proven callback, blocking, and memory semantics.
 

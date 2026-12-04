@@ -150,7 +150,7 @@ class Lab:
               dynamic=False, workers=1, code=None, initial_extension=True, fixed_ports=False,
               http_wasm=None, http_filters=None, dynamic_index=0,
               require_client_certificate=False, memory_limit=None, cpu_limit=None, wasm_info=False,
-              listener_buffer_bytes=8192, cpu_period_us=None):
+              listener_buffer_bytes=8192, cpu_period_us=None, cpuset=None):
         if workers not in (1, 2):
             raise ValueError("Lab worker count must be one or two")
         cpu_args = ["--cpus", str(cpu_limit)] if cpu_limit else []
@@ -159,6 +159,8 @@ class Lab:
                 raise ValueError("An explicit CPU period requires a positive CPU limit and period")
             cpu_args = ["--cpu-period", str(cpu_period_us),
                         "--cpu-quota", str(int(cpu_limit * cpu_period_us))]
+        if cpuset is not None:
+            cpu_args.extend(["--cpuset-cpus", cpuset])
         name = self.name + "-" + str(len(self.containers))
         self.containers.append(name)
         path = self.temp / (name + ".json")
