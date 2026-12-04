@@ -4,6 +4,12 @@ Release history and development changes. Dates use ISO 8601.
 
 ## Unreleased · Phase 2
 
+- Added separate local measurements for approval reads, writes, abort checks,
+  queue notifications and record preparation. Retained per-stream preparation
+  after a configuration-time trial missed the 2 ms target in eight matched
+  rounds. Added a mixed-binary rollback test for both filter roles.
+  [Approval study](docs/src/phase2-approval.md)
+
 - Validate JSON representation headers from one snapshot per filter and
   direction. Local header and identity reads fell from 24 to 12 per exchange.
   The ordinary build met the sustained 2 ms target in one of four rounds.

@@ -31,6 +31,7 @@
   - [Latency on the slowest requests](phase2-latency.md)
   - [CPU time on the proxy workers](phase2-worker-cpu.md)
   - [Calls from Wasm into Envoy](phase2-hostcalls.md)
+  - [Checking approval before release](phase2-approval.md)
 - [Testing and acceptance](testing.md)
 - [Operations and incidents](operations.md)
 - [Versioning and releases](versioning.md)

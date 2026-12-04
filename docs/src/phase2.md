@@ -344,6 +344,8 @@ The mesh record above covers the original 10 ms polling build. The queue build
 has its own [four-attachment qualification record](phase2-latency.md#mesh-qualification-of-the-queue-build).
 The local [latency study](phase2-latency.md) explains how the two builds spent
 their time on fresh TLS connections.
+The [approval study](phase2-approval.md) records the local decision to retain
+per-stream record construction and the single-role binary rollback checks.
 
 To reproduce, extract the qualified module as shown above and use the same local Docker setup.
 

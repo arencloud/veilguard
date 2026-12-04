@@ -67,6 +67,16 @@ per exchange. It met the sustained p95 gate in one of four rounds. Approval
 state and queues accounted for the largest remaining group of timed SDK calls.
 [Hostcall measurements](phase2-hostcalls.md)
 
+Preparing expected approval records once per configuration saved about 6 µs
+of measured guest work per exchange. The trial missed the 2 ms target in
+all eight matched rounds and used more worker CPU in six. Phase 2 keeps
+the current per-stream approval path. [Approval study](phase2-approval.md)
+
+The next local comparison will run one Envoy worker and two Envoy workers
+under the same one-CPU limit, using a plain router control at each worker
+count. Collect worker CPU, cgroup throttling and added p95 under sustained
+fresh TLS traffic. The two-worker profile remains the release criterion.
+
 **Depends on:** proven callback, blocking, and memory semantics.
 
 **Deliver:** strict policy schema, JSON parser, explicit field removal, secret-marker

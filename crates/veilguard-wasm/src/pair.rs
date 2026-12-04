@@ -49,11 +49,7 @@ pub enum State {
 /// Exact configuration binding, excluding role and lab fault injection only.
 /// This is an equality contract between trusted filters, not a signature.
 #[derive(Clone)]
-pub struct Binding {
-    inspecting: Vec<u8>,
-    holding: Vec<u8>,
-    approved: Vec<u8>,
-}
+pub struct Binding(Vec<u8>);
 
 impl Binding {
     /// Snapshot every enforcement setting used by this experimental schema.
@@ -88,39 +84,27 @@ impl Binding {
                 bytes.extend_from_slice(policy.fingerprint());
             }
             bytes.extend_from_slice(pair.revision.as_bytes());
-            let record = |state: State| {
-                let mut record = Vec::with_capacity(bytes.len() + 1);
-                record.extend_from_slice(&bytes);
-                record.push(state as u8);
-                record
-            };
-            Self {
-                inspecting: record(State::Inspecting),
-                holding: record(State::Holding),
-                approved: record(State::Approved),
-            }
+            bytes
         };
         #[cfg(all(target_arch = "wasm32", feature = "lab-hostcalls"))]
-        let binding = crate::hostcall_profile::record_bytes(build);
+        let bytes = crate::hostcall_profile::record_bytes(build);
         #[cfg(not(all(target_arch = "wasm32", feature = "lab-hostcalls")))]
-        let binding = build();
-        Some(binding)
+        let bytes = build();
+        Some(Self(bytes))
     }
 
-    /// Return the owned wire record for callers that need a separate buffer.
+    /// Encode a fixed state together with this stream's immutable configuration.
     #[must_use]
     pub fn record(&self, state: State) -> Vec<u8> {
-        self.record_bytes(state).to_vec()
-    }
-
-    /// Borrow the immutable wire record for this configuration and state.
-    #[must_use]
-    pub fn record_bytes(&self, state: State) -> &[u8] {
-        match state {
-            State::Inspecting => &self.inspecting,
-            State::Holding => &self.holding,
-            State::Approved => &self.approved,
-        }
+        let build = || {
+            let mut bytes = self.0.clone();
+            bytes.push(state as u8);
+            bytes
+        };
+        #[cfg(all(target_arch = "wasm32", feature = "lab-hostcalls"))]
+        return crate::hostcall_profile::record_bytes(build);
+        #[cfg(not(all(target_arch = "wasm32", feature = "lab-hostcalls")))]
+        build()
     }
 }
 

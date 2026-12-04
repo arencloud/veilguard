@@ -30,7 +30,7 @@ struct Slot {
     deadline: Cell<Option<SystemTime>>,
     blocked: Cell<bool>,
     response: Cell<bool>,
-    binding: Option<Rc<Binding>>,
+    binding: Option<Binding>,
     holding: Cell<bool>,
     released: Cell<bool>,
     headers_passed: Cell<bool>,
@@ -38,18 +38,11 @@ struct Slot {
 
 type Slots = Rc<RefCell<BTreeMap<u32, Rc<Slot>>>>;
 
-// Publish the parsed configuration and its immutable expected records together.
-// Existing HTTP contexts retain their snapshot across later configurations.
-struct LoadedConfig {
-    settings: Rc<Config>,
-    binding: Option<Rc<Binding>>,
-}
-
 struct Root {
     #[cfg(feature = "lab-wakeup")]
     wakeup: crate::wakeup::Queue,
     id: u32,
-    config: Option<LoadedConfig>,
+    config: Option<Rc<Config>>,
     slots: Slots,
 }
 
@@ -188,10 +181,7 @@ impl RootContext for Root {
         if hostcalls::set_tick_period(Duration::from_millis(tick_ms)).is_err() {
             return true;
         }
-        self.config = Some(LoadedConfig {
-            binding: Binding::new(&config).map(Rc::new),
-            settings: Rc::new(config),
-        });
+        self.config = Some(Rc::new(config));
         true
     }
 
@@ -200,19 +190,13 @@ impl RootContext for Root {
     }
 
     fn create_http_context(&self, id: u32) -> Option<Box<dyn HttpContext>> {
-        let settings = self
-            .config
-            .as_ref()
-            .map(|loaded| Rc::clone(&loaded.settings));
-        let limit = settings.as_ref().map_or(0, |c| c.max_active_streams);
+        let limit = self.config.as_ref().map_or(0, |c| c.max_active_streams);
         let slot = Rc::new(Slot {
-            decision_events: settings
-                .as_ref()
-                .is_some_and(|c| c.mode == Mode::JsonRemoval),
-            binding: self
+            decision_events: self
                 .config
                 .as_ref()
-                .and_then(|loaded| loaded.binding.clone()),
+                .is_some_and(|c| c.mode == Mode::JsonRemoval),
+            binding: self.config.as_ref().and_then(|c| Binding::new(c)),
             ..Slot::default()
         });
         let registered = self.slots.borrow().len() < limit;
@@ -221,12 +205,12 @@ impl RootContext for Root {
         } else {
             slot.blocked.set(true);
         }
-        let body_limit = settings.as_ref().map_or(0, |c| c.max_body_bytes);
+        let body_limit = self.config.as_ref().map_or(0, |c| c.max_body_bytes);
         Some(Box::new(Http {
             #[cfg(feature = "lab-wakeup")]
             wakeup: self.wakeup.clone(),
             id,
-            config: settings,
+            config: self.config.clone(),
             slot,
             slots: self.slots.clone(),
             registered,
@@ -327,7 +311,7 @@ fn deny_slot(slot: &Slot, reason: &'static str, category: BlockReason) {
 }
 
 fn pair_matches(binding: &Binding, response: bool, holder: bool, state: State) -> bool {
-    property(vec![pair::key(response, holder)]).as_deref() == Some(binding.record_bytes(state))
+    property(vec![pair::key(response, holder)]).as_deref() == Some(binding.record(state).as_slice())
 }
 
 fn deny_host(response: bool, reason: &'static str) {
@@ -541,12 +525,13 @@ impl Http {
                     }
                 }
             }
-            let record = binding.record_bytes(if inspector {
+            let record = binding.record(if inspector {
                 State::Inspecting
             } else {
                 State::Holding
             });
-            if hostcalls::set_property(vec![pair::key(response, !inspector)], Some(record)).is_err()
+            if hostcalls::set_property(vec![pair::key(response, !inspector)], Some(&record))
+                .is_err()
             {
                 return self.deny(response, "pair-state");
             }
@@ -715,7 +700,7 @@ impl Http {
         if let Some(binding) = &self.slot.binding
             && hostcalls::set_property(
                 vec![pair::key(response, false)],
-                Some(binding.record_bytes(State::Approved)),
+                Some(&binding.record(State::Approved)),
             )
             .is_err()
         {
@@ -798,7 +783,7 @@ impl HttpContext for Http {
                 }
                 if hostcalls::set_property(
                     vec![pair::key(false, false)],
-                    Some(binding.record_bytes(State::Inspecting)),
+                    Some(&binding.record(State::Inspecting)),
                 )
                 .is_err()
                 {

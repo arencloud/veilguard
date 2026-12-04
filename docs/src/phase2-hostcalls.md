@@ -73,25 +73,29 @@ On authenticated local Envoy the trial passed request and response redaction.
 Six rejected requests delivered zero upstream headers. Concurrent HTTP/2
 editing, split-input denial and recovery after cancellation also passed.
 
+The [approval study](phase2-approval.md) separates live state reads and
+writes, abort checks, queue work and guest record preparation.
+
 ## Reproduce locally
 
 Use the [local Docker setup](phase2-latency.md#reproduce-the-router-control).
 Build the previous ordinary module and its instrumented counterpart from the
-revisions below, then build the current ordinary and diagnostic modules.
+revisions below, then build the header-snapshot trial from its measured revision.
 
 ```sh
 set -e
-mkdir -p tmp/hostcall-study/ordinary tmp/hostcall-study/instrumented
+mkdir -p tmp/hostcall-study/ordinary tmp/hostcall-study/instrumented tmp/hostcall-study/header-trial
 git archive 28287ca | tar -x -C tmp/hostcall-study/ordinary
 git archive 0d90a17 | tar -x -C tmp/hostcall-study/instrumented
+git archive f175b55 | tar -x -C tmp/hostcall-study/header-trial
 (cd tmp/hostcall-study/ordinary && bash scripts/build-wasm.sh --wakeup)
 (cd tmp/hostcall-study/instrumented && bash scripts/build-wasm.sh --hostcalls)
-bash scripts/build-wasm.sh --wakeup
-bash scripts/build-wasm.sh --hostcalls
+(cd tmp/hostcall-study/header-trial && bash scripts/build-wasm.sh --wakeup && bash scripts/build-wasm.sh --hostcalls)
+trial=tmp/hostcall-study/header-trial/dist
 baseline=tmp/hostcall-study/ordinary/dist/veilguard-wakeup.wasm
 runner=scripts/benchmark-hostcalls.py
 .tools/host-tests/bin/python "$runner" --baseline "$baseline" \
   --diagnostic tmp/hostcall-study/instrumented/dist/veilguard-hostcalls.wasm
 .tools/host-tests/bin/python "$runner" --baseline "$baseline" \
-  --diagnostic dist/veilguard-hostcalls.wasm --trial dist/veilguard-wakeup.wasm
+  --diagnostic "$trial/veilguard-hostcalls.wasm" --trial "$trial/veilguard-wakeup.wasm"
 ```
