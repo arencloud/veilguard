@@ -62,6 +62,11 @@ halved policy evaluation time on the synthetic fixture. The trial missed
 the end-to-end target in four sustained rounds. [Worker CPU study](phase2-worker-cpu.md)
 [CPU quota experiment](phase2-latency.md#does-the-cpu-quota-period-affect-sustained-latency)
 
+A subsequent local build halved header and identity reads from 24 to 12
+per exchange. It met the sustained p95 gate in one of four rounds. Approval
+state and queues accounted for the largest remaining group of timed SDK calls.
+[Hostcall measurements](phase2-hostcalls.md)
+
 **Depends on:** proven callback, blocking, and memory semantics.
 
 **Deliver:** strict policy schema, JSON parser, explicit field removal, secret-marker

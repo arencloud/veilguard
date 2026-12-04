@@ -30,6 +30,7 @@
 - [Phase 2: bounded JSON implementation plan](phase2.md)
   - [Latency on the slowest requests](phase2-latency.md)
   - [CPU time on the proxy workers](phase2-worker-cpu.md)
+  - [Calls from Wasm into Envoy](phase2-hostcalls.md)
 - [Testing and acceptance](testing.md)
 - [Operations and incidents](operations.md)
 - [Versioning and releases](versioning.md)

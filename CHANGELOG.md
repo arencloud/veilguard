@@ -4,6 +4,11 @@ Release history and development changes. Dates use ISO 8601.
 
 ## Unreleased · Phase 2
 
+- Validate JSON representation headers from one snapshot per filter and
+  direction. Local header and identity reads fell from 24 to 12 per exchange.
+  The ordinary build met the sustained 2 ms target in one of four rounds.
+  [Hostcall measurements](docs/src/phase2-hostcalls.md)
+
 - Skip email tokenization for decoded strings without an at sign. Median guest
   policy evaluation fell from 22–24 µs to 10–11 µs on the synthetic 8 KiB
   workload. End-to-end p95 still exceeded the 2 ms budget in all four trial

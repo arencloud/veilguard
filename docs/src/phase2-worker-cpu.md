@@ -69,6 +69,9 @@ Native and Wasm decisions agreed on all 16 detector cases. Denials held across
 split input and failed edits. The HTTP/2 tests passed concurrent editing,
 cancellation and recovery.
 
+The [hostcall study](phase2-hostcalls.md) follows this result through header
+validation, body copies, and the approval protocol.
+
 ## Reproduce locally
 
 Use the [local Docker benchmark setup](phase2-latency.md#reproduce-the-router-control).
@@ -78,20 +81,22 @@ records. It writes only aggregate measurements to standard output.
 
 ```sh
 set -e
-mkdir -p tmp/worker-cpu/baseline
+mkdir -p tmp/worker-cpu/baseline tmp/worker-cpu/email-trial
 git archive da87273 | tar -x -C tmp/worker-cpu/baseline
+git archive 28287ca | tar -x -C tmp/worker-cpu/email-trial
 for variant in wakeup wakeup-timing; do
   (cd tmp/worker-cpu/baseline && bash scripts/build-wasm.sh "--$variant")
-  bash scripts/build-wasm.sh "--$variant"
+  (cd tmp/worker-cpu/email-trial && bash scripts/build-wasm.sh "--$variant")
 done
 runner=scripts/benchmark-worker-cpu.py
 old=tmp/worker-cpu/baseline/dist
+trial=tmp/worker-cpu/email-trial/dist
 .tools/host-tests/bin/python "$runner" --queue-module "$old/veilguard-wakeup.wasm"
 .tools/host-tests/bin/python "$runner" --queue-module "$old/veilguard-wakeup.wasm" \
-  --trial-module dist/veilguard-wakeup.wasm
+  --trial-module "$trial/veilguard-wakeup.wasm"
 .tools/host-tests/bin/python "$runner" --guest-timing \
   --queue-module "$old/veilguard-wakeup-timing.wasm" \
-  --trial-module dist/veilguard-wakeup-timing.wasm
+  --trial-module "$trial/veilguard-wakeup-timing.wasm"
 ```
 
 All 10,240 timed exchanges passed across the three studies. The digests and

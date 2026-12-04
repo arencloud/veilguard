@@ -8,6 +8,9 @@ pub mod stream;
 #[cfg(target_arch = "wasm32")]
 mod adapter;
 
+#[cfg(any(test, target_arch = "wasm32"))]
+mod headers;
+
 #[cfg(all(target_arch = "wasm32", feature = "lab-timing"))]
 mod timing;
 

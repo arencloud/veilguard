@@ -1,0 +1,97 @@
+# What does it cost to cross from Wasm into Envoy?
+
+The [worker CPU study](phase2-worker-cpu.md) found a gap between plain Envoy and
+the paired filters after optimizing email detection. We measured four groups of
+Proxy-Wasm SDK calls on the same sustained 8 KiB JSON workload and tested one
+change to header validation.
+
+## What the timers cover
+
+| Group | Operations measured |
+| --- | --- |
+| Header and identity reads | Fetch a header map, fetch a field, read the peer identity or mutual-TLS connection properties. |
+| Header writes | Set cache control and remove stale length and validator fields before an edit. |
+| Body buffers | Read the input, write the approved representation and read it back in both directions. The subsequent byte comparison runs in guest code. |
+| Approval state and queues | Read and write stream-local pairing properties and wake-up addresses. Register, resolve, enqueue and dequeue wake-up hints. |
+
+Only the diagnostic build times these calls. Each timer brackets one SDK
+operation, including any copying done inside it. Each VM periodically emits
+four counts, four accumulated durations and a count of invalid intervals.
+The runner accepts complete batches with both decisions for every exchange,
+six body calls per exchange and valid clocks. The diagnostic records contain
+no field values, identities, payloads or stream IDs.
+
+Elapsed time can include scheduling delays and clock overhead. The worker CPU
+counter measures both proxy workers across the entire batch. Subtracting these
+two measurements would mix different clocks and different scopes.
+
+## One header snapshot per filter and direction
+
+Both the inspector and the holder already needed the full header map. Each
+also looked up content type, encoding and length individually. The JSON
+removal path now validates those fields from the same header snapshot as
+the signature, range, trailer and response-status checks. It denies encoded
+representations, missing or duplicate media types, and malformed, over-limit
+or conflicting lengths. Equal repeated lengths agree. Each filter still
+checks peer identity at request admission.
+
+## Results on the sustained profile
+
+Each cell below is the median of four batch averages per exchange. Counts and
+elapsed time include all 272 exchanges per proxy, including 16 warmups. Each
+round used a new local fixture, four fresh-mTLS clients, two workers, 128 MiB
+and the original one-CPU limit with a 100 ms quota period.
+
+| SDK operations | Previous calls | Trial calls | Previous elapsed | Trial elapsed |
+| --- | ---: | ---: | ---: | ---: |
+| Header and identity reads | 24 | 12 | 45.19 µs | 35.60 µs |
+| Header writes | 13 | 13 | 8.51 µs | 9.02 µs |
+| Body buffers | 6 | 6 | 9.82 µs | 10.09 µs |
+| Approval state and queues | 32.10 | 32.11 | 44.92 µs | 43.74 µs |
+
+For the release comparison, the ordinary binaries ran alongside the plain
+router in the same four rounds, one fresh proxy at a time. Values below are
+added p95 over that round's router for the 256 timed exchanges.
+
+| Ordinary build | Round 1 | Round 2 | Round 3 | Round 4 | Within 2 ms |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Previous JSON header checks | 11.680 ms | 11.117 ms | 6.670 ms | 0.163 ms | 1 / 4 |
+| Single header snapshot | 2.017 ms | 10.653 ms | 0.335 ms | 7.600 ms | 1 / 4 |
+
+The trial used less worker CPU than the previous build in two rounds and
+more in two. Removing twelve calls saved about 9.6 µs of measured header
+read time on this fixture. A consistent reduction in whole-worker CPU remains
+unproven. Approval-state and queue operations now have the largest measured
+elapsed total of the four groups.
+
+All 8,192 timed exchanges passed across the before and after studies. Module
+digests, per-round worker CPU, p95 and diagnostic counters are recorded in
+`tests/host/hostcall-baseline.json` and `tests/host/hostcall-comparison.json`.
+The four-attachment mesh qualification applies to its earlier pinned build.
+
+On authenticated local Envoy the trial passed request and response redaction.
+Six rejected requests delivered zero upstream headers. Concurrent HTTP/2
+editing, split-input denial and recovery after cancellation also passed.
+
+## Reproduce locally
+
+Use the [local Docker setup](phase2-latency.md#reproduce-the-router-control).
+Build the previous ordinary module and its instrumented counterpart from the
+revisions below, then build the current ordinary and diagnostic modules.
+
+```sh
+set -e
+mkdir -p tmp/hostcall-study/ordinary tmp/hostcall-study/instrumented
+git archive 28287ca | tar -x -C tmp/hostcall-study/ordinary
+git archive 0d90a17 | tar -x -C tmp/hostcall-study/instrumented
+(cd tmp/hostcall-study/ordinary && bash scripts/build-wasm.sh --wakeup)
+(cd tmp/hostcall-study/instrumented && bash scripts/build-wasm.sh --hostcalls)
+bash scripts/build-wasm.sh --wakeup
+bash scripts/build-wasm.sh --hostcalls
+baseline=tmp/hostcall-study/ordinary/dist/veilguard-wakeup.wasm
+runner=scripts/benchmark-hostcalls.py
+.tools/host-tests/bin/python "$runner" --baseline "$baseline" \
+  --diagnostic tmp/hostcall-study/instrumented/dist/veilguard-hostcalls.wasm
+.tools/host-tests/bin/python "$runner" --baseline "$baseline" \
+  --diagnostic dist/veilguard-hostcalls.wasm --trial dist/veilguard-wakeup.wasm
+```
