@@ -4,6 +4,11 @@ Release history and development changes. Dates use ISO 8601.
 
 ## Unreleased · Phase 2
 
+- Compared two minimal Wasm filters and the enforcing pair against a plain
+  router. The minimal pair added a median 1.11 ms at p95 and met the 2 ms
+  target in six of six rounds. The enforcing pair added 8.84 ms and the
+  release gate remains open. [Minimal-filter comparison](docs/src/phase2-dispatch.md)
+
 - Measured two Envoy workers sharing one logical CPU under the original
   quota. Median added p95 fell from 5.52 ms to 1.30 ms, and VeilGuard
   throughput fell from 600 to 483 requests/s. All 8,192 timed exchanges

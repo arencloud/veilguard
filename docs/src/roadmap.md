@@ -80,10 +80,16 @@ remains open.
 
 With two workers sharing one logical CPU, the retained build met the target
 in seven of eight rounds and served a median 483 requests/s. With default
-placement it met the target in zero rounds and served 600 requests/s. The
-next local comparison will measure the CPU cost of invoking two minimal Wasm
-filters alongside the plain router and the enforcing pair, all under the
-original two-worker profile. [CPU affinity results](phase2-worker-cpu.md#can-two-workers-share-one-logical-cpu)
+placement it met the target in zero rounds and served 600 requests/s.
+[CPU affinity results](phase2-worker-cpu.md#can-two-workers-share-one-logical-cpu)
+
+On the original two-worker profile, two minimal Wasm filters added a median
+10.3 ms of worker CPU per batch over the plain router. The enforcing pair
+added 71.2 ms and missed the 2 ms latency target in all six rounds. The next
+trial will use the existing header snapshot to skip removal calls for absent
+length or validator headers. Verify removal of present and repeated fields
+on the wire, retain response cache control, and score on the original profile.
+[Minimal-filter comparison](phase2-dispatch.md)
 
 **Depends on:** proven callback, blocking, and memory semantics.
 
