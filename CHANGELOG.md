@@ -4,6 +4,11 @@ Release history and development changes. Dates use ISO 8601.
 
 ## Unreleased · Phase 2
 
+- Added a plain-router control for the 8 KiB latency benchmark. The queue
+  build met the 2 ms budget in one of four sustained rounds and all four
+  alternating rounds. A separate diagnostic run observed CPU throttling in
+  every sustained queue round. [Results and reproduction](docs/src/phase2-latency.md#how-much-do-two-identical-routers-differ)
+
 - Verified the queue build on inbound sidecar, ingress gateway, egress gateway
   hop and ambient waypoint. All 128 candidate exchanges returned the expected
   edits. All four attachments passed rollback to v0.1.0, request and response

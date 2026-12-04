@@ -31,6 +31,77 @@ The alternating comparison selected the queue build for functional mesh
 testing. The original fresh-proxy result is still variable, so the performance
 release gate stays open.
 
+## How much do two identical routers differ?
+
+We repeated the comparison with the mesh-qualified queue module and added a
+pair of identical plain Envoy routers as a control. Each table entry is the
+second router's or queue build's p95 minus its own reference router's p95,
+in milliseconds. The reference ran first in rounds 1 and 4. Both comparisons
+used the same order within each round.
+
+| Traffic schedule | Comparison | Round 1 | Round 2 | Round 3 | Round 4 |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Separate proxies, sustained traffic | Router vs router | +0.632 | −1.075 | +1.679 | −0.953 |
+| Separate proxies, sustained traffic | Queue vs router | +5.693 | +11.964 | +13.719 | +1.965 |
+| Alternating 16-request blocks | Router vs router | +0.463 | +0.151 | +0.194 | −0.467 |
+| Alternating 16-request blocks | Queue vs router | +0.360 | +0.582 | +0.678 | +0.281 |
+
+All 8,192 timed exchanges passed. The largest absolute difference between
+identical routers was 1.679 ms. The queue build exceeded the 2 ms budget in
+three sustained rounds and met it in all four alternating rounds. Alternating
+gives each proxy idle time while the other serves traffic. The sustained
+profile remains an open release gate.
+
+### What changed under sustained traffic?
+
+A separate diagnostic run repeated all 8,192 exchanges with the same Wasm.
+The client measured TCP setup, TLS negotiation and time after TLS. Linux
+cgroup counters covered warmup and measurement for each proxy. The table
+summarizes the four queue-versus-router comparisons. The last two columns
+are means over the slowest 13 end-to-end exchanges from each round, giving
+52 observations per row.
+
+| Schedule and proxy | CPU periods throttled | Cumulative throttling per round | TLS in slow exchanges | After TLS in slow exchanges |
+| --- | ---: | ---: | ---: | ---: |
+| Sustained, router | 12 / 18 | 20.6–57.6 ms | 7.31 ms | 7.55 ms |
+| Sustained, queue | 16 / 21 | 96.6–138.1 ms | 13.06 ms | 10.34 ms |
+| Alternating, router | 0 / 42 | 0 ms | 5.53 ms | 4.06 ms |
+| Alternating, queue | 0 / 47 | 0 ms | 4.50 ms | 4.60 ms |
+
+The sustained queue build used 481–489 ms of CPU per round. Its corresponding
+routers used 405–425 ms. The extra CPU demand and throttling identify a
+scheduling effect worth isolating. These counters cover the whole proxy and
+cannot attribute a particular slow request to a quota period. The next
+experiment is to vary the quota period at the same one-CPU allowance and
+repeat the sustained comparison.
+
+### Reproduce the router control
+
+Use the [local Docker setup](phase2.md#integrated-build-benchmark) and extract
+the module from the pinned queue image. The runner checks its SHA-256 against
+the mesh acceptance record. Run the score and diagnostics separately.
+Both verify fresh handshakes and the expected bytes in both directions.
+
+```sh
+set -e
+mkdir -p tmp/router-control
+image=$(python3 -c 'import json; print(json.load(open("tests/mesh/phase2-wakeup-candidate.json"))["image"])')
+container=$(docker create --platform linux/amd64 "$image" /plugin.wasm)
+trap 'docker rm "$container" >/dev/null' EXIT
+docker cp "$container:/plugin.wasm" tmp/router-control/queue.wasm
+envoy=$(python3 -c 'import json; print(json.load(open("tests/host/tail-benchmark.json"))["envoy_image"])')
+run_control() {
+  .tools/host-tests/bin/python scripts/benchmark-router-control.py \
+    --queue-module tmp/router-control/queue.wasm --image "$envoy" "$@"
+}
+run_control >tmp/router-control/score.json
+run_control --profile >tmp/router-control/profile.json
+```
+
+The repository records both p95s and their signed difference for every round
+in `tests/host/router-control.json`. The corresponding timing and CPU
+observations are in `tests/host/router-control-profile.json`.
+
 ## Mesh qualification of the queue build
 
 The same queue module ran on the inbound sidecar, mutual-TLS ingress gateway,

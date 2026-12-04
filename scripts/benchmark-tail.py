@@ -91,7 +91,7 @@ def stages(headers, paired):
     return result
 
 
-def exchange(port, context, path, original, expected, paired):
+def client_exchange(port, context, path, original, expected):
     # HTTPConnection.connect supplies the same TCP setup (including TCP_NODELAY)
     # as HTTPSConnection. Time its verified TLS wrap separately.
     start = time.perf_counter_ns()
@@ -112,13 +112,17 @@ def exchange(port, context, path, original, expected, paired):
         conn.close()
     end = time.perf_counter_ns()
     assert response.status == 200 and body == expected
-    sample = stages(response.headers, paired)
-    sample.update(
+    return response.headers, dict(
         total=(end - start) // 1000,
         tcp=(connected - start) // 1000,
         tls=(secured - connected) // 1000,
         body_and_close=(end - headers_read) // 1000,
     )
+
+
+def exchange(port, context, path, original, expected, paired):
+    headers, sample = client_exchange(port, context, path, original, expected)
+    sample.update(stages(headers, paired))
     # All cross-clock terms are elapsed durations. Preserve signed residuals
     # rather than clipping clock or boundary discrepancies from the results.
     sample["remaining"] = sample["total"] - sum(sample[key] for key in STAGES[:-1])
@@ -173,6 +177,30 @@ def summarize(samples):
     }
 
 
+def alternating_p95(batch_fn, lanes, order):
+    """Use the historical 16-request windows and p95 rank for both lanes."""
+    samples = {profile: [] for profile in order}
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        def block(profile):
+            port, contexts, path, original, expected = lanes[profile]
+
+            def batch(context):
+                return batch_fn(port, context, path, original, expected, 4)
+
+            return [value for part in pool.map(batch, contexts) for value in part]
+
+        for profile in lanes:
+            block(profile)
+        for window in range(16):
+            for profile in (order if window % 2 == 0 else reversed(order)):
+                samples[profile].extend(block(profile))
+    assert all(len(times) == 256 for times in samples.values())
+    return {
+        profile: round(sorted(times)[len(times) * 95 // 100 - 1], 3)
+        for profile, times in samples.items()
+    }
+
+
 def interleaved(lab, holder):
     phase2 = holder.phase2
     policy = phase2.removal_policy()
@@ -187,54 +215,21 @@ def interleaved(lab, holder):
                 / ("veilguard-" + name.replace("_", "-") + ".wasm")
             )
             print(f"Interleaved round {index + 1} {name}", file=sys.stderr, flush=True)
-            ports = {}
-            contexts = {}
+            lanes = {}
             for profile in ("router", name):
-                ports[profile] = phase2.start_proxy(
-                    lab,
-                    module,
-                    "router" if profile == "router" else "phase2",
-                    holder.SIZE,
-                    policy,
-                )
-                contexts[profile] = [lab.tls_client("client") for _ in range(4)]
-
-            def block(profile):
                 plain = profile == "router"
-
-                def batch(context):
-                    return phase2.benchmark.request_batch(
-                        ports[profile],
-                        context,
-                        "/bench-plain?8192" if plain else "/bench-edited?8192",
-                        original,
-                        original if plain else edited,
-                        4,
-                    )
-
-                return [
-                    value
-                    for part in pool.map(batch, contexts[profile])
-                    for value in part
-                ]
-
-            samples = {"router": [], name: []}
-            with ThreadPoolExecutor(max_workers=4) as pool:
-                for profile in ports:
-                    block(profile)  # 16 warmups on each fresh proxy
-                for window in range(16):
-                    order = (
-                        ("router", name)
-                        if (index + window) % 2 == 0
-                        else (name, "router")
-                    )
-                    for profile in order:
-                        samples[profile].extend(block(profile))
-            assert all(len(times) == holder.COUNT for times in samples.values())
-            p95 = {
-                profile: round(sorted(times)[len(times) * 95 // 100 - 1], 3)
-                for profile, times in samples.items()
-            }
+                port = phase2.start_proxy(
+                    lab, module, "router" if plain else "phase2", holder.SIZE, policy
+                )
+                lanes[profile] = (
+                    port,
+                    [lab.tls_client("client") for _ in range(4)],
+                    "/bench-plain?8192" if plain else "/bench-edited?8192",
+                    original,
+                    original if plain else edited,
+                )
+            order = ("router", name) if index % 2 == 0 else (name, "router")
+            p95 = alternating_p95(phase2.benchmark.request_batch, lanes, order)
             rows.append(
                 {
                     "round": index + 1,
@@ -244,7 +239,7 @@ def interleaved(lab, holder):
                     "added_p95_ms": round(p95[name] - p95["router"], 3),
                 }
             )
-            for port in ports.values():
+            for port, *_ in lanes.values():
                 lab.docker("rm", "-f", lab.proxy_names[port])
                 lab.containers.remove(lab.proxy_names[port])
     return rows

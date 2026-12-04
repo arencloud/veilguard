@@ -56,8 +56,10 @@ enforcement and rollback to v0.1.0 on all four mesh attachments. The polling
 build added 16.17 ms at p95 on the local 8 KiB benchmark. In the latest
 comparison the queue build met the 2 ms target in four of four rounds with
 alternating traffic and one of four rounds with separate proxy runs. The
-fresh-connection performance gate remains open.
-[Latency measurements and mesh qualification](phase2-latency.md)
+fresh-connection performance gate remains open. On the sustained profile the
+two plain routers differed by up to 1.68 ms. The queue build experienced CPU
+throttling in all four diagnostic rounds. The next experiment isolates the
+effect of the CPU quota period. [Router control and CPU measurements](phase2-latency.md#how-much-do-two-identical-routers-differ)
 
 **Depends on:** proven callback, blocking, and memory semantics.
 

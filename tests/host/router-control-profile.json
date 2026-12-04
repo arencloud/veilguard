@@ -1,0 +1,712 @@
+{
+  "format": "veilguard.phase2.router-control/1",
+  "synthetic_only": true,
+  "envoy_image": "envoyproxy/envoy@sha256:8de97e654644827d62afdbf7e1d3dc9fee01a8690d410dd1c63a30dc6b6cecbb",
+  "candidate_wasm_sha256": "b942aa08e35e1a3dd422b083b9be3d8a3bc0d9161b73f55c19e3d10c1cbeffe5",
+  "input_bytes": 8192,
+  "clients": 4,
+  "workers": 2,
+  "proxy_cpus": 1,
+  "memory_limit_mib": 128,
+  "fresh_mtls": true,
+  "warmup_per_proxy": 16,
+  "timed_per_proxy": 256,
+  "rounds": [
+    {
+      "separate": {
+        "second_router": {
+          "first": "router",
+          "p95_ms": {
+            "router": 7.679,
+            "second_router": 7.991
+          },
+          "delta_ms": 0.312,
+          "diagnostics": {
+            "router": {
+              "post_tls_p95_us": 3976,
+              "slowest_n": 13,
+              "slowest_mean_us": {
+                "tcp": 191.8,
+                "tls": 6417.3,
+                "total": 13499.2,
+                "post_tls": 6890
+              },
+              "cpu_stat_delta": {
+                "usage_usec": 396157,
+                "nr_periods": 4,
+                "nr_throttled": 3,
+                "throttled_usec": 45851
+              }
+            },
+            "second_router": {
+              "post_tls_p95_us": 4070,
+              "slowest_n": 13,
+              "slowest_mean_us": {
+                "tcp": 213.7,
+                "tls": 3962.5,
+                "total": 8901.4,
+                "post_tls": 4725.2
+              },
+              "cpu_stat_delta": {
+                "usage_usec": 395760,
+                "nr_periods": 5,
+                "nr_throttled": 3,
+                "throttled_usec": 12998
+              }
+            }
+          }
+        },
+        "wakeup": {
+          "first": "router",
+          "p95_ms": {
+            "router": 8.575,
+            "wakeup": 8.657
+          },
+          "delta_ms": 0.082,
+          "diagnostics": {
+            "router": {
+              "post_tls_p95_us": 3810,
+              "slowest_n": 13,
+              "slowest_mean_us": {
+                "tcp": 198,
+                "tls": 8462.5,
+                "total": 15495.5,
+                "post_tls": 6835.1
+              },
+              "cpu_stat_delta": {
+                "usage_usec": 405017,
+                "nr_periods": 4,
+                "nr_throttled": 3,
+                "throttled_usec": 57585
+              }
+            },
+            "wakeup": {
+              "post_tls_p95_us": 4738,
+              "slowest_n": 13,
+              "slowest_mean_us": {
+                "tcp": 192.4,
+                "tls": 13311.2,
+                "total": 22518.3,
+                "post_tls": 9014.8
+              },
+              "cpu_stat_delta": {
+                "usage_usec": 480969,
+                "nr_periods": 5,
+                "nr_throttled": 4,
+                "throttled_usec": 96581
+              }
+            }
+          }
+        }
+      },
+      "alternating": {
+        "second_router": {
+          "first": "router",
+          "p95_ms": {
+            "router": 7.507,
+            "second_router": 6.981
+          },
+          "delta_ms": -0.526,
+          "diagnostics": {
+            "router": {
+              "post_tls_p95_us": 3339,
+              "slowest_n": 13,
+              "slowest_mean_us": {
+                "tcp": 217.7,
+                "tls": 4055.2,
+                "total": 7917.8,
+                "post_tls": 3644.8
+              },
+              "cpu_stat_delta": {
+                "usage_usec": 408244,
+                "nr_periods": 11,
+                "nr_throttled": 0,
+                "throttled_usec": 0
+              }
+            },
+            "second_router": {
+              "post_tls_p95_us": 3133,
+              "slowest_n": 13,
+              "slowest_mean_us": {
+                "tcp": 323.5,
+                "tls": 3654.8,
+                "total": 7671.2,
+                "post_tls": 3692.8
+              },
+              "cpu_stat_delta": {
+                "usage_usec": 404816,
+                "nr_periods": 10,
+                "nr_throttled": 0,
+                "throttled_usec": 0
+              }
+            }
+          }
+        },
+        "wakeup": {
+          "first": "router",
+          "p95_ms": {
+            "router": 7.417,
+            "wakeup": 8.647
+          },
+          "delta_ms": 1.23,
+          "diagnostics": {
+            "router": {
+              "post_tls_p95_us": 3167,
+              "slowest_n": 13,
+              "slowest_mean_us": {
+                "tcp": 267.4,
+                "tls": 4727.1,
+                "total": 8542.8,
+                "post_tls": 3548.3
+              },
+              "cpu_stat_delta": {
+                "usage_usec": 417700,
+                "nr_periods": 11,
+                "nr_throttled": 0,
+                "throttled_usec": 0
+              }
+            },
+            "wakeup": {
+              "post_tls_p95_us": 4447,
+              "slowest_n": 13,
+              "slowest_mean_us": {
+                "tcp": 476.2,
+                "tls": 4518.2,
+                "total": 9526.3,
+                "post_tls": 4531.9
+              },
+              "cpu_stat_delta": {
+                "usage_usec": 516760,
+                "nr_periods": 12,
+                "nr_throttled": 0,
+                "throttled_usec": 0
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "alternating": {
+        "second_router": {
+          "first": "second_router",
+          "p95_ms": {
+            "second_router": 7.762,
+            "router": 7.561
+          },
+          "delta_ms": 0.201,
+          "diagnostics": {
+            "second_router": {
+              "post_tls_p95_us": 3488,
+              "slowest_n": 13,
+              "slowest_mean_us": {
+                "tcp": 280.7,
+                "tls": 5068.6,
+                "total": 9225.6,
+                "post_tls": 3876.3
+              },
+              "cpu_stat_delta": {
+                "usage_usec": 410670,
+                "nr_periods": 10,
+                "nr_throttled": 0,
+                "throttled_usec": 0
+              }
+            },
+            "router": {
+              "post_tls_p95_us": 3408,
+              "slowest_n": 13,
+              "slowest_mean_us": {
+                "tcp": 288.6,
+                "tls": 4860.6,
+                "total": 8430.6,
+                "post_tls": 3281.4
+              },
+              "cpu_stat_delta": {
+                "usage_usec": 408426,
+                "nr_periods": 10,
+                "nr_throttled": 0,
+                "throttled_usec": 0
+              }
+            }
+          }
+        },
+        "wakeup": {
+          "first": "wakeup",
+          "p95_ms": {
+            "wakeup": 7.389,
+            "router": 7.445
+          },
+          "delta_ms": -0.056,
+          "diagnostics": {
+            "wakeup": {
+              "post_tls_p95_us": 3750,
+              "slowest_n": 13,
+              "slowest_mean_us": {
+                "tcp": 296.1,
+                "tls": 4646.2,
+                "total": 8621.8,
+                "post_tls": 3679.6
+              },
+              "cpu_stat_delta": {
+                "usage_usec": 483735,
+                "nr_periods": 11,
+                "nr_throttled": 0,
+                "throttled_usec": 0
+              }
+            },
+            "router": {
+              "post_tls_p95_us": 3582,
+              "slowest_n": 13,
+              "slowest_mean_us": {
+                "tcp": 268.2,
+                "tls": 4082.1,
+                "total": 8174.7,
+                "post_tls": 3824.5
+              },
+              "cpu_stat_delta": {
+                "usage_usec": 403441,
+                "nr_periods": 10,
+                "nr_throttled": 0,
+                "throttled_usec": 0
+              }
+            }
+          }
+        }
+      },
+      "separate": {
+        "second_router": {
+          "first": "second_router",
+          "p95_ms": {
+            "second_router": 7.525,
+            "router": 9.177
+          },
+          "delta_ms": -1.652,
+          "diagnostics": {
+            "second_router": {
+              "post_tls_p95_us": 3876,
+              "slowest_n": 13,
+              "slowest_mean_us": {
+                "tcp": 209.1,
+                "tls": 5676.8,
+                "total": 13467.2,
+                "post_tls": 7581.3
+              },
+              "cpu_stat_delta": {
+                "usage_usec": 418307,
+                "nr_periods": 5,
+                "nr_throttled": 3,
+                "throttled_usec": 22556
+              }
+            },
+            "router": {
+              "post_tls_p95_us": 3689,
+              "slowest_n": 13,
+              "slowest_mean_us": {
+                "tcp": 195.9,
+                "tls": 6844.6,
+                "total": 14190.1,
+                "post_tls": 7149.5
+              },
+              "cpu_stat_delta": {
+                "usage_usec": 398574,
+                "nr_periods": 4,
+                "nr_throttled": 3,
+                "throttled_usec": 47021
+              }
+            }
+          }
+        },
+        "wakeup": {
+          "first": "wakeup",
+          "p95_ms": {
+            "wakeup": 23.76,
+            "router": 8.472
+          },
+          "delta_ms": 15.288,
+          "diagnostics": {
+            "wakeup": {
+              "post_tls_p95_us": 4117,
+              "slowest_n": 13,
+              "slowest_mean_us": {
+                "tcp": 196.4,
+                "tls": 12117.1,
+                "total": 25375.2,
+                "post_tls": 13061.8
+              },
+              "cpu_stat_delta": {
+                "usage_usec": 481396,
+                "nr_periods": 5,
+                "nr_throttled": 4,
+                "throttled_usec": 99075
+              }
+            },
+            "router": {
+              "post_tls_p95_us": 4336,
+              "slowest_n": 13,
+              "slowest_mean_us": {
+                "tcp": 191.2,
+                "tls": 6064.4,
+                "total": 12126.2,
+                "post_tls": 5870.6
+              },
+              "cpu_stat_delta": {
+                "usage_usec": 406730,
+                "nr_periods": 5,
+                "nr_throttled": 4,
+                "throttled_usec": 44839
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "separate": {
+        "wakeup": {
+          "first": "wakeup",
+          "p95_ms": {
+            "wakeup": 20.409,
+            "router": 11.645
+          },
+          "delta_ms": 8.764,
+          "diagnostics": {
+            "wakeup": {
+              "post_tls_p95_us": 4438,
+              "slowest_n": 13,
+              "slowest_mean_us": {
+                "tcp": 168.7,
+                "tls": 13245.1,
+                "total": 24588.9,
+                "post_tls": 11175.2
+              },
+              "cpu_stat_delta": {
+                "usage_usec": 484517,
+                "nr_periods": 5,
+                "nr_throttled": 4,
+                "throttled_usec": 138074
+              }
+            },
+            "router": {
+              "post_tls_p95_us": 4889,
+              "slowest_n": 13,
+              "slowest_mean_us": {
+                "tcp": 233.5,
+                "tls": 8811.9,
+                "total": 21115.2,
+                "post_tls": 12069.8
+              },
+              "cpu_stat_delta": {
+                "usage_usec": 424477,
+                "nr_periods": 5,
+                "nr_throttled": 2,
+                "throttled_usec": 20588
+              }
+            }
+          }
+        },
+        "second_router": {
+          "first": "second_router",
+          "p95_ms": {
+            "second_router": 7.931,
+            "router": 10.099
+          },
+          "delta_ms": -2.168,
+          "diagnostics": {
+            "second_router": {
+              "post_tls_p95_us": 3835,
+              "slowest_n": 13,
+              "slowest_mean_us": {
+                "tcp": 173.8,
+                "tls": 9404.2,
+                "total": 15779.5,
+                "post_tls": 6201.5
+              },
+              "cpu_stat_delta": {
+                "usage_usec": 408827,
+                "nr_periods": 4,
+                "nr_throttled": 3,
+                "throttled_usec": 44439
+              }
+            },
+            "router": {
+              "post_tls_p95_us": 4303,
+              "slowest_n": 13,
+              "slowest_mean_us": {
+                "tcp": 191.5,
+                "tls": 7050.4,
+                "total": 14280.9,
+                "post_tls": 7039.1
+              },
+              "cpu_stat_delta": {
+                "usage_usec": 417099,
+                "nr_periods": 5,
+                "nr_throttled": 2,
+                "throttled_usec": 44442
+              }
+            }
+          }
+        }
+      },
+      "alternating": {
+        "wakeup": {
+          "first": "wakeup",
+          "p95_ms": {
+            "wakeup": 7.69,
+            "router": 7.651
+          },
+          "delta_ms": 0.039,
+          "diagnostics": {
+            "wakeup": {
+              "post_tls_p95_us": 3977,
+              "slowest_n": 13,
+              "slowest_mean_us": {
+                "tcp": 278.3,
+                "tls": 3741,
+                "total": 8535.8,
+                "post_tls": 4516.5
+              },
+              "cpu_stat_delta": {
+                "usage_usec": 493571,
+                "nr_periods": 12,
+                "nr_throttled": 0,
+                "throttled_usec": 0
+              }
+            },
+            "router": {
+              "post_tls_p95_us": 3099,
+              "slowest_n": 13,
+              "slowest_mean_us": {
+                "tcp": 318.1,
+                "tls": 5650.8,
+                "total": 8438.5,
+                "post_tls": 2469.6
+              },
+              "cpu_stat_delta": {
+                "usage_usec": 402589,
+                "nr_periods": 10,
+                "nr_throttled": 0,
+                "throttled_usec": 0
+              }
+            }
+          }
+        },
+        "second_router": {
+          "first": "second_router",
+          "p95_ms": {
+            "second_router": 7.361,
+            "router": 7.361
+          },
+          "delta_ms": 0.0,
+          "diagnostics": {
+            "second_router": {
+              "post_tls_p95_us": 3334,
+              "slowest_n": 13,
+              "slowest_mean_us": {
+                "tcp": 272.5,
+                "tls": 4356.8,
+                "total": 7998.6,
+                "post_tls": 3369.4
+              },
+              "cpu_stat_delta": {
+                "usage_usec": 404893,
+                "nr_periods": 10,
+                "nr_throttled": 0,
+                "throttled_usec": 0
+              }
+            },
+            "router": {
+              "post_tls_p95_us": 3233,
+              "slowest_n": 13,
+              "slowest_mean_us": {
+                "tcp": 290.2,
+                "tls": 4725.7,
+                "total": 8545,
+                "post_tls": 3529.2
+              },
+              "cpu_stat_delta": {
+                "usage_usec": 395480,
+                "nr_periods": 10,
+                "nr_throttled": 0,
+                "throttled_usec": 0
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "alternating": {
+        "wakeup": {
+          "first": "router",
+          "p95_ms": {
+            "router": 8.64,
+            "wakeup": 7.227
+          },
+          "delta_ms": -1.413,
+          "diagnostics": {
+            "router": {
+              "post_tls_p95_us": 4124,
+              "slowest_n": 13,
+              "slowest_mean_us": {
+                "tcp": 356.5,
+                "tls": 7677.7,
+                "total": 14435,
+                "post_tls": 6400.8
+              },
+              "cpu_stat_delta": {
+                "usage_usec": 427307,
+                "nr_periods": 11,
+                "nr_throttled": 0,
+                "throttled_usec": 0
+              }
+            },
+            "wakeup": {
+              "post_tls_p95_us": 3606,
+              "slowest_n": 13,
+              "slowest_mean_us": {
+                "tcp": 270.8,
+                "tls": 5095.8,
+                "total": 11027.6,
+                "post_tls": 5661.1
+              },
+              "cpu_stat_delta": {
+                "usage_usec": 489071,
+                "nr_periods": 12,
+                "nr_throttled": 0,
+                "throttled_usec": 0
+              }
+            }
+          }
+        },
+        "second_router": {
+          "first": "router",
+          "p95_ms": {
+            "router": 7.25,
+            "second_router": 7.015
+          },
+          "delta_ms": -0.235,
+          "diagnostics": {
+            "router": {
+              "post_tls_p95_us": 3055,
+              "slowest_n": 13,
+              "slowest_mean_us": {
+                "tcp": 267.5,
+                "tls": 4608.5,
+                "total": 7924.8,
+                "post_tls": 3048.8
+              },
+              "cpu_stat_delta": {
+                "usage_usec": 397802,
+                "nr_periods": 10,
+                "nr_throttled": 0,
+                "throttled_usec": 0
+              }
+            },
+            "second_router": {
+              "post_tls_p95_us": 3329,
+              "slowest_n": 13,
+              "slowest_mean_us": {
+                "tcp": 320.7,
+                "tls": 4114.2,
+                "total": 7741.5,
+                "post_tls": 3306.5
+              },
+              "cpu_stat_delta": {
+                "usage_usec": 398581,
+                "nr_periods": 10,
+                "nr_throttled": 0,
+                "throttled_usec": 0
+              }
+            }
+          }
+        }
+      },
+      "separate": {
+        "wakeup": {
+          "first": "router",
+          "p95_ms": {
+            "router": 8.122,
+            "wakeup": 11.46
+          },
+          "delta_ms": 3.338,
+          "diagnostics": {
+            "router": {
+              "post_tls_p95_us": 3836,
+              "slowest_n": 13,
+              "slowest_mean_us": {
+                "tcp": 204,
+                "tls": 5890.1,
+                "total": 11529.8,
+                "post_tls": 5435.8
+              },
+              "cpu_stat_delta": {
+                "usage_usec": 425232,
+                "nr_periods": 4,
+                "nr_throttled": 3,
+                "throttled_usec": 25039
+              }
+            },
+            "wakeup": {
+              "post_tls_p95_us": 3961,
+              "slowest_n": 13,
+              "slowest_mean_us": {
+                "tcp": 177.3,
+                "tls": 13551.4,
+                "total": 21825.8,
+                "post_tls": 8097.1
+              },
+              "cpu_stat_delta": {
+                "usage_usec": 489411,
+                "nr_periods": 6,
+                "nr_throttled": 4,
+                "throttled_usec": 114577
+              }
+            }
+          }
+        },
+        "second_router": {
+          "first": "router",
+          "p95_ms": {
+            "router": 8.448,
+            "second_router": 8.1
+          },
+          "delta_ms": -0.348,
+          "diagnostics": {
+            "router": {
+              "post_tls_p95_us": 4231,
+              "slowest_n": 13,
+              "slowest_mean_us": {
+                "tcp": 181.8,
+                "tls": 5365,
+                "total": 12961.4,
+                "post_tls": 7414.5
+              },
+              "cpu_stat_delta": {
+                "usage_usec": 412069,
+                "nr_periods": 4,
+                "nr_throttled": 3,
+                "throttled_usec": 43384
+              }
+            },
+            "second_router": {
+              "post_tls_p95_us": 3481,
+              "slowest_n": 13,
+              "slowest_mean_us": {
+                "tcp": 225.6,
+                "tls": 6517.1,
+                "total": 10323.8,
+                "post_tls": 3581.1
+              },
+              "cpu_stat_delta": {
+                "usage_usec": 399650,
+                "nr_periods": 5,
+                "nr_throttled": 2,
+                "throttled_usec": 13715
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
+}

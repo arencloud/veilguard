@@ -33,9 +33,9 @@ def request_batch(port, context, path, payload, expected, count):
     return samples
 
 
-def measure(port, contexts, path, payload, expected):
+def measure(port, contexts, path, payload, expected, *, batch_fn=request_batch):
     def batch(index, count):
-        return request_batch(port, contexts[index], path, payload, expected, count)
+        return batch_fn(port, contexts[index], path, payload, expected, count)
 
     with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
         list(pool.map(lambda index: batch(index, 4), range(4)))
