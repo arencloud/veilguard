@@ -99,3 +99,77 @@ runner=scripts/benchmark-hostcalls.py
 .tools/host-tests/bin/python "$runner" --baseline "$baseline" \
   --diagnostic "$trial/veilguard-hostcalls.wasm" --trial "$trial/veilguard-wakeup.wasm"
 ```
+
+## Can the inspector skip writes for absent headers?
+
+The retained build issued six removal calls in each direction and set
+`Cache-Control: no-store` on the response. The trial uses the validated
+header snapshot to record which of those six names are present. The inspector
+removes each present name once while it owns the map. A map read failure or
+an unsupported representation still denies the message. The inspector sets
+response cache control before evaluating the body, even when the original
+map has no stale validators.
+
+The local mutual-TLS test sent two differently cased copies of each of
+`ETag`, `Digest`, `Content-Digest`, `Repr-Digest` and `Content-MD5` in
+both directions. The recipients checked that every copy disappeared, an
+unrelated field survived, and the edited body arrived with valid framing.
+A pre-existing public cache directive became a single `no-store`. Six
+rejected requests delivered zero upstream headers. HTTP/2 isolation and
+cancellation recovery, failed edits, deadline checks, and single-role binary
+rollback also passed locally.
+
+### Results and decision
+
+The diagnostic build issued **three header writes per exchange** on the
+8 KiB fixture. It removed the length in each direction and set the response
+cache directive. The retained build issued 13. Measured header-write time fell
+from 8.97 µs to 4.03 µs per exchange. These figures are medians of batch
+averages including warmup. The retained diagnostic comes from the earlier
+`approval-retained.json` study. Both ordinary builds ran alongside a fresh
+router in each of the eight new rounds.
+
+| Ordinary build | Added p95 over the same round's router (ms), in run order | Median added p95 | Rounds within 2 ms |
+| --- | --- | ---: | ---: |
+| Retained | 0.120, 8.064, 7.052, 8.990, 4.943, 3.633, 11.188, 5.580 | 6.32 ms | 1 / 8 |
+| Selective removal | 7.666, 10.333, 6.456, 10.567, 5.005, 6.564, 7.522, 5.335 | 7.04 ms | 0 / 8 |
+
+The trial used more worker CPU in six rounds and less in two. Its median
+within-round increase was 3.41 ms per batch of 272 exchanges. It lowered
+p95 in three rounds. We retained the original removal path. The trial is
+available at `3aea713`, and the repeated-validator wire test stays in the
+host suite. The original two-worker release gate remains open.
+
+All 8,192 timed exchanges passed across the router, two ordinary modules
+and diagnostic module. Each proxy had two workers, the default CPU placement,
+a one-CPU quota with a 100 ms period, and 128 MiB of memory. Each profile
+occupied every run position twice. The fixture and client checked the
+request and response bytes on fresh mutual-TLS connections. Per-round CPU,
+latency, throughput, throttling and diagnostic counters are recorded in
+`tests/host/header-writes.json`.
+
+### Reproduce the header-write trial
+
+Use the [local Docker setup](phase2.md#integrated-build-benchmark). The
+ordinary baseline comes from the revision used in the dispatch comparison.
+The benchmark verifies its digest against the retained-build record.
+
+```sh
+set -e
+study="$PWD/tmp/header-write-replay"
+mkdir -p "$study/baseline" "$study/trial/tmp"
+git archive d7577eb | tar -x -C "$study/baseline"
+git archive 3aea713 | tar -x -C "$study/trial"
+(cd "$study/baseline" && bash scripts/build-wasm.sh --wakeup)
+for variant in wakeup hostcalls wakeup-faults; do
+  (cd "$study/trial" && bash scripts/build-wasm.sh "--$variant")
+done
+baseline="$study/baseline/dist/veilguard-wakeup.wasm"
+trial="$study/trial/dist"
+envoy=$(python3 -c 'import json; print(json.load(open("tests/host/approval-retained.json"))["envoy_image"])')
+.tools/host-tests/bin/python "$study/trial/scripts/test-policy-host.py" \
+  --variant wakeup --rollback-module "$baseline" --image "$envoy"
+.tools/host-tests/bin/python "$study/trial/scripts/benchmark-hostcalls.py" --header-writes \
+  --baseline "$baseline" --trial "$trial/veilguard-wakeup.wasm" \
+  --diagnostic "$trial/veilguard-hostcalls.wasm" >"$study/results.json"
+```

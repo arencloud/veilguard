@@ -4,6 +4,12 @@ Release history and development changes. Dates use ISO 8601.
 
 ## Unreleased · Phase 2
 
+- Added request and response wire coverage for repeated validators, edited
+  message framing and replacement of a public cache directive. A local
+  selective-removal trial reduced header writes from 13 to 3 per exchange
+  and missed the 2 ms target in all eight rounds. Kept the original removal
+  path. [Header-write trial](docs/src/phase2-hostcalls.md#can-the-inspector-skip-writes-for-absent-headers)
+
 - Compared two minimal Wasm filters and the enforcing pair against a plain
   router. The minimal pair added a median 1.11 ms at p95 and met the 2 ms
   target in six of six rounds. The enforcing pair added 8.84 ms and the

@@ -85,11 +85,16 @@ placement it met the target in zero rounds and served 600 requests/s.
 
 On the original two-worker profile, two minimal Wasm filters added a median
 10.3 ms of worker CPU per batch over the plain router. The enforcing pair
-added 71.2 ms and missed the 2 ms latency target in all six rounds. The next
-trial will use the existing header snapshot to skip removal calls for absent
-length or validator headers. Verify removal of present and repeated fields
-on the wire, retain response cache control, and score on the original profile.
+added 71.2 ms and missed the 2 ms latency target in all six rounds.
 [Minimal-filter comparison](phase2-dispatch.md)
+
+Skipping removal calls for absent length and validator fields reduced header
+writes from 13 to 3 per exchange. The trial missed the latency target in all
+eight rounds and used more worker CPU in six. Phase 2 keeps the original
+removal path and the new wire checks for repeated fields. The next comparison
+will measure the paired hold, replacement, read-back and release path with
+a fixed 8 KiB synthetic transformation alongside the full JSON policy.
+[Header-write trial](phase2-hostcalls.md#can-the-inspector-skip-writes-for-absent-headers)
 
 **Depends on:** proven callback, blocking, and memory semantics.
 
