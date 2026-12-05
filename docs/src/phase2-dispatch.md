@@ -191,3 +191,102 @@ the pinned Envoy image and the four proxies in run order for each round.
 Clean builds from the two source snapshots reproduced all three recorded
 module digests. Building the ordinary queue module from the newer snapshot
 also reproduced the retained module byte for byte.
+
+## What does holding headers until body approval cost?
+
+The two experimental lanes run the same Wasm binary on the same route.
+Both validate the authenticated peer, recognize the exact 8 KiB fixture,
+write the same precomputed JSON edit, and read it back before forwarding
+body bytes. Each emits one decision per direction. The difference is when
+the recipient gets its headers and what the companion filter must do to
+release them.
+
+| When | Held headers | Early headers, local control |
+| --- | --- | --- |
+| Headers arrive | The companion pauses iteration and records where to send its wakeup. | The companion records that it forwarded headers and immediately continues. |
+| Final body byte arrives | The inspector verifies the edit, records approval and notifies the companion. | The inspector verifies the same edit, records approval and emits the decision. |
+| Recipient receives the message | The companion checks approval, abort state and deadline, resumes the stream and emits the decision. | The body follows the headers that have already crossed the boundary. |
+
+### How we checked the boundary
+
+On one authenticated HTTP/2 connection, a request missing its last byte
+ran alongside an independent request that completed. The upstream counted
+headers before reading any body. Only the early-header control delivered
+the incomplete request's headers. Supplying the final byte completed the
+exchange in both modes. Corrupting that byte denied the exchange in both.
+
+For the other direction, the upstream flushed headers and all but the last
+byte of the response, then waited for the test client to release that byte.
+A second stream completed while the first was pending. The client saw
+headers only in the early lane and zero body bytes in either lane. After
+release it received the exact edited JSON in both. A separate response
+with a different final fixture value failed verification in both modes. The
+retained build denied the experimental schema. A mixed pair also denied
+the request before upstream headers, in either role order.
+
+### How to interpret the measurements
+
+Each of two eight-round runs started four fresh proxies per round under the
+same two-worker, one-CPU quota and default placement as the fixed-body
+study. The repeat used binaries rebuilt from clean source snapshots. The
+plain router forwarded the original synthetic fixture. The retained full
+policy and both experimental modes delivered the edited bytes. Each run balanced
+profile position and adjacent profile order. Worker CPU includes
+16 warmups and 256 timed exchanges per proxy. Added p95 compares each
+profile with the plain router in the same round.
+
+The direct held-minus-early comparison measures the combined effect of
+header ordering, queue notification, the companion's approval checks and
+stream resumption. It also includes any resulting change to scheduling
+and upstream connection timing. Only the retained full-policy lane is
+scored against the release criterion. Early headers expose request or
+response metadata before inspection finishes, even for a rejected body.
+
+### Did forwarding headers early meet the target?
+
+All **16,384 timed exchanges** delivered the expected bytes to both
+recipients. The retained build met the **2 ms added-p95 target in 3 of
+16 rounds**. Sending headers early met it in only two.
+
+| Compared with the same round's plain router | Rounds within 2 ms, first run | Rounds within 2 ms, repeat | Median added p95 across 16 rounds | Median extra worker CPU per 272 exchanges |
+| --- | ---: | ---: | ---: | ---: |
+| Retained full policy | 1 / 8 | 2 / 8 | 4.96 ms | 71.5 ms |
+| Fixed edit, held headers | 2 / 8 | 1 / 8 | 6.77 ms | 74.1 ms |
+| Fixed edit, early headers | 1 / 8 | 1 / 8 | 6.38 ms | 64.4 ms |
+
+Comparing the two fixed-edit modes directly within each round, the held
+mode used more worker CPU in 14 of 16 rounds. Its median extra cost was
+3.04 ms per batch in the first run and 12.77 ms in the repeat. Across
+both runs it was **7.60 ms per batch**, about **28 µs per exchange**.
+
+The latency difference was less consistent. Held-minus-early p95 ranged
+from −11.21 to +10.34 ms. Its median was −0.65 ms in the first run and
++1.96 ms in the repeat. The early lane still added a median 6.38 ms at
+p95 over the router. VeilGuard keeps the header hold. The next measurement
+will time the original body read, edited body write and verification
+read-back separately while preserving the complete enforcement path.
+
+### Reproduce the header comparison
+
+With the local Docker host and Python dependencies from the earlier study,
+build the recorded source snapshots. The runner checks the retained digest
+and runs the wire checks before scoring.
+
+```sh
+set -e
+study="$PWD/tmp/header-hold-replay"
+mkdir -p "$study/baseline" "$study/source/tmp"
+git archive 207cf7b | tar -x -C "$study/baseline"
+git archive 134f796 | tar -x -C "$study/source"
+(cd "$study/baseline" && bash scripts/build-wasm.sh --wakeup)
+(cd "$study/source" && bash scripts/build-wasm.sh --header-control)
+.tools/host-tests/bin/python "$study/source/scripts/benchmark-header-hold.py" \
+  --retained "$study/baseline/dist/veilguard-wakeup.wasm" \
+  --control "$study/source/dist/veilguard-header-control.wasm" >"$study/results.json"
+```
+
+The public records in `tests/host/header-hold.json` and
+`tests/host/header-hold-repeat.json` contain module digests, the pinned
+Envoy image and aggregate measurements in run order. Both clean builds
+reproduced the measured digests. The ordinary queue module also rebuilt
+byte for byte at the benchmark commit.

@@ -4,6 +4,13 @@ Release history and development changes. Dates use ISO 8601.
 
 ## Unreleased · Phase 2
 
+- Verified when headers reach recipients on split HTTP/2 requests and
+  responses. Across 16,384 timed exchanges, holding headers cost a median
+  28 µs of worker CPU per exchange. The early-header control met the
+  2 ms added-p95 target in two of 16 rounds and the retained build met it
+  in three. The header hold stays in place.
+  [Header-hold comparison](docs/src/phase2-dispatch.md#what-does-holding-headers-until-body-approval-cost)
+
 - Added a local 8 KiB fixed-edit control to measure paired enforcement with
   the replacement prepared in advance. All 16,384 timed exchanges passed.
   The control met the 2 ms added-p95 target in five of 16 rounds and the

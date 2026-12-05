@@ -96,9 +96,15 @@ removal path and the new wire checks for repeated fields.
 
 Precomputing the 8 KiB edit while preserving header holds, verified writes
 and release met the 2 ms target in five of 16 rounds. The retained build
-met it once. All 16,384 timed exchanges passed. The next comparison will
-measure the worker cost of holding and releasing headers under the original
-two-worker quota. [Fixed-body comparison](phase2-dispatch.md#what-remains-when-the-edit-is-known-in-advance)
+met it once. All 16,384 timed exchanges passed.
+[Fixed-body comparison](phase2-dispatch.md#what-remains-when-the-edit-is-known-in-advance)
+
+With identical verified edits, holding headers cost a median 7.60 ms of
+worker CPU per 272 exchanges. Forwarding headers early still missed the
+2 ms latency target in 14 of 16 rounds. The retained build met it in
+three. Phase 2 keeps the header hold and will measure the original body
+read, edited write and verification read-back separately.
+[Header-hold comparison](phase2-dispatch.md#what-does-holding-headers-until-body-approval-cost)
 
 **Depends on:** proven callback, blocking, and memory semantics.
 
