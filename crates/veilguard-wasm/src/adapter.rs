@@ -525,6 +525,18 @@ impl Http {
                     }
                 }
             }
+            #[cfg(feature = "lab-header-control")]
+            if !inspector && config.early_headers() {
+                let record = binding.record(State::ForwardingHeaders);
+                if hostcalls::set_property(vec![pair::key(response, true)], Some(&record)).is_err()
+                {
+                    return self.deny(response, "pair-state");
+                }
+                self.slot.deadline.set(None);
+                self.slot.released.set(true);
+                self.slot.headers_passed.set(true);
+                return Action::Continue;
+            }
             let record = binding.record(if inspector {
                 State::Inspecting
             } else {
@@ -590,7 +602,14 @@ impl Http {
                     Action::Pause
                 };
             }
-            if !pair_matches(binding, response, true, State::Holding) {
+            let expected = State::Holding;
+            #[cfg(feature = "lab-header-control")]
+            let expected = if self.config.as_ref().is_some_and(|c| c.early_headers()) {
+                State::ForwardingHeaders
+            } else {
+                expected
+            };
+            if !pair_matches(binding, response, true, expected) {
                 return self.deny(response, "pair-missing");
             }
             if self.slot.deadline.get().is_none_or(|deadline| {
@@ -717,6 +736,14 @@ impl Http {
         {
             return self.deny(response, "pair-state");
         }
+        #[cfg(feature = "lab-header-control")]
+        if config.early_headers() {
+            // The benchmark holder has already continued. Match the held lane's
+            // decision event count after verifying the exact edit in the inspector.
+            emit_event(response, Ok(()));
+            self.slot.deadline.set(None);
+            return Action::Continue;
+        }
         #[cfg(feature = "lab-wakeup")]
         if config.mode == Mode::JsonRemoval {
             crate::wakeup::notify(response);
@@ -772,6 +799,10 @@ impl HttpContext for Http {
             let Ok(path) = std::str::from_utf8(path) else {
                 return self.deny(false, "scope");
             };
+            #[cfg(feature = "lab-header-control")]
+            if config.early_headers() && path != crate::fixed_body::PATH {
+                return self.deny(false, "scope");
+            }
             if !config.policy.as_ref().is_some_and(|p| {
                 [false, true].into_iter().all(|response| {
                     !self.protected(response)

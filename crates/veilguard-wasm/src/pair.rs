@@ -44,6 +44,9 @@ pub enum State {
     Holding = 2,
     /// The inspector validated the complete body and verified any required replacement.
     Approved = 3,
+    /// Synthetic diagnostic peer forwarded headers before inspection completed.
+    #[cfg(feature = "lab-header-control")]
+    ForwardingHeaders = 4,
 }
 
 /// Exact configuration binding, excluding role and lab fault injection only.
@@ -62,6 +65,8 @@ impl Binding {
                 Mode::Deny => 0,
                 Mode::SyntheticProbe => 1,
                 Mode::CompileOnly => 3,
+                #[cfg(feature = "lab-header-control")]
+                Mode::JsonRemoval if config.early_headers() => 6,
                 #[cfg(all(feature = "lab-fixed-body", any(target_arch = "wasm32", test)))]
                 Mode::JsonRemoval if config.fixed_body.is_some() => 5,
                 Mode::JsonRemoval => 4,

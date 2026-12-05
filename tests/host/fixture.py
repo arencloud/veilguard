@@ -15,6 +15,8 @@ FIXTURE = b'{"fixture":"veilguard-phase1"}'
 REPLACEMENT_INPUT = b'{"customer":{"name":"Example","email":"demo@example.invalid"},"count":2}'
 REPLACEMENT_OUTPUT = b'{"customer":{"name":"Example"},"count":2}'
 VALIDATORS = ("ETag", "Digest", "Content-Digest", "Repr-Digest", "Content-MD5")
+split_sent = threading.Event()
+split_release = threading.Event()
 counts = {}
 lock = threading.Lock()
 
@@ -44,6 +46,11 @@ class Handler(BaseHTTPRequestHandler):
         pass
 
     def do_POST(self):
+        if self.path == "/bench-split-release":
+            split_release.set()
+            self.send_response(204)
+            self.end_headers()
+            return
         # Count on header arrival, before waiting for any request body.
         self.count_headers()
         if self.path.partition("?")[0] in ("/bench-plain", "/bench-edited"):
@@ -68,7 +75,8 @@ class Handler(BaseHTTPRequestHandler):
     def benchmark(self):
         path, _, size = self.path.partition("?")
         alternate = path == "/bench-edited" and size == "8192-alternate"
-        if alternate:
+        split = path == "/bench-edited" and size == "8192-split"
+        if alternate or split:
             size = "8192"
         if size not in ("30", "8192", "65536"):
             self.send_error(400)
@@ -85,7 +93,18 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Connection", "close")
         self.close_connection = True
         self.end_headers()
-        self.wfile.write(response)
+        if split and valid:
+            split_release.clear()
+            self.wfile.write(response[:-1])
+            self.wfile.flush()
+            split_sent.set()
+            try:
+                if split_release.wait(4):
+                    self.wfile.write(response[-1:])
+            finally:
+                split_sent.clear()
+        else:
+            self.wfile.write(response)
 
     def read_bounded_body(self, limit):
         if self.headers.get("Transfer-Encoding", "").lower() == "chunked":
@@ -139,6 +158,11 @@ class Handler(BaseHTTPRequestHandler):
             self.wfile.write(response)
 
     def do_GET(self):
+        if self.path == "/bench-split-status":
+            self.send_response(200 if split_sent.is_set() else 204)
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+            return
         self.count_headers()
         self.respond()
 

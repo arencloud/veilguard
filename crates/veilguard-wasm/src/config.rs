@@ -111,6 +111,12 @@ const fn require_identity() -> bool {
 pub struct InvalidConfig;
 
 impl Config {
+    /// Local exact-fixture diagnostic that exposes headers before body verification.
+    #[cfg(feature = "lab-header-control")]
+    pub(crate) fn early_headers(&self) -> bool {
+        self.schema_version == "phase2.early-headers-8k-lab"
+    }
+
     /// Parse strictly, including rejecting duplicate fields and unknown keys.
     pub fn parse(bytes: &[u8]) -> Result<Self, InvalidConfig> {
         Self::parse_with_features(
@@ -144,7 +150,9 @@ impl Config {
         let mut config = config;
         let schema = config.schema_version.as_str();
         #[cfg(all(feature = "lab-fixed-body", any(target_arch = "wasm32", test)))]
-        let schema = if schema == "phase2.fixed-8k-lab" {
+        let schema = if schema == "phase2.fixed-8k-lab"
+            || (cfg!(feature = "lab-header-control") && schema == "phase2.early-headers-8k-lab")
+        {
             if config.mode != Mode::JsonRemoval || config.direction != Direction::Both {
                 return Err(InvalidConfig);
             }

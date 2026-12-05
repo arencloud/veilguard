@@ -3,7 +3,7 @@
 use crate::config::InvalidConfig;
 use veilguard_policy::{Direction, Policy};
 
-const PATH: &str = "/bench-edited";
+pub(crate) const PATH: &str = "/bench-edited";
 
 #[derive(Clone, Debug)]
 pub(crate) struct FixedBody {
@@ -78,6 +78,11 @@ mod tests {
             Binding::new(&config).unwrap().record(State::Approved)
         };
         let fixed_record = approval(&envelope);
+        envelope["schema_version"] = json!("phase2.early-headers-8k-lab");
+        #[cfg(feature = "lab-header-control")]
+        assert_ne!(fixed_record, approval(&envelope));
+        #[cfg(not(feature = "lab-header-control"))]
+        assert!(Config::parse(&serde_json::to_vec(&envelope).unwrap()).is_err());
         envelope["schema_version"] = json!("phase2.removal-alpha1");
         assert_ne!(fixed_record, approval(&envelope));
         policy["routes"][1]["remove_json_pointers"] = json!(["/padding"]);

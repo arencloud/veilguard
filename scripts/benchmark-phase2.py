@@ -62,10 +62,12 @@ def start_proxy(lab, module, profile, size, policy, *, observer=None, cpu_period
         )
         for role in ("front", "back")
     ]
-    if profile in ("phase2", "fixed"):
+    schemas = {"phase2": "phase2.removal-alpha1", "fixed": "phase2.fixed-8k-lab",
+               "early_headers": "phase2.early-headers-8k-lab"}
+    if profile in schemas:
         for config in configs:
             config.update(
-                schema_version="phase2.fixed-8k-lab" if profile == "fixed" else "phase2.removal-alpha1",
+                schema_version=schemas[profile],
                 mode="json_removal",
                 policy=policy,
                 max_body_bytes=65536,
@@ -89,7 +91,7 @@ def start_proxy(lab, module, profile, size, policy, *, observer=None, cpu_period
         cpu_limit=1,
         cpu_period_us=cpu_period_us,
         cpuset=cpuset,
-        wasm_info=profile in ("phase2", "fixed") and log_decisions,
+        wasm_info=profile in schemas and log_decisions,
         listener_buffer_bytes=max(8192, size),
     )
 

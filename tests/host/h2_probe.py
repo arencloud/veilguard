@@ -55,8 +55,11 @@ class Client:
         self.flush()
 
     def receive(self, streams):
+        self.receive_until(lambda: set(streams) <= self.ended)
+
+    def receive_until(self, complete):
         deadline = time.monotonic() + 5
-        while not set(streams) <= self.ended:
+        while not complete():
             remaining = deadline - time.monotonic()
             if remaining <= 0:
                 raise TimeoutError("Synthetic HTTP/2 deadline exceeded")
