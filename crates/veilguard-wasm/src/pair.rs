@@ -62,6 +62,8 @@ impl Binding {
                 Mode::Deny => 0,
                 Mode::SyntheticProbe => 1,
                 Mode::CompileOnly => 3,
+                #[cfg(all(feature = "lab-fixed-body", any(target_arch = "wasm32", test)))]
+                Mode::JsonRemoval if config.fixed_body.is_some() => 5,
                 Mode::JsonRemoval => 4,
                 #[cfg(feature = "replacement-probe")]
                 Mode::ReplacementProbe => 2,

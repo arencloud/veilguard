@@ -634,6 +634,17 @@ impl Http {
         let mut inspection_us = None;
         let edited;
         let output = match config.mode {
+            #[cfg(feature = "lab-fixed-body")]
+            Mode::JsonRemoval if let Some(fixture) = &config.fixed_body => {
+                let Some(output) = fixture.replacement(&self.path, &bytes) else {
+                    return self.deny_with(
+                        response,
+                        "json-rejected",
+                        BlockReason::InspectionRejected,
+                    );
+                };
+                Some(output)
+            }
             Mode::JsonRemoval => {
                 let Some(policy) = &config.policy else {
                     return self.deny(response, "incomplete");

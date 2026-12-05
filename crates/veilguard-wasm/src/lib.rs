@@ -5,6 +5,9 @@ pub mod identity;
 pub mod pair;
 pub mod stream;
 
+#[cfg(all(feature = "lab-fixed-body", any(target_arch = "wasm32", test)))]
+mod fixed_body;
+
 #[cfg(target_arch = "wasm32")]
 mod adapter;
 

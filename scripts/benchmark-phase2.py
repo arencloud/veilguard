@@ -53,7 +53,7 @@ def removal_policy():
 
 
 def start_proxy(lab, module, profile, size, policy, *, observer=None, cpu_period_us=None,
-                log_decisions=True, workers=2, cpuset=None):
+                log_decisions=True, workers=2, cpuset=None, fault_role=None):
     configs = [
         paired.policy(
             role,
@@ -62,14 +62,16 @@ def start_proxy(lab, module, profile, size, policy, *, observer=None, cpu_period
         )
         for role in ("front", "back")
     ]
-    if profile == "phase2":
+    if profile in ("phase2", "fixed"):
         for config in configs:
             config.update(
-                schema_version="phase2.removal-alpha1",
+                schema_version="phase2.fixed-8k-lab" if profile == "fixed" else "phase2.removal-alpha1",
                 mode="json_removal",
                 policy=policy,
                 max_body_bytes=65536,
             )
+            if config["pair"]["role"] == fault_role:
+                config["lab_fault"] = "withhold_replacement"
     filters = [] if profile == "router" else paired.filters(*configs)
     if profile == "dispatch":
         for role, entry in zip(("front", "back"), filters, strict=True):
@@ -87,7 +89,7 @@ def start_proxy(lab, module, profile, size, policy, *, observer=None, cpu_period
         cpu_limit=1,
         cpu_period_us=cpu_period_us,
         cpuset=cpuset,
-        wasm_info=profile == "phase2" and log_decisions,
+        wasm_info=profile in ("phase2", "fixed") and log_decisions,
         listener_buffer_bytes=max(8192, size),
     )
 

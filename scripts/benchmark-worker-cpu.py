@@ -58,7 +58,7 @@ def measure(lab, module, profile, guest_timing, *, collect=None, workers=2, thro
             route["block_on"] = ["private_key_marker"]
     plain = profile in ("router", "dispatch")
     port = phase2.start_proxy(
-        lab, module, profile if plain else "phase2", control.holder.SIZE, policy,
+        lab, module, profile if plain or profile == "fixed" else "phase2", control.holder.SIZE, policy,
         log_decisions=profile != "quiet_sink", workers=workers, cpuset=cpuset,
     )
     name = lab.proxy_names[port]

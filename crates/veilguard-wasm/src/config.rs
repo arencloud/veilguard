@@ -59,6 +59,9 @@ pub enum IdentitySource {
 #[serde(deny_unknown_fields)]
 pub struct Config {
     schema_version: String,
+    #[cfg(all(feature = "lab-fixed-body", any(target_arch = "wasm32", test)))]
+    #[serde(skip)]
+    pub(crate) fixed_body: Option<crate::fixed_body::FixedBody>,
     /// Immutable validated policy snapshot for the compiler rehearsal.
     #[serde(default, deserialize_with = "compile_policy")]
     pub policy: Option<std::rc::Rc<veilguard_policy::Policy>>,
@@ -137,7 +140,22 @@ impl Config {
         let valid_pair = paired
             && config.acknowledge_lab_only
             && config.pair.as_ref().is_some_and(PairConfig::valid);
-        let schema_valid = match (config.schema_version.as_str(), config.mode) {
+        #[cfg(all(feature = "lab-fixed-body", any(target_arch = "wasm32", test)))]
+        let mut config = config;
+        let schema = config.schema_version.as_str();
+        #[cfg(all(feature = "lab-fixed-body", any(target_arch = "wasm32", test)))]
+        let schema = if schema == "phase2.fixed-8k-lab" {
+            if config.mode != Mode::JsonRemoval || config.direction != Direction::Both {
+                return Err(InvalidConfig);
+            }
+            config.fixed_body = Some(crate::fixed_body::FixedBody::prepare(
+                config.policy.as_deref().ok_or(InvalidConfig)?,
+            )?);
+            "phase2.removal-alpha1"
+        } else {
+            schema
+        };
+        let schema_valid = match (schema, config.mode) {
             ("phase1.v1alpha1", Mode::Deny | Mode::SyntheticProbe) => {
                 config.pair.is_none() && config.policy.is_none()
             }

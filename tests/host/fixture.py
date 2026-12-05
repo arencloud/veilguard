@@ -67,6 +67,9 @@ class Handler(BaseHTTPRequestHandler):
 
     def benchmark(self):
         path, _, size = self.path.partition("?")
+        alternate = path == "/bench-edited" and size == "8192-alternate"
+        if alternate:
+            size = "8192"
         if size not in ("30", "8192", "65536"):
             self.send_error(400)
             return
@@ -74,6 +77,8 @@ class Handler(BaseHTTPRequestHandler):
         expected = edited if path == "/bench-edited" else original
         valid = self.read_bounded_body(65536) == expected
         response = original if valid else b"{}"
+        if alternate and valid:
+            response = original.replace(b'"fixture":true', b'"fixture":null')
         self.send_response(200 if valid else 400)
         self.send_header("Content-Type", "application/json")
         self.send_header("Content-Length", str(len(response)))

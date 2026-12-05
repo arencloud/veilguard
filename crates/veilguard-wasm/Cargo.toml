@@ -22,6 +22,7 @@ lab-timing = ["paired-filter"]
 lab-hostcalls = ["lab-wakeup"]
 lab-fast-poll = ["paired-filter"]
 lab-wakeup = ["paired-filter"]
+lab-fixed-body = ["lab-wakeup"]
 
 [dependencies]
 veilguard-policy = { path = "../veilguard-policy" }
