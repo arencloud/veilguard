@@ -109,6 +109,24 @@ def removal(lab):
                                                      chunked=chunked, tls_context=context)
         assert status == 200 and body == REPLACEMENT_OUTPUT
         assert not {k.lower() for k in received}.intersection(k.lower() for k in VALIDATORS)
+        assert received.get("cache-control") == "no-store"
+    # Send distinct wire fields. A dict of request headers loses repeated names.
+    with closing(http.client.HTTPSConnection("127.0.0.1", port, context=context, timeout=4)) as conn:
+        conn.putrequest("POST", "/replacement?repeated")
+        conn.putheader("Content-Type", "application/json")
+        conn.putheader("X-Lab-Retain", "synthetic-keep")
+        conn.putheader("Content-Length", str(len(payload)))
+        for name in VALIDATORS:
+            conn.putheader(name, "synthetic-first")
+            conn.putheader(name.swapcase(), "synthetic-second")
+        conn.endheaders(payload)
+        received = conn.getresponse()
+        assert received.status == 200 and received.read() == REPLACEMENT_OUTPUT
+        assert all(name not in received.headers for name in VALIDATORS)
+        assert received.headers["X-Lab-Protected"] == "synthetic-header-sentinel"
+        assert received.headers.get_all("Cache-Control") == ["no-store"]
+        assert all(length == str(len(REPLACEMENT_OUTPUT))
+                   for length in received.headers.get_all("Content-Length", []))
     before = lab.received()
     for path, data, fields in [
         ("/replacement", b'{"customer":{"email":{"a":1,"a":2}}}', {}),
@@ -120,8 +138,8 @@ def removal(lab):
         paired.host.denied(result)
         assert result[0] == 403 and lab.received() == before
     success = [expected_event(direction, "fields_removed") for direction in ("request", "response")]
-    assert_events(lab, port, success * 2 + [expected_event("request", "inspection_rejected")] * 6)
-    print("Both directions edited on the wire. Six negative requests left the upstream header count unchanged.")
+    assert_events(lab, port, success * 3 + [expected_event("request", "inspection_rejected")] * 6)
+    print("Both directions removed repeated validators and preserved framing. Six denied requests delivered zero headers.")
 
 def expected_event(direction, reason):
     action = "redact" if reason == "fields_removed" else "block"

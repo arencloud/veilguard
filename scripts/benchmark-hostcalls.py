@@ -69,9 +69,13 @@ def collect(lab, port, *, approval=False):
     raise ValueError("Incomplete hostcall observations")
 
 
-def run(baseline, diagnostic, trial, approval=False):
+def run(baseline, diagnostic, trial, approval=False, *, header_writes=False):
     base_hash = hashlib.sha256(baseline.read_bytes()).hexdigest()
-    if approval:
+    if header_writes:
+        approval = True
+        pin = json.loads((ROOT / "tests/host/approval-retained.json").read_bytes())
+        expected = pin["wasm_sha256"]["trial"]
+    elif approval:
         pin = json.loads((ROOT / "tests/host/hostcall-comparison.json").read_bytes())
         expected = pin["wasm_sha256"]["trial"]
     else:
@@ -86,7 +90,7 @@ def run(baseline, diagnostic, trial, approval=False):
     assert len(set(hashes.values())) == len(files)
     lanes = ("router", "baseline", "diagnostic", "trial" if trial else "second_router")
     rounds = []
-    for index in range(4):
+    for index in range(8 if header_writes else 4):
         if index:
             time.sleep(20)
         lab = worker.phase2.host.Lab(pin["envoy_image"])
@@ -99,7 +103,7 @@ def run(baseline, diagnostic, trial, approval=False):
                 print(f"Hostcall study round {index + 1} {lane}", file=sys.stderr, flush=True)
                 row[lane] = worker.measure(
                     lab, files.get(lane, baseline), "router" if lane == "second_router" else lane,
-                    False, collect=observe if lane == "diagnostic" else None,
+                    False, collect=observe if lane == "diagnostic" else None, throttling=header_writes,
                 )
             rounds.append(row)
         except Exception:
@@ -125,5 +129,9 @@ if __name__ == "__main__":
                         help="Instrumented sibling of the trial, or of the baseline when running without a trial")
     parser.add_argument("--trial", type=Path)
     parser.add_argument("--approval", action="store_true", help="Split state reads, writes, abort checks, queue operations and guest record construction")
+    parser.add_argument("--header-writes", action="store_true", help="Compare the retained build and a header-write trial over eight balanced rounds")
     args = parser.parse_args()
-    print(json.dumps(run(args.baseline, args.diagnostic, args.trial, args.approval), indent=2))
+    if args.header_writes and args.trial is None:
+        parser.error("--header-writes requires an ordinary --trial module")
+    print(json.dumps(run(args.baseline, args.diagnostic, args.trial, args.approval,
+                         header_writes=args.header_writes), indent=2))

@@ -471,24 +471,29 @@ impl Http {
         };
         // HTTP field values may contain non-UTF-8 octets. The SDK's String
         // accessor unwraps UTF-8 and can panic an entire VM; inspect bytes.
-        let supported = if config.mode == Mode::JsonRemoval {
-            hostcalls::get_map_bytes(map).is_ok_and(|fields| {
-                crate::headers::supports_removal(fields, response, config.max_body_bytes)
+        let removals = if config.mode == Mode::JsonRemoval {
+            hostcalls::get_map_bytes(map).ok().and_then(|fields| {
+                crate::headers::removal_plan(fields, response, config.max_body_bytes)
             })
         } else {
             let get = |name| hostcalls::get_map_value_bytes(map, name).ok().flatten();
-            get("content-type").is_some_and(|v| v.eq_ignore_ascii_case(b"application/json"))
+            let supported = get("content-type")
+                .is_some_and(|v| v.eq_ignore_ascii_case(b"application/json"))
                 && get("content-encoding").is_none()
                 && get("content-length").is_none_or(|v| {
                     crate::headers::bounded_length(&v, config.max_body_bytes).is_some()
-                })
+                });
+            supported.then_some([true; crate::headers::STALE_HEADERS.len()])
+        };
+        let Some(removals) = removals else {
+            return self.deny(response, "headers");
         };
         let stream = if response {
             &mut self.response
         } else {
             &mut self.request
         };
-        if stream.headers(supported, end) == Outcome::Deny {
+        if stream.headers(true, end) == Outcome::Deny {
             return self.deny(response, "headers");
         }
         self.slot.response.set(response);
@@ -512,15 +517,8 @@ impl Http {
                 {
                     return self.deny(response, "header-edit");
                 }
-                for name in [
-                    "content-length",
-                    "etag",
-                    "digest",
-                    "content-digest",
-                    "repr-digest",
-                    "content-md5",
-                ] {
-                    if hostcalls::remove_map_value(map, name).is_err() {
+                for (name, present) in crate::headers::STALE_HEADERS.into_iter().zip(removals) {
+                    if present && hostcalls::remove_map_value(map, name).is_err() {
                         return self.deny(response, "header-edit");
                     }
                 }

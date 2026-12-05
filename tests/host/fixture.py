@@ -49,7 +49,7 @@ class Handler(BaseHTTPRequestHandler):
         if self.path.partition("?")[0] in ("/bench-plain", "/bench-edited"):
             self.benchmark()
             return
-        if self.path in ("/replacement", "/chunked-replacement", "/replacement-invalid"):
+        if self.path in ("/replacement", "/replacement?repeated", "/chunked-replacement", "/replacement-invalid"):
             self.replacement()
             return
         if self.headers.get("Transfer-Encoding", "").lower() == "chunked":
@@ -106,12 +106,20 @@ class Handler(BaseHTTPRequestHandler):
     def replacement(self):
         body = self.read_bounded_body(128)
         valid = body == REPLACEMENT_OUTPUT and all(k not in self.headers for k in VALIDATORS)
+        valid = valid and all(length == str(len(REPLACEMENT_OUTPUT))
+                              for length in self.headers.get_all("Content-Length", []))
+        if self.path == "/replacement?repeated":
+            valid = valid and self.headers.get("X-Lab-Retain") == "synthetic-keep"
         response = REPLACEMENT_INPUT if valid and self.path != "/replacement-invalid" else b"{}"
         self.send_response(200 if valid else 400)
         self.send_header("Content-Type", "application/json")
         self.send_header("X-Lab-Protected", "synthetic-header-sentinel")
         for key in VALIDATORS:
             self.send_header(key, "synthetic-stale")
+            if self.path == "/replacement?repeated":
+                self.send_header(key.swapcase(), "synthetic-second")
+        if self.path == "/replacement?repeated":
+            self.send_header("Cache-Control", "public, max-age=60")
         chunked = self.path == "/chunked-replacement"
         self.send_header("Transfer-Encoding" if chunked else "Content-Length",
                          "chunked" if chunked else str(len(response)))
