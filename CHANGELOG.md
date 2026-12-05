@@ -4,6 +4,12 @@ Release history and development changes. Dates use ISO 8601.
 
 ## Unreleased · Phase 2
 
+- Added a local 8 KiB fixed-edit control to measure paired enforcement with
+  the replacement prepared in advance. All 16,384 timed exchanges passed.
+  The control met the 2 ms added-p95 target in five of 16 rounds and the
+  retained build met it once. Both modes withheld the original body when a
+  replacement write failed. [Fixed-body comparison](docs/src/phase2-dispatch.md#what-remains-when-the-edit-is-known-in-advance)
+
 - Added request and response wire coverage for repeated validators, edited
   message framing and replacement of a public cache directive. A local
   selective-removal trial reduced header writes from 13 to 3 per exchange

@@ -85,3 +85,109 @@ git archive 02b4056 | tar -x -C "$study/source"
 The aggregate record in `tests/host/dispatch.json` contains module digests,
 diagnostic callback counts for each role and direction, and the scored proxies
 in measurement order.
+
+## What remains when the edit is known in advance?
+
+The fixed-body control keeps the paired VeilGuard filters and changes how
+the inspector obtains the replacement bytes. At configuration load, the
+control evaluates the same compiled JSON policy on the 8 KiB synthetic
+fixture in both directions. Both decisions must produce the expected edit.
+The control keeps that input and output in the immutable configuration.
+During traffic it accepts only the exact fixture on the benchmark route and
+borrows the prepared output. The full evaluator parses each arriving body,
+runs the detectors, applies the removal and validates the resulting JSON.
+
+Both settings use identical route and identity checks, validate headers,
+hold the recipient's headers, write the edited body, read it back, check
+the deadline and pair approval, and emit the normal decision events. The
+queue and watchdog run in both settings. A distinct pair-state value keeps
+a fixed-body inspector from approving a full-policy holder at the same
+revision. The fixed schema is opt-in in the local benchmark build.
+
+### Wire checks before timing
+
+On authenticated HTTP/2, each mode held a partial request while a second
+stream completed. Only the complete request's headers reached the upstream.
+Completing the first stream delivered its exact edited request and response.
+Changing the removed value from `true` to `null` preserved the 8 KiB
+length and the expected redacted output. The full policy accepted that
+variation independently in both directions. The fixed control denied it.
+
+With the replacement write withheld in a separate fault build, read-back
+verification prevented release in both modes. A failed request write
+delivered zero upstream headers. A failed response write allowed the
+edited request to reach the upstream and withheld the original response
+from the client. The retained ordinary binary also denied the lab-only schema.
+The repeat run checked mixed pairs in both role orders. Although the policy
+and revision matched, each mixed pair denied the request before any headers
+reached the upstream.
+
+### How to read the comparison
+
+We ran the eight-round comparison twice, using the same binaries. Each round
+started four fresh proxies under the original sustained profile. The two-worker
+proxy had default CPU placement, a one-CPU quota
+with a 100 ms period, and 128 MiB of memory. Four clients used fresh HTTP/1.1
+mutual TLS. Each profile occupied each run position twice per study. Worker
+CPU covers the 16 warmups and 256 timed exchanges per proxy. Added p95 is
+the difference between a profile's timed p95 and the plain router's timed
+p95 in the same round.
+
+The experimental binary ran with the fixed schema in one proxy and normal
+full policy in another. This same-binary comparison controls for compiler
+and code layout differences between artifacts. The retained full-policy
+binary was measured separately for the release criterion.
+
+### Did precomputing the edit meet the latency target?
+
+All **16,384 timed exchanges** delivered the expected request and response.
+The retained build met the **2 ms added-p95 target in 1 of 16 rounds**.
+Even with the replacement ready before traffic arrived, the fixed control
+exceeded the target in 11 rounds.
+
+| Compared with the same round's plain router | Rounds within 2 ms, first run | Rounds within 2 ms, repeat | Median added p95, all rounds | Median extra worker CPU per batch, all rounds |
+| --- | ---: | ---: | ---: | ---: |
+| Retained full policy | 0 / 8 | 1 / 8 | 4.19 ms | 79.0 ms |
+| Same-binary full policy | 0 / 8 | 2 / 8 | 7.96 ms | 77.8 ms |
+| Same-binary fixed edit | 2 / 8 | 3 / 8 | 7.10 ms | 71.2 ms |
+
+Comparing the **full and fixed modes directly** within each round, the full
+policy used more worker CPU in 11 of 16 rounds. The median difference per
+272-exchange batch was 5.0 ms in the first run, 19.9 ms in the repeat and
+12.2 ms across both. The median p95 difference changed sign between runs
+(+2.61 ms and −0.53 ms). These figures combine JSON processing with the
+other work and scheduling of each proxy.
+
+The plain router itself used 380–410 ms of worker CPU per batch in the
+first seven rounds and 975 ms in the eighth. Its repeat measurements
+ranged from 379 to 1,144 ms. Both records retain every round. The next
+experiment will measure how much worker time the pair spends holding and
+releasing headers under the same traffic and quota. The fixed edit remains
+a local diagnostic, and the Phase 2 latency gate stays open.
+
+### Reproduce the fixed-body comparison
+
+From the repository root, use the same local Docker and Python setup as
+above. The runner checks the retained module against the earlier dispatch
+record and performs the wire checks before scoring.
+
+```sh
+set -e
+study="$PWD/tmp/fixed-body-replay"
+mkdir -p "$study/baseline" "$study/source/tmp"
+git archive 8ba0af4 | tar -x -C "$study/baseline"
+git archive bb54709 | tar -x -C "$study/source"
+(cd "$study/baseline" && bash scripts/build-wasm.sh --wakeup)
+(cd "$study/source" && bash scripts/build-wasm.sh --fixed-body && bash scripts/build-wasm.sh --fixed-body-faults)
+.tools/host-tests/bin/python "$study/source/scripts/benchmark-fixed-body.py" \
+  --retained "$study/baseline/dist/veilguard-wakeup.wasm" \
+  --control "$study/source/dist/veilguard-fixed-body.wasm" \
+  --fault "$study/source/dist/veilguard-fixed-body-fault.wasm" >"$study/results.json"
+```
+
+The two records, `tests/host/fixed-body.json` and
+`tests/host/fixed-body-repeat.json`, contain the three module digests,
+the pinned Envoy image and the four proxies in run order for each round.
+Clean builds from the two source snapshots reproduced all three recorded
+module digests. Building the ordinary queue module from the newer snapshot
+also reproduced the retained module byte for byte.

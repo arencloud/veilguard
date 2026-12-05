@@ -91,10 +91,14 @@ added 71.2 ms and missed the 2 ms latency target in all six rounds.
 Skipping removal calls for absent length and validator fields reduced header
 writes from 13 to 3 per exchange. The trial missed the latency target in all
 eight rounds and used more worker CPU in six. Phase 2 keeps the original
-removal path and the new wire checks for repeated fields. The next comparison
-will measure the paired hold, replacement, read-back and release path with
-a fixed 8 KiB synthetic transformation alongside the full JSON policy.
+removal path and the new wire checks for repeated fields.
 [Header-write trial](phase2-hostcalls.md#can-the-inspector-skip-writes-for-absent-headers)
+
+Precomputing the 8 KiB edit while preserving header holds, verified writes
+and release met the 2 ms target in five of 16 rounds. The retained build
+met it once. All 16,384 timed exchanges passed. The next comparison will
+measure the worker cost of holding and releasing headers under the original
+two-worker quota. [Fixed-body comparison](phase2-dispatch.md#what-remains-when-the-edit-is-known-in-advance)
 
 **Depends on:** proven callback, blocking, and memory semantics.
 
