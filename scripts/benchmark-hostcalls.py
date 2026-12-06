@@ -6,6 +6,7 @@ from functools import partial
 import hashlib
 import importlib.util
 import json
+from itertools import permutations
 from pathlib import Path
 import re
 import subprocess
@@ -19,12 +20,17 @@ spec.loader.exec_module(worker)
 ROOT = worker.phase2.host.ROOT
 GROUPS = ("header_identity_read", "header_write", "body_buffer", "pair_state_queue")
 APPROVAL_GROUPS = GROUPS[:3] + ("state_read", "state_write", "abort_state", "wake_queue", "record_bytes")
+BODY_OPERATIONS = ("clock_pair", "read_input", "write_edit", "read_back")
+BODY_GROUPS = tuple(f"{side}_{op}" for side in ("request", "response") for op in BODY_OPERATIONS)
 EXCHANGES = worker.control.holder.WARMUP + worker.control.holder.COUNT
 
 
-def totals(raw, approval=False):
+def totals(raw, approval=False, *, body=False):
     names = APPROVAL_GROUPS if approval else GROUPS
     pattern = rb"vg_approval(?: [0-9]+){17}" if approval else rb"vg_calls(?: [0-9]+){9}"
+    if body:
+        names = BODY_GROUPS
+        pattern = rb"vg_body (request|response)(?: [0-9]+){9}"
     groups = {name: {"calls": 0, "elapsed_ns": 0} for name in names}
     decisions = {"request": 0, "response": 0}
     for line in raw.splitlines():
@@ -42,15 +48,20 @@ def totals(raw, approval=False):
             decisions[side] += 1
         else:
             assert re.fullmatch(pattern, message), "Unexpected diagnostic"
-            *pairs, invalid = map(int, message.split()[1:])
+            fields = message.split()
+            batch_names = names
+            if body:
+                side = fields[1].decode("ascii")
+                batch_names = [f"{side}_{op}" for op in BODY_OPERATIONS]
+            *pairs, invalid = map(int, fields[2:] if body else fields[1:])
             assert invalid == 0, "Invalid clock interval"
-            for index, name in enumerate(names):
+            for index, name in enumerate(batch_names):
                 groups[name]["calls"] += pairs[2 * index]
                 groups[name]["elapsed_ns"] += pairs[2 * index + 1]
     return groups, decisions
 
 
-def collect(lab, port, *, approval=False):
+def collect(lab, port, *, approval=False, body=False):
     # Flushes run on the 10 ms VM timer. Require complete body calls plus a
     # stable second observation after all request and response decisions.
     deadline = time.monotonic() + 5
@@ -59,9 +70,11 @@ def collect(lab, port, *, approval=False):
         time.sleep(0.05)
         logs = subprocess.run(["docker", "logs", lab.proxy_names[port]],
                               capture_output=True, check=True, timeout=10)
-        groups, decisions = totals(logs.stdout + logs.stderr, approval)
+        groups, decisions = totals(logs.stdout + logs.stderr, approval, body=body)
+        complete = (all(group["calls"] == EXCHANGES for group in groups.values()) if body
+                    else groups["body_buffer"]["calls"] == 6 * EXCHANGES)
         if (all(n == EXCHANGES for n in decisions.values())
-                and groups["body_buffer"]["calls"] == 6 * EXCHANGES
+                and complete
                 and all(group["calls"] > 0 for group in groups.values())
                 and groups == previous):
             return {"hostcalls": groups}
@@ -120,6 +133,40 @@ def run(baseline, diagnostic, trial, approval=False, *, header_writes=False):
     }
 
 
+def run_body(baseline, diagnostic):
+    pin = json.loads((ROOT / "tests/host/header-hold.json").read_bytes())
+    modules = {"retained": baseline, "diagnostic": diagnostic}
+    hashes = {name: hashlib.sha256(path.read_bytes()).hexdigest() for name, path in modules.items()}
+    assert hashes["retained"] == pin["wasm_sha256"]["retained"] and hashes["diagnostic"] != hashes["retained"]
+    rounds = []
+    for index, order in enumerate(permutations(("router", "retained", "diagnostic"))):
+        if index:
+            time.sleep(20)
+        lab = worker.phase2.host.Lab(pin["envoy_image"])
+        try:
+            lab.start()
+            lab.certificates()
+            row = []
+            for lane in order:
+                print(f"Body timing round {index + 1} {lane}", file=sys.stderr, flush=True)
+                result = worker.measure(lab, modules.get(lane, baseline), lane, False, throttling=True,
+                                        collect=partial(collect, body=True) if lane == "diagnostic" else None)
+                row.append(dict(profile=lane, **result))
+            rounds.append(row)
+        except Exception:
+            (lab.temp / "body-timing-failure.log").write_text(traceback.format_exc())
+            raise SystemExit("Body timing study failed; diagnostics retained privately.") from None
+        finally:
+            lab.close()
+    return {
+        "format": "veilguard.phase2.body-timing/1", "synthetic_only": True, "envoy_image": pin["envoy_image"],
+        "wasm_sha256": hashes, "workers": 2, "clients": 4, "fresh_mtls": True,
+        "cpu_quota_us": 100000, "cpu_period_us": 100000, "memory_limit_mib": 128,
+        "input_bytes": worker.control.holder.SIZE, "warmup_per_proxy": worker.control.holder.WARMUP,
+        "timed_per_proxy": worker.control.holder.COUNT, "round_idle_seconds": 20, "rounds": rounds,
+    }
+
+
 if __name__ == "__main__":
     if not __debug__:
         raise SystemExit("Benchmark verification requires enabled assertions.")
@@ -130,7 +177,13 @@ if __name__ == "__main__":
     parser.add_argument("--trial", type=Path)
     parser.add_argument("--approval", action="store_true", help="Split state reads, writes, abort checks, queue operations and guest record construction")
     parser.add_argument("--header-writes", action="store_true", help="Compare the retained build and a header-write trial over eight balanced rounds")
+    parser.add_argument("--body-buffers", action="store_true", help="Measure the three body operations in each direction")
     args = parser.parse_args()
+    if args.body_buffers:
+        if args.approval or args.header_writes or args.trial:
+            parser.error("--body-buffers uses only --baseline and --diagnostic")
+        print(json.dumps(run_body(args.baseline, args.diagnostic), indent=2))
+        sys.exit(0)
     if args.header_writes and args.trial is None:
         parser.error("--header-writes requires an ordinary --trial module")
     print(json.dumps(run(args.baseline, args.diagnostic, args.trial, args.approval,

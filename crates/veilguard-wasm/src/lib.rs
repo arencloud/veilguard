@@ -22,3 +22,34 @@ mod wakeup;
 
 #[cfg(all(target_arch = "wasm32", feature = "lab-hostcalls"))]
 mod hostcall_profile;
+
+#[cfg(all(
+    target_arch = "wasm32",
+    any(feature = "lab-hostcalls", feature = "lab-body-timing")
+))]
+mod call_timing;
+
+#[cfg(all(target_arch = "wasm32", feature = "lab-body-timing"))]
+mod body_timing;
+
+#[cfg(target_arch = "wasm32")]
+mod body_calls {
+    #[cfg(feature = "lab-body-timing")]
+    pub(crate) use crate::body_timing::{read_back, read_input, write_edit};
+    #[cfg(all(feature = "lab-hostcalls", not(feature = "lab-body-timing")))]
+    use crate::hostcall_profile as sdk;
+    #[cfg(not(any(feature = "lab-body-timing", feature = "lab-hostcalls")))]
+    use proxy_wasm::hostcalls as sdk;
+    #[cfg(not(feature = "lab-body-timing"))]
+    pub(crate) use sdk::{
+        get_buffer as read_input, get_buffer as read_back, set_buffer as write_edit,
+    };
+
+    #[cfg(any(feature = "lab-hostcalls", feature = "lab-body-timing"))]
+    pub(crate) fn flush() {
+        #[cfg(feature = "lab-hostcalls")]
+        crate::hostcall_profile::flush();
+        #[cfg(feature = "lab-body-timing")]
+        crate::body_timing::flush();
+    }
+}

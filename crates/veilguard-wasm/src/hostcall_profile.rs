@@ -3,7 +3,7 @@
 
 use proxy_wasm::hostcalls as sdk;
 pub(super) use proxy_wasm::hostcalls::*;
-use proxy_wasm::types::{BufferType, Bytes, LogLevel, MapType, Status};
+use proxy_wasm::types::{BufferType, Bytes, MapType, Status};
 use std::cell::Cell;
 
 #[derive(Clone, Copy)]
@@ -18,51 +18,16 @@ enum Group {
     RecordBytes,
 }
 
-#[derive(Clone, Copy, Default)]
-struct Batch {
-    calls: [u32; 8],
-    nanos: [u64; 8],
-    invalid: u32,
-}
-
 thread_local! {
-    static BATCH: Cell<Batch> = Cell::default();
+    static BATCH: Cell<crate::call_timing::Batch<8>> = Cell::default();
 }
 
 fn measured<T>(group: Group, call: impl FnOnce() -> T) -> T {
-    let start = sdk::get_current_time().ok();
-    let result = call();
-    let elapsed = sdk::get_current_time()
-        .ok()
-        .zip(start)
-        .and_then(|(end, start)| end.duration_since(start).ok())
-        .and_then(|d| u64::try_from(d.as_nanos()).ok());
-    BATCH.with(|cell| {
-        let mut batch = cell.get();
-        let i = group as usize;
-        batch.calls[i] += 1;
-        if let Some(ns) = elapsed {
-            batch.nanos[i] += ns;
-        } else {
-            batch.invalid += 1;
-        }
-        cell.set(batch);
-    });
-    result
+    crate::call_timing::measure(&BATCH, group as usize, call)
 }
 
 pub(super) fn flush() {
-    let batch = BATCH.with(Cell::take);
-    if batch.calls == [0; 8] {
-        return;
-    }
-    use std::fmt::Write;
-    let mut message = String::from("vg_approval");
-    for (count, ns) in batch.calls.into_iter().zip(batch.nanos) {
-        write!(message, " {count} {ns}").expect("VG_FORMAT");
-    }
-    write!(message, " {}", batch.invalid).expect("VG_FORMAT");
-    let _ = sdk::log(LogLevel::Info, &message);
+    crate::call_timing::flush(&BATCH, "vg_approval");
 }
 
 macro_rules! wrap {

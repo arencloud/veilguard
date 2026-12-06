@@ -250,8 +250,8 @@ impl RootContext for Root {
             Self::check_pending(id, &slot, "tick");
         }
         hostcalls::set_effective_context(self.id).expect("VG_CONTEXT");
-        #[cfg(feature = "lab-hostcalls")]
-        hostcalls::flush();
+        #[cfg(any(feature = "lab-hostcalls", feature = "lab-body-timing"))]
+        crate::body_calls::flush();
     }
 }
 
@@ -643,7 +643,7 @@ impl Http {
         } else {
             BufferType::HttpRequestBody
         };
-        let Ok(Some(bytes)) = hostcalls::get_buffer(buffer, 0, size) else {
+        let Ok(Some(bytes)) = crate::body_calls::read_input(buffer, 0, size) else {
             return self.deny(response, "incomplete");
         };
         if bytes.len() != size || expected.is_some_and(|fixture| fixture != bytes) {
@@ -700,12 +700,12 @@ impl Http {
             let fault: Option<&str> = None;
 
             if fault != Some("withhold_replacement")
-                && hostcalls::set_buffer(buffer, 0, size, output).is_err()
+                && crate::body_calls::write_edit(buffer, 0, size, output).is_err()
             {
                 return self.deny(response, "body-edit");
             }
             // Read up to the original length so trailing original bytes fail verification.
-            if hostcalls::get_buffer(buffer, 0, size)
+            if crate::body_calls::read_back(buffer, 0, size)
                 .ok()
                 .flatten()
                 .as_deref()
