@@ -173,3 +173,83 @@ envoy=$(python3 -c 'import json; print(json.load(open("tests/host/approval-retai
   --baseline "$baseline" --trial "$trial/veilguard-wakeup.wasm" \
   --diagnostic "$trial/veilguard-hostcalls.wasm" >"$study/results.json"
 ```
+
+## Which body-buffer operation takes the most time?
+
+On the retained JSON path the inspector makes three SDK calls per direction.
+It reads the original buffer at end of stream, writes the approved edit, then
+reads up to the original length so it can detect trailing bytes. The byte
+comparison, deadline check and approval come after the verification read.
+The diagnostic times each call at its call site, so the two reads can be
+distinguished even when their SDK arguments match.
+
+Each VM keeps separate fixed counters and elapsed nanoseconds for requests
+and responses. A fourth measurement in each direction reads the clock twice
+around an empty operation. This gives a reference for the cost and resolution
+of timing short calls. The table uses the observed intervals without
+subtracting that reference. The timers cover the SDK operation, including
+buffer allocation or copying inside it. JSON evaluation, the comparison
+of the returned bytes, and resuming the stream are outside the intervals.
+
+The study ran all six orders of three profiles on fresh proxies. Each used
+two workers, one CPU with a 100 ms quota period, 128 MiB of memory and four
+clients establishing fresh mutual TLS. The upstream checked the request
+body and the client checked the response body. The runner required exactly
+272 successful redaction decisions per direction on the diagnostic proxy
+and 272 intervals in every timing group, including warmup. It rejected
+invalid clock intervals and incomplete counts. Only the ordinary retained
+build and the plain router contributed to the release comparison.
+
+### Results on the 8 KiB JSON fixture
+
+The original read was the slowest of the three operations in both directions
+in **all six rounds**. The verification read had the lowest median time
+in both directions. Values below are medians of the six batch averages.
+For the exchange column we summed the request and response times within each
+round before taking the median.
+
+| Elapsed time per operation | Request | Response | Both directions per exchange |
+| --- | ---: | ---: | ---: |
+| Read original body | 2.18 µs | 2.25 µs | 4.59 µs |
+| Write edited body | 1.32 µs | 1.33 µs | 2.62 µs |
+| Read back edited body | 1.09 µs | 1.12 µs | 2.21 µs |
+| All three operations | 4.57 µs | 4.71 µs | **9.41 µs** |
+| Empty clock interval, measured separately | 0.125 µs | 0.112 µs | 0.244 µs |
+
+Across rounds, the six body calls together ranged from 9.19 to 9.72 µs
+per exchange on average. These batch averages cannot identify how much
+time a particular slow exchange spent inside a call.
+
+All **4,608 timed exchanges** passed. The ordinary retained build added
+1.278, 12.360, 1.190, 5.495, 6.835 and −0.079 ms at p95 relative to the
+same round's router. Its median added p95 was **3.39 ms**, with **3 of 6
+rounds** within the 2 ms target. Its median extra worker CPU was 79.26 ms
+per 272-exchange batch. Worker CPU and the diagnostic's elapsed times use
+different clocks.
+
+VeilGuard keeps all three buffer operations. Read-back verifies the bytes
+that Envoy will forward, and it had the smallest measured cost here. The
+next study will collect the worker scheduler's runnable wait time alongside
+worker CPU and cgroup throttling for the ordinary build and router under
+the same quota.
+
+### Reproduce the body-buffer study
+
+From the repository root, with the local Docker and Python setup used above:
+
+```sh
+set -e
+study="$PWD/tmp/body-timing-replay"
+mkdir -p "$study/source/tmp"
+git archive f43ba3c | tar -x -C "$study/source"
+(cd "$study/source" && bash scripts/build-wasm.sh --wakeup && bash scripts/build-wasm.sh --body-timing)
+.tools/host-tests/bin/python "$study/source/scripts/benchmark-hostcalls.py" --body-buffers \
+  --baseline "$study/source/dist/veilguard-wakeup.wasm" \
+  --diagnostic "$study/source/dist/veilguard-body-timing.wasm" >"$study/results.json"
+```
+
+The runner verifies the retained module against the preceding header-hold
+study. The aggregate record in `tests/host/body-timing.json` includes the
+image and module digests, the order of the proxies, and each round's timing
+totals and call counts. Clean builds from the benchmark commit reproduced
+both measured binaries byte for byte.

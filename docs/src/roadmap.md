@@ -102,9 +102,16 @@ met it once. All 16,384 timed exchanges passed.
 With identical verified edits, holding headers cost a median 7.60 ms of
 worker CPU per 272 exchanges. Forwarding headers early still missed the
 2 ms latency target in 14 of 16 rounds. The retained build met it in
-three. Phase 2 keeps the header hold and will measure the original body
-read, edited write and verification read-back separately.
+three. Phase 2 keeps the header hold.
 [Header-hold comparison](phase2-dispatch.md#what-does-holding-headers-until-body-approval-cost)
+
+On the 8 KiB fixture the original body read was the most expensive buffer
+call in both directions in all six rounds. Across batches, the median
+time for the six calls together was 9.41 µs per exchange. The retained build
+met the 2 ms added-p95 target in three of six rounds. Keep the verified
+write and measure worker runnable wait alongside CPU and quota throttling
+under the original two-worker profile.
+[Body-buffer timings](phase2-hostcalls.md#which-body-buffer-operation-takes-the-most-time)
 
 **Depends on:** proven callback, blocking, and memory semantics.
 

@@ -4,6 +4,13 @@ Release history and development changes. Dates use ISO 8601.
 
 ## Unreleased · Phase 2
 
+- Measured the original 8 KiB body read, edited write and verification
+  read-back separately. The original read took the longest in both
+  directions in all six rounds. The six calls together took a median
+  9.41 µs per exchange across batch averages. All 4,608 timed exchanges
+  passed. The ordinary build met the 2 ms added-p95 target in three of six
+  rounds. [Body-buffer timings](docs/src/phase2-hostcalls.md#which-body-buffer-operation-takes-the-most-time)
+
 - Verified when headers reach recipients on split HTTP/2 requests and
   responses. Across 16,384 timed exchanges, holding headers cost a median
   28 µs of worker CPU per exchange. The early-header control met the
