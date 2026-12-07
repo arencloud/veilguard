@@ -91,7 +91,7 @@ def stages(headers, paired):
     return result
 
 
-def client_exchange(port, context, path, original, expected):
+def client_exchange(port, context, path, original, expected, *, boundaries=None):
     # HTTPConnection.connect supplies the same TCP setup (including TCP_NODELAY)
     # as HTTPSConnection. Time its verified TLS wrap separately.
     start = time.perf_counter_ns()
@@ -112,6 +112,8 @@ def client_exchange(port, context, path, original, expected):
         conn.close()
     end = time.perf_counter_ns()
     assert response.status == 200 and body == expected
+    if boundaries is not None:
+        boundaries.append((start, connected, secured, end))
     return response.headers, dict(
         total=(end - start) // 1000,
         tcp=(connected - start) // 1000,

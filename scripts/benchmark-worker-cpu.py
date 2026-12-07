@@ -3,7 +3,6 @@
 
 import argparse
 from contextlib import nullcontext
-from functools import partial
 import hashlib
 import importlib.util
 import json
@@ -97,7 +96,7 @@ def measure(lab, module, profile, guest_timing, *, collect=None, workers=2, thro
     original, edited = phase2.benchmark_messages(control.holder.SIZE)
     contexts = [lab.tls_client("client") for _ in range(4)]
     with observer(lab, name) if observer else nullcontext() as probe:
-        timed_batch = partial(phase2.benchmark.request_batch, intervals=probe.requests) if probe else None
+        timed_batch = probe.timed_batch if probe else None
         before = worker_clocks(lab, port, workers, expected_cpuset)
         cpu = control.cpu_counters(lab, port)
         sample = phase2.benchmark.measure(

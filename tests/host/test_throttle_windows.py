@@ -38,6 +38,26 @@ class ThrottleWindows(unittest.TestCase):
             with self.subTest(offsets=offsets, total=total), self.assertRaises(AssertionError):
                 study.analyze(self.requests, samples, offsets, total)
 
+    def test_phases_keep_the_end_to_end_tail_and_account_for_straddling(self):
+        # Window [90,100]. Seven slow exchanges hit only TLS and six straddle TLS completion.
+        requests = [(50, 70, 105, 150)] * 7 + [(50, 70, 95, 150)] * 6 + [(89, 90, 91, 92)] * 243
+        report = study.analyze(requests, self.samples, (-2, 2), 1, phases=True)
+        slow, other = report["slowest"], report["other"]
+        self.assertEqual((slow["requests"], slow["hits"], slow["multiple_phase_hits"]), (13, 13, 6))
+        self.assertEqual(slow["phases"]["tls"]["exclusive_hits"], 7)
+        self.assertEqual(slow["phases"]["post_tls"]["hits"], 6)
+        self.assertEqual(slow["phases"]["tcp"]["hits_any_offset"], 0)
+        self.assertEqual(other["phases"]["tcp"]["hits"], 0)
+        self.assertEqual(other["phases"]["tcp"]["hits_any_offset"], 243)
+        self.assertEqual(sum(p["elapsed_ns"] for p in slow["phases"].values()), 13 * 100)
+        self.assertEqual(sum(p["exclusive_hits"] for p in slow["phases"].values()) +
+                         slow["multiple_phase_hits"], slow["hits"])
+
+    def test_incomplete_or_reversed_phase_cannot_enter_either_cohort(self):
+        for bad in ((80, 120), (80, 91, 90, 120), (80, 90, 120, 120)):
+            with self.subTest(bad=bad), self.assertRaises(AssertionError):
+                study.analyze([(80, 85, 95, 120)] * 255 + [bad], self.samples, (0, 0), 1, phases=True)
+
     def test_duration_reference_merges_and_wraps_windows(self):
         windows = [(-5, 2), (1, 4), (8, 12)]
         # Coverage on a length-10 circle is [0,4] and [8,10], with one gap of length 4.
