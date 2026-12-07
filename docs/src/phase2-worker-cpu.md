@@ -291,10 +291,9 @@ exchanges** delivered the expected bytes.
 The retained build used a median 67.31 ms more worker CPU per 272-exchange
 batch. Rounds 11 and 14 illustrate the limit of batch totals. Their extra
 worker waits were close (56.43 and 54.08 ms), while their added p95 values
-were 1.51 and 9.95 ms. The correlations describe this local workload. To
-test whether throttling coincides with individual slow exchanges, the next
-study will align changes in the cgroup's throttling counters with client
-request intervals and check the overhead of observing them.
+were 1.51 and 9.95 ms. The correlations describe this local workload.
+The [individual-request comparison](#do-slow-requests-overlap-throttle-accounting-updates)
+aligns changes in the cgroup counters with client request intervals.
 
 ### Reproduce the scheduler-wait comparison
 
@@ -314,3 +313,114 @@ git archive bd61408 | tar -x -C "$study/source"
 The runner checks the ordinary Wasm against the body-buffer study's retained
 digest. The record in `tests/host/scheduler-wait.json` includes the pinned
 Envoy image, both proxy measurements in run order and the paired summaries.
+
+## Do slow requests overlap throttle-accounting updates?
+
+A cgroup reports cumulative throttled time. We sampled that counter and
+compared the windows in which it advanced with individual client exchanges.
+Each window extends from the start of the preceding read to the end of the
+read that saw the increase. The counter alone does not give the start or
+end of the underlying CPU stall. [Linux cgroup v2 CPU counters](https://docs.kernel.org/admin-guide/cgroup-v2.html#cpu-interface-files).
+
+### Matching the two clocks
+
+A separate, network-isolated container read the proxy's `cpu.stat` with
+a target interval of 2 ms. The sampler checked that it belonged to a
+different cgroup and that it was reading the one-CPU proxy. It buffered
+the trace in memory and sent it to the local runner after measurement.
+The four clients recorded the start and end of each timed exchange using
+the same clock that measured end-to-end latency.
+
+The runner bracketed 16 sampler clock readings with client timestamps
+before the batch and again afterward. It took the narrowest round trip
+at each end and used an offset range spanning both, assuming the relative
+clock offset stayed within that range during the short batch. It rejected
+a range wider than 2 ms, a regressing counter, incomplete coverage of any
+timed request, or a sampler counter increase smaller than the independently
+observed batch increase. The public record keeps overlap counts, measured
+resolution and timing aggregates.
+
+### Comparing the slowest requests fairly
+
+Each sampled proxy contributed its 13 longest exchanges and its other 243.
+An exchange counted once if any part overlapped a changed counter window.
+The main estimate uses the midpoint clock offset. The record also gives
+a conservative count that overlaps a window throughout the offset range,
+and an upper count allowing any offset in the range.
+
+Long exchanges have more opportunity to cross a window. For a reference,
+we kept every request duration and the spacing and lengths of the observed
+windows. We calculated the expected hits if we shifted those windows by a
+uniformly random amount around the timed batch, wrapping at its ends.
+This reference accounts for request length and the fraction of time
+covered by windows. It provides a comparison for the observed timing and
+does not establish causation.
+
+### What overlapped, and how often?
+
+On the retained build, **93 of the 104 slowest requests (89.4%)** crossed
+a window in which the counter advanced. Only **34 of the other 1,944
+requests (1.75%)** did. Both profiles showed higher overlap among their
+slowest requests in every round. The plain router also showed the effect,
+with a smaller proportion of its slow requests crossing an update.
+
+| Sampled proxy | Request group | Observed overlap | Expected after shifting windows |
+| --- | --- | ---: | ---: |
+| Plain router | Slowest 5% | 43 / 104 (41.3%) | 9.2% |
+| Plain router | Other 95% | 42 / 1,944 (2.16%) | 4.8% |
+| Retained Wasm | Slowest 5% | 93 / 104 (89.4%) | 20.8% |
+| Retained Wasm | Other 95% | 34 / 1,944 (1.75%) | 7.3% |
+
+![Observed and duration-matched expected overlap for the slowest requests and remaining requests on both proxies.](assets/throttle-windows.svg)
+
+The typical read window was 2.16 ms (median of per-proxy medians).
+Per-proxy p95 window widths ranged from 2.38 to 2.85 ms. Clock-offset
+bound widths ranged from 0.39 to 0.59 ms. All 93 retained tail hits
+persisted across that uncertainty. Its other group ranged from 31 to 40
+hits. The widest sampling gap was 22.23 ms in retained round three; all
+rounds are included above. In the other seven retained batches, 84 of 91
+tail requests and 24 of 1,701 other requests overlapped an update.
+
+### Observer overhead and the release gate
+
+The eight rounds ran four fresh proxies each, balancing both run position
+and adjacent profile order. Each proxy had two workers, one CPU with the
+original 100 ms quota period and four fresh-mTLS clients. We compared
+sampling on and off for each profile within the same round. The overhead
+comparison includes client interval collection and the separate sampler.
+
+| Median sampled minus unsampled | Plain router | Retained Wasm |
+| --- | ---: | ---: |
+| Worker CPU per 272-exchange batch, including warmup | +4.28 ms | +10.47 ms |
+| Timed exchanges per second | −8.94 | −16.96 |
+| Timed p95 | +0.87 ms | −0.10 ms |
+
+Retained p95 differences varied from −9.03 to +6.03 ms. Its sampled
+throughput was lower in all eight rounds. Only the **sampling-off** pairs
+score the release gate. The retained build added a median **6.75 ms** at
+p95 and met the **2 ms target in 2 of 8 rounds**. The client and upstream
+verified the expected bytes for all **8,192 timed exchanges**.
+
+The next local comparison will split each exchange at TLS handshake
+completion and measure which phase overlaps counter updates for the slow
+cohort. This will narrow the timing evidence before changing the filter.
+
+### Reproduce the throttle-window comparison
+
+Use the [local Docker setup](phase2.md#integrated-build-benchmark) with
+cgroup v2. The sampler joins the local proxy's PID namespace, uses the
+Docker host cgroup namespace to locate the counter and runs with a
+read-only root filesystem and all Linux capabilities dropped.
+
+```sh
+set -e
+study="$PWD/tmp/throttle-window-replay"
+mkdir -p "$study/source/tmp"
+git archive 0ef06e4 | tar -x -C "$study/source"
+(cd "$study/source" && bash scripts/build-wasm.sh --wakeup)
+.tools/host-tests/bin/python "$study/source/scripts/benchmark-throttle-windows.py" \
+  --queue-module "$study/source/dist/veilguard-wakeup.wasm" >"$study/results.json"
+```
+
+The runner verifies the module against the preceding scheduler-wait study.
+The per-proxy aggregates are in `tests/host/throttle-windows.json`.

@@ -4,6 +4,12 @@ Release history and development changes. Dates use ISO 8601.
 
 ## Unreleased · Phase 2
 
+- Aligned proxy throttle-counter updates with synthetic client requests.
+  Update windows overlapped 89.4% of VeilGuard's slowest sampled requests
+  and 1.75% of the remainder. All 8,192 timed exchanges passed. With the
+  observer off, the retained build met the 2 ms added-p95 target in two
+  of eight rounds. [Throttle-window study](docs/src/phase2-worker-cpu.md#do-slow-requests-overlap-throttle-accounting-updates)
+
 - Measured worker runnable wait, CPU and cgroup throttling across 16
   matched rounds. Extra throttling tracked added p95 more consistently
   than extra runnable wait. The retained build met the 2 ms target in

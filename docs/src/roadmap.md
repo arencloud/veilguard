@@ -116,9 +116,15 @@ Under the original two-worker quota, VeilGuard accumulated more worker
 runnable wait and more throttled time than the router in all 16 matched
 rounds. Added p95 had a stronger rank correlation with extra throttling
 (0.568) than with extra worker wait (0.247). Four rounds met the 2 ms
-target. The next study will compare the timing of throttling with
-individual slow exchanges and measure observer overhead.
+target.
 [Scheduler-wait comparison](phase2-worker-cpu.md#does-worker-runnable-wait-track-added-p95)
+
+Throttle-accounting updates overlapped 93 of the 104 slowest sampled
+VeilGuard requests and 34 of the other 1,944. A duration-matched timing
+reference predicted 20.8% overlap for the slow group. With sampling off,
+the retained build met the 2 ms target in two of eight rounds. Next,
+separate TLS handshake time from post-handshake time in the overlap study.
+[Individual request timing](phase2-worker-cpu.md#do-slow-requests-overlap-throttle-accounting-updates)
 
 **Depends on:** proven callback, blocking, and memory semantics.
 
