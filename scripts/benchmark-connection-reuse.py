@@ -1,0 +1,105 @@
+#!/usr/bin/env python3
+"""Compare fresh and persistent downstream HTTP/1.1 connections using the retained Wasm."""
+
+import argparse
+import hashlib
+import http.client
+import importlib.util
+import json
+from pathlib import Path
+import sys
+import time
+import traceback
+import urllib.parse
+import urllib.request
+
+spec = importlib.util.spec_from_file_location("worker", Path(__file__).with_name("benchmark-worker-cpu.py"))
+worker = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(worker)
+phase2 = worker.phase2
+host = phase2.host
+profile = worker.control.holder
+
+
+def connection_counts(lab, port):
+    # Each lane starts a new proxy. Read only these four cumulative traffic counters.
+    names = {"http.lab.downstream_cx_http1_total": "downstream_connections",
+             "http.lab.downstream_rq_total": "downstream_requests",
+             "cluster.fixture.upstream_cx_total": "upstream_connections",
+             "cluster.fixture.upstream_rq_total": "upstream_requests"}
+    query = urllib.parse.urlencode({"format": "json", "filter": "downstream_cx_http1_total|downstream_rq_total|upstream_cx_total|upstream_rq_total"})
+    with urllib.request.urlopen(f"http://127.0.0.1:{lab.admin_ports[port]}/stats?{query}", timeout=3) as stream:
+        counters = {names[s["name"]]: s["value"] for s in json.load(stream)["stats"] if s["name"] in names}
+    assert len(counters) == len(names), "Missing connection or request evidence"
+    return counters
+
+
+def verify(lab, module):
+    path = "/bench-edited?8192"
+    original, edited = phase2.benchmark_messages(profile.SIZE)
+    port = phase2.start_proxy(lab, module, "phase2", profile.SIZE, phase2.removal_policy())
+    ctx = lab.tls_client("client")
+    conn = http.client.HTTPSConnection("127.0.0.1", port, context=ctx, timeout=4)
+    try:
+        conn.connect()
+        sock = conn.sock
+        assert sock is not None and not sock.session_reused
+        conn.auto_open = False
+        for _ in range(2):
+            status, _, body = host.exchange(conn, path, original)
+            assert status == 200 and body == edited and conn.sock is sock
+        before = lab.received()
+        rejected = host.exchange(conn, path, b'{"fixture":"synthetic@example.invalid"}')
+        host.denied(rejected)
+        assert rejected[0] == 403 and lab.received() == before
+        assert ctx.session_stats()["connect_good"] == 1
+    finally:
+        conn.close()
+
+
+def run(module):
+    pin = json.loads((host.ROOT / "tests/host/throttle-phases.json").read_bytes())
+    digest = hashlib.sha256(module.read_bytes()).hexdigest()
+    assert digest == pin["wasm_sha256"], "Unexpected ordinary Wasm"
+    lanes = (("router", "fresh"), ("retained", "fresh"), ("router", "reused"), ("retained", "reused"))
+    exchanges = profile.WARMUP + profile.COUNT
+    rounds = []
+    for index in range(-1, 8):
+        if index >= 0:
+            time.sleep(20)
+        lab = host.Lab(pin["envoy_image"])
+        try:
+            lab.start()
+            lab.certificates()
+            if index < 0:
+                verify(lab, module)
+                print("Verified per-request enforcement on one authenticated connection.", file=sys.stderr, flush=True)
+                continue
+            row = []
+            for shift in (0, 1, 3, 2):
+                lane, mode = lanes[(index + shift) % 4]
+                print(f"Connection reuse round {index + 1} {lane} {mode}", file=sys.stderr, flush=True)
+                result = worker.measure(lab, module, lane, False, throttling=True,
+                                        reuse_connections=mode == "reused", collect=connection_counts)
+                assert result["downstream_connections"] == (4 if mode == "reused" else exchanges)
+                assert result["upstream_connections"] == result["upstream_requests"] == result["downstream_requests"] == exchanges
+                row.append(dict(profile=lane, connection_mode=mode, **result))
+            rounds.append(row)
+        except Exception:
+            (lab.temp / "connection-reuse-failure.log").write_text(traceback.format_exc())
+            raise SystemExit("Connection reuse study failed; diagnostics retained privately.") from None
+        finally:
+            lab.close()
+    return {"format": "veilguard.phase2.connection-reuse/1", "synthetic_only": True, "envoy_image": pin["envoy_image"],
+            "wasm_sha256": digest, "workers": 2, "clients": 4, "protocol": "HTTP/1.1", "mtls": True,
+            "cpu_quota_us": 100000, "cpu_period_us": 100000, "memory_limit_mib": 128,
+            "input_bytes": profile.SIZE, "warmup_per_proxy": profile.WARMUP, "timed_per_proxy": profile.COUNT,
+            "round_idle_seconds": 20, "rounds": rounds}
+
+
+if __name__ == "__main__":
+    if not __debug__:
+        raise SystemExit("Enable assertions for socket continuity, TLS and wire checks.")
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--queue-module", type=Path, required=True)
+    print(json.dumps(run(parser.parse_args().queue_module), indent=2))

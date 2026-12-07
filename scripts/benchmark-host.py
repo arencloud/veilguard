@@ -7,6 +7,8 @@ budget, not DLP scanning throughput or production capacity.
 
 import argparse
 import concurrent.futures
+from contextlib import contextmanager
+import http.client
 import hashlib
 import importlib.util
 import json
@@ -34,6 +36,38 @@ def request_batch(port, context, path, payload, expected, count, *, intervals=No
             intervals.append((start, end))
         assert response[0] == 200 and response[2] == expected, f"Synthetic response mismatch (status {response[0]})"
     return samples
+
+
+@contextmanager
+def persistent_clients(port, contexts):
+    """One fresh, authenticated downstream socket per client across warmup and timed load."""
+    clients = {ctx: http.client.HTTPSConnection("127.0.0.1", port, timeout=4, context=ctx) for ctx in contexts}
+    sockets = {}
+
+    def batch(destination, context, path, payload, expected, count):
+        assert destination == port
+        conn = clients[context]
+        if context not in sockets:
+            conn.connect()
+            assert conn.sock is not None and not conn.sock.session_reused
+            conn.auto_open = False
+            sockets[context] = conn.sock
+        sock = sockets[context]
+        samples = []
+        for _ in range(count):
+            assert conn.sock is sock and sock.fileno() >= 0, "Downstream socket changed before request"
+            start = time.perf_counter_ns()
+            response = host.exchange(conn, path, payload)
+            samples.append((time.perf_counter_ns() - start) / 1_000_000)
+            assert response[0] == 200 and response[2] == expected, "Synthetic persistent response mismatch"
+            assert conn.sock is sock and sock.fileno() >= 0, "Downstream socket closed during batch"
+        return samples
+
+    try:
+        yield batch
+    finally:
+        for conn in clients.values():
+            conn.close()
 
 
 def measure(port, contexts, path, payload, expected, *, batch_fn=request_batch, timed_batch_fn=None):

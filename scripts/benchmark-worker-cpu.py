@@ -80,7 +80,7 @@ def worker_deltas(before, after, *, scheduler_wait):
 
 
 def measure(lab, module, profile, guest_timing, *, collect=None, workers=2, throttling=False,
-            cpuset=None, expected_cpuset=None, scheduler_wait=False, observer=None):
+            cpuset=None, expected_cpuset=None, scheduler_wait=False, observer=None, reuse_connections=False):
     policy = phase2.removal_policy()
     if profile == "marker_only":
         for route in policy["routes"]:
@@ -99,16 +99,21 @@ def measure(lab, module, profile, guest_timing, *, collect=None, workers=2, thro
         timed_batch = probe.timed_batch if probe else None
         before = worker_clocks(lab, port, workers, expected_cpuset)
         cpu = control.cpu_counters(lab, port)
-        sample = phase2.benchmark.measure(
-            port, contexts, "/bench-plain?8192" if plain else "/bench-edited?8192",
-            original, original if plain else edited, timed_batch_fn=timed_batch,
-        )
+        benchmark = phase2.benchmark
+        assert not (reuse_connections and probe), "The timing observer requires fresh connections"
+        with (benchmark.persistent_clients(port, contexts) if reuse_connections else
+              nullcontext(benchmark.request_batch)) as batch_fn:
+            sample = phase2.benchmark.measure(
+                port, contexts, "/bench-plain?8192" if plain else "/bench-edited?8192",
+                original, original if plain else edited, batch_fn=batch_fn, timed_batch_fn=timed_batch,
+            )
         end_cpu = control.cpu_counters(lab, port)
         after = worker_clocks(lab, port, workers, expected_cpuset)
     assert sample["successful_requests"] == control.holder.COUNT
+    handshakes = 1 if reuse_connections else (control.holder.COUNT + control.holder.WARMUP) // 4
     for context in contexts:
         stats = context.session_stats()
-        assert stats["connect_good"] == (control.holder.COUNT + control.holder.WARMUP) // 4
+        assert stats["connect_good"] == handshakes
         assert stats["hits"] == 0
     result = {
         **worker_deltas(before, after, scheduler_wait=scheduler_wait),
