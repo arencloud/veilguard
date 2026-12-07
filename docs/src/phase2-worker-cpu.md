@@ -401,9 +401,8 @@ score the release gate. The retained build added a median **6.75 ms** at
 p95 and met the **2 ms target in 2 of 8 rounds**. The client and upstream
 verified the expected bytes for all **8,192 timed exchanges**.
 
-The next local comparison will split each exchange at TLS handshake
-completion and measure which phase overlaps counter updates for the slow
-cohort. This will narrow the timing evidence before changing the filter.
+The [client phase comparison](phase2-throttle-phases.md) splits exchanges
+at TCP and TLS completion and follows the same slow requests across phases.
 
 ### Reproduce the throttle-window comparison
 

@@ -4,6 +4,12 @@ Release history and development changes. Dates use ISO 8601.
 
 ## Unreleased · Phase 2
 
+- Split throttle-counter overlap by TCP setup, TLS handshake and
+  post-handshake HTTP. Among VeilGuard's 104 slowest sampled exchanges,
+  41 overlapped during TLS, 48 after TLS and seven during both. All 8,192
+  timed exchanges passed. Sampling-off median added p95 was 8.16 ms.
+  [Phase timing results](docs/src/phase2-throttle-phases.md)
+
 - Aligned proxy throttle-counter updates with synthetic client requests.
   Update windows overlapped 89.4% of VeilGuard's slowest sampled requests
   and 1.75% of the remainder. All 8,192 timed exchanges passed. With the

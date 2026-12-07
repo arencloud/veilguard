@@ -122,9 +122,15 @@ target.
 Throttle-accounting updates overlapped 93 of the 104 slowest sampled
 VeilGuard requests and 34 of the other 1,944. A duration-matched timing
 reference predicted 20.8% overlap for the slow group. With sampling off,
-the retained build met the 2 ms target in two of eight rounds. Next,
-separate TLS handshake time from post-handshake time in the overlap study.
+the retained build met the 2 ms target in two of eight rounds.
 [Individual request timing](phase2-worker-cpu.md#do-slow-requests-overlap-throttle-accounting-updates)
+
+In the phase comparison, 41 of the 104 slowest VeilGuard exchanges
+overlapped an update during TLS and 48 after TLS. Seven touched both.
+The sampling-off gate passed in two of eight rounds. Next, compare
+fresh and reused authenticated connections under the same quota while
+keeping the fresh-connection release gate.
+[TCP, TLS and HTTP results](phase2-throttle-phases.md)
 
 **Depends on:** proven callback, blocking, and memory semantics.
 
