@@ -235,3 +235,82 @@ Local Docker must expose at least two eligible logical CPUs and cgroup v2.
 The aggregate record in `tests/host/cpu-affinity.json` lists the proxies in
 run order. Its `affinity` field uses `single` for one eligible logical CPU
 and `default` for the inherited set.
+
+## Does worker runnable wait track added p95?
+
+A worker can be ready to run while another task uses the CPU. We compared
+that wait with end-to-end p95 for the retained Wasm and a plain router.
+Both ran with two workers, default CPU placement and a 100 ms CPU allowance
+per 100 ms period.
+
+| Measurement | Scope | Interval |
+| --- | --- | --- |
+| Worker CPU and runnable wait | Sum of the two Envoy workers' per-thread scheduler counters | 16 warmups and 256 timed exchanges |
+| CPU quota throttling | The whole proxy cgroup's throttled time and period counts | The same batch, with counter reads immediately inside the worker snapshots |
+| End-to-end p95 | Four clients, fresh HTTP/1.1 mutual TLS, 8 KiB input | 256 timed exchanges |
+
+The runner reads CPU time, runqueue wait and timeslices from each worker's
+`schedstat`. It checks the thread identities across the batch and requires
+each worker's CPU and timeslice counters to advance. A short preflight pins
+two disposable processes in the fixture to one eligible CPU and checks that
+both accrue wait. The scored proxies use default placement. The public
+record contains only aggregate counters. [Linux scheduler statistics](https://docs.kernel.org/scheduler/sched-stats.html)
+and [cgroup v2 CPU counters](https://docs.kernel.org/admin-guide/cgroup-v2.html#cpu-interface-files).
+
+Each of 16 rounds used a fresh fixture and two fresh proxies. In each block
+of eight, the router ran first four times and VeilGuard ran first four
+times. The second block reversed the first block's order. Each client
+checked the response bytes and the upstream checked the request bytes.
+
+For each round we subtracted the router's p95, worker wait and cgroup
+throttled time from the corresponding VeilGuard measurements. Spearman's
+rank correlation asks whether the rounds with larger added p95 also had
+larger increases in each counter. We report each block separately as well
+as all 16 rounds. The worker and cgroup counters span many requests and can
+overlap in time. Adding the two counters, or assigning a batch delta to a
+particular slow request, would misrepresent the measurement.
+
+### What tracked the slow rounds?
+
+**Cgroup throttling tracked added p95 more consistently than worker runnable
+wait.** The retained proxy accumulated more of both in all 16 rounds, even
+in the four rounds that met the 2 ms latency target. All **8,192 timed
+exchanges** delivered the expected bytes.
+
+| Retained minus same-round router | First 8 rounds | Second 8 rounds | All 16 |
+| --- | ---: | ---: | ---: |
+| Median added p95 | 5.48 ms | 3.90 ms | **5.23 ms** |
+| Rounds within 2 ms | 1 / 8 | 3 / 8 | **4 / 16** |
+| Median extra worker runnable wait per batch | 64.11 ms | 56.12 ms | 58.09 ms |
+| Median extra cgroup throttled time per batch | 60.80 ms | 54.68 ms | 57.82 ms |
+| Rank correlation of added p95 with extra worker wait | 0.476 | 0.000 | **0.247** |
+| Rank correlation of added p95 with extra throttled time | 0.476 | 0.690 | **0.568** |
+
+![Paired differences in p95 plotted against worker runnable wait and cgroup throttling. The dashed line marks the 2 ms release target.](assets/scheduler-wait.svg)
+
+The retained build used a median 67.31 ms more worker CPU per 272-exchange
+batch. Rounds 11 and 14 illustrate the limit of batch totals. Their extra
+worker waits were close (56.43 and 54.08 ms), while their added p95 values
+were 1.51 and 9.95 ms. The correlations describe this local workload. To
+test whether throttling coincides with individual slow exchanges, the next
+study will align changes in the cgroup's throttling counters with client
+request intervals and check the overhead of observing them.
+
+### Reproduce the scheduler-wait comparison
+
+Use the [local Docker setup](phase2.md#integrated-build-benchmark). From
+the repository root, build and run the benchmark revision:
+
+```sh
+set -e
+study="$PWD/tmp/scheduler-wait-replay"
+mkdir -p "$study/source/tmp"
+git archive bd61408 | tar -x -C "$study/source"
+(cd "$study/source" && bash scripts/build-wasm.sh --wakeup)
+.tools/host-tests/bin/python "$study/source/scripts/benchmark-worker-cpu.py" --scheduler-wait \
+  --queue-module "$study/source/dist/veilguard-wakeup.wasm" >"$study/results.json"
+```
+
+The runner checks the ordinary Wasm against the body-buffer study's retained
+digest. The record in `tests/host/scheduler-wait.json` includes the pinned
+Envoy image, both proxy measurements in run order and the paired summaries.

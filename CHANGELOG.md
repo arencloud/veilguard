@@ -4,6 +4,12 @@ Release history and development changes. Dates use ISO 8601.
 
 ## Unreleased · Phase 2
 
+- Measured worker runnable wait, CPU and cgroup throttling across 16
+  matched rounds. Extra throttling tracked added p95 more consistently
+  than extra runnable wait. The retained build met the 2 ms target in
+  four rounds and all 8,192 timed exchanges passed.
+  [Scheduler-wait comparison](docs/src/phase2-worker-cpu.md#does-worker-runnable-wait-track-added-p95)
+
 - Measured the original 8 KiB body read, edited write and verification
   read-back separately. The original read took the longest in both
   directions in all six rounds. The six calls together took a median

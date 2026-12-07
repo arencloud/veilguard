@@ -108,10 +108,17 @@ three. Phase 2 keeps the header hold.
 On the 8 KiB fixture the original body read was the most expensive buffer
 call in both directions in all six rounds. Across batches, the median
 time for the six calls together was 9.41 µs per exchange. The retained build
-met the 2 ms added-p95 target in three of six rounds. Keep the verified
-write and measure worker runnable wait alongside CPU and quota throttling
-under the original two-worker profile.
+met the 2 ms added-p95 target in three of six rounds. Phase 2 keeps the
+verified write.
 [Body-buffer timings](phase2-hostcalls.md#which-body-buffer-operation-takes-the-most-time)
+
+Under the original two-worker quota, VeilGuard accumulated more worker
+runnable wait and more throttled time than the router in all 16 matched
+rounds. Added p95 had a stronger rank correlation with extra throttling
+(0.568) than with extra worker wait (0.247). Four rounds met the 2 ms
+target. The next study will compare the timing of throttling with
+individual slow exchanges and measure observer overhead.
+[Scheduler-wait comparison](phase2-worker-cpu.md#does-worker-runnable-wait-track-added-p95)
 
 **Depends on:** proven callback, blocking, and memory semantics.
 
