@@ -5,18 +5,19 @@ import argparse
 import hashlib
 import importlib.util
 import json
+from statistics import correlation, median
 from pathlib import Path
 import sys
 import time
 import traceback
+from typing import NamedTuple
 
 spec = importlib.util.spec_from_file_location("control", Path(__file__).with_name("benchmark-router-control.py"))
 control = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(control)
 phase2 = control.phase2
 
-# The first schedstat field is CPU runtime in ns. Keep thread identities local
-# so a replacement cannot masquerade as an interval on the original worker.
+# Retain thread identities locally to reject changes between snapshots.
 WORKER_CLOCKS = """
 set -eu
 expected=${1:-}
@@ -31,26 +32,54 @@ for task in /proc/1/task/*; do
                 test "$(awk '/^Cpus_allowed_list:/ {print $2}' "$task/status")" = "$expected"
             fi
             read -r runtime delay slices < "$task/schedstat"
-            echo "$name ${task##*/} $runtime"
+            echo "$name ${task##*/} $runtime $delay $slices"
             ;;
     esac
 done
 """
 
 
+class WorkerStat(NamedTuple):
+    runtime_ns: int
+    runqueue_ns: int
+    timeslices: int
+
+
 def worker_clocks(lab, port, workers=2, expected_cpuset=None):
     raw = lab.docker("exec", lab.proxy_names[port], "sh", "-c", WORKER_CLOCKS, "sh", expected_cpuset or "")
     clocks = {}
     for line in raw.splitlines():
-        worker, tid, ns = line.split()
-        clocks[(worker, int(tid))] = int(ns)
+        worker, tid, runtime, delay, slices = line.split()
+        key = (worker, int(tid))
+        assert key not in clocks
+        clocks[key] = WorkerStat(int(runtime), int(delay), int(slices))
     expected = {f"wrk:worker_{i}" for i in range(workers)}
     assert len(clocks) == workers and {w for w, _ in clocks} == expected
     return clocks
 
 
+def worker_deltas(before, after, *, scheduler_wait):
+    assert before and before.keys() == after.keys(), "Worker set changed during batch"
+    runtime_ns = delay_ns = slices = 0
+    for worker, start in before.items():
+        end = after[worker]
+        runtime = end.runtime_ns - start.runtime_ns
+        assert runtime > 0, "Worker accumulated no CPU"
+        runtime_ns += runtime
+        if scheduler_wait:
+            wait = end.runqueue_ns - start.runqueue_ns
+            switches = end.timeslices - start.timeslices
+            assert wait >= 0 and switches > 0, "Invalid scheduler interval"
+            delay_ns += wait
+            slices += switches
+    result = {"workers_total_us": round(runtime_ns / 1000)}
+    if scheduler_wait:
+        result.update(workers_runqueue_us=round(delay_ns / 1000), worker_timeslices=slices)
+    return result
+
+
 def measure(lab, module, profile, guest_timing, *, collect=None, workers=2, throttling=False,
-            cpuset=None, expected_cpuset=None):
+            cpuset=None, expected_cpuset=None, scheduler_wait=False):
     policy = phase2.removal_policy()
     if profile == "marker_only":
         for route in policy["routes"]:
@@ -73,15 +102,13 @@ def measure(lab, module, profile, guest_timing, *, collect=None, workers=2, thro
     )
     end_cpu = control.cpu_counters(lab, port)
     after = worker_clocks(lab, port, workers, expected_cpuset)
-    assert before.keys() == after.keys()
-    runtime = [after[k] - before[k] for k in before]
-    assert min(runtime) > 0 and sample["successful_requests"] == control.holder.COUNT
+    assert sample["successful_requests"] == control.holder.COUNT
     for context in contexts:
         stats = context.session_stats()
         assert stats["connect_good"] == (control.holder.COUNT + control.holder.WARMUP) // 4
         assert stats["hits"] == 0
     result = {
-        "workers_total_us": round(sum(runtime) / 1000),
+        **worker_deltas(before, after, scheduler_wait=scheduler_wait),
         "cgroup_usage_us": end_cpu["usage_usec"] - cpu["usage_usec"],
         "p95_ms": sample["latency_ms"]["p95"],
     }
@@ -97,6 +124,97 @@ def measure(lab, module, profile, guest_timing, *, collect=None, workers=2, thro
     lab.docker("rm", "-f", name)
     lab.containers.remove(name)
     return result
+
+
+# Verify the Docker kernel accounts for runnable wait under known contention.
+# Pin only these two short-lived fixture processes. Scored proxies inherit default placement.
+WAIT_PREFLIGHT = """
+import os
+import time
+from pathlib import Path
+
+os.sched_setaffinity(0, {min(os.sched_getaffinity(0))})
+pid = os.fork()
+stat = Path("/proc/self/schedstat")
+before = list(map(int, stat.read_text().split()))
+end = time.monotonic() + 0.3
+while time.monotonic() < end:
+    pass
+after = list(map(int, stat.read_text().split()))
+valid = len(after) == len(before) == 3 and all(b > a for a, b in zip(before, after))
+if pid:
+    valid = (os.waitpid(pid, 0)[1] == 0) and valid
+raise SystemExit(0 if valid else 1)
+"""
+
+
+def rank_correlation(left, right):
+    """Spearman's rho, including average ranks for ties and null for a constant series."""
+    def ranks(values):
+        ordered = sorted(values)
+        return [(ordered.index(value) + (ordered.count(value) - 1) / 2) for value in values]
+
+    if len(set(left)) < 2 or len(set(right)) < 2:
+        return None
+    return round(correlation(ranks(left), ranks(right)), 3)
+
+
+def scheduler_association(rows):
+    latency, wait, throttled = [], [], []
+    for row in rows:
+        pair = {p["profile"]: p for p in row}
+        retained, router = pair["retained"], pair["router"]
+        # The benchmark records p95 to the nearest microsecond. Preserve ties when ranking.
+        latency.append(round(retained["p95_ms"] * 1000) - round(router["p95_ms"] * 1000))
+        wait.append(retained["workers_runqueue_us"] - router["workers_runqueue_us"])
+        throttled.append(retained["cpu_throttling"]["throttled_usec"] - router["cpu_throttling"]["throttled_usec"])
+    return {
+        "rounds": len(rows), "within_2ms": sum(x <= 2000 for x in latency),
+        "median_added_p95_us": median(latency), "median_added_runqueue_us": median(wait),
+        "median_added_throttled_us": median(throttled),
+        "spearman_p95_runqueue": rank_correlation(latency, wait),
+        "spearman_p95_throttled": rank_correlation(latency, throttled),
+    }
+
+
+def run_scheduler_wait(module):
+    pin = json.loads((phase2.host.ROOT / "tests/host/body-timing.json").read_bytes())
+    digest = hashlib.sha256(module.read_bytes()).hexdigest()
+    assert digest == pin["wasm_sha256"]["retained"], "Unexpected ordinary Wasm"
+    rounds = []
+    for index in range(16):
+        if index:
+            time.sleep(20)
+        lab = phase2.host.Lab(pin["envoy_image"])
+        try:
+            lab.start()
+            if index == 0:
+                lab.docker("exec", lab.name + "-fixture", "python", "-c", WAIT_PREFLIGHT)
+            lab.certificates()
+            # Balance order within each block of eight and reverse it in the repeat.
+            router_first = (index % 4 in (0, 3)) != (index >= 8)
+            row = []
+            for lane in (("router", "retained") if router_first else ("retained", "router")):
+                print(f"Scheduler wait round {index + 1} {lane}", file=sys.stderr, flush=True)
+                result = measure(lab, module, lane, False, throttling=True, scheduler_wait=True)
+                row.append(dict(profile=lane, **result))
+            rounds.append(row)
+        except Exception:
+            (lab.temp / "scheduler-wait-failure.log").write_text(traceback.format_exc())
+            raise SystemExit("Scheduler wait study failed; diagnostics retained privately.") from None
+        finally:
+            lab.close()
+    return {
+        "format": "veilguard.phase2.scheduler-wait/1", "synthetic_only": True,
+        "envoy_image": pin["envoy_image"], "wasm_sha256": digest,
+        "workers": 2, "clients": 4, "fresh_mtls": True, "cpu_quota_us": 100000, "cpu_period_us": 100000,
+        "memory_limit_mib": 128, "input_bytes": control.holder.SIZE,
+        "warmup_per_proxy": control.holder.WARMUP, "timed_per_proxy": control.holder.COUNT,
+        "round_idle_seconds": 20, "rounds": rounds,
+        "paired_summary": {"first_eight": scheduler_association(rounds[:8]),
+                           "second_eight": scheduler_association(rounds[8:]),
+                           "all": scheduler_association(rounds)},
+    }
 
 
 def run_worker_counts(module, *, affinity=False):
@@ -222,13 +340,17 @@ if __name__ == "__main__":
     schedule = parser.add_mutually_exclusive_group()
     schedule.add_argument("--worker-counts", action="store_true", help="Compare one and two workers using the retained ordinary module")
     schedule.add_argument("--cpu-affinity", action="store_true", help="Compare one eligible CPU with default placement using two workers")
+    schedule.add_argument("--scheduler-wait", action="store_true", help="Compare runnable wait, worker CPU and quota throttling")
     args = parser.parse_args()
     if args.guest_timing and args.trial_module is None:
         parser.error("--guest-timing requires a trial timing module")
-    if args.worker_counts or args.cpu_affinity:
+    if args.worker_counts or args.cpu_affinity or args.scheduler_wait:
         if args.trial_module or args.guest_timing:
             parser.error("Scheduling studies take only the retained --queue-module")
-        result = run_worker_counts(args.queue_module, affinity=args.cpu_affinity)
+        if args.scheduler_wait:
+            result = run_scheduler_wait(args.queue_module)
+        else:
+            result = run_worker_counts(args.queue_module, affinity=args.cpu_affinity)
     else:
         result = run(args.queue_module, args.trial_module, args.guest_timing)
     print(json.dumps(result, indent=2))
