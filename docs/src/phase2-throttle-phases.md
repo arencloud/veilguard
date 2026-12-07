@@ -79,10 +79,9 @@ were 7.257, 0.606, 7.478, 8.849, 10.177, 10.004, 0.637 and 10.654.
 
 The VeilGuard p95 difference between sampled and unsampled runs ranged
 from −7.87 to +6.47 ms. The release gate stays on fresh, unobserved
-connections. The next diagnostic will compare fresh connections with
-repeated exchanges on established mutual-TLS connections under the same
-CPU quota, measuring how much added p95 persists when the handshake
-cost is paid once per connection.
+connections. The [connection-reuse comparison](#does-reusing-an-authenticated-connection-reduce-added-p95)
+measures how much added p95 persists when each client pays the handshake
+cost once.
 
 ## Reproduce the comparison
 
@@ -102,3 +101,92 @@ git archive 07e7c88 | tar -x -C "$study/source"
 The aggregate measurements in `tests/host/throttle-phases.json` include the
 module and image digests, all runs in order, and clock sensitivity bounds
 for each phase.
+
+## Does reusing an authenticated connection reduce added p95?
+
+The earlier phase measurements placed counter updates during both the TLS
+handshake and post-handshake HTTP. To test how much latency persists after
+setup, this comparison changes only the client-to-proxy connection mode.
+The plain router and the retained build each ran in both modes. The upstream
+fixture closed its connection after each response in all four cases.
+
+| Downstream mode | Per client | Measured latency |
+| --- | --- | --- |
+| Fresh, release criterion | 68 full mutual-TLS handshakes for 68 requests | Includes connection creation, handshake, HTTP exchange and close |
+| Reused, diagnostic | One full mutual-TLS handshake during warmup, followed by 68 requests on that socket | Starts immediately before sending a request on the established connection and ends after reading its response |
+
+Each new proxy served four clients. Each client sent four warmups and 64
+timed requests sequentially. In reuse mode the client disabled automatic
+reconnection and checked the identity and open state of its TLS socket on
+every exchange. Its TLS context had to report exactly one successful
+handshake. The fresh client had to report 68. Both modes required zero
+session-cache hits. The study also checked Envoy's downstream HTTP/1
+connection count, upstream connection count and request counts on both
+sides of the proxy.
+
+A separate preflight sent two approved requests on one authenticated
+connection and verified both edited responses. A third request containing
+a synthetic email address received a 403. The fixture's header count did
+not advance, confirming that the second approval did not carry over to the
+third request.
+
+The eight matched rounds used the same two-worker, one-CPU quota and
+8 KiB fixture as the preceding study. Every profile occupied each run
+position twice. Both modes used the ordinary Wasm with the timing observer
+off. Worker CPU and throttling include warmup. Latency and throughput cover
+the subsequent 256 exchanges per proxy. Subtracting each round's router
+p95 from VeilGuard's p95 gives the added p95 for that connection mode.
+
+### What changed when clients reused their sockets?
+
+All 8,192 timed exchanges returned the expected bytes. Each fresh proxy
+saw 272 downstream connections. Each reuse proxy saw four. All 32 proxies
+recorded exactly 272 downstream requests, upstream requests and upstream
+connections, including warmup.
+
+| Downstream mode | Router p95 | VeilGuard p95 | Paired added p95 | Rounds at or below 2 ms |
+| --- | ---: | ---: | ---: | ---: |
+| Fresh | 8.94 ms | 17.20 ms | **+8.27 ms** | **2/8** (release criterion) |
+| Reused | 2.93 ms | 2.74 ms | **−0.33 ms** | **8/8** (diagnostic) |
+
+Each latency column gives the median across eight rounds. The added-p95
+column takes the difference *within* each round before computing the median.
+Reuse narrowed the gap in seven rounds. The median within-round change in
+the gap was −9.38 ms. Round four had the largest negative reused gap:
+the reused router recorded 13.11 ms and VeilGuard 3.30 ms. The plot shows
+the variation behind the two medians.
+
+![Paired added p95 by round. Fresh connections crossed above 2 ms in six rounds. Reused connections stayed below 2 ms in all eight.](assets/connection-reuse.svg)
+
+VeilGuard used extra worker CPU in both modes. Its median paired excess
+per 272 exchanges was 60.77 ms on fresh connections and 54.02 ms on reused
+connections. The corresponding excess cgroup throttled time fell from
+64.24 ms to 0.00 ms. Across the eight reused runs Envoy was throttled in
+two quota periods with VeilGuard and zero with the router.
+
+The fresh-connection release gate remains open. Connection setup is the
+next place to investigate. The four clients sent another request as soon
+as the preceding one finished, so reuse also changed the achieved rate:
+VeilGuard went from 607 to 1,949 requests/s and the router from 702 to
+2,088 requests/s (medians). Persistent connections can also change the
+distribution of requests across workers. To distinguish connection setup
+from load effects, repeat both modes at the same scheduled request rate
+and record the achieved rate and scheduling lag for each.
+
+### Reproduce the connection-reuse comparison
+
+From the repository root, use the same local setup as above:
+
+```sh
+set -e
+study="$PWD/tmp/connection-reuse-replay"
+mkdir -p "$study/source/tmp"
+git archive 641bdec | tar -x -C "$study/source"
+(cd "$study/source" && bash scripts/build-wasm.sh --wakeup)
+.tools/host-tests/bin/python "$study/source/scripts/benchmark-connection-reuse.py" \
+  --queue-module "$study/source/dist/veilguard-wakeup.wasm" >"$study/results.json"
+```
+
+The runner pins the ordinary Wasm to the phase study. The aggregate record
+in `tests/host/connection-reuse.json` includes the image and module digests,
+run order, connection counts and all per-proxy measurements.

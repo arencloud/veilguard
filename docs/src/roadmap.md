@@ -127,10 +127,15 @@ the retained build met the 2 ms target in two of eight rounds.
 
 In the phase comparison, 41 of the 104 slowest VeilGuard exchanges
 overlapped an update during TLS and 48 after TLS. Seven touched both.
-The sampling-off gate passed in two of eight rounds. Next, compare
-fresh and reused authenticated connections under the same quota while
-keeping the fresh-connection release gate.
+The sampling-off gate passed in two of eight rounds.
 [TCP, TLS and HTTP results](phase2-throttle-phases.md)
+
+With fresh authenticated connections, the median added p95 was 8.27 ms
+and two of eight rounds met the release criterion. On established sockets,
+all eight diagnostic rounds were below 2 ms, with a median of −0.33 ms.
+Next, compare the two connection modes at the same scheduled request rate
+to separate connection setup from changes in throughput.
+[Connection-reuse results](phase2-throttle-phases.md#what-changed-when-clients-reused-their-sockets)
 
 **Depends on:** proven callback, blocking, and memory semantics.
 

@@ -4,6 +4,12 @@ Release history and development changes. Dates use ISO 8601.
 
 ## Unreleased · Phase 2
 
+- Verified per-request redaction and blocking on an established mTLS socket.
+  Across 8,192 timed exchanges, median added p95 was +8.27 ms on fresh
+  connections and −0.33 ms on reused connections. Two of eight fresh rounds
+  met the 2 ms release criterion.
+  [Connection-reuse study](docs/src/phase2-throttle-phases.md#what-changed-when-clients-reused-their-sockets)
+
 - Split throttle-counter overlap by TCP setup, TLS handshake and
   post-handshake HTTP. Among VeilGuard's 104 slowest sampled exchanges,
   41 overlapped during TLS, 48 after TLS and seven during both. All 8,192
