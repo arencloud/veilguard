@@ -2,6 +2,8 @@
 """Measure worker CPU costs on the sustained 8 KiB local mesh-candidate workload."""
 
 import argparse
+from contextlib import nullcontext
+from functools import partial
 import hashlib
 import importlib.util
 import json
@@ -79,7 +81,7 @@ def worker_deltas(before, after, *, scheduler_wait):
 
 
 def measure(lab, module, profile, guest_timing, *, collect=None, workers=2, throttling=False,
-            cpuset=None, expected_cpuset=None, scheduler_wait=False):
+            cpuset=None, expected_cpuset=None, scheduler_wait=False, observer=None):
     policy = phase2.removal_policy()
     if profile == "marker_only":
         for route in policy["routes"]:
@@ -94,14 +96,16 @@ def measure(lab, module, profile, guest_timing, *, collect=None, workers=2, thro
     assert lab.docker("exec", name, "cat", "/sys/fs/cgroup/cpu.max") == "100000 100000"
     original, edited = phase2.benchmark_messages(control.holder.SIZE)
     contexts = [lab.tls_client("client") for _ in range(4)]
-    before = worker_clocks(lab, port, workers, expected_cpuset)
-    cpu = control.cpu_counters(lab, port)
-    sample = phase2.benchmark.measure(
-        port, contexts, "/bench-plain?8192" if plain else "/bench-edited?8192",
-        original, original if plain else edited,
-    )
-    end_cpu = control.cpu_counters(lab, port)
-    after = worker_clocks(lab, port, workers, expected_cpuset)
+    with observer(lab, name) if observer else nullcontext() as probe:
+        timed_batch = partial(phase2.benchmark.request_batch, intervals=probe.requests) if probe else None
+        before = worker_clocks(lab, port, workers, expected_cpuset)
+        cpu = control.cpu_counters(lab, port)
+        sample = phase2.benchmark.measure(
+            port, contexts, "/bench-plain?8192" if plain else "/bench-edited?8192",
+            original, original if plain else edited, timed_batch_fn=timed_batch,
+        )
+        end_cpu = control.cpu_counters(lab, port)
+        after = worker_clocks(lab, port, workers, expected_cpuset)
     assert sample["successful_requests"] == control.holder.COUNT
     for context in contexts:
         stats = context.session_stats()
@@ -116,6 +120,8 @@ def measure(lab, module, profile, guest_timing, *, collect=None, workers=2, thro
         delta = {key: end_cpu[key] - cpu[key] for key in ("nr_periods", "nr_throttled", "throttled_usec")}
         assert 0 <= delta["nr_throttled"] <= delta["nr_periods"] and delta["throttled_usec"] >= 0
         result.update(cpu_throttling=delta, requests_per_second=sample["requests_per_second"])
+    if probe:
+        result["observation"] = probe.summarize(sample, end_cpu["throttled_usec"] - cpu["throttled_usec"])
     if guest_timing:
         timings = control.holder.timings(lab, port)
         result["evaluation_us"] = {side: stats["evaluate_us"] for side, stats in timings.items()}

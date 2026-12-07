@@ -23,27 +23,30 @@ spec.loader.exec_module(paired)
 host = paired.host
 
 
-def request_batch(port, context, path, payload, expected, count):
+def request_batch(port, context, path, payload, expected, count, *, intervals=None):
     samples = []
     for _ in range(count):
         start = time.perf_counter_ns()
         response = host.request(port, path, body=payload, tls_context=context)
-        samples.append((time.perf_counter_ns() - start) / 1_000_000)
+        end = time.perf_counter_ns()
+        samples.append((end - start) / 1_000_000)
+        if intervals is not None:
+            intervals.append((start, end))
         assert response[0] == 200 and response[2] == expected, f"Synthetic response mismatch (status {response[0]})"
     return samples
 
 
-def measure(port, contexts, path, payload, expected, *, batch_fn=request_batch):
-    def batch(index, count):
-        return batch_fn(port, contexts[index], path, payload, expected, count)
+def measure(port, contexts, path, payload, expected, *, batch_fn=request_batch, timed_batch_fn=None):
+    def batch(index, count, fn):
+        return fn(port, contexts[index], path, payload, expected, count)
 
     with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
-        list(pool.map(lambda index: batch(index, 4), range(4)))
+        list(pool.map(lambda index: batch(index, 4, batch_fn), range(4)))
         start = time.perf_counter()
         samples = sorted(
             x
             for batch_result in pool.map(
-                lambda index: batch(index, 64), range(4)
+                lambda index: batch(index, 64, timed_batch_fn or batch_fn), range(4)
             )
             for x in batch_result
         )

@@ -23,6 +23,9 @@ ROOT = Path(__file__).resolve().parents[1]
 FIXTURE = b'{"fixture":"veilguard-phase1"}'
 
 
+FIXTURE_IMAGE = "python:3.13-alpine@sha256:9ef1a599f863231c3d91e941389bfdc4a2d6070557243d54df1a4e57015b960e"
+
+
 def config(direction="both", **overrides):
     result = dict(schema_version="phase1.v1alpha1", mode="synthetic_probe",
                   direction=direction, max_body_bytes=64, max_active_streams=8,
@@ -88,7 +91,7 @@ class Lab:
         self.docker("run", "-d", "--name", name, "--network", self.name, "--network-alias", "fixture",
                     "-p", "127.0.0.1::8080", "-v", str(ROOT / "tests/host/fixture.py") + ":/fixture.py:ro",
                     *artifact_mount,
-                    "python:3.13-alpine@sha256:9ef1a599f863231c3d91e941389bfdc4a2d6070557243d54df1a4e57015b960e",
+                    FIXTURE_IMAGE,
                     "python", "/fixture.py")
         self.fixture_port = self.port(name, 8080)
         self.wait_ready(self.fixture_port, "/stats")
