@@ -256,10 +256,9 @@ added latency was similar across modes. The result supports testing the effect
 of load on the original fresh-connection penalty. One paced rate cannot
 locate where throttling starts.
 
-The sustained fresh-connection release gate remains open. Next, raise
-the scheduled rate in steps toward the earlier sustained throughput.
-At each step, check start delay and achieved rate before interpreting
-any change in throttling or added p95.
+The [higher-rate comparison](phase2-rate-sweep.md) repeats the workload
+at 300, 450 and 600 requests/s, checking start delay and achieved rate
+at each step. The sustained fresh-connection release gate remains open.
 
 ### Reproduce the matched-rate comparison
 

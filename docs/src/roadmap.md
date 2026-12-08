@@ -138,9 +138,15 @@ all eight diagnostic rounds were below 2 ms, with a median of −0.33 ms.
 At a scheduled 200 requests/s, median added p95 was 0.61 ms fresh and
 0.64 ms reused across the five rounds that met all scheduling checks.
 The proxy recorded zero throttled periods across all eight rounds.
-Next, step up the offered rate to test whether the fresh-connection
-penalty grows as throttling returns. The sustained release gate remains open.
+The sustained release gate remains open.
 [Matched-rate results](phase2-throttle-phases.md#did-the-fresh-connection-penalty-persist)
+
+At 300 and 450 requests/s, the proxy recorded zero throttled periods.
+At 600 requests/s, all eight fresh VeilGuard runs were throttled and
+missed the start-delay check. Six reused pairs qualified, with median
+added p95 of 0.73 ms. Next, test 500 and 550 requests/s and measure
+how much start delay overlaps the preceding exchange on each client.
+[Higher-rate results](phase2-rate-sweep.md#what-changed-as-the-rate-rose)
 
 **Depends on:** proven callback, blocking, and memory semantics.
 

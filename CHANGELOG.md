@@ -4,6 +4,12 @@ Release history and development changes. Dates use ISO 8601.
 
 ## Unreleased · Phase 2
 
+- Tested scheduled loads of 300, 450 and 600 requests/s. All 24,576
+  timed exchanges passed. Throttling first appeared at 600 requests/s,
+  in all eight fresh VeilGuard runs. Each missed the start-delay check.
+  Six reused pairs qualified at that rate and added a median 0.73 ms at
+  p95. [Higher-rate study](docs/src/phase2-rate-sweep.md)
+
 - Added a fixed-rate comparison with per-request scheduling-delay accounting.
   At 200 requests/s, all 8,192 timed exchanges passed. In the five rounds
   that met both scheduling checks across all four runs, median added p95
