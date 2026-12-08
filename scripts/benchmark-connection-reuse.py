@@ -57,13 +57,35 @@ def verify(lab, module):
         conn.close()
 
 
-def run(module, matched_rate=False):
+SWEEP_RATES = (300, 450, 600)
+
+
+def sweep_rates(index):
+    # Cover all six rate orders before repeating. Each rate starts two or three rounds.
+    step = 1 if index // 3 % 2 == 0 else -1
+    return tuple(SWEEP_RATES[(index + step * offset) % 3] for offset in range(3))
+
+
+def measure_block(lab, module, index, rate):
+    lanes = (("router", "fresh"), ("retained", "fresh"), ("router", "reused"), ("retained", "reused"))
+    exchanges = profile.WARMUP + profile.COUNT
+    row = []
+    for shift in (0, 1, 3, 2):
+        lane, mode = lanes[(index + shift) % 4]
+        print(f"Round {index + 1}, {rate or 'unpaced'} requests/s, {lane} {mode}", file=sys.stderr, flush=True)
+        result = worker.measure(lab, module, lane, False, throttling=True,
+                                reuse_connections=mode == "reused", collect=connection_counts, scheduled_rate=rate)
+        assert result["downstream_connections"] == (4 if mode == "reused" else exchanges)
+        assert result["upstream_connections"] == result["upstream_requests"] == result["downstream_requests"] == exchanges
+        row.append(dict(profile=lane, connection_mode=mode, **result))
+    return row
+
+
+def run(module, matched_rate=False, rate_sweep=False):
     rate = 200 if matched_rate else None
     pin = json.loads((host.ROOT / "tests/host/throttle-phases.json").read_bytes())
     digest = hashlib.sha256(module.read_bytes()).hexdigest()
     assert digest == pin["wasm_sha256"], "Unexpected ordinary Wasm"
-    lanes = (("router", "fresh"), ("retained", "fresh"), ("router", "reused"), ("retained", "reused"))
-    exchanges = profile.WARMUP + profile.COUNT
     rounds = []
     for index in range(-1, 8):
         if index >= 0:
@@ -76,23 +98,24 @@ def run(module, matched_rate=False):
                 verify(lab, module)
                 print("Verified per-request enforcement on one authenticated connection.", file=sys.stderr, flush=True)
                 continue
-            row = []
-            for shift in (0, 1, 3, 2):
-                lane, mode = lanes[(index + shift) % 4]
-                print(f"Connection reuse round {index + 1} {lane} {mode}", file=sys.stderr, flush=True)
-                result = worker.measure(lab, module, lane, False, throttling=True,
-                                        reuse_connections=mode == "reused", collect=connection_counts, scheduled_rate=rate)
-                assert result["downstream_connections"] == (4 if mode == "reused" else exchanges)
-                assert result["upstream_connections"] == result["upstream_requests"] == result["downstream_requests"] == exchanges
-                row.append(dict(profile=lane, connection_mode=mode, **result))
-            rounds.append(row)
+            if rate_sweep:
+                rounds.append([{"scheduled_requests_per_second": target,
+                                "runs": measure_block(lab, module, index, target)}
+                               for target in sweep_rates(index)])
+            else:
+                rounds.append(measure_block(lab, module, index, rate))
         except Exception:
             (lab.temp / "connection-reuse-failure.log").write_text(traceback.format_exc())
             raise SystemExit("Connection reuse study failed; diagnostics retained privately.") from None
         finally:
             lab.close()
-    return {"format": "veilguard.phase2.matched-rate/1" if matched_rate else "veilguard.phase2.connection-reuse/1",
-            **({"scheduled_requests_per_second": rate} if matched_rate else {}), "synthetic_only": True, "envoy_image": pin["envoy_image"],
+    if rate_sweep:
+        study = {"format": "veilguard.phase2.rate-sweep/1", "scheduled_rates": SWEEP_RATES}
+    elif matched_rate:
+        study = {"format": "veilguard.phase2.matched-rate/1", "scheduled_requests_per_second": rate}
+    else:
+        study = {"format": "veilguard.phase2.connection-reuse/1"}
+    return {**study, "synthetic_only": True, "envoy_image": pin["envoy_image"],
             "wasm_sha256": digest, "workers": 2, "clients": 4, "protocol": "HTTP/1.1", "mtls": True,
             "cpu_quota_us": 100000, "cpu_period_us": 100000, "memory_limit_mib": 128,
             "input_bytes": profile.SIZE, "warmup_per_proxy": profile.WARMUP, "timed_per_proxy": profile.COUNT,
@@ -104,6 +127,8 @@ if __name__ == "__main__":
         raise SystemExit("Enable assertions for socket continuity, TLS and wire checks.")
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--queue-module", type=Path, required=True)
-    parser.add_argument("--matched-rate", action="store_true", help="Schedule 200 requests/s for all four profiles")
+    pacing = parser.add_mutually_exclusive_group()
+    pacing.add_argument("--rate-sweep", action="store_true", help="Compare 300, 450 and 600 requests/s in each round")
+    pacing.add_argument("--matched-rate", action="store_true", help="Schedule 200 requests/s for all four profiles")
     args = parser.parse_args()
-    print(json.dumps(run(args.queue_module, args.matched_rate), indent=2))
+    print(json.dumps(run(args.queue_module, args.matched_rate, args.rate_sweep), indent=2))
