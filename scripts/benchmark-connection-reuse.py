@@ -58,6 +58,7 @@ def verify(lab, module):
 
 
 SWEEP_RATES = (300, 450, 600)
+DELAY_RATES = (500, 550)
 
 
 def sweep_rates(index):
@@ -66,7 +67,7 @@ def sweep_rates(index):
     return tuple(SWEEP_RATES[(index + step * offset) % 3] for offset in range(3))
 
 
-def measure_block(lab, module, index, rate):
+def measure_block(lab, module, index, rate, *, attribute_delay=False):
     lanes = (("router", "fresh"), ("retained", "fresh"), ("router", "reused"), ("retained", "reused"))
     exchanges = profile.WARMUP + profile.COUNT
     row = []
@@ -74,14 +75,15 @@ def measure_block(lab, module, index, rate):
         lane, mode = lanes[(index + shift) % 4]
         print(f"Round {index + 1}, {rate or 'unpaced'} requests/s, {lane} {mode}", file=sys.stderr, flush=True)
         result = worker.measure(lab, module, lane, False, throttling=True,
-                                reuse_connections=mode == "reused", collect=connection_counts, scheduled_rate=rate)
+                                reuse_connections=mode == "reused", collect=connection_counts, scheduled_rate=rate,
+                                attribute_delay=attribute_delay)
         assert result["downstream_connections"] == (4 if mode == "reused" else exchanges)
         assert result["upstream_connections"] == result["upstream_requests"] == result["downstream_requests"] == exchanges
         row.append(dict(profile=lane, connection_mode=mode, **result))
     return row
 
 
-def run(module, matched_rate=False, rate_sweep=False):
+def run(module, matched_rate=False, rate_sweep=False, start_delay=False):
     rate = 200 if matched_rate else None
     pin = json.loads((host.ROOT / "tests/host/throttle-phases.json").read_bytes())
     digest = hashlib.sha256(module.read_bytes()).hexdigest()
@@ -98,10 +100,15 @@ def run(module, matched_rate=False, rate_sweep=False):
                 verify(lab, module)
                 print("Verified per-request enforcement on one authenticated connection.", file=sys.stderr, flush=True)
                 continue
-            if rate_sweep:
+            if rate_sweep or start_delay:
+                if start_delay:
+                    # Swap block order in the second set of four balanced proxy orders.
+                    rates = DELAY_RATES if (index % 2 == index // 4) else DELAY_RATES[::-1]
+                else:
+                    rates = sweep_rates(index)
                 rounds.append([{"scheduled_requests_per_second": target,
-                                "runs": measure_block(lab, module, index, target)}
-                               for target in sweep_rates(index)])
+                                "runs": measure_block(lab, module, index, target, attribute_delay=start_delay)}
+                               for target in rates])
             else:
                 rounds.append(measure_block(lab, module, index, rate))
         except Exception:
@@ -109,7 +116,9 @@ def run(module, matched_rate=False, rate_sweep=False):
             raise SystemExit("Connection reuse study failed; diagnostics retained privately.") from None
         finally:
             lab.close()
-    if rate_sweep:
+    if start_delay:
+        study = {"format": "veilguard.phase2.start-delay/1", "scheduled_rates": DELAY_RATES}
+    elif rate_sweep:
         study = {"format": "veilguard.phase2.rate-sweep/1", "scheduled_rates": SWEEP_RATES}
     elif matched_rate:
         study = {"format": "veilguard.phase2.matched-rate/1", "scheduled_requests_per_second": rate}
@@ -128,7 +137,8 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--queue-module", type=Path, required=True)
     pacing = parser.add_mutually_exclusive_group()
+    pacing.add_argument("--start-delay", action="store_true", help="Measure previous-exchange overlap at 500 and 550 requests/s")
     pacing.add_argument("--rate-sweep", action="store_true", help="Compare 300, 450 and 600 requests/s in each round")
     pacing.add_argument("--matched-rate", action="store_true", help="Schedule 200 requests/s for all four profiles")
     args = parser.parse_args()
-    print(json.dumps(run(args.queue_module, args.matched_rate, args.rate_sweep), indent=2))
+    print(json.dumps(run(args.queue_module, args.matched_rate, args.rate_sweep, args.start_delay), indent=2))

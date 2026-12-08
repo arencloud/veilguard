@@ -30,8 +30,21 @@ def paired_stats(pairs):
             "median_added_deadline_to_response_p95_ms": round(median(deadline), 4)}
 
 
+def delay_summary(runs, group):
+    rows = [r["schedule"]["start_delay"][group] for r in runs]
+    sums = {field: sum(row[field] for row in rows) for field in rows[0]}
+    if sums["delay_ns"] != sums["before_previous_ns"] + sums["in_flight_ns"] + sums["after_previous_ns"]:
+        raise ValueError("Start delay components do not sum to measured delay")
+    shares = [100 * row["in_flight_ns"] / row["delay_ns"] for row in rows if row["delay_ns"]]
+    return {**sums,
+            "in_flight_percent": round(100 * sums["in_flight_ns"] / sums["delay_ns"], 2) if shares else None,
+            "median_run_in_flight_percent": round(median(shares), 2) if shares else None,
+            "runs_with_delay": len(shares)}
+
+
 def summarize(record):
-    if record["format"] != "veilguard.phase2.rate-sweep/1":
+    with_delay = record["format"] == "veilguard.phase2.start-delay/1"
+    if not with_delay and record["format"] != "veilguard.phase2.rate-sweep/1":
         raise ValueError("Expected a VeilGuard rate-sweep record")
     timed = record["timed_per_proxy"]
     result = {}
@@ -63,6 +76,9 @@ def summarize(record):
                     "throttled_periods": sum(p["cpu_throttling"]["nr_throttled"] for p in runs),
                     "quota_periods": sum(p["cpu_throttling"]["nr_periods"] for p in runs),
                 }
+                if with_delay:
+                    mode_stats[profile]["start_delay"] = {group: delay_summary(runs, group)
+                                                          for group in ("all", "late_by_slot")}
             summary[mode] = mode_stats
         result[rate] = summary
     return result

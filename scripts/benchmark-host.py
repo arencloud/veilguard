@@ -73,7 +73,7 @@ def persistent_clients(port, contexts):
             conn.close()
 
 
-def scheduled_client(index, clients, rate, epoch, warmup, timed, send_one):
+def scheduled_client(index, clients, rate, epoch, warmup, timed, send_one, *, keep_warmup=False):
     """Stagger client slots on one monotonic clock. Keep late requests on their original schedule."""
     observations = []
     for sequence in range(warmup + timed):
@@ -83,12 +83,39 @@ def scheduled_client(index, clients, rate, epoch, warmup, timed, send_one):
             time.sleep(remaining / 1_000_000_000)
         start, end = send_one()
         assert due <= start <= end
-        if sequence >= warmup:
+        if keep_warmup or sequence >= warmup:
             observations.append((due, start, end))
     return observations
 
 
-def measure_scheduled(port, contexts, path, payload, expected, batch_fn, rate):
+def start_delay_parts(batches, warmup, rate):
+    """Intersect each start-delay interval with its own client's preceding exchange."""
+    assert warmup > 0
+    fields = ("requests", "overlaps_previous", "delay_ns", "before_previous_ns", "in_flight_ns", "after_previous_ns")
+    totals = {group: dict.fromkeys(fields, 0) for group in ("all", "late_by_slot")}
+    for batch in batches:
+        for index in range(warmup, len(batch)):
+            due, start, _ = batch[index]
+            _, prev_start, prev_end = batch[index - 1]
+            assert prev_start <= prev_end <= start and due <= start
+            delay = start - due
+            before = max(0, prev_start - due)
+            overlap = max(0, prev_end - max(due, prev_start))
+            after = start - max(due, prev_end)
+            assert before + overlap + after == delay
+            groups = ("all", "late_by_slot") if delay * rate >= 1_000_000_000 else ("all",)
+            for group in groups:
+                counts = totals[group]
+                counts["requests"] += 1
+                counts["overlaps_previous"] += overlap > 0
+                counts["delay_ns"] += delay
+                counts["before_previous_ns"] += before
+                counts["in_flight_ns"] += overlap
+                counts["after_previous_ns"] += after
+    return totals
+
+
+def measure_scheduled(port, contexts, path, payload, expected, batch_fn, rate, *, attribute_delay=False):
     clients = len(contexts)
     # The same uninterrupted schedule covers warmup and timed traffic.
     with concurrent.futures.ThreadPoolExecutor(max_workers=clients) as pool:
@@ -101,9 +128,11 @@ def measure_scheduled(port, contexts, path, payload, expected, batch_fn, rate):
                 interval, = intervals
                 return interval
 
-            return scheduled_client(index, clients, rate, epoch, 4, 64, send_one)
+            return scheduled_client(index, clients, rate, epoch, 4, 64, send_one, keep_warmup=attribute_delay)
 
-        timings = [sample for batch in pool.map(run, range(clients)) for sample in batch]
+        batches = list(pool.map(run, range(clients)))
+    first_timed = 4 if attribute_delay else 0
+    timings = [sample for batch in batches for sample in batch[first_timed:]]
 
     def p95_ms(values):
         return round(sorted(values)[int(len(timings) * 0.95) - 1] / 1_000_000, 3)
@@ -111,7 +140,7 @@ def measure_scheduled(port, contexts, path, payload, expected, batch_fn, rate):
     starts = [start for _, start, _ in timings]
     lags = [start - due for due, start, _ in timings]
     elapsed = max(end for _, _, end in timings) - min(due for due, _, _ in timings)
-    return {
+    sample = {
         "successful_requests": len(timings),
         "requests_per_second": round(len(timings) * 1_000_000_000 / elapsed, 2),
         "latency_ms": {"p95": p95_ms(end - start for _, start, end in timings)},
@@ -123,6 +152,12 @@ def measure_scheduled(port, contexts, path, payload, expected, batch_fn, rate):
             "scheduled_to_end_p95_ms": p95_ms(end - due for due, _, end in timings),
         },
     }
+    if attribute_delay:
+        parts = start_delay_parts(batches, first_timed, rate)
+        assert parts["all"]["requests"] == len(timings)
+        assert parts["late_by_slot"]["requests"] == sample["schedule"]["late_by_slot"]
+        sample["schedule"]["start_delay"] = parts
+    return sample
 
 
 def measure(port, contexts, path, payload, expected, *, batch_fn=request_batch, timed_batch_fn=None):

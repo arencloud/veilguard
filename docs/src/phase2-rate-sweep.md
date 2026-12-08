@@ -100,3 +100,33 @@ To inspect the recorded results without running Envoy, use
 ```sh
 python3 scripts/summarize-rate-sweep.py tests/host/rate-sweep.json
 ```
+
+## How much start delay overlaps the preceding exchange?
+
+At 500 requests/s a new slot opens every 2 ms and the same client is due
+again after 8 ms. At 550 requests/s those intervals are about 1.82 and
+7.27 ms. Each rate goes first in four of eight rounds. Both rates use the
+same four proxy and connection combinations, qualification checks and 8 KiB
+fixture as the preceding sweep.
+
+The client records the scheduled and actual starts of each timed request,
+and the actual start and end of its own previous exchange. For the first
+timed request that exchange is the final warmup. The benchmark splits
+each interval from deadline to actual start into three parts:
+
+| Portion of start delay | What the client clock measures |
+| --- | --- |
+| Before the previous exchange started | The current deadline had already passed when the preceding exchange began. |
+| During the previous exchange | The intersection of the start delay with the preceding exchange's measured lifetime. |
+| After the previous exchange ended | Time from the later of the current deadline and the previous completion until the client starts the current exchange. |
+
+The three durations sum exactly to that request's start delay. The middle
+portion includes all work observed by the client during an exchange,
+including connection setup for fresh mTLS. Delays before the preceding
+exchange starts can accumulate across several missed deadlines.
+
+The runner totals these durations after traffic completes, once over all
+timed requests and once over starts at least one full slot late.
+The report gives the overlap as a share of total delay and the median
+of the individual run shares. Only counts and summed durations leave
+the timing harness.

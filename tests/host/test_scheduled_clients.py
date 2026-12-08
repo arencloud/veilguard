@@ -40,7 +40,7 @@ class ScheduledClients(unittest.TestCase):
                 ])
 
     def test_scheduled_latency_counts_wait_before_the_exchange(self):
-        def client(index, clients, rate, epoch, warmup, timed, send_one):
+        def client(index, clients, rate, epoch, warmup, timed, send_one, *, keep_warmup=False):
             slots = [epoch + (index + i * clients) * 5_000_000 for i in range(timed)]
             return [(due, due + 6_000_000, due + 7_000_000) for due in slots]
 
@@ -55,4 +55,21 @@ class ScheduledClients(unittest.TestCase):
             "start_lag_max_ms": 6.0,
             "late_by_slot": 256,
             "scheduled_to_end_p95_ms": 7.0,
+        })
+
+    def test_overlap_uses_only_the_previous_exchange_on_the_same_client(self):
+        # The first timed slot falls before the warmup even starts. Other cases
+        # put the deadline within the previous exchange or after it is complete.
+        batches_ms = [[(0, 4, 10), (2, 12, 14), (13, 15, 16), (20, 20, 21)],
+                      [(0, 0, 1), (2, 3, 5)]]
+        batches = [[tuple(n * 1_000_000 for n in sample) for sample in batch] for batch in batches_ms]
+        result = bench.start_delay_parts(batches, 1, 500)
+        self.assertEqual(result["all"], {
+            "requests": 4, "overlaps_previous": 2, "delay_ns": 13_000_000,
+            "before_previous_ns": 2_000_000, "in_flight_ns": 7_000_000, "after_previous_ns": 4_000_000,
+        })
+        # A delay of exactly one slot counts, a shorter delay does not.
+        self.assertEqual(result["late_by_slot"], {
+            "requests": 2, "overlaps_previous": 2, "delay_ns": 12_000_000,
+            "before_previous_ns": 2_000_000, "in_flight_ns": 7_000_000, "after_previous_ns": 3_000_000,
         })
