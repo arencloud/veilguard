@@ -57,7 +57,8 @@ def verify(lab, module):
         conn.close()
 
 
-def run(module):
+def run(module, matched_rate=False):
+    rate = 200 if matched_rate else None
     pin = json.loads((host.ROOT / "tests/host/throttle-phases.json").read_bytes())
     digest = hashlib.sha256(module.read_bytes()).hexdigest()
     assert digest == pin["wasm_sha256"], "Unexpected ordinary Wasm"
@@ -80,7 +81,7 @@ def run(module):
                 lane, mode = lanes[(index + shift) % 4]
                 print(f"Connection reuse round {index + 1} {lane} {mode}", file=sys.stderr, flush=True)
                 result = worker.measure(lab, module, lane, False, throttling=True,
-                                        reuse_connections=mode == "reused", collect=connection_counts)
+                                        reuse_connections=mode == "reused", collect=connection_counts, scheduled_rate=rate)
                 assert result["downstream_connections"] == (4 if mode == "reused" else exchanges)
                 assert result["upstream_connections"] == result["upstream_requests"] == result["downstream_requests"] == exchanges
                 row.append(dict(profile=lane, connection_mode=mode, **result))
@@ -90,7 +91,8 @@ def run(module):
             raise SystemExit("Connection reuse study failed; diagnostics retained privately.") from None
         finally:
             lab.close()
-    return {"format": "veilguard.phase2.connection-reuse/1", "synthetic_only": True, "envoy_image": pin["envoy_image"],
+    return {"format": "veilguard.phase2.matched-rate/1" if matched_rate else "veilguard.phase2.connection-reuse/1",
+            **({"scheduled_requests_per_second": rate} if matched_rate else {}), "synthetic_only": True, "envoy_image": pin["envoy_image"],
             "wasm_sha256": digest, "workers": 2, "clients": 4, "protocol": "HTTP/1.1", "mtls": True,
             "cpu_quota_us": 100000, "cpu_period_us": 100000, "memory_limit_mib": 128,
             "input_bytes": profile.SIZE, "warmup_per_proxy": profile.WARMUP, "timed_per_proxy": profile.COUNT,
@@ -102,4 +104,6 @@ if __name__ == "__main__":
         raise SystemExit("Enable assertions for socket continuity, TLS and wire checks.")
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--queue-module", type=Path, required=True)
-    print(json.dumps(run(parser.parse_args().queue_module), indent=2))
+    parser.add_argument("--matched-rate", action="store_true", help="Schedule 200 requests/s for all four profiles")
+    args = parser.parse_args()
+    print(json.dumps(run(args.queue_module, args.matched_rate), indent=2))

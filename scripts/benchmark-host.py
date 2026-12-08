@@ -44,7 +44,7 @@ def persistent_clients(port, contexts):
     clients = {ctx: http.client.HTTPSConnection("127.0.0.1", port, timeout=4, context=ctx) for ctx in contexts}
     sockets = {}
 
-    def batch(destination, context, path, payload, expected, count):
+    def batch(destination, context, path, payload, expected, count, *, intervals=None):
         assert destination == port
         conn = clients[context]
         if context not in sockets:
@@ -58,7 +58,10 @@ def persistent_clients(port, contexts):
             assert conn.sock is sock and sock.fileno() >= 0, "Downstream socket changed before request"
             start = time.perf_counter_ns()
             response = host.exchange(conn, path, payload)
-            samples.append((time.perf_counter_ns() - start) / 1_000_000)
+            end = time.perf_counter_ns()
+            samples.append((end - start) / 1_000_000)
+            if intervals is not None:
+                intervals.append((start, end))
             assert response[0] == 200 and response[2] == expected, "Synthetic persistent response mismatch"
             assert conn.sock is sock and sock.fileno() >= 0, "Downstream socket closed during batch"
         return samples
@@ -68,6 +71,58 @@ def persistent_clients(port, contexts):
     finally:
         for conn in clients.values():
             conn.close()
+
+
+def scheduled_client(index, clients, rate, epoch, warmup, timed, send_one):
+    """Stagger client slots on one monotonic clock. Keep late requests on their original schedule."""
+    observations = []
+    for sequence in range(warmup + timed):
+        slot = index + sequence * clients
+        due = epoch + slot * 1_000_000_000 // rate
+        while (remaining := due - time.perf_counter_ns()) > 0:
+            time.sleep(remaining / 1_000_000_000)
+        start, end = send_one()
+        assert due <= start <= end
+        if sequence >= warmup:
+            observations.append((due, start, end))
+    return observations
+
+
+def measure_scheduled(port, contexts, path, payload, expected, batch_fn, rate):
+    clients = len(contexts)
+    # The same uninterrupted schedule covers warmup and timed traffic.
+    with concurrent.futures.ThreadPoolExecutor(max_workers=clients) as pool:
+        epoch = time.perf_counter_ns() + 50_000_000
+
+        def run(index):
+            def send_one():
+                intervals = []
+                batch_fn(port, contexts[index], path, payload, expected, 1, intervals=intervals)
+                interval, = intervals
+                return interval
+
+            return scheduled_client(index, clients, rate, epoch, 4, 64, send_one)
+
+        timings = [sample for batch in pool.map(run, range(clients)) for sample in batch]
+
+    def p95_ms(values):
+        return round(sorted(values)[int(len(timings) * 0.95) - 1] / 1_000_000, 3)
+
+    starts = [start for _, start, _ in timings]
+    lags = [start - due for due, start, _ in timings]
+    elapsed = max(end for _, _, end in timings) - min(due for due, _, _ in timings)
+    return {
+        "successful_requests": len(timings),
+        "requests_per_second": round(len(timings) * 1_000_000_000 / elapsed, 2),
+        "latency_ms": {"p95": p95_ms(end - start for _, start, end in timings)},
+        "schedule": {
+            "starts_per_second": round((len(starts) - 1) * 1_000_000_000 / (max(starts) - min(starts)), 2),
+            "start_lag_p95_ms": p95_ms(lags),
+            "start_lag_max_ms": round(max(lags) / 1_000_000, 3),
+            "late_by_slot": sum(lag * rate >= 1_000_000_000 for lag in lags),
+            "scheduled_to_end_p95_ms": p95_ms(end - due for due, _, end in timings),
+        },
+    }
 
 
 def measure(port, contexts, path, payload, expected, *, batch_fn=request_batch, timed_batch_fn=None):

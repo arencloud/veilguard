@@ -80,7 +80,7 @@ def worker_deltas(before, after, *, scheduler_wait):
 
 
 def measure(lab, module, profile, guest_timing, *, collect=None, workers=2, throttling=False,
-            cpuset=None, expected_cpuset=None, scheduler_wait=False, observer=None, reuse_connections=False):
+            cpuset=None, expected_cpuset=None, scheduler_wait=False, observer=None, reuse_connections=False, scheduled_rate=None):
     policy = phase2.removal_policy()
     if profile == "marker_only":
         for route in policy["routes"]:
@@ -103,10 +103,13 @@ def measure(lab, module, profile, guest_timing, *, collect=None, workers=2, thro
         assert not (reuse_connections and probe), "The timing observer requires fresh connections"
         with (benchmark.persistent_clients(port, contexts) if reuse_connections else
               nullcontext(benchmark.request_batch)) as batch_fn:
-            sample = phase2.benchmark.measure(
-                port, contexts, "/bench-plain?8192" if plain else "/bench-edited?8192",
-                original, original if plain else edited, batch_fn=batch_fn, timed_batch_fn=timed_batch,
-            )
+            args = (port, contexts, "/bench-plain?8192" if plain else "/bench-edited?8192",
+                    original, original if plain else edited)
+            if scheduled_rate is None:
+                sample = benchmark.measure(*args, batch_fn=batch_fn, timed_batch_fn=timed_batch)
+            else:
+                assert scheduled_rate > 0 and not probe
+                sample = benchmark.measure_scheduled(*args, batch_fn, scheduled_rate)
         end_cpu = control.cpu_counters(lab, port)
         after = worker_clocks(lab, port, workers, expected_cpuset)
     assert sample["successful_requests"] == control.holder.COUNT
@@ -124,6 +127,8 @@ def measure(lab, module, profile, guest_timing, *, collect=None, workers=2, thro
         delta = {key: end_cpu[key] - cpu[key] for key in ("nr_periods", "nr_throttled", "throttled_usec")}
         assert 0 <= delta["nr_throttled"] <= delta["nr_periods"] and delta["throttled_usec"] >= 0
         result.update(cpu_throttling=delta, requests_per_second=sample["requests_per_second"])
+    if scheduled_rate is not None:
+        result["schedule"] = sample["schedule"]
     if probe:
         result["observation"] = probe.summarize(sample, end_cpu["throttled_usec"] - cpu["throttled_usec"])
     if guest_timing:

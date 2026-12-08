@@ -190,3 +190,33 @@ git archive 641bdec | tar -x -C "$study/source"
 The runner pins the ordinary Wasm to the phase study. The aggregate record
 in `tests/host/connection-reuse.json` includes the image and module digests,
 run order, connection counts and all per-proxy measurements.
+
+## What happens at the same scheduled request rate?
+
+The slowest proxy in the closed-loop study completed 206 requests/s. We
+chose **200 requests/s** for this comparison so that even the slowest
+observed profile had some headroom. The fixture, ordinary Wasm, TLS
+verification, CPU quota, worker count and eight-round run order are the
+same as in the connection-reuse comparison.
+
+Four clients take turns starting a request every 5 ms, giving each client
+a slot every 20 ms. All deadlines use one monotonic clock. The schedule
+runs through 16 warmups and the next 256 timed requests without a pause.
+A client with an outstanding request waits for the response, sends the
+late request, and keeps subsequent deadlines on the original schedule.
+Every scheduled request must complete and pass its wire checks.
+
+The following checks define a comparable run at this rate:
+
+- Both the measured start rate and completed throughput must be within
+  5% of 200 requests/s. Start rate uses the span between first and last
+  actual starts. Throughput counts all completions from the first timed
+  deadline to the last response.
+- The p95 delay between deadline and actual start must be below one 5 ms
+  slot. The record also gives the maximum delay and counts starts late by
+  at least one slot.
+
+Exchange latency runs from actual start to response completion. A second
+p95 runs from the scheduled start to completion and includes client delay.
+Both are computed from individual exchanges. The established release
+criterion uses the original sustained fresh-connection workload.
