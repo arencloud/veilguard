@@ -72,11 +72,9 @@ cannot estimate VeilGuard's fresh-connection penalty at a matched 600
 requests/s. At the same rate, all six comparable reused pairs were within
 2 ms and neither reused proxy recorded any throttling.
 
-The sustained fresh-connection release gate remains open. The next local
-experiment targets **500 and 550 requests/s** between the two upper steps.
-For each delayed start, record how much of the delay elapsed while that
-client's previous exchange was still in flight. This distinguishes a busy
-client connection from a late start after the previous exchange finished.
+The [500 and 550 requests/s experiment](#how-much-start-delay-overlaps-the-preceding-exchange)
+measures how much delay elapsed during each client's preceding exchange.
+The sustained fresh-connection release gate remains open.
 
 ## Reproduce the sweep
 
@@ -128,5 +126,74 @@ exchange starts can accumulate across several missed deadlines.
 The runner totals these durations after traffic completes, once over all
 timed requests and once over starts at least one full slot late.
 The report gives the overlap as a share of total delay and the median
-of the individual run shares. Only counts and summed durations leave
-the timing harness.
+of the individual run shares. The saved delay breakdown contains counts
+and summed durations.
+
+### What held up the fresh clients?
+
+At 550 requests/s, **all 183 fresh VeilGuard starts at least one slot
+late** had a delay window that overlapped the preceding exchange. Across
+those requests, 87.88% of the total delay elapsed during that exchange,
+12.02% before it started and 0.10% after it finished. The plain router
+had 50 such late starts and all 50 overlapped. Reused VeilGuard connections
+had 66 late starts, of which eight overlapped.
+
+| Offered requests/s | VeilGuard mode | Starts at least one slot late, out of 2,048 | Of those, overlapping previous exchange | Total delay of late starts | Share during previous exchange |
+| ---: | --- | ---: | ---: | ---: | ---: |
+| 500 | Fresh | 141 | 135 | 1,797.7 ms | 47.88% |
+| 500 | Reused | 46 | 0 | 134.2 ms | 0.00% |
+| 550 | Fresh | 183 | 183 | 1,020.7 ms | 87.88% |
+| 550 | Reused | 66 | 8 | 255.4 ms | 8.85% |
+
+The shares weight each request by its delay. At 500 requests/s one fresh
+VeilGuard run contributed 78.9% of the total late-start delay. Across the
+seven runs that had any late starts, the median overlap share was 67.18%.
+At 550 requests/s all eight fresh runs had late starts and the median share
+was 99.77%. Including every timed start, even those less than one slot
+late, gives fresh VeilGuard overlap shares of 35.19% and 61.01% at the
+two rates.
+
+![Share of late-start delay before, during and after the preceding exchange, for both proxies and connection modes at 500 and 550 requests per second.](assets/start-delay.svg)
+
+All **16,384 timed exchanges** returned the expected bytes. The table gives
+the median paired difference in exchange p95 for each qualifying subset.
+
+| Offered requests/s | Fresh qualifying pairs | Fresh added p95 | Reused qualifying pairs | Reused added p95 | Rounds with all four runs comparable |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 500 | 5/8 | +0.525 ms | 6/8 | +0.660 ms | 3/8 |
+| 550 | 5/8 | +0.901 ms | 7/8 | +0.428 ms | 5/8 |
+
+Every qualifying pair was within 2 ms. Across all eight attempted fresh
+pairs at each rate, median added p95 was +0.79 ms and +1.21 ms respectively.
+Fresh VeilGuard runs recorded one throttled period out of 56 at 500 requests/s
+(one run) and six out of 47 at 550 (three runs). The fresh router and both
+reused profiles recorded zero. These counters cover whole batches, so an
+individual late start cannot be attributed to throttling from these counts.
+
+The sustained fresh-connection release gate remains open. Next, split
+the preceding exchange at 550 requests/s into TCP setup, TLS handshake
+and post-handshake HTTP. Intersect each phase with the late-start window
+and compare with runs using the ordinary client to measure how the extra
+timing affects the result.
+
+### Reproduce the start-delay measurements
+
+Use the same local Docker setup as the sweep. The aggregate record
+contains the timing components for each proxy in run order.
+
+```sh
+set -e
+study="$PWD/tmp/start-delay-replay"
+mkdir -p "$study/source/tmp"
+git archive 5055782 | tar -x -C "$study/source"
+(cd "$study/source" && bash scripts/build-wasm.sh --wakeup)
+.tools/host-tests/bin/python "$study/source/scripts/benchmark-connection-reuse.py" \
+  --start-delay --queue-module "$study/source/dist/veilguard-wakeup.wasm" >"$study/results.json"
+python3 "$study/source/scripts/summarize-rate-sweep.py" "$study/results.json"
+```
+
+To inspect the recorded results, run
+
+```sh
+python3 scripts/summarize-rate-sweep.py tests/host/start-delay.json
+```

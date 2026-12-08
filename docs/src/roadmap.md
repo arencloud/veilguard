@@ -144,9 +144,15 @@ The sustained release gate remains open.
 At 300 and 450 requests/s, the proxy recorded zero throttled periods.
 At 600 requests/s, all eight fresh VeilGuard runs were throttled and
 missed the start-delay check. Six reused pairs qualified, with median
-added p95 of 0.73 ms. Next, test 500 and 550 requests/s and measure
-how much start delay overlaps the preceding exchange on each client.
+added p95 of 0.73 ms.
 [Higher-rate results](phase2-rate-sweep.md#what-changed-as-the-rate-rose)
+
+At 500 and 550 requests/s, five fresh pairs qualified at each rate.
+Median added p95 was 0.525 ms and 0.901 ms respectively. At 550, all
+183 fresh VeilGuard starts at least one slot late overlapped the previous
+exchange during their delay, accounting for 87.88% of their total delay.
+Next, measure which phase of that exchange overlaps the delay at 550.
+[Start-delay results](phase2-rate-sweep.md#what-held-up-the-fresh-clients)
 
 **Depends on:** proven callback, blocking, and memory semantics.
 

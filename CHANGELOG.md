@@ -4,6 +4,12 @@ Release history and development changes. Dates use ISO 8601.
 
 ## Unreleased · Phase 2
 
+- Measured start delay at 500 and 550 requests/s. All 16,384 timed
+  exchanges passed. At 550, 87.88% of the total delay for fresh VeilGuard
+  starts at least one slot late elapsed during the preceding exchange.
+  The five qualifying fresh pairs added a median 0.901 ms at p95.
+  [Start-delay results](docs/src/phase2-rate-sweep.md#what-held-up-the-fresh-clients)
+
 - Tested scheduled loads of 300, 450 and 600 requests/s. All 24,576
   timed exchanges passed. Throttling first appeared at 600 requests/s,
   in all eight fresh VeilGuard runs. Each missed the start-delay check.
