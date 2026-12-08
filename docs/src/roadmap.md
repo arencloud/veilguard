@@ -133,9 +133,14 @@ The sampling-off gate passed in two of eight rounds.
 With fresh authenticated connections, the median added p95 was 8.27 ms
 and two of eight rounds met the release criterion. On established sockets,
 all eight diagnostic rounds were below 2 ms, with a median of −0.33 ms.
-Next, compare the two connection modes at the same scheduled request rate
-to separate connection setup from changes in throughput.
 [Connection-reuse results](phase2-throttle-phases.md#what-changed-when-clients-reused-their-sockets)
+
+At a scheduled 200 requests/s, median added p95 was 0.61 ms fresh and
+0.64 ms reused across the five rounds that met all scheduling checks.
+The proxy recorded zero throttled periods across all eight rounds.
+Next, step up the offered rate to test whether the fresh-connection
+penalty grows as throttling returns. The sustained release gate remains open.
+[Matched-rate results](phase2-throttle-phases.md#did-the-fresh-connection-penalty-persist)
 
 **Depends on:** proven callback, blocking, and memory semantics.
 

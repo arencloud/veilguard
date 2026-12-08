@@ -169,9 +169,8 @@ next place to investigate. The four clients sent another request as soon
 as the preceding one finished, so reuse also changed the achieved rate:
 VeilGuard went from 607 to 1,949 requests/s and the router from 702 to
 2,088 requests/s (medians). Persistent connections can also change the
-distribution of requests across workers. To distinguish connection setup
-from load effects, repeat both modes at the same scheduled request rate
-and record the achieved rate and scheduling lag for each.
+distribution of requests across workers. The [matched-rate comparison](#what-happens-at-the-same-scheduled-request-rate)
+measures added latency when clients offer both modes the same load.
 
 ### Reproduce the connection-reuse comparison
 
@@ -220,3 +219,63 @@ Exchange latency runs from actual start to response completion. A second
 p95 runs from the scheduled start to completion and includes client delay.
 Both are computed from individual exchanges. The established release
 criterion uses the original sustained fresh-connection workload.
+
+### Did the fresh-connection penalty persist?
+
+At 200 requests/s, the median added p95 was **0.61 ms on fresh connections
+and 0.64 ms on reused connections** across the five rounds in which all
+four runs met both load checks. Every pair in those rounds was within
+2 ms. The previous sustained workload had a median fresh-connection
+penalty of 8.27 ms.
+
+| Downstream mode | Router exchange p95 | VeilGuard exchange p95 | Paired added exchange p95 | Paired added deadline-to-response p95 |
+| --- | ---: | ---: | ---: | ---: |
+| Fresh, all eight rounds | 7.86 ms | 8.76 ms | +0.50 ms | +1.06 ms |
+| Reused, all eight rounds | 3.31 ms | 3.97 ms | +0.76 ms | +0.45 ms |
+
+Each column reports its median across rounds. The two rightmost columns
+subtract the router result from the VeilGuard result within each round.
+Seven of eight pairs were within 2 ms of added exchange p95 in each mode.
+
+All **8,192 timed requests** returned the expected bytes. Actual start rates
+ranged from 198.95 to 200.52 requests/s and completed throughput from
+192.31 to 200.34 requests/s. All 32 runs met the rate check. Three exceeded
+the 5 ms p95 start-delay limit: the reused router in round four (9.32 ms),
+fresh VeilGuard in round six (5.34 ms) and reused VeilGuard in round seven
+(5.46 ms). Overall, 154 requests started at least one slot late. Counting
+from the deadline, median paired added p95 across the five fully comparable
+rounds was 0.61 ms fresh and 0.89 ms reused.
+
+![Added p95 for fresh and reused connections at 200 requests per second. The second panel shows that rounds four, six and seven exceeded the start-delay limit.](assets/matched-rate.svg)
+
+The proxy cgroups recorded **zero throttled periods out of 471**. VeilGuard
+still used extra worker CPU: a median paired 91.89 ms per 272 exchanges
+on fresh connections and 68.15 ms on reused connections. At this rate,
+exchanges on fresh connections took longer for both proxies. VeilGuard's
+added latency was similar across modes. The result supports testing the effect
+of load on the original fresh-connection penalty. One paced rate cannot
+locate where throttling starts.
+
+The sustained fresh-connection release gate remains open. Next, raise
+the scheduled rate in steps toward the earlier sustained throughput.
+At each step, check start delay and achieved rate before interpreting
+any change in throttling or added p95.
+
+### Reproduce the matched-rate comparison
+
+Use the local Docker environment from the [integrated build benchmark](phase2.md#integrated-build-benchmark).
+From the repository root, run
+
+```sh
+set -e
+study="$PWD/tmp/matched-rate-replay"
+mkdir -p "$study/source/tmp"
+git archive 78f0fd2 | tar -x -C "$study/source"
+(cd "$study/source" && bash scripts/build-wasm.sh --wakeup)
+.tools/host-tests/bin/python "$study/source/scripts/benchmark-connection-reuse.py" \
+  --matched-rate --queue-module "$study/source/dist/veilguard-wakeup.wasm" >"$study/results.json"
+```
+
+The aggregate record in `tests/host/matched-rate.json` includes the order of
+all 32 runs, pinned digests, achieved rates, latency, scheduling lag, CPU
+accounting and connection counts.

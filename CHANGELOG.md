@@ -4,6 +4,12 @@ Release history and development changes. Dates use ISO 8601.
 
 ## Unreleased · Phase 2
 
+- Added a fixed-rate comparison with per-request scheduling-delay accounting.
+  At 200 requests/s, all 8,192 timed exchanges passed. In the five rounds
+  that met both scheduling checks across all four runs, median added p95
+  was 0.61 ms fresh and 0.64 ms reused. The sustained release gate remains
+  open. [Matched-rate results](docs/src/phase2-throttle-phases.md#did-the-fresh-connection-penalty-persist)
+
 - Verified per-request redaction and blocking on an established mTLS socket.
   Across 8,192 timed exchanges, median added p95 was +8.27 ms on fresh
   connections and −0.33 ms on reused connections. Two of eight fresh rounds
