@@ -214,3 +214,32 @@ To inspect the saved aggregates, run
 ```sh
 python3 scripts/summarize-rate-sweep.py tests/host/stream-completion.json
 ```
+
+## Does Envoy start sending before the upstream body is complete?
+
+The next experiment adds Envoy's last upstream response byte
+(`US_RX_END`) to the completion record. Both proxies run the same ordinary
+client at 550 requests/s. Each observed stream supplies two durations from
+the same origin, the first upstream response byte (`US_RX_BEG`).
+
+| Comparison | Interpretation |
+| --- | --- |
+| First downstream byte comes earlier | Envoy starts sending the response while upstream reception continues. |
+| Last upstream byte comes earlier | The remaining time until the first downstream byte elapses after upstream reception. |
+| Equal recorded durations | The order is unresolved at microsecond precision. |
+
+For each stream, subtract the upstream reception duration from the time to
+the first downstream byte. A negative difference records early forwarding.
+A positive difference gives the **post-receipt wait**. The smaller of the
+two durations gives the portion of the forwarding interval that elapsed
+during reception. Those two portions add back to the original forwarding
+interval on each stream. A separate duration from the first downstream
+request byte to the last upstream response byte cross-checks the new
+boundary within the same 2 µs truncation allowance as the previous study.
+
+Before the timed rounds, the fixture deliberately withholds the final byte
+of a valid response. The preflight requires the router client to receive
+headers before release. On VeilGuard it checks that the headers are still
+held, releases the byte and verifies the entire edited response. The
+completion record for each proxy must agree with the order seen by the
+client. These two preflight streams are excluded from the measured batches.

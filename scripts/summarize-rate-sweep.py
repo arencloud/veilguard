@@ -75,13 +75,21 @@ def envoy_summary(runs, group):
     return stats
 
 
-def completion_summary(runs):
+def completion_summary(runs, body_end=False):
     result = {}
     for group in ("all", "at_or_above_total_p95"):
         rows = [r["completion"][group] for r in runs]
         count = sum(r["streams"] for r in rows)
         summary = {"streams": count}
-        for field in ("before_forward", "upstream_first_byte", "response_forward", "to_downstream_first_byte"):
+        fields = ("before_forward", "upstream_first_byte", "response_forward", "to_downstream_first_byte")
+        if body_end:
+            fields += ("upstream_receipt", "to_last_upstream", "forward_during_receipt", "forward_after_receipt", "signed_gap")
+            for order in ("downstream_first", "same_microsecond", "upstream_complete_first"):
+                summary[order] = sum(r[order] for r in rows)
+            forward_us = sum(r["response_forward"]["sum_us"] for r in rows)
+            hold_us = sum(r["forward_after_receipt"]["sum_us"] for r in rows)
+            summary["post_receipt_percent"] = round(100 * hold_us / forward_us, 2) if forward_us else None
+        for field in fields:
             summary[field] = {
                 "mean_us": round(sum(r[field]["sum_us"] for r in rows) / count, 3) if count else None,
                 "median_run_p95_us": median(r[field]["p95_us"] for r in rows) if rows else None,
@@ -101,20 +109,24 @@ def summarize_delay_phases(record, timed_client, phase_names, *, lane_field="cli
         pairs = [(r["router", client], r["retained", client]) for r in rounds]
         comparable = [pair for pair in pairs if all(on_schedule(p, rate, timed) for p in pair)]
         result[client] = {"all": paired_stats(pairs), "comparable": paired_stats(comparable)}
-        if client == "completion_log":
+        if client in ("completion_log", "body_end_log"):
             for key, subset in (("all", pairs), ("comparable", comparable)):
                 delta = [v["completion"]["all"]["response_forward"]["p95_us"]
                          - r["completion"]["all"]["response_forward"]["p95_us"] for r, v in subset]
                 result[client][key]["median_added_response_forward_p95_us"] = median(delta) if delta else None
+                if client == "body_end_log":
+                    delta = [v["completion"]["all"]["forward_after_receipt"]["p95_us"]
+                             - r["completion"]["all"]["forward_after_receipt"]["p95_us"] for r, v in subset]
+                    result[client][key]["median_added_post_receipt_p95_us"] = median(delta) if delta else None
         for profile in ("router", "retained"):
             runs = [r[profile, client] for r in rounds]
             data = {"qualified_runs": sum(on_schedule(r, rate, timed) for r in runs),
                     "late_starts": sum(r["schedule"]["late_by_slot"] for r in runs),
                     "throttled_runs": sum(r["cpu_throttling"]["nr_throttled"] > 0 for r in runs)}
-            if client == "completion_log":
+            if client in ("completion_log", "body_end_log"):
                 matched = [r for pair in comparable for r in pair if r["profile"] == profile]
-                data["completion"] = completion_summary(runs)
-                data["comparable_completion"] = completion_summary(matched)
+                data["completion"] = completion_summary(runs, body_end=client == "body_end_log")
+                data["comparable_completion"] = completion_summary(matched, body_end=client == "body_end_log")
             elif client == timed_client:
                 matched = [r for pair in comparable for r in pair if r["profile"] == profile]
                 data["phases"] = {group: phase_summary(runs, group, phase_names) for group in ("all", "late_by_slot")}
@@ -140,6 +152,8 @@ def summarize_delay_phases(record, timed_client, phase_names, *, lane_field="cli
 
 
 def summarize(record):
+    if record["format"] == "veilguard.phase2.body-end/1":
+        return summarize_delay_phases(record, "body_end_log", (), lane_field="observation")
     if record["format"] == "veilguard.phase2.stream-completion/1":
         return summarize_delay_phases(record, "completion_log", (), lane_field="observation")
     if record["format"] == "veilguard.phase2.delay-phases/1":

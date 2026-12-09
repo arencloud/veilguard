@@ -2,6 +2,8 @@
 """Compare fresh and persistent downstream HTTP/1.1 connections using the retained Wasm."""
 
 import argparse
+from concurrent.futures import ThreadPoolExecutor
+from functools import partial
 import hashlib
 import http.client
 import importlib.util
@@ -93,40 +95,57 @@ COMPLETION_SPANS = {
 }
 
 
-def completion_logger():
-    fields = [f"%COMMON_DURATION({begin}:{end}:us)%" for begin, end in COMPLETION_SPANS.values()]
+BODY_SPANS = {"upstream_receipt": ("US_RX_BEG", "US_RX_END"), "to_last_upstream": ("DS_RX_BEG", "US_RX_END")}
+
+
+def completion_logger(body_end=False):
+    spans = COMPLETION_SPANS | BODY_SPANS if body_end else COMPLETION_SPANS
+    fields = [f"%COMMON_DURATION({begin}:{end}:us)%" for begin, end in spans.values()]
     return {"name": "envoy.access_loggers.file", "typed_config": {
         "@type": "type.googleapis.com/envoy.extensions.access_loggers.file.v3.FileAccessLog",
         "path": COMPLETION_FILE, "log_format": {"text_format_source": {"inline_string": " ".join(fields) + "\n"}},
     }}
 
 
-def completion_stats(data, expected):
+def completion_stats(data, expected, body_end=False):
     lines = data.splitlines()
     if not expected or len(lines) != expected:
         raise ValueError("Incomplete completion timing batch")
     rows = []
+    pattern = rb"[0-9]{1,8}(?: [0-9]{1,8}){5}" if body_end else rb"[0-9]{1,8}(?: [0-9]{1,8}){3}"
     for line in lines:
-        if not re.fullmatch(rb"[0-9]{1,8}(?: [0-9]{1,8}){3}", line):
+        if not re.fullmatch(pattern, line):
             raise ValueError("Missing or invalid completion timing")
         values = tuple(map(int, line.split()))
         # Formatting each elapsed duration independently truncates fractions of a microsecond.
-        if not 0 <= values[-1] - sum(values[:-1]) <= 2:
+        if not 0 <= values[3] - sum(values[:3]) <= 2:
             raise ValueError("Completion spans do not reconcile")
+        if body_end:
+            before, upstream, forward, _, receipt, total_receipt = values
+            if not 0 <= total_receipt - (before + upstream + receipt) <= 2:
+                raise ValueError("Upstream receipt spans do not reconcile")
+            gap = forward - receipt
+            values += (min(forward, receipt), max(0, gap), gap)
         rows.append(values)
     rank = max(1, expected * 95 // 100)
-    threshold = sorted(row[-1] for row in rows)[rank - 1]
+    threshold = sorted(row[3] for row in rows)[rank - 1]
     result = {"total_p95_us": threshold}
-    for group, cohort in (("all", rows), ("at_or_above_total_p95", [r for r in rows if r[-1] >= threshold])):
+    for group, cohort in (("all", rows), ("at_or_above_total_p95", [r for r in rows if r[3] >= threshold])):
         stats = {"streams": len(cohort)}
-        for index, field in enumerate(COMPLETION_SPANS):
+        fields = tuple(COMPLETION_SPANS)
+        if body_end:
+            fields += (*BODY_SPANS, "forward_during_receipt", "forward_after_receipt", "signed_gap")
+            stats["downstream_first"] = sum(row[-1] < 0 for row in cohort)
+            stats["same_microsecond"] = sum(row[-1] == 0 for row in cohort)
+            stats["upstream_complete_first"] = sum(row[-1] > 0 for row in cohort)
+        for index, field in enumerate(fields):
             values = sorted(r[index] for r in cohort)
             stats[field] = {"sum_us": sum(values), "p95_us": values[max(1, len(values) * 95 // 100) - 1]}
         result[group] = stats
     return result
 
 
-def collect_completions(lab, port):
+def collect_completions(lab, port, body_end=False):
     counters = connection_counts(lab, port)
     name = lab.proxy_names[port]
     # Flush on orderly shutdown after the client schedule and CPU counter snapshots.
@@ -134,10 +153,42 @@ def collect_completions(lab, port):
     local = lab.temp / (name + "-stream-times.us")
     lab.docker("cp", name + ":" + COMPLETION_FILE, local)
     try:
-        stats = completion_stats(local.read_bytes(), counters["downstream_requests"])
+        stats = completion_stats(local.read_bytes(), counters["downstream_requests"], body_end)
     finally:
         local.unlink(missing_ok=True)
     return dict(counters, completion=stats)
+
+
+def verify_body_order(lab, module):
+    """Hold the last fixture byte and independently check both event orders on the wire."""
+    original, edited = phase2.benchmark_messages(profile.SIZE)
+    for proxy in ("router", "phase2"):
+        port = phase2.start_proxy(lab, module, proxy, profile.SIZE, phase2.removal_policy(),
+                                  access_log=completion_logger(body_end=True))
+        conn = http.client.HTTPSConnection("127.0.0.1", port, context=lab.tls_client("client"), timeout=4)
+        try:
+            conn.request("POST", "/bench-edited?8192-split", edited if proxy == "router" else original,
+                         headers={"Content-Type": "application/json"})
+            with ThreadPoolExecutor(max_workers=1) as pool:
+                headers = pool.submit(conn.getresponse)
+                try:
+                    lab.wait_ready(lab.fixture_port, "/bench-split-status")
+                    if proxy == "router":
+                        assert headers.result(timeout=2).status == 200
+                    else:
+                        time.sleep(0.05)
+                        assert not headers.done(), "Downstream response started while final fixture byte was held"
+                finally:
+                    release = urllib.request.Request(f"http://127.0.0.1:{lab.fixture_port}/bench-split-release", data=b"")
+                    with urllib.request.urlopen(release, timeout=2) as reply:
+                        assert reply.status == 204
+                response = headers.result(timeout=2)
+                assert response.status == 200 and response.read() == (original if proxy == "router" else edited)
+        finally:
+            conn.close()
+        stats = collect_completions(lab, port, body_end=True)["completion"]["all"]
+        order = "downstream_first" if proxy == "router" else "upstream_complete_first"
+        assert stats["streams"] == stats[order] == 1, "Completion order disagrees with split-body preflight"
 
 
 def measure_delay_phases(lab, module, index, timed_client="phase_timed"):
@@ -147,23 +198,24 @@ def measure_delay_phases(lab, module, index, timed_client="phase_timed"):
     for shift in (0, 1, 3, 2):
         proxy, client = lanes[(index + shift) % 4]
         print(f"Round {index + 1}, 550 requests/s, {proxy} {client}", file=sys.stderr, flush=True)
-        log_streams = client == "completion_log"
+        body_end = client == "body_end_log"
+        log_streams = client in ("completion_log", "body_end_log")
         result = worker.measure(lab, module, proxy, False, throttling=True,
-                                collect=collect_completions if log_streams else connection_counts,
+                                collect=partial(collect_completions, body_end=body_end) if log_streams else connection_counts,
                                 scheduled_rate=550, attribute_delay=True, client_timing="ordinary" if log_streams else client,
-                                access_log=completion_logger() if log_streams else None)
+                                access_log=completion_logger(body_end) if log_streams else None)
         assert all(result[key] == exchanges for key in
                    ("upstream_connections", "upstream_requests", "downstream_connections", "downstream_requests"))
-        mode = {"observation": client} if timed_client == "completion_log" else {"client": client}
+        mode = {"observation": client} if timed_client in ("completion_log", "body_end_log") else {"client": client}
         row.append(dict(profile=proxy, **mode, **result))
     return row
 
 
-def run(module, matched_rate=False, rate_sweep=False, start_delay=False, delay_phases=False, http_phases=False, envoy_phases=False, stream_completion=False):
+def run(module, matched_rate=False, rate_sweep=False, start_delay=False, delay_phases=False, http_phases=False, envoy_phases=False, stream_completion=False, body_end=False):
     rate = 200 if matched_rate else None
     phase_studies = [(delay_phases, "phase_timed", "delay-phases"), (http_phases, "http_timed", "http-phases"),
                      (envoy_phases, "envoy_timed", "envoy-phases"),
-                     (stream_completion, "completion_log", "stream-completion")]
+                     (stream_completion, "completion_log", "stream-completion"), (body_end, "body_end_log", "body-end")]
     selected = next(((client, name) for enabled, client, name in phase_studies if enabled), None)
     pin = json.loads((host.ROOT / "tests/host/throttle-phases.json").read_bytes())
     digest = hashlib.sha256(module.read_bytes()).hexdigest()
@@ -178,6 +230,9 @@ def run(module, matched_rate=False, rate_sweep=False, start_delay=False, delay_p
             lab.certificates()
             if index < 0:
                 verify(lab, module)
+                if body_end:
+                    verify_body_order(lab, module)
+                    print("Verified both completion orders against a held final byte.", file=sys.stderr, flush=True)
                 print("Verified per-request enforcement on one authenticated connection.", file=sys.stderr, flush=True)
                 continue
             if selected:
@@ -222,6 +277,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--queue-module", type=Path, required=True)
     pacing = parser.add_mutually_exclusive_group()
+    pacing.add_argument("--body-end", action="store_true", help="Compare final upstream and first downstream response bytes at 550 requests/s")
     pacing.add_argument("--stream-completion", action="store_true", help="Measure the first upstream to first downstream response byte on completion")
     pacing.add_argument("--envoy-phases", action="store_true", help="Measure Envoy pre-forward and upstream times at 550 requests/s")
     pacing.add_argument("--http-phases", action="store_true", help="Time ordinary HTTPS request writes and response headers at 550 requests/s")
@@ -230,4 +286,4 @@ if __name__ == "__main__":
     pacing.add_argument("--rate-sweep", action="store_true", help="Compare 300, 450 and 600 requests/s in each round")
     pacing.add_argument("--matched-rate", action="store_true", help="Schedule 200 requests/s for all four profiles")
     args = parser.parse_args()
-    print(json.dumps(run(args.queue_module, args.matched_rate, args.rate_sweep, args.start_delay, args.delay_phases, args.http_phases, args.envoy_phases, args.stream_completion), indent=2))
+    print(json.dumps(run(args.queue_module, args.matched_rate, args.rate_sweep, args.start_delay, args.delay_phases, args.http_phases, args.envoy_phases, args.stream_completion, args.body_end), indent=2))

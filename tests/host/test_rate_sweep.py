@@ -56,3 +56,17 @@ class RateSweep(unittest.TestCase):
         for data in (b"", b"1 2 - 3", b"1 2 3 6 extra", b"1 2 3 5", b"1 2 3 9", b"1 2 3 6\n1 2 3 6"):
             with self.subTest(data=data), self.assertRaises(ValueError):
                 bench.completion_stats(data, 1)
+
+    def test_body_end_keeps_both_orders_and_unresolved_ties(self):
+        data = b"2 3 6 11 20 25\n2 3 9 14 2 7\n2 3 5 10 5 10"
+        result = bench.completion_stats(data, 3, body_end=True)
+        all_rows = result["all"]
+        for field in ("downstream_first", "same_microsecond", "upstream_complete_first"):
+            self.assertEqual(all_rows[field], 1)
+        self.assertEqual(all_rows["upstream_receipt"]["sum_us"], 27)
+        self.assertEqual(all_rows["forward_during_receipt"]["sum_us"], 13)
+        self.assertEqual(all_rows["forward_after_receipt"]["sum_us"], 7)
+        self.assertEqual(all_rows["signed_gap"]["sum_us"], -7)
+        self.assertEqual(result["at_or_above_total_p95"]["streams"], 2)
+        with self.assertRaises(ValueError):
+            bench.completion_stats(b"2 3 6 11 20 19", 1, body_end=True)
