@@ -42,7 +42,64 @@ def delay_summary(runs, group):
             "runs_with_delay": len(shares)}
 
 
+def phase_summary(runs, group):
+    phases = {}
+    for phase in ("tcp", "tls", "http"):
+        parts = [r["schedule"]["previous_phases"][group][phase] for r in runs]
+        phases[phase] = {key: sum(row[key] for row in parts)
+                         for key in ("overlap_ns", "duration_ns", "overlapping_requests")}
+    total = sum(v["overlap_ns"] for v in phases.values())
+    if total != sum(r["schedule"]["start_delay"][group]["in_flight_ns"] for r in runs):
+        raise ValueError("Phase totals do not reconcile with the preceding-exchange overlap")
+    shares = {}
+    for phase, values in phases.items():
+        by_run = [100 * r["schedule"]["previous_phases"][group][phase]["overlap_ns"]
+                  / r["schedule"]["start_delay"][group]["in_flight_ns"] for r in runs
+                  if r["schedule"]["start_delay"][group]["in_flight_ns"]]
+        shares[phase] = {**values, "percent_of_overlap": round(100 * values["overlap_ns"] / total, 2) if total else None,
+                         "median_run_percent": round(median(by_run), 2) if by_run else None}
+    return {"runs": len(runs), "phases": shares}
+
+
+def summarize_delay_phases(record):
+    rate, timed = record["scheduled_requests_per_second"], record["timed_per_proxy"]
+    rounds = [{(p["profile"], p["client"]): p for p in row} for row in record["rounds"]]
+    expected = {(proxy, client) for proxy in ("router", "retained") for client in ("ordinary", "phase_timed")}
+    if any(len(row) != 4 or keyed.keys() != expected for row, keyed in zip(record["rounds"], rounds)):
+        raise ValueError("Missing or duplicate proxy/client measurement")
+    result = {}
+    for client in ("ordinary", "phase_timed"):
+        pairs = [(r["router", client], r["retained", client]) for r in rounds]
+        comparable = [pair for pair in pairs if all(on_schedule(p, rate, timed) for p in pair)]
+        result[client] = {"all": paired_stats(pairs), "comparable": paired_stats(comparable)}
+        for profile in ("router", "retained"):
+            runs = [r[profile, client] for r in rounds]
+            data = {"qualified_runs": sum(on_schedule(r, rate, timed) for r in runs),
+                    "late_starts": sum(r["schedule"]["late_by_slot"] for r in runs),
+                    "throttled_runs": sum(r["cpu_throttling"]["nr_throttled"] > 0 for r in runs)}
+            if client == "phase_timed":
+                matched = [r for pair in comparable for r in pair if r["profile"] == profile]
+                data["phases"] = {group: phase_summary(runs, group) for group in ("all", "late_by_slot")}
+                data["comparable_late_phases"] = phase_summary(matched, "late_by_slot")
+            result[client][profile] = data
+    effects = {}
+    for profile in ("router", "retained"):
+        pairs = [(r[profile, "ordinary"], r[profile, "phase_timed"]) for r in rounds]
+        effects[profile] = {}
+        for label, subset in (("all", pairs), ("comparable", [pair for pair in pairs if all(on_schedule(p, rate, timed) for p in pair)])):
+            stats = {"pairs": len(subset)}
+            if subset:
+                stats.update(p95_delta_ms=round(median(t["p95_ms"] - o["p95_ms"] for o, t in subset), 4),
+                             throughput_delta_rps=round(median(t["requests_per_second"] - o["requests_per_second"] for o, t in subset), 3),
+                             late_start_delta=median(t["schedule"]["late_by_slot"] - o["schedule"]["late_by_slot"] for o, t in subset))
+            effects[profile][label] = stats
+    result["phase_timed_minus_ordinary"] = effects
+    return result
+
+
 def summarize(record):
+    if record["format"] == "veilguard.phase2.delay-phases/1":
+        return summarize_delay_phases(record)
     with_delay = record["format"] == "veilguard.phase2.start-delay/1"
     if not with_delay and record["format"] != "veilguard.phase2.rate-sweep/1":
         raise ValueError("Expected a VeilGuard rate-sweep record")

@@ -197,3 +197,30 @@ To inspect the recorded results, run
 ```sh
 python3 scripts/summarize-rate-sweep.py tests/host/start-delay.json
 ```
+
+## Which phase of a fresh exchange overlaps the next late start?
+
+Four clients scheduled 550 requests/s through a fresh mTLS connection per
+exchange. Each of eight rounds ran the plain router and the retained
+VeilGuard Wasm twice, once with the ordinary client and once with the
+[phase-timed client](phase2-throttle-phases.md). The four combinations each
+occupied every run position twice. Both clients checked the response bytes,
+and each proxy had to see 272 downstream connections for 272 exchanges
+including warmup. The ordinary client provides a within-round control for
+the change in timing method.
+
+The phase-timed client records TCP completion, verified TLS completion and
+the end of the HTTP exchange after reading the response and closing the
+socket. For each timed request, the runner takes its start-delay window
+and intersects it with those three phases of the same client's preceding
+exchange. The final warmup supplies the predecessor for the first timed
+request. The three overlaps must sum exactly to the previously defined
+in-flight portion of the delay.
+
+The report gives separate totals for all starts and for starts at least
+one slot late. Its phase percentages use the summed **in-flight overlap**
+as the denominator. The record also includes the full duration of each
+preceding phase, allowing comparison with its share of total exchange
+time. Because the deadline can arrive partway through an exchange, its
+last phase can occupy most of the overlap even when an earlier phase
+took longer.

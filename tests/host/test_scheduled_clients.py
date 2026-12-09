@@ -73,3 +73,23 @@ class ScheduledClients(unittest.TestCase):
             "requests": 2, "overlaps_previous": 2, "delay_ns": 12_000_000,
             "before_previous_ns": 2_000_000, "in_flight_ns": 7_000_000, "after_previous_ns": 3_000_000,
         })
+
+    def test_preceding_phase_overlap_clips_each_span_to_the_delay_window(self):
+        # The first timed deadline cuts through the warmup TLS phase. Next,
+        # the previous exchange starts after the deadline, then finishes
+        # before the following deadline. The second client contributes HTTP only.
+        batches = [[(0, 0, 9), (3, 10, 15), (9, 16, 20), (21, 21, 28)],
+                   [(0, 0, 5), (4, 6, 8)]]
+        bounds = [[(0, 2, 6, 9), (10, 12, 14, 15), (16, 17, 18, 20), (21, 23, 24, 28)],
+                  [(0, 1, 3, 5), (6, 6, 7, 8)]]
+        scale = lambda rows: [[tuple(n * 1_000_000 for n in sample) for sample in batch] for batch in rows]
+        batches, bounds = scale(batches), scale(bounds)
+        parts = bench.start_delay_parts(batches, 1, 400)
+        phases = bench.previous_phase_overlap(batches, bounds, 1, 400, parts)
+        for group, expected in (("all", [2, 5, 5]), ("late_by_slot", [2, 5, 4])):
+            self.assertEqual([v["overlap_ns"] for v in phases[group].values()], [n * 1_000_000 for n in expected])
+        self.assertEqual(phases["all"]["http"]["overlapping_requests"], 3)
+        self.assertEqual(phases["late_by_slot"]["tls"]["duration_ns"], 6_000_000)
+        bounds[0][0] = (1, 2, 6, 9)
+        with self.assertRaises(AssertionError):
+            bench.previous_phase_overlap(batches, bounds, 1, 400, parts)

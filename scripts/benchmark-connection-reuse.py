@@ -83,7 +83,22 @@ def measure_block(lab, module, index, rate, *, attribute_delay=False):
     return row
 
 
-def run(module, matched_rate=False, rate_sweep=False, start_delay=False):
+def measure_delay_phases(lab, module, index):
+    lanes = (("router", "ordinary"), ("retained", "ordinary"), ("router", "phase_timed"), ("retained", "phase_timed"))
+    exchanges = profile.WARMUP + profile.COUNT
+    row = []
+    for shift in (0, 1, 3, 2):
+        proxy, client = lanes[(index + shift) % 4]
+        print(f"Round {index + 1}, 550 requests/s, {proxy} {client}", file=sys.stderr, flush=True)
+        result = worker.measure(lab, module, proxy, False, throttling=True, collect=connection_counts,
+                                scheduled_rate=550, attribute_delay=True, time_client_phases=client == "phase_timed")
+        assert all(result[key] == exchanges for key in
+                   ("upstream_connections", "upstream_requests", "downstream_connections", "downstream_requests"))
+        row.append(dict(profile=proxy, client=client, **result))
+    return row
+
+
+def run(module, matched_rate=False, rate_sweep=False, start_delay=False, delay_phases=False):
     rate = 200 if matched_rate else None
     pin = json.loads((host.ROOT / "tests/host/throttle-phases.json").read_bytes())
     digest = hashlib.sha256(module.read_bytes()).hexdigest()
@@ -100,7 +115,9 @@ def run(module, matched_rate=False, rate_sweep=False, start_delay=False):
                 verify(lab, module)
                 print("Verified per-request enforcement on one authenticated connection.", file=sys.stderr, flush=True)
                 continue
-            if rate_sweep or start_delay:
+            if delay_phases:
+                rounds.append(measure_delay_phases(lab, module, index))
+            elif rate_sweep or start_delay:
                 if start_delay:
                     # Swap block order in the second set of four balanced proxy orders.
                     rates = DELAY_RATES if (index % 2 == index // 4) else DELAY_RATES[::-1]
@@ -116,7 +133,10 @@ def run(module, matched_rate=False, rate_sweep=False, start_delay=False):
             raise SystemExit("Connection reuse study failed; diagnostics retained privately.") from None
         finally:
             lab.close()
-    if start_delay:
+    if delay_phases:
+        study = {"format": "veilguard.phase2.delay-phases/1", "scheduled_requests_per_second": 550,
+                 "connection_mode": "fresh"}
+    elif start_delay:
         study = {"format": "veilguard.phase2.start-delay/1", "scheduled_rates": DELAY_RATES}
     elif rate_sweep:
         study = {"format": "veilguard.phase2.rate-sweep/1", "scheduled_rates": SWEEP_RATES}
@@ -137,8 +157,9 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--queue-module", type=Path, required=True)
     pacing = parser.add_mutually_exclusive_group()
+    pacing.add_argument("--delay-phases", action="store_true", help="Split preceding fresh exchanges into TCP, TLS and HTTP at 550 requests/s")
     pacing.add_argument("--start-delay", action="store_true", help="Measure previous-exchange overlap at 500 and 550 requests/s")
     pacing.add_argument("--rate-sweep", action="store_true", help="Compare 300, 450 and 600 requests/s in each round")
     pacing.add_argument("--matched-rate", action="store_true", help="Schedule 200 requests/s for all four profiles")
     args = parser.parse_args()
-    print(json.dumps(run(args.queue_module, args.matched_rate, args.rate_sweep, args.start_delay), indent=2))
+    print(json.dumps(run(args.queue_module, args.matched_rate, args.rate_sweep, args.start_delay, args.delay_phases), indent=2))

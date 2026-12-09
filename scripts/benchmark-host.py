@@ -115,14 +115,47 @@ def start_delay_parts(batches, warmup, rate):
     return totals
 
 
-def measure_scheduled(port, contexts, path, payload, expected, batch_fn, rate, *, attribute_delay=False):
+def previous_phase_overlap(batches, phase_bounds, warmup, rate, parts):
+    """Split the preceding exchange's overlap at its TCP and TLS completion timestamps."""
+    phases = ("tcp", "tls", "http")
+    fields = ("duration_ns", "overlap_ns", "overlapping_requests")
+    totals = {group: {phase: dict.fromkeys(fields, 0) for phase in phases} for group in parts}
+    assert warmup > 0
+    for batch, bounds in zip(batches, phase_bounds, strict=True):
+        for (_, start, end), (begin, connected, secured, finish) in zip(batch, bounds, strict=True):
+            assert start == begin <= connected <= secured <= finish == end
+        for index in range(warmup, len(batch)):
+            due, start, _ = batch[index]
+            prev = bounds[index - 1]
+            assert prev[-1] <= start
+            groups = ("all", "late_by_slot") if (start - due) * rate >= 1_000_000_000 else ("all",)
+            for name, left, right in zip(phases, prev[:-1], prev[1:], strict=True):
+                overlap = max(0, right - max(left, due))
+                for group in groups:
+                    stats = totals[group][name]
+                    stats["duration_ns"] += right - left
+                    stats["overlap_ns"] += overlap
+                    stats["overlapping_requests"] += overlap > 0
+    for group, stats in totals.items():
+        assert sum(v["overlap_ns"] for v in stats.values()) == parts[group]["in_flight_ns"]
+    return totals
+
+
+def measure_scheduled(port, contexts, path, payload, expected, batch_fn, rate, *,
+                      attribute_delay=False, phase_exchange=None):
     clients = len(contexts)
+    assert phase_exchange is None or attribute_delay
+    phase_bounds = [[] for _ in contexts] if phase_exchange else None
     # The same uninterrupted schedule covers warmup and timed traffic.
     with concurrent.futures.ThreadPoolExecutor(max_workers=clients) as pool:
         epoch = time.perf_counter_ns() + 50_000_000
 
         def run(index):
             def send_one():
+                if phase_exchange:
+                    bounds = phase_bounds[index]
+                    phase_exchange(port, contexts[index], path, payload, expected, boundaries=bounds)
+                    return bounds[-1][0], bounds[-1][-1]
                 intervals = []
                 batch_fn(port, contexts[index], path, payload, expected, 1, intervals=intervals)
                 interval, = intervals
@@ -157,6 +190,8 @@ def measure_scheduled(port, contexts, path, payload, expected, batch_fn, rate, *
         assert parts["all"]["requests"] == len(timings)
         assert parts["late_by_slot"]["requests"] == sample["schedule"]["late_by_slot"]
         sample["schedule"]["start_delay"] = parts
+        if phase_exchange:
+            sample["schedule"]["previous_phases"] = previous_phase_overlap(batches, phase_bounds, first_timed, rate, parts)
     return sample
 
 

@@ -81,7 +81,7 @@ def worker_deltas(before, after, *, scheduler_wait):
 
 def measure(lab, module, profile, guest_timing, *, collect=None, workers=2, throttling=False,
             cpuset=None, expected_cpuset=None, scheduler_wait=False, observer=None, reuse_connections=False, scheduled_rate=None,
-            attribute_delay=False):
+            attribute_delay=False, time_client_phases=False):
     policy = phase2.removal_policy()
     if profile == "marker_only":
         for route in policy["routes"]:
@@ -110,7 +110,9 @@ def measure(lab, module, profile, guest_timing, *, collect=None, workers=2, thro
                 sample = benchmark.measure(*args, batch_fn=batch_fn, timed_batch_fn=timed_batch)
             else:
                 assert scheduled_rate > 0 and not probe
-                sample = benchmark.measure_scheduled(*args, batch_fn, scheduled_rate, attribute_delay=attribute_delay)
+                assert not time_client_phases or (attribute_delay and not reuse_connections)
+                sample = benchmark.measure_scheduled(*args, batch_fn, scheduled_rate, attribute_delay=attribute_delay,
+                                                     phase_exchange=control.tail.client_exchange if time_client_phases else None)
         end_cpu = control.cpu_counters(lab, port)
         after = worker_clocks(lab, port, workers, expected_cpuset)
     assert sample["successful_requests"] == control.holder.COUNT
