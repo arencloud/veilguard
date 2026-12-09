@@ -1,0 +1,250 @@
+<?xml version="1.0" encoding="utf-8" standalone="no"?>
+<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN"
+  "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
+<svg xmlns:xlink="http://www.w3.org/1999/xlink" width="612pt" height="338.4pt" viewBox="0 0 612 338.4" xmlns="http://www.w3.org/2000/svg" version="1.1">
+ <title>Response forwarding time during and after upstream reception</title>
+ <metadata>
+  <rdf:RDF xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:cc="http://creativecommons.org/ns#" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
+   <cc:Work>
+    <dc:type rdf:resource="http://purl.org/dc/dcmitype/StillImage"/>
+    <dc:title>Response forwarding time during and after upstream reception</dc:title>
+    <dc:format>image/svg+xml</dc:format>
+    <dc:creator>
+     <cc:Agent>
+      <dc:title>Matplotlib v3.11.2, https://matplotlib.org/</dc:title>
+     </cc:Agent>
+    </dc:creator>
+   </cc:Work>
+  </rdf:RDF>
+ </metadata>
+ <defs>
+  <style type="text/css">*{stroke-linejoin: round; stroke-linecap: butt}</style>
+ </defs>
+ <g id="figure_1">
+  <g id="patch_1">
+   <path d="M 0 338.4
+L 612 338.4
+L 612 0
+L 0 0
+z
+" style="fill: #f8fafc"/>
+  </g>
+  <g id="axes_1">
+   <g id="patch_2">
+    <path d="M 121.064303 163.871328
+L 608.99976 163.871328
+L 608.99976 42.702439
+L 121.064303 42.702439
+z
+" style="fill: #f8fafc"/>
+   </g>
+   <g id="patch_3">
+    <path d="M 121.064303 56.994154
+L 135.725465 56.994154
+L 135.725465 90.548616
+L 121.064303 90.548616
+z
+" clip-path="url(#pc856534cf0)" style="fill: #398495"/>
+   </g>
+   <g id="patch_4">
+    <path d="M 121.064303 119.132046
+L 139.853984 119.132046
+L 139.853984 152.686508
+L 121.064303 152.686508
+z
+" clip-path="url(#pc856534cf0)" style="fill: #398495"/>
+   </g>
+   <g id="patch_5">
+    <path d="M 135.725465 56.994154
+L 135.725465 56.994154
+L 135.725465 90.548616
+L 135.725465 90.548616
+z
+" clip-path="url(#pc856534cf0)" style="fill: #aa6238"/>
+   </g>
+   <g id="patch_6">
+    <path d="M 139.853984 119.132046
+L 139.853984 119.132046
+L 139.853984 152.686508
+L 139.853984 152.686508
+z
+" clip-path="url(#pc856534cf0)" style="fill: #aa6238"/>
+   </g>
+   <g id="matplotlib.axis_1">
+    <g id="xtick_1">
+     <g id="line2d_1"/>
+    </g>
+    <g id="xtick_2">
+     <g id="line2d_2"/>
+    </g>
+    <g id="xtick_3">
+     <g id="line2d_3"/>
+    </g>
+    <g id="xtick_4">
+     <g id="line2d_4"/>
+    </g>
+    <g id="xtick_5">
+     <g id="line2d_5"/>
+    </g>
+   </g>
+   <g id="matplotlib.axis_2">
+    <g id="ytick_1">
+     <g id="line2d_6"/>
+     <g id="text_1">
+      <text style="font-size: 10px; font-family: 'DejaVu Sans'; text-anchor: end" x="115.064303" y="77.570603" transform="rotate(-0 115.064303 77.570603)">All completed streams</text>
+     </g>
+    </g>
+    <g id="ytick_2">
+     <g id="line2d_7"/>
+     <g id="text_2">
+      <text style="font-size: 10px; font-family: 'DejaVu Sans'; text-anchor: end" x="115.064303" y="139.708495" transform="rotate(-0 115.064303 139.708495)">At or above total p95</text>
+     </g>
+    </g>
+   </g>
+   <g id="text_3">
+    <text style="font-size: 9px; font-family: 'DejaVu Sans'; text-anchor: start" x="142.124619" y="76.109275" transform="rotate(-0 142.124619 76.109275)">14.7 µs</text>
+   </g>
+   <g id="text_4">
+    <text style="font-size: 9px; font-family: 'DejaVu Sans'; text-anchor: start" x="146.253137" y="138.247167" transform="rotate(-0 146.253137 138.247167)">18.9 µs</text>
+   </g>
+   <g id="text_5">
+    <text style="font-weight: 700; font-size: 11px; font-family: 'DejaVu Sans'; text-anchor: start" x="121.064303" y="36.702439" transform="rotate(-0 121.064303 36.702439)">Plain router</text>
+   </g>
+   <g id="legend_1">
+    <g id="patch_7">
+     <path d="M 290.592416 32.440329
+L 308.592416 32.440329
+L 308.592416 26.140329
+L 290.592416 26.140329
+z
+" style="fill: #398495"/>
+    </g>
+    <g id="text_6">
+     <text style="font-size: 9px; font-family: 'DejaVu Sans'; text-anchor: start" x="315.792416" y="32.440329" transform="rotate(-0 315.792416 32.440329)">During upstream reception</text>
+    </g>
+    <g id="patch_8">
+     <path d="M 455.198197 32.440329
+L 473.198197 32.440329
+L 473.198197 26.140329
+L 455.198197 26.140329
+z
+" style="fill: #aa6238"/>
+    </g>
+    <g id="text_7">
+     <text style="font-size: 9px; font-family: 'DejaVu Sans'; text-anchor: start" x="480.398197" y="32.440329" transform="rotate(-0 480.398197 32.440329)">After upstream completion</text>
+    </g>
+   </g>
+  </g>
+  <g id="axes_2">
+   <g id="patch_9">
+    <path d="M 121.064303 305.398979
+L 608.99976 305.398979
+L 608.99976 184.230089
+L 121.064303 184.230089
+z
+" style="fill: #f8fafc"/>
+   </g>
+   <g id="patch_10">
+    <path d="M 121.064303 198.521805
+L 190.041688 198.521805
+L 190.041688 232.076266
+L 121.064303 232.076266
+z
+" clip-path="url(#p76c7e82560)" style="fill: #398495"/>
+   </g>
+   <g id="patch_11">
+    <path d="M 121.064303 260.659697
+L 250.890337 260.659697
+L 250.890337 294.214158
+L 121.064303 294.214158
+z
+" clip-path="url(#p76c7e82560)" style="fill: #398495"/>
+   </g>
+   <g id="patch_12">
+    <path d="M 190.041688 198.521805
+L 330.484907 198.521805
+L 330.484907 232.076266
+L 190.041688 232.076266
+z
+" clip-path="url(#p76c7e82560)" style="fill: #aa6238"/>
+   </g>
+   <g id="patch_13">
+    <path d="M 250.890337 260.659697
+L 521.011399 260.659697
+L 521.011399 294.214158
+L 250.890337 294.214158
+z
+" clip-path="url(#p76c7e82560)" style="fill: #aa6238"/>
+   </g>
+   <g id="matplotlib.axis_3">
+    <g id="xtick_6">
+     <g id="line2d_8"/>
+     <g id="text_8">
+      <text style="font-size: 10px; font-family: 'DejaVu Sans'; text-anchor: middle" x="121.064303" y="318.996635" transform="rotate(-0 121.064303 318.996635)">0</text>
+     </g>
+    </g>
+    <g id="xtick_7">
+     <g id="line2d_9"/>
+     <g id="text_9">
+      <text style="font-size: 10px; font-family: 'DejaVu Sans'; text-anchor: middle" x="220.522704" y="318.996635" transform="rotate(-0 220.522704 318.996635)">100</text>
+     </g>
+    </g>
+    <g id="xtick_8">
+     <g id="line2d_10"/>
+     <g id="text_10">
+      <text style="font-size: 10px; font-family: 'DejaVu Sans'; text-anchor: middle" x="319.981105" y="318.996635" transform="rotate(-0 319.981105 318.996635)">200</text>
+     </g>
+    </g>
+    <g id="xtick_9">
+     <g id="line2d_11"/>
+     <g id="text_11">
+      <text style="font-size: 10px; font-family: 'DejaVu Sans'; text-anchor: middle" x="419.439506" y="318.996635" transform="rotate(-0 419.439506 318.996635)">300</text>
+     </g>
+    </g>
+    <g id="xtick_10">
+     <g id="line2d_12"/>
+     <g id="text_12">
+      <text style="font-size: 10px; font-family: 'DejaVu Sans'; text-anchor: middle" x="518.897908" y="318.996635" transform="rotate(-0 518.897908 318.996635)">400</text>
+     </g>
+    </g>
+    <g id="text_13">
+     <text style="font-size: 10px; font-family: 'DejaVu Sans'; text-anchor: middle" x="365.032031" y="332.997416" transform="rotate(-0 365.032031 332.997416)">Mean time from first upstream response byte to first downstream byte (µs)</text>
+    </g>
+   </g>
+   <g id="matplotlib.axis_4">
+    <g id="ytick_3">
+     <g id="line2d_13"/>
+     <g id="text_14">
+      <text style="font-size: 10px; font-family: 'DejaVu Sans'; text-anchor: end" x="115.064303" y="219.098254" transform="rotate(-0 115.064303 219.098254)">All completed streams</text>
+     </g>
+    </g>
+    <g id="ytick_4">
+     <g id="line2d_14"/>
+     <g id="text_15">
+      <text style="font-size: 10px; font-family: 'DejaVu Sans'; text-anchor: end" x="115.064303" y="281.236146" transform="rotate(-0 115.064303 281.236146)">At or above total p95</text>
+     </g>
+    </g>
+   </g>
+   <g id="text_16">
+    <text style="font-size: 9px; font-family: 'DejaVu Sans'; text-anchor: start" x="336.88406" y="217.636926" transform="rotate(-0 336.88406 217.636926)">210.6 µs</text>
+   </g>
+   <g id="text_17">
+    <text style="font-size: 9px; font-family: 'DejaVu Sans'; text-anchor: start" x="527.410552" y="279.774818" transform="rotate(-0 527.410552 279.774818)">402.1 µs</text>
+   </g>
+   <g id="text_18">
+    <text style="font-weight: 700; font-size: 11px; font-family: 'DejaVu Sans'; text-anchor: start" x="121.064303" y="178.230089" transform="rotate(-0 121.064303 178.230089)">VeilGuard</text>
+   </g>
+  </g>
+  <g id="text_19">
+   <text style="font-weight: 700; font-size: 13px; font-family: 'DejaVu Sans'; text-anchor: middle" x="306" y="12.878209" transform="rotate(-0 306 12.878209)">When does downstream forwarding begin at 550 requests/s?</text>
+  </g>
+ </g>
+ <defs>
+  <clipPath id="pc856534cf0">
+   <rect x="121.064303" y="42.702439" width="487.935458" height="121.168889"/>
+  </clipPath>
+  <clipPath id="p76c7e82560">
+   <rect x="121.064303" y="184.230089" width="487.935458" height="121.168889"/>
+  </clipPath>
+ </defs>
+</svg>

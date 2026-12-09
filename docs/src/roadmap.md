@@ -174,9 +174,15 @@ pair.
 At 550 requests/s, the first upstream to first downstream response byte
 averaged 0.204 ms with VeilGuard and 0.014 ms on the router. VeilGuard's
 paired p95 excess for this interval was 0.377 ms in the three qualifying
-observed pairs. Next, measure when the final upstream response byte arrives
-relative to the first downstream byte. The sustained gate remains open.
+observed pairs. The sustained gate remains open.
 [Stream-completion results](phase2-upstream-timing.md#what-did-envoy-measure-on-the-response-path)
+
+At 550 requests/s, all 2,176 observed VeilGuard streams started downstream
+after upstream reception finished. The mean wait after receipt was 141.2 µs,
+or 67.06% of the forwarding interval. The router started downstream before
+receipt finished on every stream. Next, compare response evaluation and
+holder release timings with the measured post-receipt wait.
+[Final-byte measurements](phase2-upstream-timing.md#how-much-time-elapsed-after-the-last-upstream-byte)
 
 **Depends on:** proven callback, blocking, and memory semantics.
 

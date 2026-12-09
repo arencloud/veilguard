@@ -187,11 +187,8 @@ round, switching logging on shifted VeilGuard's client p95 by a median
 repeatable response-path cost. The sustained fresh-connection release gate
 remains open.
 
-Next, record Envoy's **last upstream response byte** at stream completion.
-Measuring its position relative to the first downstream byte will show
-how much of the response interval elapses while upstream bytes are still
-arriving, and whether either proxy begins sending downstream before
-upstream reception finishes.
+The [last upstream byte study](#does-envoy-start-sending-before-the-upstream-body-is-complete)
+splits the response interval using the end of upstream reception.
 
 ### Reproduce the completion measurements
 
@@ -243,3 +240,74 @@ headers before release. On VeilGuard it checks that the headers are still
 held, releases the byte and verifies the entire edited response. The
 completion record for each proxy must agree with the order seen by the
 client. These two preflight streams are excluded from the measured batches.
+
+### How much time elapsed after the last upstream byte?
+
+**VeilGuard started sending downstream after upstream reception finished
+on all 2,176 observed streams.** The plain router started sending before
+reception finished on all 2,176 of its streams. There were no ties at
+microsecond precision. On average, the router started its response
+27.3 µs before the last upstream byte. VeilGuard started 141.2 µs after it.
+
+| Observed profile and selection | Streams | Forwarding interval during receipt | Wait after receipt | First upstream to first downstream byte |
+| --- | ---: | ---: | ---: | ---: |
+| Router, all | 2,176 | 14.7 µs | 0.0 µs | 14.7 µs |
+| VeilGuard, all | 2,176 | 69.4 µs | 141.2 µs | 210.6 µs |
+| Router, at or above total p95 | 120 | 18.9 µs | 0.0 µs | 18.9 µs |
+| VeilGuard, at or above total p95 | 120 | 130.5 µs | 271.6 µs | 402.1 µs |
+
+The table shows stream-weighted means. The time after receipt made up
+**67.06%** of VeilGuard's forwarding interval across all streams and
+**67.54%** in the group at or above each batch's total p95. In the two
+observed pairs that met the load checks, the mean post-receipt wait was
+140.8 µs across 544 VeilGuard streams. Its median paired p95 excess over
+the router was 335 µs across all eight pairs and 356.5 µs in the two
+qualifying pairs.
+
+![Mean response-forwarding time during and after upstream reception. The router started during receipt, while VeilGuard spent about two thirds of the interval after receipt.](assets/response-body-end.svg)
+
+### What did the ordinary controls score?
+
+All **8,192 timed exchanges** passed the exact-byte checks. The 16 observed
+proxies produced **4,352 completion records** including warmup. Two pairs
+met the scheduled-load checks in each configuration.
+
+| Completion logging | Qualifying pairs | Median added exchange p95 in qualifying pairs | Qualifying pairs within 2 ms | Late starts, router / VeilGuard |
+| --- | ---: | ---: | ---: | ---: |
+| Off | 2/8 | +1.837 ms | 1/2 | 361 / 319 |
+| On | 2/8 | +0.764 ms | 2/2 | 122 / 107 |
+
+Across all eight attempted pairs, added client p95 had a median of
++0.157 ms with logging off and +0.205 ms with logging on. Six ordinary
+pairs and eight observed pairs were within 2 ms across those attempts.
+The small qualifying subsets limit the end-to-end comparison. The
+sustained fresh-connection release gate remains open.
+
+The next experiment should use the existing diagnostic Wasm timings to
+measure response policy evaluation and the wait for the holder to release
+the response on the same streams as the post-receipt measurement. Compare
+with the retained build at the same load. This will help identify which
+part of the measured 141.2 µs is worth optimizing while preserving the
+full-body approval check.
+
+### Reproduce the final-byte comparison
+
+Use the local Docker setup above. One invocation runs the held-byte
+preflight, ordinary controls and observed proxies.
+
+```sh
+set -e
+study="$PWD/tmp/body-end-replay"
+mkdir -p "$study/source/tmp"
+git archive 57b5674 | tar -x -C "$study/source"
+(cd "$study/source" && bash scripts/build-wasm.sh --wakeup)
+.tools/host-tests/bin/python "$study/source/scripts/benchmark-connection-reuse.py" \
+  --body-end --queue-module "$study/source/dist/veilguard-wakeup.wasm" >"$study/results.json"
+python3 "$study/source/scripts/summarize-rate-sweep.py" "$study/results.json"
+```
+
+To inspect the saved aggregates, run
+
+```sh
+python3 scripts/summarize-rate-sweep.py tests/host/body-end.json
+```

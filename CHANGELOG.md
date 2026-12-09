@@ -4,6 +4,12 @@ Release history and development changes. Dates use ISO 8601.
 
 ## Unreleased · Phase 2
 
+- Verified the order of the last upstream and first downstream response
+  bytes using a held-byte preflight and 4,352 observed streams. At 550
+  requests/s, VeilGuard averaged 141.2 µs after upstream completion before
+  sending downstream. All 8,192 timed exchanges passed.
+  [Final-byte comparison](docs/src/phase2-upstream-timing.md#how-much-time-elapsed-after-the-last-upstream-byte)
+
 - Measured the response path at stream completion with the ordinary HTTPS
   client. VeilGuard averaged 0.204 ms from the first upstream response byte
   to the first downstream byte, versus 0.014 ms on the router. All 8,192

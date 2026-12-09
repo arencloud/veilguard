@@ -1,0 +1,2773 @@
+{
+  "format": "veilguard.phase2.body-end/1",
+  "scheduled_requests_per_second": 550,
+  "connection_mode": "fresh",
+  "synthetic_only": true,
+  "envoy_image": "envoyproxy/envoy@sha256:8de97e654644827d62afdbf7e1d3dc9fee01a8690d410dd1c63a30dc6b6cecbb",
+  "wasm_sha256": "88486bca7b7b7ebbdabc37afc642a6528c05cfd0daf7f2c49a484dd74f9e08e7",
+  "workers": 2,
+  "clients": 4,
+  "protocol": "HTTP/1.1",
+  "mtls": true,
+  "cpu_quota_us": 100000,
+  "cpu_period_us": 100000,
+  "memory_limit_mib": 128,
+  "input_bytes": 8192,
+  "warmup_per_proxy": 16,
+  "timed_per_proxy": 256,
+  "round_idle_seconds": 20,
+  "rounds": [
+    [
+      {
+        "profile": "router",
+        "observation": "ordinary",
+        "workers_total_us": 394530,
+        "cgroup_usage_us": 403984,
+        "p95_ms": 6.113,
+        "cpu_throttling": {
+          "nr_periods": 6,
+          "nr_throttled": 0,
+          "throttled_usec": 0
+        },
+        "requests_per_second": 547.3,
+        "schedule": {
+          "starts_per_second": 553.6,
+          "start_lag_p95_ms": 0.757,
+          "start_lag_max_ms": 3.834,
+          "late_by_slot": 6,
+          "scheduled_to_end_p95_ms": 7.291,
+          "start_delay": {
+            "all": {
+              "requests": 256,
+              "overlaps_previous": 17,
+              "delay_ns": 120007926,
+              "before_previous_ns": 0,
+              "in_flight_ns": 24934870,
+              "after_previous_ns": 95073056
+            },
+            "late_by_slot": {
+              "requests": 6,
+              "overlaps_previous": 6,
+              "delay_ns": 16389847,
+              "before_previous_ns": 0,
+              "in_flight_ns": 16354805,
+              "after_previous_ns": 35042
+            }
+          }
+        },
+        "upstream_connections": 272,
+        "upstream_requests": 272,
+        "downstream_connections": 272,
+        "downstream_requests": 272
+      },
+      {
+        "profile": "retained",
+        "observation": "ordinary",
+        "workers_total_us": 456092,
+        "cgroup_usage_us": 467077,
+        "p95_ms": 7.315,
+        "cpu_throttling": {
+          "nr_periods": 6,
+          "nr_throttled": 0,
+          "throttled_usec": 0
+        },
+        "requests_per_second": 546.79,
+        "schedule": {
+          "starts_per_second": 551.72,
+          "start_lag_p95_ms": 0.832,
+          "start_lag_max_ms": 3.623,
+          "late_by_slot": 5,
+          "scheduled_to_end_p95_ms": 7.698,
+          "start_delay": {
+            "all": {
+              "requests": 256,
+              "overlaps_previous": 20,
+              "delay_ns": 101492763,
+              "before_previous_ns": 0,
+              "in_flight_ns": 25390426,
+              "after_previous_ns": 76102337
+            },
+            "late_by_slot": {
+              "requests": 5,
+              "overlaps_previous": 5,
+              "delay_ns": 12537320,
+              "before_previous_ns": 0,
+              "in_flight_ns": 12509571,
+              "after_previous_ns": 27749
+            }
+          }
+        },
+        "upstream_connections": 272,
+        "upstream_requests": 272,
+        "downstream_connections": 272,
+        "downstream_requests": 272
+      },
+      {
+        "profile": "retained",
+        "observation": "body_end_log",
+        "workers_total_us": 463533,
+        "cgroup_usage_us": 474352,
+        "p95_ms": 7.496,
+        "cpu_throttling": {
+          "nr_periods": 6,
+          "nr_throttled": 0,
+          "throttled_usec": 0
+        },
+        "requests_per_second": 547.12,
+        "schedule": {
+          "starts_per_second": 554.66,
+          "start_lag_p95_ms": 2.061,
+          "start_lag_max_ms": 4.308,
+          "late_by_slot": 18,
+          "scheduled_to_end_p95_ms": 9.088,
+          "start_delay": {
+            "all": {
+              "requests": 256,
+              "overlaps_previous": 34,
+              "delay_ns": 140999300,
+              "before_previous_ns": 0,
+              "in_flight_ns": 64480182,
+              "after_previous_ns": 76519118
+            },
+            "late_by_slot": {
+              "requests": 18,
+              "overlaps_previous": 18,
+              "delay_ns": 49431873,
+              "before_previous_ns": 0,
+              "in_flight_ns": 49323042,
+              "after_previous_ns": 108831
+            }
+          }
+        },
+        "upstream_connections": 272,
+        "upstream_requests": 272,
+        "downstream_connections": 272,
+        "downstream_requests": 272,
+        "completion": {
+          "total_p95_us": 1915,
+          "all": {
+            "streams": 272,
+            "downstream_first": 0,
+            "same_microsecond": 0,
+            "upstream_complete_first": 272,
+            "before_forward": {
+              "sum_us": 96446,
+              "p95_us": 982
+            },
+            "upstream_first_byte": {
+              "sum_us": 143034,
+              "p95_us": 1150
+            },
+            "response_forward": {
+              "sum_us": 55212,
+              "p95_us": 397
+            },
+            "to_downstream_first_byte": {
+              "sum_us": 294947,
+              "p95_us": 1915
+            },
+            "upstream_receipt": {
+              "sum_us": 17740,
+              "p95_us": 119
+            },
+            "to_last_upstream": {
+              "sum_us": 257484,
+              "p95_us": 1690
+            },
+            "forward_during_receipt": {
+              "sum_us": 17740,
+              "p95_us": 119
+            },
+            "forward_after_receipt": {
+              "sum_us": 37472,
+              "p95_us": 320
+            },
+            "signed_gap": {
+              "sum_us": 37472,
+              "p95_us": 320
+            }
+          },
+          "at_or_above_total_p95": {
+            "streams": 15,
+            "downstream_first": 0,
+            "same_microsecond": 0,
+            "upstream_complete_first": 15,
+            "before_forward": {
+              "sum_us": 13295,
+              "p95_us": 1682
+            },
+            "upstream_first_byte": {
+              "sum_us": 19926,
+              "p95_us": 1906
+            },
+            "response_forward": {
+              "sum_us": 5310,
+              "p95_us": 692
+            },
+            "to_downstream_first_byte": {
+              "sum_us": 38545,
+              "p95_us": 3601
+            },
+            "upstream_receipt": {
+              "sum_us": 1510,
+              "p95_us": 289
+            },
+            "to_last_upstream": {
+              "sum_us": 34746,
+              "p95_us": 3383
+            },
+            "forward_during_receipt": {
+              "sum_us": 1510,
+              "p95_us": 289
+            },
+            "forward_after_receipt": {
+              "sum_us": 3800,
+              "p95_us": 361
+            },
+            "signed_gap": {
+              "sum_us": 3800,
+              "p95_us": 361
+            }
+          }
+        }
+      },
+      {
+        "profile": "router",
+        "observation": "body_end_log",
+        "workers_total_us": 387185,
+        "cgroup_usage_us": 397433,
+        "p95_ms": 6.111,
+        "cpu_throttling": {
+          "nr_periods": 6,
+          "nr_throttled": 0,
+          "throttled_usec": 0
+        },
+        "requests_per_second": 547.61,
+        "schedule": {
+          "starts_per_second": 549.98,
+          "start_lag_p95_ms": 1.392,
+          "start_lag_max_ms": 7.48,
+          "late_by_slot": 12,
+          "scheduled_to_end_p95_ms": 8.658,
+          "start_delay": {
+            "all": {
+              "requests": 256,
+              "overlaps_previous": 20,
+              "delay_ns": 147607509,
+              "before_previous_ns": 207220,
+              "in_flight_ns": 55479231,
+              "after_previous_ns": 91921058
+            },
+            "late_by_slot": {
+              "requests": 12,
+              "overlaps_previous": 12,
+              "delay_ns": 49718539,
+              "before_previous_ns": 207220,
+              "in_flight_ns": 49422820,
+              "after_previous_ns": 88499
+            }
+          }
+        },
+        "upstream_connections": 272,
+        "upstream_requests": 272,
+        "downstream_connections": 272,
+        "downstream_requests": 272,
+        "completion": {
+          "total_p95_us": 1281,
+          "all": {
+            "streams": 272,
+            "downstream_first": 272,
+            "same_microsecond": 0,
+            "upstream_complete_first": 0,
+            "before_forward": {
+              "sum_us": 54919,
+              "p95_us": 901
+            },
+            "upstream_first_byte": {
+              "sum_us": 116697,
+              "p95_us": 897
+            },
+            "response_forward": {
+              "sum_us": 3831,
+              "p95_us": 24
+            },
+            "to_downstream_first_byte": {
+              "sum_us": 175702,
+              "p95_us": 1281
+            },
+            "upstream_receipt": {
+              "sum_us": 9581,
+              "p95_us": 64
+            },
+            "to_last_upstream": {
+              "sum_us": 181465,
+              "p95_us": 1299
+            },
+            "forward_during_receipt": {
+              "sum_us": 3831,
+              "p95_us": 24
+            },
+            "forward_after_receipt": {
+              "sum_us": 0,
+              "p95_us": 0
+            },
+            "signed_gap": {
+              "sum_us": -5750,
+              "p95_us": -8
+            }
+          },
+          "at_or_above_total_p95": {
+            "streams": 15,
+            "downstream_first": 15,
+            "same_microsecond": 0,
+            "upstream_complete_first": 0,
+            "before_forward": {
+              "sum_us": 4980,
+              "p95_us": 962
+            },
+            "upstream_first_byte": {
+              "sum_us": 18094,
+              "p95_us": 1421
+            },
+            "response_forward": {
+              "sum_us": 291,
+              "p95_us": 39
+            },
+            "to_downstream_first_byte": {
+              "sum_us": 23377,
+              "p95_us": 1716
+            },
+            "upstream_receipt": {
+              "sum_us": 876,
+              "p95_us": 77
+            },
+            "to_last_upstream": {
+              "sum_us": 23963,
+              "p95_us": 1734
+            },
+            "forward_during_receipt": {
+              "sum_us": 291,
+              "p95_us": 39
+            },
+            "forward_after_receipt": {
+              "sum_us": 0,
+              "p95_us": 0
+            },
+            "signed_gap": {
+              "sum_us": -585,
+              "p95_us": -9
+            }
+          }
+        }
+      }
+    ],
+    [
+      {
+        "profile": "retained",
+        "observation": "ordinary",
+        "workers_total_us": 462022,
+        "cgroup_usage_us": 472979,
+        "p95_ms": 7.999,
+        "cpu_throttling": {
+          "nr_periods": 6,
+          "nr_throttled": 0,
+          "throttled_usec": 0
+        },
+        "requests_per_second": 542.91,
+        "schedule": {
+          "starts_per_second": 549.57,
+          "start_lag_p95_ms": 1.552,
+          "start_lag_max_ms": 3.624,
+          "late_by_slot": 11,
+          "scheduled_to_end_p95_ms": 8.819,
+          "start_delay": {
+            "all": {
+              "requests": 256,
+              "overlaps_previous": 34,
+              "delay_ns": 123720676,
+              "before_previous_ns": 0,
+              "in_flight_ns": 52146400,
+              "after_previous_ns": 71574276
+            },
+            "late_by_slot": {
+              "requests": 11,
+              "overlaps_previous": 11,
+              "delay_ns": 28708744,
+              "before_previous_ns": 0,
+              "in_flight_ns": 28640786,
+              "after_previous_ns": 67958
+            }
+          }
+        },
+        "upstream_connections": 272,
+        "upstream_requests": 272,
+        "downstream_connections": 272,
+        "downstream_requests": 272
+      },
+      {
+        "profile": "router",
+        "observation": "body_end_log",
+        "workers_total_us": 382704,
+        "cgroup_usage_us": 392486,
+        "p95_ms": 6.147,
+        "cpu_throttling": {
+          "nr_periods": 6,
+          "nr_throttled": 0,
+          "throttled_usec": 0
+        },
+        "requests_per_second": 547.78,
+        "schedule": {
+          "starts_per_second": 550.79,
+          "start_lag_p95_ms": 0.822,
+          "start_lag_max_ms": 3.551,
+          "late_by_slot": 3,
+          "scheduled_to_end_p95_ms": 6.806,
+          "start_delay": {
+            "all": {
+              "requests": 256,
+              "overlaps_previous": 11,
+              "delay_ns": 114927638,
+              "before_previous_ns": 0,
+              "in_flight_ns": 14691925,
+              "after_previous_ns": 100235713
+            },
+            "late_by_slot": {
+              "requests": 3,
+              "overlaps_previous": 3,
+              "delay_ns": 7776911,
+              "before_previous_ns": 0,
+              "in_flight_ns": 7759537,
+              "after_previous_ns": 17374
+            }
+          }
+        },
+        "upstream_connections": 272,
+        "upstream_requests": 272,
+        "downstream_connections": 272,
+        "downstream_requests": 272,
+        "completion": {
+          "total_p95_us": 1193,
+          "all": {
+            "streams": 272,
+            "downstream_first": 272,
+            "same_microsecond": 0,
+            "upstream_complete_first": 0,
+            "before_forward": {
+              "sum_us": 52782,
+              "p95_us": 290
+            },
+            "upstream_first_byte": {
+              "sum_us": 114802,
+              "p95_us": 887
+            },
+            "response_forward": {
+              "sum_us": 3579,
+              "p95_us": 21
+            },
+            "to_downstream_first_byte": {
+              "sum_us": 171404,
+              "p95_us": 1193
+            },
+            "upstream_receipt": {
+              "sum_us": 8275,
+              "p95_us": 45
+            },
+            "to_last_upstream": {
+              "sum_us": 176107,
+              "p95_us": 1202
+            },
+            "forward_during_receipt": {
+              "sum_us": 3579,
+              "p95_us": 21
+            },
+            "forward_after_receipt": {
+              "sum_us": 0,
+              "p95_us": 0
+            },
+            "signed_gap": {
+              "sum_us": -4696,
+              "p95_us": -8
+            }
+          },
+          "at_or_above_total_p95": {
+            "streams": 15,
+            "downstream_first": 15,
+            "same_microsecond": 0,
+            "upstream_complete_first": 0,
+            "before_forward": {
+              "sum_us": 10621,
+              "p95_us": 1774
+            },
+            "upstream_first_byte": {
+              "sum_us": 15354,
+              "p95_us": 1243
+            },
+            "response_forward": {
+              "sum_us": 200,
+              "p95_us": 20
+            },
+            "to_downstream_first_byte": {
+              "sum_us": 26187,
+              "p95_us": 2958
+            },
+            "upstream_receipt": {
+              "sum_us": 384,
+              "p95_us": 35
+            },
+            "to_last_upstream": {
+              "sum_us": 26371,
+              "p95_us": 2972
+            },
+            "forward_during_receipt": {
+              "sum_us": 200,
+              "p95_us": 20
+            },
+            "forward_after_receipt": {
+              "sum_us": 0,
+              "p95_us": 0
+            },
+            "signed_gap": {
+              "sum_us": -184,
+              "p95_us": -8
+            }
+          }
+        }
+      },
+      {
+        "profile": "router",
+        "observation": "ordinary",
+        "workers_total_us": 387167,
+        "cgroup_usage_us": 397004,
+        "p95_ms": 5.527,
+        "cpu_throttling": {
+          "nr_periods": 6,
+          "nr_throttled": 0,
+          "throttled_usec": 0
+        },
+        "requests_per_second": 547.17,
+        "schedule": {
+          "starts_per_second": 549.83,
+          "start_lag_p95_ms": 0.799,
+          "start_lag_max_ms": 2.93,
+          "late_by_slot": 2,
+          "scheduled_to_end_p95_ms": 6.126,
+          "start_delay": {
+            "all": {
+              "requests": 256,
+              "overlaps_previous": 9,
+              "delay_ns": 107069384,
+              "before_previous_ns": 0,
+              "in_flight_ns": 11483783,
+              "after_previous_ns": 95585601
+            },
+            "late_by_slot": {
+              "requests": 2,
+              "overlaps_previous": 2,
+              "delay_ns": 4838702,
+              "before_previous_ns": 0,
+              "in_flight_ns": 4826786,
+              "after_previous_ns": 11916
+            }
+          }
+        },
+        "upstream_connections": 272,
+        "upstream_requests": 272,
+        "downstream_connections": 272,
+        "downstream_requests": 272
+      },
+      {
+        "profile": "retained",
+        "observation": "body_end_log",
+        "workers_total_us": 455271,
+        "cgroup_usage_us": 465687,
+        "p95_ms": 6.718,
+        "cpu_throttling": {
+          "nr_periods": 6,
+          "nr_throttled": 0,
+          "throttled_usec": 0
+        },
+        "requests_per_second": 542.51,
+        "schedule": {
+          "starts_per_second": 547.88,
+          "start_lag_p95_ms": 0.781,
+          "start_lag_max_ms": 2.665,
+          "late_by_slot": 7,
+          "scheduled_to_end_p95_ms": 7.858,
+          "start_delay": {
+            "all": {
+              "requests": 256,
+              "overlaps_previous": 13,
+              "delay_ns": 100586347,
+              "before_previous_ns": 0,
+              "in_flight_ns": 19794098,
+              "after_previous_ns": 80792249
+            },
+            "late_by_slot": {
+              "requests": 7,
+              "overlaps_previous": 7,
+              "delay_ns": 15831963,
+              "before_previous_ns": 0,
+              "in_flight_ns": 15788756,
+              "after_previous_ns": 43207
+            }
+          }
+        },
+        "upstream_connections": 272,
+        "upstream_requests": 272,
+        "downstream_connections": 272,
+        "downstream_requests": 272,
+        "completion": {
+          "total_p95_us": 1852,
+          "all": {
+            "streams": 272,
+            "downstream_first": 0,
+            "same_microsecond": 0,
+            "upstream_complete_first": 272,
+            "before_forward": {
+              "sum_us": 95210,
+              "p95_us": 1006
+            },
+            "upstream_first_byte": {
+              "sum_us": 133138,
+              "p95_us": 1162
+            },
+            "response_forward": {
+              "sum_us": 52872,
+              "p95_us": 389
+            },
+            "to_downstream_first_byte": {
+              "sum_us": 281474,
+              "p95_us": 1852
+            },
+            "upstream_receipt": {
+              "sum_us": 17351,
+              "p95_us": 91
+            },
+            "to_last_upstream": {
+              "sum_us": 245952,
+              "p95_us": 1672
+            },
+            "forward_during_receipt": {
+              "sum_us": 17351,
+              "p95_us": 91
+            },
+            "forward_after_receipt": {
+              "sum_us": 35521,
+              "p95_us": 308
+            },
+            "signed_gap": {
+              "sum_us": 35521,
+              "p95_us": 308
+            }
+          },
+          "at_or_above_total_p95": {
+            "streams": 15,
+            "downstream_first": 0,
+            "same_microsecond": 0,
+            "upstream_complete_first": 15,
+            "before_forward": {
+              "sum_us": 11019,
+              "p95_us": 1443
+            },
+            "upstream_first_byte": {
+              "sum_us": 14217,
+              "p95_us": 1335
+            },
+            "response_forward": {
+              "sum_us": 6267,
+              "p95_us": 960
+            },
+            "to_downstream_first_byte": {
+              "sum_us": 31517,
+              "p95_us": 2594
+            },
+            "upstream_receipt": {
+              "sum_us": 1472,
+              "p95_us": 186
+            },
+            "to_last_upstream": {
+              "sum_us": 26722,
+              "p95_us": 2094
+            },
+            "forward_during_receipt": {
+              "sum_us": 1472,
+              "p95_us": 186
+            },
+            "forward_after_receipt": {
+              "sum_us": 4795,
+              "p95_us": 710
+            },
+            "signed_gap": {
+              "sum_us": 4795,
+              "p95_us": 710
+            }
+          }
+        }
+      }
+    ],
+    [
+      {
+        "profile": "router",
+        "observation": "body_end_log",
+        "workers_total_us": 382198,
+        "cgroup_usage_us": 392173,
+        "p95_ms": 6.748,
+        "cpu_throttling": {
+          "nr_periods": 6,
+          "nr_throttled": 0,
+          "throttled_usec": 0
+        },
+        "requests_per_second": 547.39,
+        "schedule": {
+          "starts_per_second": 550.46,
+          "start_lag_p95_ms": 0.806,
+          "start_lag_max_ms": 2.639,
+          "late_by_slot": 3,
+          "scheduled_to_end_p95_ms": 7.834,
+          "start_delay": {
+            "all": {
+              "requests": 256,
+              "overlaps_previous": 16,
+              "delay_ns": 115948137,
+              "before_previous_ns": 0,
+              "in_flight_ns": 18644164,
+              "after_previous_ns": 97303973
+            },
+            "late_by_slot": {
+              "requests": 3,
+              "overlaps_previous": 3,
+              "delay_ns": 6618516,
+              "before_previous_ns": 0,
+              "in_flight_ns": 6600684,
+              "after_previous_ns": 17832
+            }
+          }
+        },
+        "upstream_connections": 272,
+        "upstream_requests": 272,
+        "downstream_connections": 272,
+        "downstream_requests": 272,
+        "completion": {
+          "total_p95_us": 1270,
+          "all": {
+            "streams": 272,
+            "downstream_first": 272,
+            "same_microsecond": 0,
+            "upstream_complete_first": 0,
+            "before_forward": {
+              "sum_us": 56180,
+              "p95_us": 929
+            },
+            "upstream_first_byte": {
+              "sum_us": 117472,
+              "p95_us": 866
+            },
+            "response_forward": {
+              "sum_us": 3582,
+              "p95_us": 22
+            },
+            "to_downstream_first_byte": {
+              "sum_us": 177484,
+              "p95_us": 1270
+            },
+            "upstream_receipt": {
+              "sum_us": 8891,
+              "p95_us": 53
+            },
+            "to_last_upstream": {
+              "sum_us": 182802,
+              "p95_us": 1281
+            },
+            "forward_during_receipt": {
+              "sum_us": 3582,
+              "p95_us": 22
+            },
+            "forward_after_receipt": {
+              "sum_us": 0,
+              "p95_us": 0
+            },
+            "signed_gap": {
+              "sum_us": -5309,
+              "p95_us": -8
+            }
+          },
+          "at_or_above_total_p95": {
+            "streams": 15,
+            "downstream_first": 15,
+            "same_microsecond": 0,
+            "upstream_complete_first": 0,
+            "before_forward": {
+              "sum_us": 6350,
+              "p95_us": 1020
+            },
+            "upstream_first_byte": {
+              "sum_us": 20516,
+              "p95_us": 2404
+            },
+            "response_forward": {
+              "sum_us": 233,
+              "p95_us": 21
+            },
+            "to_downstream_first_byte": {
+              "sum_us": 27111,
+              "p95_us": 2890
+            },
+            "upstream_receipt": {
+              "sum_us": 419,
+              "p95_us": 36
+            },
+            "to_last_upstream": {
+              "sum_us": 27298,
+              "p95_us": 2902
+            },
+            "forward_during_receipt": {
+              "sum_us": 233,
+              "p95_us": 21
+            },
+            "forward_after_receipt": {
+              "sum_us": 0,
+              "p95_us": 0
+            },
+            "signed_gap": {
+              "sum_us": -186,
+              "p95_us": -7
+            }
+          }
+        }
+      },
+      {
+        "profile": "retained",
+        "observation": "body_end_log",
+        "workers_total_us": 476311,
+        "cgroup_usage_us": 486863,
+        "p95_ms": 7.705,
+        "cpu_throttling": {
+          "nr_periods": 6,
+          "nr_throttled": 0,
+          "throttled_usec": 0
+        },
+        "requests_per_second": 546.71,
+        "schedule": {
+          "starts_per_second": 552.72,
+          "start_lag_p95_ms": 1.284,
+          "start_lag_max_ms": 4.192,
+          "late_by_slot": 7,
+          "scheduled_to_end_p95_ms": 8.457,
+          "start_delay": {
+            "all": {
+              "requests": 256,
+              "overlaps_previous": 34,
+              "delay_ns": 109290375,
+              "before_previous_ns": 0,
+              "in_flight_ns": 44233691,
+              "after_previous_ns": 65056684
+            },
+            "late_by_slot": {
+              "requests": 7,
+              "overlaps_previous": 7,
+              "delay_ns": 19247790,
+              "before_previous_ns": 0,
+              "in_flight_ns": 19213539,
+              "after_previous_ns": 34251
+            }
+          }
+        },
+        "upstream_connections": 272,
+        "upstream_requests": 272,
+        "downstream_connections": 272,
+        "downstream_requests": 272,
+        "completion": {
+          "total_p95_us": 2253,
+          "all": {
+            "streams": 272,
+            "downstream_first": 0,
+            "same_microsecond": 0,
+            "upstream_complete_first": 272,
+            "before_forward": {
+              "sum_us": 114661,
+              "p95_us": 1107
+            },
+            "upstream_first_byte": {
+              "sum_us": 158634,
+              "p95_us": 1301
+            },
+            "response_forward": {
+              "sum_us": 60478,
+              "p95_us": 552
+            },
+            "to_downstream_first_byte": {
+              "sum_us": 334027,
+              "p95_us": 2253
+            },
+            "upstream_receipt": {
+              "sum_us": 19383,
+              "p95_us": 123
+            },
+            "to_last_upstream": {
+              "sum_us": 292953,
+              "p95_us": 2067
+            },
+            "forward_during_receipt": {
+              "sum_us": 19383,
+              "p95_us": 123
+            },
+            "forward_after_receipt": {
+              "sum_us": 41095,
+              "p95_us": 405
+            },
+            "signed_gap": {
+              "sum_us": 41095,
+              "p95_us": 405
+            }
+          },
+          "at_or_above_total_p95": {
+            "streams": 15,
+            "downstream_first": 0,
+            "same_microsecond": 0,
+            "upstream_complete_first": 15,
+            "before_forward": {
+              "sum_us": 13397,
+              "p95_us": 1501
+            },
+            "upstream_first_byte": {
+              "sum_us": 20414,
+              "p95_us": 2077
+            },
+            "response_forward": {
+              "sum_us": 5133,
+              "p95_us": 552
+            },
+            "to_downstream_first_byte": {
+              "sum_us": 38960,
+              "p95_us": 3230
+            },
+            "upstream_receipt": {
+              "sum_us": 1313,
+              "p95_us": 231
+            },
+            "to_last_upstream": {
+              "sum_us": 35140,
+              "p95_us": 2944
+            },
+            "forward_during_receipt": {
+              "sum_us": 1313,
+              "p95_us": 231
+            },
+            "forward_after_receipt": {
+              "sum_us": 3820,
+              "p95_us": 472
+            },
+            "signed_gap": {
+              "sum_us": 3820,
+              "p95_us": 472
+            }
+          }
+        }
+      },
+      {
+        "profile": "retained",
+        "observation": "ordinary",
+        "workers_total_us": 462459,
+        "cgroup_usage_us": 473247,
+        "p95_ms": 7.252,
+        "cpu_throttling": {
+          "nr_periods": 6,
+          "nr_throttled": 0,
+          "throttled_usec": 0
+        },
+        "requests_per_second": 547.39,
+        "schedule": {
+          "starts_per_second": 550.6,
+          "start_lag_p95_ms": 0.783,
+          "start_lag_max_ms": 2.736,
+          "late_by_slot": 3,
+          "scheduled_to_end_p95_ms": 7.952,
+          "start_delay": {
+            "all": {
+              "requests": 256,
+              "overlaps_previous": 22,
+              "delay_ns": 99790808,
+              "before_previous_ns": 0,
+              "in_flight_ns": 22586224,
+              "after_previous_ns": 77204584
+            },
+            "late_by_slot": {
+              "requests": 3,
+              "overlaps_previous": 3,
+              "delay_ns": 6754473,
+              "before_previous_ns": 0,
+              "in_flight_ns": 6737723,
+              "after_previous_ns": 16750
+            }
+          }
+        },
+        "upstream_connections": 272,
+        "upstream_requests": 272,
+        "downstream_connections": 272,
+        "downstream_requests": 272
+      },
+      {
+        "profile": "router",
+        "observation": "ordinary",
+        "workers_total_us": 392729,
+        "cgroup_usage_us": 402498,
+        "p95_ms": 6.477,
+        "cpu_throttling": {
+          "nr_periods": 6,
+          "nr_throttled": 0,
+          "throttled_usec": 0
+        },
+        "requests_per_second": 546.72,
+        "schedule": {
+          "starts_per_second": 550.2,
+          "start_lag_p95_ms": 1.84,
+          "start_lag_max_ms": 4.149,
+          "late_by_slot": 14,
+          "scheduled_to_end_p95_ms": 8.595,
+          "start_delay": {
+            "all": {
+              "requests": 256,
+              "overlaps_previous": 25,
+              "delay_ns": 141499176,
+              "before_previous_ns": 0,
+              "in_flight_ns": 44939213,
+              "after_previous_ns": 96559963
+            },
+            "late_by_slot": {
+              "requests": 14,
+              "overlaps_previous": 13,
+              "delay_ns": 38657184,
+              "before_previous_ns": 0,
+              "in_flight_ns": 36676416,
+              "after_previous_ns": 1980768
+            }
+          }
+        },
+        "upstream_connections": 272,
+        "upstream_requests": 272,
+        "downstream_connections": 272,
+        "downstream_requests": 272
+      }
+    ],
+    [
+      {
+        "profile": "retained",
+        "observation": "body_end_log",
+        "workers_total_us": 458428,
+        "cgroup_usage_us": 468969,
+        "p95_ms": 7.031,
+        "cpu_throttling": {
+          "nr_periods": 6,
+          "nr_throttled": 0,
+          "throttled_usec": 0
+        },
+        "requests_per_second": 542.73,
+        "schedule": {
+          "starts_per_second": 552.04,
+          "start_lag_p95_ms": 1.482,
+          "start_lag_max_ms": 6.257,
+          "late_by_slot": 12,
+          "scheduled_to_end_p95_ms": 8.749,
+          "start_delay": {
+            "all": {
+              "requests": 256,
+              "overlaps_previous": 24,
+              "delay_ns": 161830012,
+              "before_previous_ns": 0,
+              "in_flight_ns": 53103235,
+              "after_previous_ns": 108726777
+            },
+            "late_by_slot": {
+              "requests": 12,
+              "overlaps_previous": 12,
+              "delay_ns": 41388308,
+              "before_previous_ns": 0,
+              "in_flight_ns": 41319183,
+              "after_previous_ns": 69125
+            }
+          }
+        },
+        "upstream_connections": 272,
+        "upstream_requests": 272,
+        "downstream_connections": 272,
+        "downstream_requests": 272,
+        "completion": {
+          "total_p95_us": 1912,
+          "all": {
+            "streams": 272,
+            "downstream_first": 0,
+            "same_microsecond": 0,
+            "upstream_complete_first": 272,
+            "before_forward": {
+              "sum_us": 105139,
+              "p95_us": 1134
+            },
+            "upstream_first_byte": {
+              "sum_us": 135642,
+              "p95_us": 1139
+            },
+            "response_forward": {
+              "sum_us": 51689,
+              "p95_us": 392
+            },
+            "to_downstream_first_byte": {
+              "sum_us": 292726,
+              "p95_us": 1912
+            },
+            "upstream_receipt": {
+              "sum_us": 18896,
+              "p95_us": 133
+            },
+            "to_last_upstream": {
+              "sum_us": 259938,
+              "p95_us": 1696
+            },
+            "forward_during_receipt": {
+              "sum_us": 18896,
+              "p95_us": 133
+            },
+            "forward_after_receipt": {
+              "sum_us": 32793,
+              "p95_us": 220
+            },
+            "signed_gap": {
+              "sum_us": 32793,
+              "p95_us": 220
+            }
+          },
+          "at_or_above_total_p95": {
+            "streams": 15,
+            "downstream_first": 0,
+            "same_microsecond": 0,
+            "upstream_complete_first": 15,
+            "before_forward": {
+              "sum_us": 15960,
+              "p95_us": 1907
+            },
+            "upstream_first_byte": {
+              "sum_us": 13325,
+              "p95_us": 1241
+            },
+            "response_forward": {
+              "sum_us": 5032,
+              "p95_us": 719
+            },
+            "to_downstream_first_byte": {
+              "sum_us": 34331,
+              "p95_us": 2670
+            },
+            "upstream_receipt": {
+              "sum_us": 2059,
+              "p95_us": 496
+            },
+            "to_last_upstream": {
+              "sum_us": 31360,
+              "p95_us": 2446
+            },
+            "forward_during_receipt": {
+              "sum_us": 2059,
+              "p95_us": 496
+            },
+            "forward_after_receipt": {
+              "sum_us": 2973,
+              "p95_us": 373
+            },
+            "signed_gap": {
+              "sum_us": 2973,
+              "p95_us": 373
+            }
+          }
+        }
+      },
+      {
+        "profile": "router",
+        "observation": "ordinary",
+        "workers_total_us": 617269,
+        "cgroup_usage_us": 630730,
+        "p95_ms": 19.782,
+        "cpu_throttling": {
+          "nr_periods": 8,
+          "nr_throttled": 2,
+          "throttled_usec": 32786
+        },
+        "requests_per_second": 388.89,
+        "schedule": {
+          "starts_per_second": 418.69,
+          "start_lag_p95_ms": 180.187,
+          "start_lag_max_ms": 198.62,
+          "late_by_slot": 256,
+          "scheduled_to_end_p95_ms": 189.642,
+          "start_delay": {
+            "all": {
+              "requests": 256,
+              "overlaps_previous": 256,
+              "delay_ns": 31821972342,
+              "before_previous_ns": 29412348426,
+              "in_flight_ns": 2407767923,
+              "after_previous_ns": 1855993
+            },
+            "late_by_slot": {
+              "requests": 256,
+              "overlaps_previous": 256,
+              "delay_ns": 31821972342,
+              "before_previous_ns": 29412348426,
+              "in_flight_ns": 2407767923,
+              "after_previous_ns": 1855993
+            }
+          }
+        },
+        "upstream_connections": 272,
+        "upstream_requests": 272,
+        "downstream_connections": 272,
+        "downstream_requests": 272
+      },
+      {
+        "profile": "router",
+        "observation": "body_end_log",
+        "workers_total_us": 425318,
+        "cgroup_usage_us": 435503,
+        "p95_ms": 9.316,
+        "cpu_throttling": {
+          "nr_periods": 6,
+          "nr_throttled": 0,
+          "throttled_usec": 0
+        },
+        "requests_per_second": 546.39,
+        "schedule": {
+          "starts_per_second": 549.54,
+          "start_lag_p95_ms": 6.438,
+          "start_lag_max_ms": 8.953,
+          "late_by_slot": 43,
+          "scheduled_to_end_p95_ms": 13.705,
+          "start_delay": {
+            "all": {
+              "requests": 256,
+              "overlaps_previous": 66,
+              "delay_ns": 288916048,
+              "before_previous_ns": 8970420,
+              "in_flight_ns": 214473005,
+              "after_previous_ns": 65472623
+            },
+            "late_by_slot": {
+              "requests": 43,
+              "overlaps_previous": 43,
+              "delay_ns": 207622267,
+              "before_previous_ns": 8970420,
+              "in_flight_ns": 198338804,
+              "after_previous_ns": 313043
+            }
+          }
+        },
+        "upstream_connections": 272,
+        "upstream_requests": 272,
+        "downstream_connections": 272,
+        "downstream_requests": 272,
+        "completion": {
+          "total_p95_us": 1641,
+          "all": {
+            "streams": 272,
+            "downstream_first": 272,
+            "same_microsecond": 0,
+            "upstream_complete_first": 0,
+            "before_forward": {
+              "sum_us": 68532,
+              "p95_us": 986
+            },
+            "upstream_first_byte": {
+              "sum_us": 155227,
+              "p95_us": 1289
+            },
+            "response_forward": {
+              "sum_us": 4476,
+              "p95_us": 30
+            },
+            "to_downstream_first_byte": {
+              "sum_us": 228491,
+              "p95_us": 1641
+            },
+            "upstream_receipt": {
+              "sum_us": 15079,
+              "p95_us": 107
+            },
+            "to_last_upstream": {
+              "sum_us": 239091,
+              "p95_us": 1687
+            },
+            "forward_during_receipt": {
+              "sum_us": 4476,
+              "p95_us": 30
+            },
+            "forward_after_receipt": {
+              "sum_us": 0,
+              "p95_us": 0
+            },
+            "signed_gap": {
+              "sum_us": -10603,
+              "p95_us": -9
+            }
+          },
+          "at_or_above_total_p95": {
+            "streams": 15,
+            "downstream_first": 15,
+            "same_microsecond": 0,
+            "upstream_complete_first": 0,
+            "before_forward": {
+              "sum_us": 10997,
+              "p95_us": 1753
+            },
+            "upstream_first_byte": {
+              "sum_us": 21493,
+              "p95_us": 2376
+            },
+            "response_forward": {
+              "sum_us": 258,
+              "p95_us": 24
+            },
+            "to_downstream_first_byte": {
+              "sum_us": 32758,
+              "p95_us": 3152
+            },
+            "upstream_receipt": {
+              "sum_us": 482,
+              "p95_us": 49
+            },
+            "to_last_upstream": {
+              "sum_us": 32985,
+              "p95_us": 3168
+            },
+            "forward_during_receipt": {
+              "sum_us": 258,
+              "p95_us": 24
+            },
+            "forward_after_receipt": {
+              "sum_us": 0,
+              "p95_us": 0
+            },
+            "signed_gap": {
+              "sum_us": -224,
+              "p95_us": -9
+            }
+          }
+        }
+      },
+      {
+        "profile": "retained",
+        "observation": "ordinary",
+        "workers_total_us": 495800,
+        "cgroup_usage_us": 507523,
+        "p95_ms": 8.773,
+        "cpu_throttling": {
+          "nr_periods": 6,
+          "nr_throttled": 1,
+          "throttled_usec": 2507
+        },
+        "requests_per_second": 546.09,
+        "schedule": {
+          "starts_per_second": 552.92,
+          "start_lag_p95_ms": 4.396,
+          "start_lag_max_ms": 6.91,
+          "late_by_slot": 32,
+          "scheduled_to_end_p95_ms": 11.661,
+          "start_delay": {
+            "all": {
+              "requests": 256,
+              "overlaps_previous": 54,
+              "delay_ns": 211159589,
+              "before_previous_ns": 0,
+              "in_flight_ns": 155527935,
+              "after_previous_ns": 55631654
+            },
+            "late_by_slot": {
+              "requests": 32,
+              "overlaps_previous": 32,
+              "delay_ns": 133955653,
+              "before_previous_ns": 0,
+              "in_flight_ns": 133754030,
+              "after_previous_ns": 201623
+            }
+          }
+        },
+        "upstream_connections": 272,
+        "upstream_requests": 272,
+        "downstream_connections": 272,
+        "downstream_requests": 272
+      }
+    ],
+    [
+      {
+        "profile": "router",
+        "observation": "ordinary",
+        "workers_total_us": 398832,
+        "cgroup_usage_us": 408790,
+        "p95_ms": 7.053,
+        "cpu_throttling": {
+          "nr_periods": 6,
+          "nr_throttled": 0,
+          "throttled_usec": 0
+        },
+        "requests_per_second": 547.13,
+        "schedule": {
+          "starts_per_second": 550.73,
+          "start_lag_p95_ms": 4.982,
+          "start_lag_max_ms": 8.332,
+          "late_by_slot": 27,
+          "scheduled_to_end_p95_ms": 12.249,
+          "start_delay": {
+            "all": {
+              "requests": 256,
+              "overlaps_previous": 33,
+              "delay_ns": 224915843,
+              "before_previous_ns": 2499393,
+              "in_flight_ns": 134133201,
+              "after_previous_ns": 88283249
+            },
+            "late_by_slot": {
+              "requests": 27,
+              "overlaps_previous": 27,
+              "delay_ns": 131360799,
+              "before_previous_ns": 2499393,
+              "in_flight_ns": 128611950,
+              "after_previous_ns": 249456
+            }
+          }
+        },
+        "upstream_connections": 272,
+        "upstream_requests": 272,
+        "downstream_connections": 272,
+        "downstream_requests": 272
+      },
+      {
+        "profile": "retained",
+        "observation": "ordinary",
+        "workers_total_us": 502169,
+        "cgroup_usage_us": 514272,
+        "p95_ms": 18.718,
+        "cpu_throttling": {
+          "nr_periods": 6,
+          "nr_throttled": 3,
+          "throttled_usec": 70572
+        },
+        "requests_per_second": 527.9,
+        "schedule": {
+          "starts_per_second": 530.66,
+          "start_lag_p95_ms": 66.77,
+          "start_lag_max_ms": 73.526,
+          "late_by_slot": 254,
+          "scheduled_to_end_p95_ms": 74.038,
+          "start_delay": {
+            "all": {
+              "requests": 256,
+              "overlaps_previous": 253,
+              "delay_ns": 9848401057,
+              "before_previous_ns": 7967094028,
+              "in_flight_ns": 1873182881,
+              "after_previous_ns": 8124148
+            },
+            "late_by_slot": {
+              "requests": 254,
+              "overlaps_previous": 253,
+              "delay_ns": 9848219931,
+              "before_previous_ns": 7967094028,
+              "in_flight_ns": 1873182881,
+              "after_previous_ns": 7943022
+            }
+          }
+        },
+        "upstream_connections": 272,
+        "upstream_requests": 272,
+        "downstream_connections": 272,
+        "downstream_requests": 272
+      },
+      {
+        "profile": "retained",
+        "observation": "body_end_log",
+        "workers_total_us": 464148,
+        "cgroup_usage_us": 474748,
+        "p95_ms": 8.178,
+        "cpu_throttling": {
+          "nr_periods": 6,
+          "nr_throttled": 0,
+          "throttled_usec": 0
+        },
+        "requests_per_second": 546.34,
+        "schedule": {
+          "starts_per_second": 549.69,
+          "start_lag_p95_ms": 2.128,
+          "start_lag_max_ms": 4.674,
+          "late_by_slot": 16,
+          "scheduled_to_end_p95_ms": 9.395,
+          "start_delay": {
+            "all": {
+              "requests": 256,
+              "overlaps_previous": 37,
+              "delay_ns": 138842303,
+              "before_previous_ns": 0,
+              "in_flight_ns": 66254654,
+              "after_previous_ns": 72587649
+            },
+            "late_by_slot": {
+              "requests": 16,
+              "overlaps_previous": 16,
+              "delay_ns": 46872623,
+              "before_previous_ns": 0,
+              "in_flight_ns": 46748916,
+              "after_previous_ns": 123707
+            }
+          }
+        },
+        "upstream_connections": 272,
+        "upstream_requests": 272,
+        "downstream_connections": 272,
+        "downstream_requests": 272,
+        "completion": {
+          "total_p95_us": 2023,
+          "all": {
+            "streams": 272,
+            "downstream_first": 0,
+            "same_microsecond": 0,
+            "upstream_complete_first": 272,
+            "before_forward": {
+              "sum_us": 100382,
+              "p95_us": 1029
+            },
+            "upstream_first_byte": {
+              "sum_us": 143606,
+              "p95_us": 1167
+            },
+            "response_forward": {
+              "sum_us": 59597,
+              "p95_us": 554
+            },
+            "to_downstream_first_byte": {
+              "sum_us": 303842,
+              "p95_us": 2023
+            },
+            "upstream_receipt": {
+              "sum_us": 18604,
+              "p95_us": 105
+            },
+            "to_last_upstream": {
+              "sum_us": 262855,
+              "p95_us": 1852
+            },
+            "forward_during_receipt": {
+              "sum_us": 18604,
+              "p95_us": 105
+            },
+            "forward_after_receipt": {
+              "sum_us": 40993,
+              "p95_us": 399
+            },
+            "signed_gap": {
+              "sum_us": 40993,
+              "p95_us": 399
+            }
+          },
+          "at_or_above_total_p95": {
+            "streams": 15,
+            "downstream_first": 0,
+            "same_microsecond": 0,
+            "upstream_complete_first": 15,
+            "before_forward": {
+              "sum_us": 12136,
+              "p95_us": 1543
+            },
+            "upstream_first_byte": {
+              "sum_us": 18506,
+              "p95_us": 2086
+            },
+            "response_forward": {
+              "sum_us": 6214,
+              "p95_us": 1008
+            },
+            "to_downstream_first_byte": {
+              "sum_us": 36868,
+              "p95_us": 2767
+            },
+            "upstream_receipt": {
+              "sum_us": 2561,
+              "p95_us": 661
+            },
+            "to_last_upstream": {
+              "sum_us": 33218,
+              "p95_us": 2576
+            },
+            "forward_during_receipt": {
+              "sum_us": 2561,
+              "p95_us": 661
+            },
+            "forward_after_receipt": {
+              "sum_us": 3653,
+              "p95_us": 421
+            },
+            "signed_gap": {
+              "sum_us": 3653,
+              "p95_us": 421
+            }
+          }
+        }
+      },
+      {
+        "profile": "router",
+        "observation": "body_end_log",
+        "workers_total_us": 403712,
+        "cgroup_usage_us": 413648,
+        "p95_ms": 8.175,
+        "cpu_throttling": {
+          "nr_periods": 5,
+          "nr_throttled": 0,
+          "throttled_usec": 0
+        },
+        "requests_per_second": 547.2,
+        "schedule": {
+          "starts_per_second": 550.17,
+          "start_lag_p95_ms": 2.318,
+          "start_lag_max_ms": 4.09,
+          "late_by_slot": 17,
+          "scheduled_to_end_p95_ms": 9.585,
+          "start_delay": {
+            "all": {
+              "requests": 256,
+              "overlaps_previous": 31,
+              "delay_ns": 143441434,
+              "before_previous_ns": 0,
+              "in_flight_ns": 64426361,
+              "after_previous_ns": 79015073
+            },
+            "late_by_slot": {
+              "requests": 17,
+              "overlaps_previous": 17,
+              "delay_ns": 50693578,
+              "before_previous_ns": 0,
+              "in_flight_ns": 50579247,
+              "after_previous_ns": 114331
+            }
+          }
+        },
+        "upstream_connections": 272,
+        "upstream_requests": 272,
+        "downstream_connections": 272,
+        "downstream_requests": 272,
+        "completion": {
+          "total_p95_us": 1462,
+          "all": {
+            "streams": 272,
+            "downstream_first": 272,
+            "same_microsecond": 0,
+            "upstream_complete_first": 0,
+            "before_forward": {
+              "sum_us": 56546,
+              "p95_us": 321
+            },
+            "upstream_first_byte": {
+              "sum_us": 144530,
+              "p95_us": 1118
+            },
+            "response_forward": {
+              "sum_us": 4002,
+              "p95_us": 26
+            },
+            "to_downstream_first_byte": {
+              "sum_us": 205338,
+              "p95_us": 1462
+            },
+            "upstream_receipt": {
+              "sum_us": 11434,
+              "p95_us": 95
+            },
+            "to_last_upstream": {
+              "sum_us": 212762,
+              "p95_us": 1506
+            },
+            "forward_during_receipt": {
+              "sum_us": 4002,
+              "p95_us": 26
+            },
+            "forward_after_receipt": {
+              "sum_us": 0,
+              "p95_us": 0
+            },
+            "signed_gap": {
+              "sum_us": -7432,
+              "p95_us": -8
+            }
+          },
+          "at_or_above_total_p95": {
+            "streams": 15,
+            "downstream_first": 15,
+            "same_microsecond": 0,
+            "upstream_complete_first": 0,
+            "before_forward": {
+              "sum_us": 6053,
+              "p95_us": 1034
+            },
+            "upstream_first_byte": {
+              "sum_us": 25329,
+              "p95_us": 3839
+            },
+            "response_forward": {
+              "sum_us": 273,
+              "p95_us": 30
+            },
+            "to_downstream_first_byte": {
+              "sum_us": 31670,
+              "p95_us": 4052
+            },
+            "upstream_receipt": {
+              "sum_us": 1039,
+              "p95_us": 136
+            },
+            "to_last_upstream": {
+              "sum_us": 32436,
+              "p95_us": 4074
+            },
+            "forward_during_receipt": {
+              "sum_us": 273,
+              "p95_us": 30
+            },
+            "forward_after_receipt": {
+              "sum_us": 0,
+              "p95_us": 0
+            },
+            "signed_gap": {
+              "sum_us": -766,
+              "p95_us": -9
+            }
+          }
+        }
+      }
+    ],
+    [
+      {
+        "profile": "retained",
+        "observation": "ordinary",
+        "workers_total_us": 477596,
+        "cgroup_usage_us": 488543,
+        "p95_ms": 6.204,
+        "cpu_throttling": {
+          "nr_periods": 6,
+          "nr_throttled": 0,
+          "throttled_usec": 0
+        },
+        "requests_per_second": 545.98,
+        "schedule": {
+          "starts_per_second": 550.05,
+          "start_lag_p95_ms": 0.669,
+          "start_lag_max_ms": 3.62,
+          "late_by_slot": 2,
+          "scheduled_to_end_p95_ms": 6.617,
+          "start_delay": {
+            "all": {
+              "requests": 256,
+              "overlaps_previous": 7,
+              "delay_ns": 90595884,
+              "before_previous_ns": 0,
+              "in_flight_ns": 13143806,
+              "after_previous_ns": 77452078
+            },
+            "late_by_slot": {
+              "requests": 2,
+              "overlaps_previous": 2,
+              "delay_ns": 7230460,
+              "before_previous_ns": 0,
+              "in_flight_ns": 7218835,
+              "after_previous_ns": 11625
+            }
+          }
+        },
+        "upstream_connections": 272,
+        "upstream_requests": 272,
+        "downstream_connections": 272,
+        "downstream_requests": 272
+      },
+      {
+        "profile": "router",
+        "observation": "body_end_log",
+        "workers_total_us": 409837,
+        "cgroup_usage_us": 419704,
+        "p95_ms": 7.757,
+        "cpu_throttling": {
+          "nr_periods": 6,
+          "nr_throttled": 0,
+          "throttled_usec": 0
+        },
+        "requests_per_second": 547.08,
+        "schedule": {
+          "starts_per_second": 550.41,
+          "start_lag_p95_ms": 6.205,
+          "start_lag_max_ms": 10.635,
+          "late_by_slot": 24,
+          "scheduled_to_end_p95_ms": 13.461,
+          "start_delay": {
+            "all": {
+              "requests": 256,
+              "overlaps_previous": 40,
+              "delay_ns": 235541677,
+              "before_previous_ns": 13690030,
+              "in_flight_ns": 144784663,
+              "after_previous_ns": 77066984
+            },
+            "late_by_slot": {
+              "requests": 24,
+              "overlaps_previous": 24,
+              "delay_ns": 146494823,
+              "before_previous_ns": 13690030,
+              "in_flight_ns": 132653000,
+              "after_previous_ns": 151793
+            }
+          }
+        },
+        "upstream_connections": 272,
+        "upstream_requests": 272,
+        "downstream_connections": 272,
+        "downstream_requests": 272,
+        "completion": {
+          "total_p95_us": 1820,
+          "all": {
+            "streams": 272,
+            "downstream_first": 272,
+            "same_microsecond": 0,
+            "upstream_complete_first": 0,
+            "before_forward": {
+              "sum_us": 59951,
+              "p95_us": 505
+            },
+            "upstream_first_byte": {
+              "sum_us": 159757,
+              "p95_us": 1418
+            },
+            "response_forward": {
+              "sum_us": 4293,
+              "p95_us": 26
+            },
+            "to_downstream_first_byte": {
+              "sum_us": 224271,
+              "p95_us": 1820
+            },
+            "upstream_receipt": {
+              "sum_us": 15631,
+              "p95_us": 164
+            },
+            "to_last_upstream": {
+              "sum_us": 235606,
+              "p95_us": 1834
+            },
+            "forward_during_receipt": {
+              "sum_us": 4293,
+              "p95_us": 26
+            },
+            "forward_after_receipt": {
+              "sum_us": 0,
+              "p95_us": 0
+            },
+            "signed_gap": {
+              "sum_us": -11338,
+              "p95_us": -8
+            }
+          },
+          "at_or_above_total_p95": {
+            "streams": 15,
+            "downstream_first": 15,
+            "same_microsecond": 0,
+            "upstream_complete_first": 0,
+            "before_forward": {
+              "sum_us": 6275,
+              "p95_us": 1106
+            },
+            "upstream_first_byte": {
+              "sum_us": 32727,
+              "p95_us": 3255
+            },
+            "response_forward": {
+              "sum_us": 286,
+              "p95_us": 31
+            },
+            "to_downstream_first_byte": {
+              "sum_us": 39304,
+              "p95_us": 3594
+            },
+            "upstream_receipt": {
+              "sum_us": 2803,
+              "p95_us": 777
+            },
+            "to_last_upstream": {
+              "sum_us": 41818,
+              "p95_us": 3827
+            },
+            "forward_during_receipt": {
+              "sum_us": 286,
+              "p95_us": 31
+            },
+            "forward_after_receipt": {
+              "sum_us": 0,
+              "p95_us": 0
+            },
+            "signed_gap": {
+              "sum_us": -2517,
+              "p95_us": -9
+            }
+          }
+        }
+      },
+      {
+        "profile": "router",
+        "observation": "ordinary",
+        "workers_total_us": 402830,
+        "cgroup_usage_us": 412477,
+        "p95_ms": 8.209,
+        "cpu_throttling": {
+          "nr_periods": 6,
+          "nr_throttled": 0,
+          "throttled_usec": 0
+        },
+        "requests_per_second": 546.62,
+        "schedule": {
+          "starts_per_second": 549.5,
+          "start_lag_p95_ms": 2.17,
+          "start_lag_max_ms": 5.412,
+          "late_by_slot": 17,
+          "scheduled_to_end_p95_ms": 9.435,
+          "start_delay": {
+            "all": {
+              "requests": 256,
+              "overlaps_previous": 31,
+              "delay_ns": 146304931,
+              "before_previous_ns": 0,
+              "in_flight_ns": 65428380,
+              "after_previous_ns": 80876551
+            },
+            "late_by_slot": {
+              "requests": 17,
+              "overlaps_previous": 17,
+              "delay_ns": 51441643,
+              "before_previous_ns": 0,
+              "in_flight_ns": 51326975,
+              "after_previous_ns": 114668
+            }
+          }
+        },
+        "upstream_connections": 272,
+        "upstream_requests": 272,
+        "downstream_connections": 272,
+        "downstream_requests": 272
+      },
+      {
+        "profile": "retained",
+        "observation": "body_end_log",
+        "workers_total_us": 460512,
+        "cgroup_usage_us": 471243,
+        "p95_ms": 7.2,
+        "cpu_throttling": {
+          "nr_periods": 6,
+          "nr_throttled": 0,
+          "throttled_usec": 0
+        },
+        "requests_per_second": 546.16,
+        "schedule": {
+          "starts_per_second": 549.52,
+          "start_lag_p95_ms": 0.803,
+          "start_lag_max_ms": 2.753,
+          "late_by_slot": 4,
+          "scheduled_to_end_p95_ms": 7.669,
+          "start_delay": {
+            "all": {
+              "requests": 256,
+              "overlaps_previous": 18,
+              "delay_ns": 97007391,
+              "before_previous_ns": 0,
+              "in_flight_ns": 21496125,
+              "after_previous_ns": 75511266
+            },
+            "late_by_slot": {
+              "requests": 4,
+              "overlaps_previous": 4,
+              "delay_ns": 9588214,
+              "before_previous_ns": 0,
+              "in_flight_ns": 9563880,
+              "after_previous_ns": 24334
+            }
+          }
+        },
+        "upstream_connections": 272,
+        "upstream_requests": 272,
+        "downstream_connections": 272,
+        "downstream_requests": 272,
+        "completion": {
+          "total_p95_us": 1846,
+          "all": {
+            "streams": 272,
+            "downstream_first": 0,
+            "same_microsecond": 0,
+            "upstream_complete_first": 272,
+            "before_forward": {
+              "sum_us": 92231,
+              "p95_us": 764
+            },
+            "upstream_first_byte": {
+              "sum_us": 137084,
+              "p95_us": 1057
+            },
+            "response_forward": {
+              "sum_us": 53027,
+              "p95_us": 419
+            },
+            "to_downstream_first_byte": {
+              "sum_us": 282588,
+              "p95_us": 1846
+            },
+            "upstream_receipt": {
+              "sum_us": 16833,
+              "p95_us": 90
+            },
+            "to_last_upstream": {
+              "sum_us": 246408,
+              "p95_us": 1591
+            },
+            "forward_during_receipt": {
+              "sum_us": 16833,
+              "p95_us": 90
+            },
+            "forward_after_receipt": {
+              "sum_us": 36194,
+              "p95_us": 295
+            },
+            "signed_gap": {
+              "sum_us": 36194,
+              "p95_us": 295
+            }
+          },
+          "at_or_above_total_p95": {
+            "streams": 15,
+            "downstream_first": 0,
+            "same_microsecond": 0,
+            "upstream_complete_first": 15,
+            "before_forward": {
+              "sum_us": 10127,
+              "p95_us": 1239
+            },
+            "upstream_first_byte": {
+              "sum_us": 17973,
+              "p95_us": 2329
+            },
+            "response_forward": {
+              "sum_us": 5287,
+              "p95_us": 662
+            },
+            "to_downstream_first_byte": {
+              "sum_us": 33397,
+              "p95_us": 3008
+            },
+            "upstream_receipt": {
+              "sum_us": 1218,
+              "p95_us": 148
+            },
+            "to_last_upstream": {
+              "sum_us": 29330,
+              "p95_us": 2862
+            },
+            "forward_during_receipt": {
+              "sum_us": 1218,
+              "p95_us": 148
+            },
+            "forward_after_receipt": {
+              "sum_us": 4069,
+              "p95_us": 544
+            },
+            "signed_gap": {
+              "sum_us": 4069,
+              "p95_us": 544
+            }
+          }
+        }
+      }
+    ],
+    [
+      {
+        "profile": "router",
+        "observation": "body_end_log",
+        "workers_total_us": 390383,
+        "cgroup_usage_us": 399688,
+        "p95_ms": 7.291,
+        "cpu_throttling": {
+          "nr_periods": 6,
+          "nr_throttled": 0,
+          "throttled_usec": 0
+        },
+        "requests_per_second": 546.85,
+        "schedule": {
+          "starts_per_second": 550.73,
+          "start_lag_p95_ms": 1.909,
+          "start_lag_max_ms": 4.534,
+          "late_by_slot": 14,
+          "scheduled_to_end_p95_ms": 9.179,
+          "start_delay": {
+            "all": {
+              "requests": 256,
+              "overlaps_previous": 26,
+              "delay_ns": 146666219,
+              "before_previous_ns": 0,
+              "in_flight_ns": 57331547,
+              "after_previous_ns": 89334672
+            },
+            "late_by_slot": {
+              "requests": 14,
+              "overlaps_previous": 14,
+              "delay_ns": 44608459,
+              "before_previous_ns": 0,
+              "in_flight_ns": 44522503,
+              "after_previous_ns": 85956
+            }
+          }
+        },
+        "upstream_connections": 272,
+        "upstream_requests": 272,
+        "downstream_connections": 272,
+        "downstream_requests": 272,
+        "completion": {
+          "total_p95_us": 1502,
+          "all": {
+            "streams": 272,
+            "downstream_first": 272,
+            "same_microsecond": 0,
+            "upstream_complete_first": 0,
+            "before_forward": {
+              "sum_us": 59824,
+              "p95_us": 913
+            },
+            "upstream_first_byte": {
+              "sum_us": 135135,
+              "p95_us": 1104
+            },
+            "response_forward": {
+              "sum_us": 3920,
+              "p95_us": 22
+            },
+            "to_downstream_first_byte": {
+              "sum_us": 199160,
+              "p95_us": 1502
+            },
+            "upstream_receipt": {
+              "sum_us": 11519,
+              "p95_us": 62
+            },
+            "to_last_upstream": {
+              "sum_us": 206739,
+              "p95_us": 1553
+            },
+            "forward_during_receipt": {
+              "sum_us": 3920,
+              "p95_us": 22
+            },
+            "forward_after_receipt": {
+              "sum_us": 0,
+              "p95_us": 0
+            },
+            "signed_gap": {
+              "sum_us": -7599,
+              "p95_us": -8
+            }
+          },
+          "at_or_above_total_p95": {
+            "streams": 15,
+            "downstream_first": 15,
+            "same_microsecond": 0,
+            "upstream_complete_first": 0,
+            "before_forward": {
+              "sum_us": 9624,
+              "p95_us": 1826
+            },
+            "upstream_first_byte": {
+              "sum_us": 26462,
+              "p95_us": 4537
+            },
+            "response_forward": {
+              "sum_us": 496,
+              "p95_us": 114
+            },
+            "to_downstream_first_byte": {
+              "sum_us": 36596,
+              "p95_us": 4672
+            },
+            "upstream_receipt": {
+              "sum_us": 750,
+              "p95_us": 153
+            },
+            "to_last_upstream": {
+              "sum_us": 36848,
+              "p95_us": 4692
+            },
+            "forward_during_receipt": {
+              "sum_us": 496,
+              "p95_us": 114
+            },
+            "forward_after_receipt": {
+              "sum_us": 0,
+              "p95_us": 0
+            },
+            "signed_gap": {
+              "sum_us": -254,
+              "p95_us": -10
+            }
+          }
+        }
+      },
+      {
+        "profile": "retained",
+        "observation": "body_end_log",
+        "workers_total_us": 461804,
+        "cgroup_usage_us": 472620,
+        "p95_ms": 7.515,
+        "cpu_throttling": {
+          "nr_periods": 6,
+          "nr_throttled": 0,
+          "throttled_usec": 0
+        },
+        "requests_per_second": 547.05,
+        "schedule": {
+          "starts_per_second": 549.89,
+          "start_lag_p95_ms": 2.766,
+          "start_lag_max_ms": 6.719,
+          "late_by_slot": 19,
+          "scheduled_to_end_p95_ms": 10.035,
+          "start_delay": {
+            "all": {
+              "requests": 256,
+              "overlaps_previous": 34,
+              "delay_ns": 159178098,
+              "before_previous_ns": 0,
+              "in_flight_ns": 83869490,
+              "after_previous_ns": 75308608
+            },
+            "late_by_slot": {
+              "requests": 19,
+              "overlaps_previous": 19,
+              "delay_ns": 69911845,
+              "before_previous_ns": 0,
+              "in_flight_ns": 69789179,
+              "after_previous_ns": 122666
+            }
+          }
+        },
+        "upstream_connections": 272,
+        "upstream_requests": 272,
+        "downstream_connections": 272,
+        "downstream_requests": 272,
+        "completion": {
+          "total_p95_us": 2110,
+          "all": {
+            "streams": 272,
+            "downstream_first": 0,
+            "same_microsecond": 0,
+            "upstream_complete_first": 272,
+            "before_forward": {
+              "sum_us": 101858,
+              "p95_us": 1075
+            },
+            "upstream_first_byte": {
+              "sum_us": 143952,
+              "p95_us": 1184
+            },
+            "response_forward": {
+              "sum_us": 62095,
+              "p95_us": 517
+            },
+            "to_downstream_first_byte": {
+              "sum_us": 308169,
+              "p95_us": 2110
+            },
+            "upstream_receipt": {
+              "sum_us": 22014,
+              "p95_us": 145
+            },
+            "to_last_upstream": {
+              "sum_us": 268079,
+              "p95_us": 1833
+            },
+            "forward_during_receipt": {
+              "sum_us": 22014,
+              "p95_us": 145
+            },
+            "forward_after_receipt": {
+              "sum_us": 40081,
+              "p95_us": 350
+            },
+            "signed_gap": {
+              "sum_us": 40081,
+              "p95_us": 350
+            }
+          },
+          "at_or_above_total_p95": {
+            "streams": 15,
+            "downstream_first": 0,
+            "same_microsecond": 0,
+            "upstream_complete_first": 15,
+            "before_forward": {
+              "sum_us": 12614,
+              "p95_us": 2038
+            },
+            "upstream_first_byte": {
+              "sum_us": 18399,
+              "p95_us": 2495
+            },
+            "response_forward": {
+              "sum_us": 7995,
+              "p95_us": 1305
+            },
+            "to_downstream_first_byte": {
+              "sum_us": 39023,
+              "p95_us": 3194
+            },
+            "upstream_receipt": {
+              "sum_us": 3016,
+              "p95_us": 946
+            },
+            "to_last_upstream": {
+              "sum_us": 34043,
+              "p95_us": 3092
+            },
+            "forward_during_receipt": {
+              "sum_us": 3016,
+              "p95_us": 946
+            },
+            "forward_after_receipt": {
+              "sum_us": 4979,
+              "p95_us": 969
+            },
+            "signed_gap": {
+              "sum_us": 4979,
+              "p95_us": 969
+            }
+          }
+        }
+      },
+      {
+        "profile": "retained",
+        "observation": "ordinary",
+        "workers_total_us": 458994,
+        "cgroup_usage_us": 470033,
+        "p95_ms": 6.253,
+        "cpu_throttling": {
+          "nr_periods": 6,
+          "nr_throttled": 0,
+          "throttled_usec": 0
+        },
+        "requests_per_second": 546.09,
+        "schedule": {
+          "starts_per_second": 549.23,
+          "start_lag_p95_ms": 0.711,
+          "start_lag_max_ms": 3.17,
+          "late_by_slot": 1,
+          "scheduled_to_end_p95_ms": 6.803,
+          "start_delay": {
+            "all": {
+              "requests": 256,
+              "overlaps_previous": 12,
+              "delay_ns": 89476672,
+              "before_previous_ns": 0,
+              "in_flight_ns": 11544637,
+              "after_previous_ns": 77932035
+            },
+            "late_by_slot": {
+              "requests": 1,
+              "overlaps_previous": 1,
+              "delay_ns": 3169973,
+              "before_previous_ns": 0,
+              "in_flight_ns": 3163182,
+              "after_previous_ns": 6791
+            }
+          }
+        },
+        "upstream_connections": 272,
+        "upstream_requests": 272,
+        "downstream_connections": 272,
+        "downstream_requests": 272
+      },
+      {
+        "profile": "router",
+        "observation": "ordinary",
+        "workers_total_us": 393310,
+        "cgroup_usage_us": 403171,
+        "p95_ms": 7.128,
+        "cpu_throttling": {
+          "nr_periods": 6,
+          "nr_throttled": 0,
+          "throttled_usec": 0
+        },
+        "requests_per_second": 547.2,
+        "schedule": {
+          "starts_per_second": 550.05,
+          "start_lag_p95_ms": 3.492,
+          "start_lag_max_ms": 8.573,
+          "late_by_slot": 21,
+          "scheduled_to_end_p95_ms": 10.761,
+          "start_delay": {
+            "all": {
+              "requests": 256,
+              "overlaps_previous": 32,
+              "delay_ns": 192296510,
+              "before_previous_ns": 2394732,
+              "in_flight_ns": 104384243,
+              "after_previous_ns": 85517535
+            },
+            "late_by_slot": {
+              "requests": 21,
+              "overlaps_previous": 21,
+              "delay_ns": 97847499,
+              "before_previous_ns": 2394732,
+              "in_flight_ns": 95327934,
+              "after_previous_ns": 124833
+            }
+          }
+        },
+        "upstream_connections": 272,
+        "upstream_requests": 272,
+        "downstream_connections": 272,
+        "downstream_requests": 272
+      }
+    ],
+    [
+      {
+        "profile": "retained",
+        "observation": "body_end_log",
+        "workers_total_us": 490451,
+        "cgroup_usage_us": 501971,
+        "p95_ms": 7.094,
+        "cpu_throttling": {
+          "nr_periods": 6,
+          "nr_throttled": 1,
+          "throttled_usec": 2058
+        },
+        "requests_per_second": 546.52,
+        "schedule": {
+          "starts_per_second": 557.79,
+          "start_lag_p95_ms": 3.782,
+          "start_lag_max_ms": 6.861,
+          "late_by_slot": 24,
+          "scheduled_to_end_p95_ms": 10.381,
+          "start_delay": {
+            "all": {
+              "requests": 256,
+              "overlaps_previous": 41,
+              "delay_ns": 177185631,
+              "before_previous_ns": 0,
+              "in_flight_ns": 113035058,
+              "after_previous_ns": 64150573
+            },
+            "late_by_slot": {
+              "requests": 24,
+              "overlaps_previous": 24,
+              "delay_ns": 95447560,
+              "before_previous_ns": 0,
+              "in_flight_ns": 95286810,
+              "after_previous_ns": 160750
+            }
+          }
+        },
+        "upstream_connections": 272,
+        "upstream_requests": 272,
+        "downstream_connections": 272,
+        "downstream_requests": 272,
+        "completion": {
+          "total_p95_us": 2234,
+          "all": {
+            "streams": 272,
+            "downstream_first": 0,
+            "same_microsecond": 0,
+            "upstream_complete_first": 272,
+            "before_forward": {
+              "sum_us": 109272,
+              "p95_us": 1141
+            },
+            "upstream_first_byte": {
+              "sum_us": 162963,
+              "p95_us": 1217
+            },
+            "response_forward": {
+              "sum_us": 63210,
+              "p95_us": 519
+            },
+            "to_downstream_first_byte": {
+              "sum_us": 335711,
+              "p95_us": 2234
+            },
+            "upstream_receipt": {
+              "sum_us": 20091,
+              "p95_us": 112
+            },
+            "to_last_upstream": {
+              "sum_us": 292597,
+              "p95_us": 1908
+            },
+            "forward_during_receipt": {
+              "sum_us": 20091,
+              "p95_us": 112
+            },
+            "forward_after_receipt": {
+              "sum_us": 43119,
+              "p95_us": 354
+            },
+            "signed_gap": {
+              "sum_us": 43119,
+              "p95_us": 354
+            }
+          },
+          "at_or_above_total_p95": {
+            "streams": 15,
+            "downstream_first": 0,
+            "same_microsecond": 0,
+            "upstream_complete_first": 15,
+            "before_forward": {
+              "sum_us": 16327,
+              "p95_us": 2070
+            },
+            "upstream_first_byte": {
+              "sum_us": 19565,
+              "p95_us": 2509
+            },
+            "response_forward": {
+              "sum_us": 7017,
+              "p95_us": 1077
+            },
+            "to_downstream_first_byte": {
+              "sum_us": 42921,
+              "p95_us": 4013
+            },
+            "upstream_receipt": {
+              "sum_us": 2515,
+              "p95_us": 430
+            },
+            "to_last_upstream": {
+              "sum_us": 38422,
+              "p95_us": 3865
+            },
+            "forward_during_receipt": {
+              "sum_us": 2515,
+              "p95_us": 430
+            },
+            "forward_after_receipt": {
+              "sum_us": 4502,
+              "p95_us": 953
+            },
+            "signed_gap": {
+              "sum_us": 4502,
+              "p95_us": 953
+            }
+          }
+        }
+      },
+      {
+        "profile": "router",
+        "observation": "ordinary",
+        "workers_total_us": 406903,
+        "cgroup_usage_us": 416927,
+        "p95_ms": 7.428,
+        "cpu_throttling": {
+          "nr_periods": 6,
+          "nr_throttled": 0,
+          "throttled_usec": 0
+        },
+        "requests_per_second": 543.18,
+        "schedule": {
+          "starts_per_second": 555.2,
+          "start_lag_p95_ms": 2.099,
+          "start_lag_max_ms": 6.884,
+          "late_by_slot": 18,
+          "scheduled_to_end_p95_ms": 9.238,
+          "start_delay": {
+            "all": {
+              "requests": 256,
+              "overlaps_previous": 33,
+              "delay_ns": 150866177,
+              "before_previous_ns": 1717216,
+              "in_flight_ns": 67821345,
+              "after_previous_ns": 81327616
+            },
+            "late_by_slot": {
+              "requests": 18,
+              "overlaps_previous": 18,
+              "delay_ns": 56653276,
+              "before_previous_ns": 1717216,
+              "in_flight_ns": 54825769,
+              "after_previous_ns": 110291
+            }
+          }
+        },
+        "upstream_connections": 272,
+        "upstream_requests": 272,
+        "downstream_connections": 272,
+        "downstream_requests": 272
+      },
+      {
+        "profile": "router",
+        "observation": "body_end_log",
+        "workers_total_us": 404771,
+        "cgroup_usage_us": 415168,
+        "p95_ms": 6.909,
+        "cpu_throttling": {
+          "nr_periods": 6,
+          "nr_throttled": 0,
+          "throttled_usec": 0
+        },
+        "requests_per_second": 546.99,
+        "schedule": {
+          "starts_per_second": 550.35,
+          "start_lag_p95_ms": 0.858,
+          "start_lag_max_ms": 3.49,
+          "late_by_slot": 6,
+          "scheduled_to_end_p95_ms": 8.118,
+          "start_delay": {
+            "all": {
+              "requests": 256,
+              "overlaps_previous": 21,
+              "delay_ns": 111657884,
+              "before_previous_ns": 0,
+              "in_flight_ns": 26522756,
+              "after_previous_ns": 85135128
+            },
+            "late_by_slot": {
+              "requests": 6,
+              "overlaps_previous": 6,
+              "delay_ns": 14605700,
+              "before_previous_ns": 0,
+              "in_flight_ns": 14570992,
+              "after_previous_ns": 34708
+            }
+          }
+        },
+        "upstream_connections": 272,
+        "upstream_requests": 272,
+        "downstream_connections": 272,
+        "downstream_requests": 272,
+        "completion": {
+          "total_p95_us": 1408,
+          "all": {
+            "streams": 272,
+            "downstream_first": 272,
+            "same_microsecond": 0,
+            "upstream_complete_first": 0,
+            "before_forward": {
+              "sum_us": 60611,
+              "p95_us": 947
+            },
+            "upstream_first_byte": {
+              "sum_us": 139070,
+              "p95_us": 1154
+            },
+            "response_forward": {
+              "sum_us": 4393,
+              "p95_us": 29
+            },
+            "to_downstream_first_byte": {
+              "sum_us": 204342,
+              "p95_us": 1408
+            },
+            "upstream_receipt": {
+              "sum_us": 11030,
+              "p95_us": 76
+            },
+            "to_last_upstream": {
+              "sum_us": 210964,
+              "p95_us": 1431
+            },
+            "forward_during_receipt": {
+              "sum_us": 4393,
+              "p95_us": 29
+            },
+            "forward_after_receipt": {
+              "sum_us": 0,
+              "p95_us": 0
+            },
+            "signed_gap": {
+              "sum_us": -6637,
+              "p95_us": -8
+            }
+          },
+          "at_or_above_total_p95": {
+            "streams": 15,
+            "downstream_first": 15,
+            "same_microsecond": 0,
+            "upstream_complete_first": 0,
+            "before_forward": {
+              "sum_us": 10490,
+              "p95_us": 1160
+            },
+            "upstream_first_byte": {
+              "sum_us": 19099,
+              "p95_us": 2075
+            },
+            "response_forward": {
+              "sum_us": 230,
+              "p95_us": 25
+            },
+            "to_downstream_first_byte": {
+              "sum_us": 29828,
+              "p95_us": 2903
+            },
+            "upstream_receipt": {
+              "sum_us": 860,
+              "p95_us": 45
+            },
+            "to_last_upstream": {
+              "sum_us": 30458,
+              "p95_us": 3060
+            },
+            "forward_during_receipt": {
+              "sum_us": 230,
+              "p95_us": 25
+            },
+            "forward_after_receipt": {
+              "sum_us": 0,
+              "p95_us": 0
+            },
+            "signed_gap": {
+              "sum_us": -630,
+              "p95_us": -8
+            }
+          }
+        }
+      },
+      {
+        "profile": "retained",
+        "observation": "ordinary",
+        "workers_total_us": 482206,
+        "cgroup_usage_us": 493593,
+        "p95_ms": 6.966,
+        "cpu_throttling": {
+          "nr_periods": 6,
+          "nr_throttled": 1,
+          "throttled_usec": 0
+        },
+        "requests_per_second": 546.9,
+        "schedule": {
+          "starts_per_second": 552.86,
+          "start_lag_p95_ms": 1.431,
+          "start_lag_max_ms": 4.78,
+          "late_by_slot": 11,
+          "scheduled_to_end_p95_ms": 8.538,
+          "start_delay": {
+            "all": {
+              "requests": 256,
+              "overlaps_previous": 28,
+              "delay_ns": 112592136,
+              "before_previous_ns": 0,
+              "in_flight_ns": 46092221,
+              "after_previous_ns": 66499915
+            },
+            "late_by_slot": {
+              "requests": 11,
+              "overlaps_previous": 11,
+              "delay_ns": 33045326,
+              "before_previous_ns": 0,
+              "in_flight_ns": 32982450,
+              "after_previous_ns": 62876
+            }
+          }
+        },
+        "upstream_connections": 272,
+        "upstream_requests": 272,
+        "downstream_connections": 272,
+        "downstream_requests": 272
+      }
+    ]
+  ]
+}
