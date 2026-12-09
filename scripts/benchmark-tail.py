@@ -67,6 +67,10 @@ def read_us(headers, field):
     return int(values[0])
 
 
+def upstream_timings(headers):
+    return read_us(headers, "before"), read_us(headers, "upstream")
+
+
 def stages(headers, paired):
     result = {"upstream_to_headers": read_us(headers, "upstream")}
     before = read_us(headers, "before")

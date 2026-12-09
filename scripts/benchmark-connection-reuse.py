@@ -98,8 +98,11 @@ def measure_delay_phases(lab, module, index, timed_client="phase_timed"):
     return row
 
 
-def run(module, matched_rate=False, rate_sweep=False, start_delay=False, delay_phases=False, http_phases=False):
+def run(module, matched_rate=False, rate_sweep=False, start_delay=False, delay_phases=False, http_phases=False, envoy_phases=False):
     rate = 200 if matched_rate else None
+    phase_studies = [(delay_phases, "phase_timed", "delay-phases"), (http_phases, "http_timed", "http-phases"),
+                     (envoy_phases, "envoy_timed", "envoy-phases")]
+    selected = next(((client, name) for enabled, client, name in phase_studies if enabled), None)
     pin = json.loads((host.ROOT / "tests/host/throttle-phases.json").read_bytes())
     digest = hashlib.sha256(module.read_bytes()).hexdigest()
     assert digest == pin["wasm_sha256"], "Unexpected ordinary Wasm"
@@ -115,8 +118,8 @@ def run(module, matched_rate=False, rate_sweep=False, start_delay=False, delay_p
                 verify(lab, module)
                 print("Verified per-request enforcement on one authenticated connection.", file=sys.stderr, flush=True)
                 continue
-            if delay_phases or http_phases:
-                rounds.append(measure_delay_phases(lab, module, index, "http_timed" if http_phases else "phase_timed"))
+            if selected:
+                rounds.append(measure_delay_phases(lab, module, index, selected[0]))
             elif rate_sweep or start_delay:
                 if start_delay:
                     # Swap block order in the second set of four balanced proxy orders.
@@ -133,8 +136,8 @@ def run(module, matched_rate=False, rate_sweep=False, start_delay=False, delay_p
             raise SystemExit("Connection reuse study failed; diagnostics retained privately.") from None
         finally:
             lab.close()
-    if delay_phases or http_phases:
-        study = {"format": "veilguard.phase2.http-phases/1" if http_phases else "veilguard.phase2.delay-phases/1", "scheduled_requests_per_second": 550,
+    if selected:
+        study = {"format": f"veilguard.phase2.{selected[1]}/1", "scheduled_requests_per_second": 550,
                  "connection_mode": "fresh"}
     elif start_delay:
         study = {"format": "veilguard.phase2.start-delay/1", "scheduled_rates": DELAY_RATES}
@@ -157,10 +160,11 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--queue-module", type=Path, required=True)
     pacing = parser.add_mutually_exclusive_group()
+    pacing.add_argument("--envoy-phases", action="store_true", help="Measure Envoy pre-forward and upstream times at 550 requests/s")
     pacing.add_argument("--http-phases", action="store_true", help="Time ordinary HTTPS request writes and response headers at 550 requests/s")
     pacing.add_argument("--delay-phases", action="store_true", help="Split preceding fresh exchanges into TCP, TLS and HTTP at 550 requests/s")
     pacing.add_argument("--start-delay", action="store_true", help="Measure previous-exchange overlap at 500 and 550 requests/s")
     pacing.add_argument("--rate-sweep", action="store_true", help="Compare 300, 450 and 600 requests/s in each round")
     pacing.add_argument("--matched-rate", action="store_true", help="Schedule 200 requests/s for all four profiles")
     args = parser.parse_args()
-    print(json.dumps(run(args.queue_module, args.matched_rate, args.rate_sweep, args.start_delay, args.delay_phases, args.http_phases), indent=2))
+    print(json.dumps(run(args.queue_module, args.matched_rate, args.rate_sweep, args.start_delay, args.delay_phases, args.http_phases, args.envoy_phases), indent=2))

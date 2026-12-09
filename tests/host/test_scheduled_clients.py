@@ -93,3 +93,18 @@ class ScheduledClients(unittest.TestCase):
         bounds[0][0] = (1, 2, 6, 9)
         with self.assertRaises(AssertionError):
             bench.previous_phase_overlap(batches, bounds, 1, 400, parts)
+
+    def test_envoy_times_belong_to_predecessor_including_last_warmup(self):
+        # Both starts are one slot late. Only the first overlaps the header wait.
+        batches = [[(0, 0, 8), (2, 8, 10), (9, 11, 12)]]
+        bounds = [[(0, 1, 5, 8), (8, 9, 9, 10), (11, 11, 12, 12)]]
+        ns = lambda rows: [[tuple(n * 1_000_000 for n in sample) for sample in batch] for batch in rows]
+        result = bench.preceding_envoy_times(ns(batches), ns(bounds), [[(31, 44), (12, 2), (99, 99)]], 1, 500)
+        self.assertEqual(result["all"], result["late_by_slot"])
+        self.assertEqual(result["all"]["before_forward_us"], 43)
+        self.assertEqual(result["all"]["upstream_first_byte_us"], 46)
+        self.assertEqual(result["late_header_overlap"], {
+            "requests": 1, "before_forward_us": 31, "upstream_first_byte_us": 44,
+            "client_header_wait_ns": 4_000_000, "client_header_overlap_ns": 3_000_000,
+            "before_longer": 0, "equal": 0,
+        })

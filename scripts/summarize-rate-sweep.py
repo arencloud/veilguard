@@ -61,6 +61,20 @@ def phase_summary(runs, group, phase_names):
     return {"runs": len(runs), "phases": shares}
 
 
+def envoy_summary(runs, group):
+    rows = [r["schedule"]["preceding_envoy"][group] for r in runs]
+    count = sum(row["requests"] for row in rows)
+    stats = {"requests": count, "runs_with_samples": sum(row["requests"] > 0 for row in rows)}
+    for field in ("before_forward_us", "upstream_first_byte_us", "client_header_wait_ns", "client_header_overlap_ns"):
+        total = sum(row[field] for row in rows)
+        means = [row[field] / row["requests"] for row in rows if row["requests"]]
+        stats[field] = {"sum": total, "mean": round(total / count, 3) if count else None,
+                        "median_run_mean": round(median(means), 3) if means else None}
+    stats["before_longer"] = sum(row["before_longer"] for row in rows)
+    stats["equal"] = sum(row["equal"] for row in rows)
+    return stats
+
+
 def summarize_delay_phases(record, timed_client, phase_names):
     rate, timed = record["scheduled_requests_per_second"], record["timed_per_proxy"]
     rounds = [{(p["profile"], p["client"]): p for p in row} for row in record["rounds"]]
@@ -81,6 +95,10 @@ def summarize_delay_phases(record, timed_client, phase_names):
                 matched = [r for pair in comparable for r in pair if r["profile"] == profile]
                 data["phases"] = {group: phase_summary(runs, group, phase_names) for group in ("all", "late_by_slot")}
                 data["comparable_late_phases"] = phase_summary(matched, "late_by_slot", phase_names)
+                if timed_client == "envoy_timed":
+                    data["envoy"] = {group: envoy_summary(runs, group)
+                                     for group in ("all", "late_by_slot", "late_header_overlap")}
+                    data["comparable_envoy"] = envoy_summary(matched, "late_header_overlap")
             result[client][profile] = data
     effects = {}
     for profile in ("router", "retained"):
@@ -100,6 +118,8 @@ def summarize_delay_phases(record, timed_client, phase_names):
 def summarize(record):
     if record["format"] == "veilguard.phase2.delay-phases/1":
         return summarize_delay_phases(record, "phase_timed", ("tcp", "tls", "http"))
+    if record["format"] == "veilguard.phase2.envoy-phases/1":
+        return summarize_delay_phases(record, "envoy_timed", ("setup_and_write", "wait_for_headers", "read_and_close"))
     if record["format"] == "veilguard.phase2.http-phases/1":
         return summarize_delay_phases(record, "http_timed", ("setup_and_write", "wait_for_headers", "read_and_close"))
     with_delay = record["format"] == "veilguard.phase2.start-delay/1"

@@ -91,6 +91,7 @@ def measure(lab, module, profile, guest_timing, *, collect=None, workers=2, thro
     port = phase2.start_proxy(
         lab, module, profile if plain or profile in ("fixed", "early_headers") else "phase2", control.holder.SIZE, policy,
         log_decisions=profile != "quiet_sink", workers=workers, cpuset=cpuset,
+        observer=control.tail.observer(False) if client_timing == "envoy_timed" else None,
     )
     name = lab.proxy_names[port]
     assert lab.docker("exec", name, "cat", "/sys/fs/cgroup/cpu.max") == "100000 100000"
@@ -115,9 +116,11 @@ def measure(lab, module, profile, guest_timing, *, collect=None, workers=2, thro
                     "ordinary": (None, ()),
                     "phase_timed": (control.tail.client_exchange, benchmark.TLS_PHASES),
                     "http_timed": (benchmark.http_phase_exchange, benchmark.HTTP_PHASES),
+                    "envoy_timed": (benchmark.http_phase_exchange, benchmark.HTTP_PHASES),
                 }[client_timing]
                 sample = benchmark.measure_scheduled(*args, batch_fn, scheduled_rate, attribute_delay=attribute_delay,
-                                                     phase_exchange=exchange, phase_names=names)
+                                                     phase_exchange=exchange, phase_names=names,
+                                                     envoy_reader=control.tail.upstream_timings if client_timing == "envoy_timed" else None)
         end_cpu = control.cpu_counters(lab, port)
         after = worker_clocks(lab, port, workers, expected_cpuset)
     assert sample["successful_requests"] == control.holder.COUNT

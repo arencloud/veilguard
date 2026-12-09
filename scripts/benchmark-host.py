@@ -9,6 +9,7 @@ import argparse
 import concurrent.futures
 from contextlib import contextmanager
 import http.client
+from functools import partial
 import hashlib
 import importlib.util
 import json
@@ -29,12 +30,13 @@ TLS_PHASES = ("tcp", "tls", "http")
 HTTP_PHASES = ("setup_and_write", "wait_for_headers", "read_and_close")
 
 
-def request_batch(port, context, path, payload, expected, count, *, intervals=None, http_boundaries=None):
+def request_batch(port, context, path, payload, expected, count, *, intervals=None, http_boundaries=None, observe_response=None):
     samples = []
     for _ in range(count):
         marks = [] if http_boundaries is not None else None
         start = time.perf_counter_ns()
-        response = host.request(port, path, body=payload, tls_context=context, http_marks=marks)
+        response = host.request(port, path, body=payload, tls_context=context, http_marks=marks,
+                                preserve_headers=observe_response is not None)
         end = time.perf_counter_ns()
         samples.append((end - start) / 1_000_000)
         if intervals is not None:
@@ -43,11 +45,13 @@ def request_batch(port, context, path, payload, expected, count, *, intervals=No
         if http_boundaries is not None:
             written, headers_read = marks
             http_boundaries.append((start, written, headers_read, end))
+        if observe_response is not None:
+            observe_response(response[1])
     return samples
 
 
-def http_phase_exchange(port, context, path, payload, expected, *, boundaries):
-    request_batch(port, context, path, payload, expected, 1, http_boundaries=boundaries)
+def http_phase_exchange(port, context, path, payload, expected, *, boundaries, observe_response=None):
+    request_batch(port, context, path, payload, expected, 1, http_boundaries=boundaries, observe_response=observe_response)
 
 
 @contextmanager
@@ -152,20 +156,58 @@ def previous_phase_overlap(batches, phase_bounds, warmup, rate, parts, phases=TL
     return totals
 
 
+def preceding_envoy_times(batches, phase_bounds, samples, warmup, rate):
+    """Match server elapsed times to the same client's preceding response."""
+    fields = ("requests", "before_forward_us", "upstream_first_byte_us", "client_header_wait_ns",
+              "client_header_overlap_ns", "before_longer", "equal")
+    totals = {group: dict.fromkeys(fields, 0) for group in ("all", "late_by_slot", "late_header_overlap")}
+    assert warmup > 0
+    for batch, bounds, durations in zip(batches, phase_bounds, samples, strict=True):
+        assert len(batch) == len(bounds) == len(durations)
+        for i in range(warmup, len(batch)):
+            due, start, _ = batch[i]
+            _, written, headers, end = bounds[i - 1]
+            before, upstream = durations[i - 1]
+            assert written <= headers <= end <= start and min(before, upstream) >= 0
+            overlap = max(0, headers - max(written, due))
+            late = (start - due) * rate >= 1_000_000_000
+            for group, stats in totals.items():
+                if group == "late_by_slot" and not late:
+                    continue
+                if group == "late_header_overlap" and not (late and overlap):
+                    continue
+                stats["requests"] += 1
+                stats["before_forward_us"] += before
+                stats["upstream_first_byte_us"] += upstream
+                stats["client_header_wait_ns"] += headers - written
+                stats["client_header_overlap_ns"] += overlap
+                stats["before_longer"] += before > upstream
+                stats["equal"] += before == upstream
+    return totals
+
+
 def measure_scheduled(port, contexts, path, payload, expected, batch_fn, rate, *,
-                      attribute_delay=False, phase_exchange=None, phase_names=TLS_PHASES):
+                      attribute_delay=False, phase_exchange=None, phase_names=TLS_PHASES, envoy_reader=None):
     clients = len(contexts)
     assert phase_exchange is None or attribute_delay
     phase_bounds = [[] for _ in contexts] if phase_exchange else None
+    envoy_samples = [[] for _ in contexts] if envoy_reader else None
+    assert envoy_reader is None or (phase_exchange and phase_names == HTTP_PHASES)
     # The same uninterrupted schedule covers warmup and timed traffic.
     with concurrent.futures.ThreadPoolExecutor(max_workers=clients) as pool:
         epoch = time.perf_counter_ns() + 50_000_000
 
         def run(index):
+            exchange = phase_exchange
+            if envoy_reader:
+                def collect(headers):
+                    envoy_samples[index].append(envoy_reader(headers))
+                exchange = partial(exchange, observe_response=collect)
+
             def send_one():
-                if phase_exchange:
+                if exchange:
                     bounds = phase_bounds[index]
-                    phase_exchange(port, contexts[index], path, payload, expected, boundaries=bounds)
+                    exchange(port, contexts[index], path, payload, expected, boundaries=bounds)
                     return bounds[-1][0], bounds[-1][-1]
                 intervals = []
                 batch_fn(port, contexts[index], path, payload, expected, 1, intervals=intervals)
@@ -203,6 +245,12 @@ def measure_scheduled(port, contexts, path, payload, expected, batch_fn, rate, *
         sample["schedule"]["start_delay"] = parts
         if phase_exchange:
             sample["schedule"]["previous_phases"] = previous_phase_overlap(batches, phase_bounds, first_timed, rate, parts, phase_names)
+        if envoy_reader:
+            totals = preceding_envoy_times(batches, phase_bounds, envoy_samples, first_timed, rate)
+            for group in ("all", "late_by_slot"):
+                assert totals[group]["requests"] == parts[group]["requests"]
+                assert totals[group]["client_header_overlap_ns"] == sample["schedule"]["previous_phases"][group]["wait_for_headers"]["overlap_ns"]
+            sample["schedule"]["preceding_envoy"] = totals
     return sample
 
 

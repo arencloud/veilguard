@@ -32,6 +32,7 @@
   - [CPU time on the proxy workers](phase2-worker-cpu.md)
   - [Throttle updates during TCP, TLS and HTTP](phase2-throttle-phases.md)
   - [Throttling at higher request rates](phase2-rate-sweep.md)
+  - [Envoy forwarding and upstream response times](phase2-upstream-timing.md)
   - [CPU cost of two minimal Wasm filters](phase2-dispatch.md)
   - [Calls from Wasm into Envoy](phase2-hostcalls.md)
   - [Checking approval before release](phase2-approval.md)
