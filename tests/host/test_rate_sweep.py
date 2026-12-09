@@ -1,6 +1,7 @@
 """Protect run order and the higher-rate comparison's eligibility rules."""
 
 import importlib.util
+import json
 from itertools import permutations
 from pathlib import Path
 import unittest
@@ -132,3 +133,17 @@ class ResponseRelease(unittest.TestCase):
                        b"1 3 tick 1 2 0", b"1 3 other 1 2 0", b"1 3 queue 123456789 2 0"):
             with self.subTest(sample=sample), self.assertRaises(ValueError):
                 self.release.release_sample(sample, True)
+
+    def test_only_diagnostic_builds_accept_one_closed_timing_record_per_redaction(self):
+        wire = script("test-policy-host")
+        event = wire.expected_event("response", "fields_removed")
+        prefix = b"wasm log fixture: "
+        decision = prefix + json.dumps(event).encode() + b"\n"
+        timing = prefix + b"vg_bench response 10 5 queue\n"
+        wire.validate_events(decision, [event], timing_events=False)
+        wire.validate_events(decision + timing, [event], timing_events=True)
+        for enabled, extra in ((False, timing), (True, b""), (True, timing * 2),
+                               (True, timing.replace(b"response", b"request")),
+                               (True, timing.replace(b"queue", b"queue extra"))):
+            with self.assertRaises(AssertionError):
+                wire.validate_events(decision + extra, [event], timing_events=enabled)

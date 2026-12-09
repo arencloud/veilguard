@@ -1,11 +1,13 @@
 #!/usr/bin/env python3
 """Verify policy agreement and recipient-visible JSON edits under mutual TLS."""
 import argparse
+from collections import Counter
 from contextlib import closing
 import copy
 import http.client
 import importlib.util
 import json
+import re
 import shutil
 import socket
 import subprocess
@@ -149,17 +151,30 @@ def expected_event(direction, reason):
 def assert_events(lab, port, expected):
     logs = subprocess.run(["docker", "logs", lab.proxy_names[port]], check=True,
                           capture_output=True, timeout=15)
-    raw = logs.stdout + logs.stderr
+    validate_events(logs.stdout + logs.stderr, expected, timing_events=getattr(lab, "timing_events", False))
+
+
+def validate_events(raw, expected, *, timing_events):
     for canary in (b"synthetic-canary", b"spiffe://example.invalid", b"synthetic-header-sentinel",
                    b"demo@example.invalid", b"synthetic-demo-1"):
         assert canary not in raw.lower(), "Private synthetic value entered proxy diagnostics"
     # Check every guest emission in full, including duplicate, missing and extra records.
     records = []
+    timing = Counter()
     for line in raw.splitlines():
-        if b"wasm log " in line:
-            _, start, rest = line.partition(b"{")
-            assert start, "Unexpected guest diagnostic"
-            records.append(json.loads(start + rest))
+        if b"wasm log " not in line:
+            continue
+        _, separator, message = line.split(b"wasm log ", 1)[1].partition(b": ")
+        assert separator, "Unexpected guest diagnostic"
+        if timing_events and message.startswith(b"vg_bench "):
+            match = re.fullmatch(rb"vg_bench (request|response) [0-9]{1,8} [0-9]{1,8} (tick|queue)", message)
+            assert match, "Unexpected timing diagnostic"
+            timing[match[1].decode()] += 1
+        else:
+            assert message.startswith(b"{"), "Unexpected guest diagnostic"
+            records.append(json.loads(message))
+    if timing_events:
+        assert timing == Counter(e["direction"] for e in expected if e["action"] == "redact"), "Timing count mismatch"
     assert records == expected, f"Unexpected decision sequence ({len(records)} observed, {len(expected)} expected)"
 
 
@@ -398,11 +413,12 @@ def approval_rollback(lab, previous):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--image", required=True)
-    parser.add_argument("--variant", choices=("paired", "fast-poll", "wakeup"), default="paired")
+    parser.add_argument("--variant", choices=("paired", "fast-poll", "wakeup", "queue-timing"), default="paired")
     parser.add_argument("--rollback-module", type=Path, help="Verify trial and previous modules across ECDS rollback")
     args = parser.parse_args()
     (paired.host.ROOT / "tmp").mkdir(exist_ok=True)
     lab = paired.host.Lab(args.image)
+    lab.timing_events = args.variant == "queue-timing"
     module = paired.host.ROOT / "dist" / ("veilguard-" + args.variant)
     lab.module = module.with_suffix(".wasm")
     lab.fault_module = module.with_name(module.name + "-fault.wasm")
@@ -413,7 +429,7 @@ if __name__ == "__main__":
         detection(lab)
         event_failures(lab)
         multiplex(lab)
-        if args.variant == "wakeup":
+        if args.variant in ("wakeup", "queue-timing"):
             premature_hints(lab)
         if args.rollback_module:
             approval_rollback(lab, args.rollback_module)
