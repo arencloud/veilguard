@@ -162,9 +162,15 @@ client.
 On the ordinary HTTPS path with two internal timestamps, 59.02% of
 VeilGuard's late-start overlap fell between the request write and response
 headers. Reading the body and closing accounted for 1.41%. The instrumented
-client saw 156 late starts versus 77 on the control. Next, compare Envoy's
-time before forwarding with its upstream wait at 550 requests/s.
+client saw 156 late starts versus 77 on the control.
 [Ordinary HTTPS measurements](phase2-rate-sweep.md#what-happened-between-the-request-write-and-the-response-headers)
+
+At 550 requests/s, Envoy averaged 0.700 ms before forwarding and 0.831 ms
+from forwarding to the first upstream response byte on 114 selected
+VeilGuard exchanges. The ordering reversed in the only qualifying observed
+pair. Next, measure the interval from first upstream response byte to
+first downstream response byte using proxy-side completion timing.
+[Envoy timing and controls](phase2-upstream-timing.md#which-interval-was-longer)
 
 **Depends on:** proven callback, blocking, and memory semantics.
 

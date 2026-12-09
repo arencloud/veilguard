@@ -39,3 +39,79 @@ internal timestamps and the proxy without the timing filter. All runs
 use the same 8 KiB fixture and two-worker, one-CPU budget. A comparable
 pair must meet the [scheduled-load checks](phase2-rate-sweep.md#how-to-read-the-comparison)
 on both proxies.
+
+## Which interval was longer?
+
+Across the **114 VeilGuard exchanges** whose client header wait overlapped
+the next late start, Envoy averaged **0.700 ms before forwarding** and
+**0.831 ms from forwarding to the first upstream response byte**. The
+upstream interval was longer on 76 exchanges and the pre-forward interval
+was longer on 38. Both intervals grew relative to the averages for all
+VeilGuard predecessors.
+
+| Observed proxy and selection | Exchanges | Mean before forwarding | Mean upstream to first byte | Mean client wait for complete headers |
+| --- | ---: | ---: | ---: | ---: |
+| Router, all predecessors | 2,048 | 0.210 ms | 0.479 ms | 1.791 ms |
+| Router, header wait overlapped a late start | 160 | 0.379 ms | 0.959 ms | 3.602 ms |
+| VeilGuard, all predecessors | 2,048 | 0.371 ms | 0.536 ms | 2.258 ms |
+| VeilGuard, header wait overlapped a late start | 114 | 0.700 ms | 0.831 ms | 3.843 ms |
+
+Each mean weights exchanges equally. All eight rounds contributed to the
+114-exchange VeilGuard subset. Giving each round equal weight and taking
+the median of its means yields 0.715 ms before forwarding and 0.813 ms
+upstream. The client header-wait column provides context for those same
+requests. Subtracting the server means from it would mix intervals with
+different endpoints.
+
+![Mean durations on the router and VeilGuard. For VeilGuard the pre-forward and upstream intervals both grew among exchanges whose header wait overlapped a late start.](assets/envoy-upstream-timing.svg)
+
+## How well did the controls match?
+
+All **8,192 timed exchanges** returned the expected bytes. Five ordinary
+router–VeilGuard pairs met the load checks. Their median added exchange
+p95 was **+0.071 ms**, and all five were within 2 ms. All eight attempted
+ordinary pairs were also within 2 ms, with a median of +0.235 ms.
+
+| Configuration | Qualifying pairs | Median added p95 in qualifying pairs | Late router starts | Late VeilGuard starts | Throttled VeilGuard runs |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Ordinary control | 5/8 | +0.071 ms | 95 | 108 | 1/8 |
+| Envoy observation and client timestamps | 1/8 | +1.021 ms | 161 | 115 | 2/8 |
+
+The one qualifying observed pair contained eight selected VeilGuard
+exchanges. They averaged **1.027 ms before forwarding and 0.629 ms
+upstream**, reversing the ordering across all observed rounds. Its router
+contributed just one selected exchange. This limits any conclusion about
+which interval dominates at matched load.
+
+Within rounds, observation shifted VeilGuard exchange p95 by a median
++0.456 ms and router p95 by +0.486 ms. These shifts include the timing
+filter, the response fields and client instrumentation. The sustained
+fresh-connection release gate remains open.
+
+The next comparison should measure the interval from Envoy receiving the
+first upstream response byte to sending the first downstream response
+byte. Recording numeric durations in the local proxy at stream completion
+would allow the ordinary client to run without timing headers or internal
+timestamps.
+
+## Reproduce the comparison
+
+Use the [local Docker setup](phase2.md#integrated-build-benchmark).
+Run both the ordinary controls and the observed proxies in one invocation.
+
+```sh
+set -e
+study="$PWD/tmp/envoy-phases-replay"
+mkdir -p "$study/source/tmp"
+git archive 2edd0f5 | tar -x -C "$study/source"
+(cd "$study/source" && bash scripts/build-wasm.sh --wakeup)
+.tools/host-tests/bin/python "$study/source/scripts/benchmark-connection-reuse.py" \
+  --envoy-phases --queue-module "$study/source/dist/veilguard-wakeup.wasm" >"$study/results.json"
+python3 "$study/source/scripts/summarize-rate-sweep.py" "$study/results.json"
+```
+
+To inspect the saved aggregates, run
+
+```sh
+python3 scripts/summarize-rate-sweep.py tests/host/envoy-phases.json
+```

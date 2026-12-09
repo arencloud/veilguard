@@ -357,10 +357,8 @@ late-start counts and throttling differed between the two cohorts, so the
 phase shares describe the instrumented requests. The sustained
 fresh-connection release gate remains open.
 
-The next comparison should use Envoy's existing timing boundaries at this
-load to distinguish time before forwarding the request from time between
-the first upstream request byte and the first upstream response byte.
-The control should use the ordinary client without internal timestamps.
+The [Envoy forwarding and upstream comparison](phase2-upstream-timing.md)
+measures these two proxy intervals on the same exchanges at 550 requests/s.
 [Existing Envoy timing measurements](phase2-latency.md)
 
 ### Reproduce the ordinary HTTPS comparison

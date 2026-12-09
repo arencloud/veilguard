@@ -1,0 +1,271 @@
+<?xml version="1.0" encoding="utf-8" standalone="no"?>
+<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN"
+  "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
+<svg xmlns:xlink="http://www.w3.org/1999/xlink" width="612pt" height="338.4pt" viewBox="0 0 612 338.4" xmlns="http://www.w3.org/2000/svg" version="1.1">
+ <title>Envoy durations in all predecessors and those overlapping a late start in the client header wait</title>
+ <metadata>
+  <rdf:RDF xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:cc="http://creativecommons.org/ns#" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
+   <cc:Work>
+    <dc:type rdf:resource="http://purl.org/dc/dcmitype/StillImage"/>
+    <dc:title>Envoy durations in all predecessors and those overlapping a late start in the client header wait</dc:title>
+    <dc:format>image/svg+xml</dc:format>
+    <dc:creator>
+     <cc:Agent>
+      <dc:title>Matplotlib v3.11.2, https://matplotlib.org/</dc:title>
+     </cc:Agent>
+    </dc:creator>
+   </cc:Work>
+  </rdf:RDF>
+ </metadata>
+ <defs>
+  <style type="text/css">*{stroke-linejoin: round; stroke-linecap: butt}</style>
+ </defs>
+ <g id="figure_1">
+  <g id="patch_1">
+   <path d="M 0 338.4
+L 612 338.4
+L 612 0
+L 0 0
+z
+" style="fill: #f8fafc"/>
+  </g>
+  <g id="axes_1">
+   <g id="patch_2">
+    <path d="M 204.092428 163.371289
+L 608.99976 163.371289
+L 608.99976 41.702361
+L 204.092428 41.702361
+z
+" style="fill: #f8fafc"/>
+   </g>
+   <g id="patch_3">
+    <path d="M 204.092428 53.436927
+L 280.661123 53.436927
+L 280.661123 70.729973
+L 204.092428 70.729973
+z
+" clip-path="url(#p72e80927c4)" style="fill: #995028"/>
+   </g>
+   <g id="patch_4">
+    <path d="M 204.092428 74.435626
+L 378.413273 74.435626
+L 378.413273 91.728671
+L 204.092428 91.728671
+z
+" clip-path="url(#p72e80927c4)" style="fill: #246b7e"/>
+   </g>
+   <g id="patch_5">
+    <path d="M 204.092428 115.197805
+L 341.934641 115.197805
+L 341.934641 132.49085
+L 204.092428 132.49085
+z
+" clip-path="url(#p72e80927c4)" style="fill: #995028"/>
+   </g>
+   <g id="patch_6">
+    <path d="M 204.092428 136.196503
+L 553.150473 136.196503
+L 553.150473 153.489549
+L 204.092428 153.489549
+z
+" clip-path="url(#p72e80927c4)" style="fill: #246b7e"/>
+   </g>
+   <g id="matplotlib.axis_1">
+    <g id="xtick_1">
+     <g id="line2d_1"/>
+    </g>
+    <g id="xtick_2">
+     <g id="line2d_2"/>
+    </g>
+    <g id="xtick_3">
+     <g id="line2d_3"/>
+    </g>
+    <g id="xtick_4">
+     <g id="line2d_4"/>
+    </g>
+    <g id="xtick_5">
+     <g id="line2d_5"/>
+    </g>
+    <g id="xtick_6">
+     <g id="line2d_6"/>
+    </g>
+   </g>
+   <g id="matplotlib.axis_2">
+    <g id="ytick_1">
+     <g id="line2d_7"/>
+     <g id="text_1">
+      <text style="font-size: 10px; font-family: 'DejaVu Sans'; text-anchor: end" x="198.092428" y="76.382018" transform="rotate(-0 198.092428 76.382018)">All predecessors  (n=2,048)</text>
+     </g>
+    </g>
+    <g id="ytick_2">
+     <g id="line2d_8"/>
+     <g id="text_2">
+      <text style="font-size: 10px; font-family: 'DejaVu Sans'; text-anchor: end" x="198.092428" y="138.142895" transform="rotate(-0 198.092428 138.142895)">Late, header wait overlapped  (n=160)</text>
+     </g>
+    </g>
+   </g>
+   <g id="text_3">
+    <text style="font-size: 9px; font-family: 'DejaVu Sans'; text-anchor: start" x="284.84982" y="64.421341" transform="rotate(-0 284.84982 64.421341)">0.21</text>
+   </g>
+   <g id="text_4">
+    <text style="font-size: 9px; font-family: 'DejaVu Sans'; text-anchor: start" x="382.60197" y="85.420039" transform="rotate(-0 382.60197 85.420039)">0.48</text>
+   </g>
+   <g id="text_5">
+    <text style="font-size: 9px; font-family: 'DejaVu Sans'; text-anchor: start" x="346.123338" y="126.182218" transform="rotate(-0 346.123338 126.182218)">0.38</text>
+   </g>
+   <g id="text_6">
+    <text style="font-size: 9px; font-family: 'DejaVu Sans'; text-anchor: start" x="557.339169" y="147.180916" transform="rotate(-0 557.339169 147.180916)">0.96</text>
+   </g>
+   <g id="text_7">
+    <text style="font-weight: 700; font-size: 11px; font-family: 'DejaVu Sans'; text-anchor: start" x="204.092428" y="35.702361" transform="rotate(-0 204.092428 35.702361)">Plain router</text>
+   </g>
+   <g id="legend_1">
+    <g id="patch_7">
+     <path d="M 308.903198 31.440251
+L 326.903198 31.440251
+L 326.903198 25.140251
+L 308.903198 25.140251
+z
+" style="fill: #995028"/>
+    </g>
+    <g id="text_8">
+     <text style="font-size: 9px; font-family: 'DejaVu Sans'; text-anchor: start" x="334.103198" y="31.440251" transform="rotate(-0 334.103198 31.440251)">Before forwarding</text>
+    </g>
+    <g id="patch_8">
+     <path d="M 432.814916 31.440251
+L 450.814916 31.440251
+L 450.814916 25.140251
+L 432.814916 25.140251
+z
+" style="fill: #246b7e"/>
+    </g>
+    <g id="text_9">
+     <text style="font-size: 9px; font-family: 'DejaVu Sans'; text-anchor: start" x="458.014916" y="31.440251" transform="rotate(-0 458.014916 31.440251)">Upstream to first response byte</text>
+    </g>
+   </g>
+  </g>
+  <g id="axes_2">
+   <g id="patch_9">
+    <path d="M 204.092428 305.398979
+L 608.99976 305.398979
+L 608.99976 183.73005
+L 204.092428 183.73005
+z
+" style="fill: #f8fafc"/>
+   </g>
+   <g id="patch_10">
+    <path d="M 204.092428 195.464617
+L 339.109696 195.464617
+L 339.109696 212.757663
+L 204.092428 212.757663
+z
+" clip-path="url(#p0648439731)" style="fill: #995028"/>
+   </g>
+   <g id="patch_11">
+    <path d="M 204.092428 216.463315
+L 399.088295 216.463315
+L 399.088295 233.756361
+L 204.092428 233.756361
+z
+" clip-path="url(#p0648439731)" style="fill: #246b7e"/>
+   </g>
+   <g id="patch_12">
+    <path d="M 204.092428 257.225494
+L 458.89584 257.225494
+L 458.89584 274.51854
+L 204.092428 274.51854
+z
+" clip-path="url(#p0648439731)" style="fill: #995028"/>
+   </g>
+   <g id="patch_13">
+    <path d="M 204.092428 278.224193
+L 506.381279 278.224193
+L 506.381279 295.517238
+L 204.092428 295.517238
+z
+" clip-path="url(#p0648439731)" style="fill: #246b7e"/>
+   </g>
+   <g id="matplotlib.axis_3">
+    <g id="xtick_7">
+     <g id="line2d_9"/>
+     <g id="text_10">
+      <text style="font-size: 10px; font-family: 'DejaVu Sans'; text-anchor: middle" x="204.092428" y="318.996635" transform="rotate(-0 204.092428 318.996635)">0.0</text>
+     </g>
+    </g>
+    <g id="xtick_8">
+     <g id="line2d_10"/>
+     <g id="text_11">
+      <text style="font-size: 10px; font-family: 'DejaVu Sans'; text-anchor: middle" x="276.881548" y="318.996635" transform="rotate(-0 276.881548 318.996635)">0.2</text>
+     </g>
+    </g>
+    <g id="xtick_9">
+     <g id="line2d_11"/>
+     <g id="text_12">
+      <text style="font-size: 10px; font-family: 'DejaVu Sans'; text-anchor: middle" x="349.670669" y="318.996635" transform="rotate(-0 349.670669 318.996635)">0.4</text>
+     </g>
+    </g>
+    <g id="xtick_10">
+     <g id="line2d_12"/>
+     <g id="text_13">
+      <text style="font-size: 10px; font-family: 'DejaVu Sans'; text-anchor: middle" x="422.45979" y="318.996635" transform="rotate(-0 422.45979 318.996635)">0.6</text>
+     </g>
+    </g>
+    <g id="xtick_11">
+     <g id="line2d_13"/>
+     <g id="text_14">
+      <text style="font-size: 10px; font-family: 'DejaVu Sans'; text-anchor: middle" x="495.248911" y="318.996635" transform="rotate(-0 495.248911 318.996635)">0.8</text>
+     </g>
+    </g>
+    <g id="xtick_12">
+     <g id="line2d_14"/>
+     <g id="text_15">
+      <text style="font-size: 10px; font-family: 'DejaVu Sans'; text-anchor: middle" x="568.038032" y="318.996635" transform="rotate(-0 568.038032 318.996635)">1.0</text>
+     </g>
+    </g>
+    <g id="text_16">
+     <text style="font-size: 10px; font-family: 'DejaVu Sans'; text-anchor: middle" x="406.546094" y="332.997416" transform="rotate(-0 406.546094 332.997416)">Mean Envoy duration per selected exchange (ms)</text>
+    </g>
+   </g>
+   <g id="matplotlib.axis_4">
+    <g id="ytick_3">
+     <g id="line2d_15"/>
+     <g id="text_17">
+      <text style="font-size: 10px; font-family: 'DejaVu Sans'; text-anchor: end" x="198.092428" y="218.409708" transform="rotate(-0 198.092428 218.409708)">All predecessors  (n=2,048)</text>
+     </g>
+    </g>
+    <g id="ytick_4">
+     <g id="line2d_16"/>
+     <g id="text_18">
+      <text style="font-size: 10px; font-family: 'DejaVu Sans'; text-anchor: end" x="198.092428" y="280.170585" transform="rotate(-0 198.092428 280.170585)">Late, header wait overlapped  (n=114)</text>
+     </g>
+    </g>
+   </g>
+   <g id="text_19">
+    <text style="font-size: 9px; font-family: 'DejaVu Sans'; text-anchor: start" x="343.298392" y="206.44903" transform="rotate(-0 343.298392 206.44903)">0.37</text>
+   </g>
+   <g id="text_20">
+    <text style="font-size: 9px; font-family: 'DejaVu Sans'; text-anchor: start" x="403.276992" y="227.447729" transform="rotate(-0 403.276992 227.447729)">0.54</text>
+   </g>
+   <g id="text_21">
+    <text style="font-size: 9px; font-family: 'DejaVu Sans'; text-anchor: start" x="463.084537" y="268.209908" transform="rotate(-0 463.084537 268.209908)">0.70</text>
+   </g>
+   <g id="text_22">
+    <text style="font-size: 9px; font-family: 'DejaVu Sans'; text-anchor: start" x="510.569975" y="289.208606" transform="rotate(-0 510.569975 289.208606)">0.83</text>
+   </g>
+   <g id="text_23">
+    <text style="font-weight: 700; font-size: 11px; font-family: 'DejaVu Sans'; text-anchor: start" x="204.092428" y="177.73005" transform="rotate(-0 204.092428 177.73005)">VeilGuard</text>
+   </g>
+  </g>
+  <g id="text_24">
+   <text style="font-weight: 700; font-size: 12px; font-family: 'DejaVu Sans'; text-anchor: middle" x="306" y="12.118365" transform="rotate(-0 306 12.118365)">Fresh mTLS at 550 requests/s · Envoy forwarding and upstream timing</text>
+  </g>
+ </g>
+ <defs>
+  <clipPath id="p72e80927c4">
+   <rect x="204.092428" y="41.702361" width="404.907333" height="121.668928"/>
+  </clipPath>
+  <clipPath id="p0648439731">
+   <rect x="204.092428" y="183.73005" width="404.907333" height="121.668928"/>
+  </clipPath>
+ </defs>
+</svg>

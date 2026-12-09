@@ -4,6 +4,12 @@ Release history and development changes. Dates use ISO 8601.
 
 ## Unreleased · Phase 2
 
+- Measured Envoy forwarding and upstream response times at 550 requests/s.
+  On the 114 VeilGuard exchanges whose header wait overlapped a late start,
+  means were 0.700 ms before forwarding and 0.831 ms upstream. Only one
+  observed pair met the load checks. All 8,192 timed exchanges passed.
+  [Envoy measurements and controls](docs/src/phase2-upstream-timing.md)
+
 - Measured the ordinary HTTPS path at 550 requests/s. Waiting for response
   headers accounted for 59.02% of VeilGuard's instrumented late-start
   overlap. All 8,192 timed exchanges passed. Six ordinary control pairs
