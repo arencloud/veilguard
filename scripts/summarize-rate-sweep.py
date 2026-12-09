@@ -153,6 +153,9 @@ def summarize_delay_phases(record, timed_client, phase_names, *, lane_field="cli
 
 def summarize_response_release(record):
     lanes = (("retained", "off"), ("retained", "spans"), ("diagnostic", "spans"), ("diagnostic", "joined"))
+    queue_timing = record["format"] == "veilguard.phase2.queue-callback/1"
+    if queue_timing:
+        lanes = (("retained", "spans"), ("rebuilt", "spans"), ("diagnostic", "spans"), ("diagnostic", "joined"))
     rounds = []
     for block in record["rounds"]:
         runs = {(r["build"], r["observation"]): r for r in block}
@@ -162,7 +165,9 @@ def summarize_response_release(record):
     if not rounds:
         raise ValueError("Empty response release comparison")
     result = {"observed": {}, "paired_effects": {}}
-    for lane in lanes[1:]:
+    for lane in lanes:
+        if lane[1] == "off":
+            continue
         data = {}
         for cohort in ("all", "at_or_above_post_receipt_p95"):
             groups = [r[lane]["completion"][cohort] for r in rounds]
@@ -172,6 +177,17 @@ def summarize_response_release(record):
             if lane[1] == "joined":
                 fields.extend(["response_evaluate", "approval_wait"])
                 summary["release_source"] = {s: sum(g["release_source"][s] for g in groups) for s in ("queue", "tick")}
+                if queue_timing:
+                    by_source = {}
+                    for source in ("queue", "tick"):
+                        rows = [g["by_source"][source] for g in groups]
+                        streams = sum(row["streams"] for row in rows)
+                        stats = {"streams": streams}
+                        if streams:
+                            stats.update({key.removesuffix("_us") + "_mean_us": round(sum(row[key] for row in rows) / streams, 3)
+                                          for key in rows[0] if key != "streams"})
+                        by_source[source] = stats
+                    summary["by_source"] = by_source
             for field in fields:
                 summary[field + "_mean_us"] = round(sum(g[field]["sum_us"] for g in groups) / count, 3)
             data[cohort] = summary
@@ -194,7 +210,7 @@ def summarize_response_release(record):
 
 
 def summarize(record):
-    if record["format"] == "veilguard.phase2.response-release/1":
+    if record["format"] in ("veilguard.phase2.response-release/1", "veilguard.phase2.queue-callback/1"):
         return summarize_response_release(record)
     if record["format"] == "veilguard.phase2.body-end/1":
         return summarize_delay_phases(record, "body_end_log", (), lane_field="observation")

@@ -57,7 +57,7 @@ impl Root {
         }
     }
 
-    fn check_pending(id: u32, slot: &Slot, _source: &'static str) {
+    fn check_pending(id: u32, slot: &Slot, _source: Release) {
         let Some(deadline) = slot.deadline.get() else {
             return;
         };
@@ -76,7 +76,7 @@ impl Root {
                 .as_ref()
                 .is_some_and(|binding| pair_matches(binding, response, false, State::Approved));
         #[cfg(all(feature = "lab-wakeup", feature = "lab-faults"))]
-        if _source == "queue" && !approved {
+        if matches!(_source, Release::Queue { .. }) && !approved {
             crate::wakeup::record_early_hint();
         }
         // Read this slot's clock after checking approval. A batch of pending
@@ -108,7 +108,7 @@ impl Root {
                 emit_event(response, Ok(()));
                 #[cfg(feature = "lab-timing")]
                 if let Some(sample) = timing {
-                    sample.record(response, _source);
+                    sample.record(response, _source.name());
                 }
             }
         }
@@ -222,9 +222,9 @@ impl RootContext for Root {
 
     #[cfg(feature = "lab-wakeup")]
     fn on_queue_ready(&mut self, token: u32) {
-        if self.wakeup.get() != Some(&Some(token)) {
+        let Some(source) = Release::for_queue(&self.wakeup, token) else {
             return;
-        }
+        };
         let Some(id) = crate::wakeup::next(token) else {
             return;
         };
@@ -232,7 +232,7 @@ impl RootContext for Root {
         if let Some(slot) = slot
             && slot.holding.get()
         {
-            Self::check_pending(id, &slot, "queue");
+            Self::check_pending(id, &slot, source);
             hostcalls::set_effective_context(self.id).expect("VG_CONTEXT");
         }
     }
@@ -247,7 +247,7 @@ impl RootContext for Root {
             .map(|(id, slot)| (*id, slot.clone()))
             .collect();
         for (id, slot) in pending {
-            Self::check_pending(id, &slot, "tick");
+            Self::check_pending(id, &slot, Release::Tick);
         }
         hostcalls::set_effective_context(self.id).expect("VG_CONTEXT");
         #[cfg(any(feature = "lab-hostcalls", feature = "lab-body-timing"))]
@@ -887,6 +887,37 @@ impl HttpContext for Http {
             self.deny(true, "response-rejected")
         } else {
             Action::Continue
+        }
+    }
+}
+
+#[derive(Clone, Copy)]
+pub(super) enum Release {
+    Tick,
+    #[cfg(feature = "lab-wakeup")]
+    Queue {
+        #[cfg(feature = "lab-queue-timing")]
+        entry_us: Option<u64>,
+    },
+}
+
+impl Release {
+    #[cfg(feature = "lab-wakeup")]
+    fn for_queue(queue: &crate::wakeup::Queue, token: u32) -> Option<Self> {
+        #[cfg(feature = "lab-queue-timing")]
+        let entry_us = crate::timing::now_us();
+        (queue.get() == Some(&Some(token))).then_some(Self::Queue {
+            #[cfg(feature = "lab-queue-timing")]
+            entry_us,
+        })
+    }
+
+    #[cfg(feature = "lab-timing")]
+    pub(super) fn name(self) -> &'static str {
+        match self {
+            Self::Tick => "tick",
+            #[cfg(feature = "lab-wakeup")]
+            Self::Queue { .. } => "queue",
         }
     }
 }

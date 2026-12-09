@@ -36,13 +36,25 @@ pub(super) struct Sample {
     wait_us: u64,
 }
 
-pub(super) fn at_release(response: bool, source: &str) -> Option<Sample> {
+#[cfg(feature = "lab-queue-timing")]
+const ENQUEUED: &str = "veilguard.bench.response_enqueued";
+
+#[cfg(feature = "lab-queue-timing")]
+pub(super) fn after_enqueue() {
+    if let Some(now) = now_us() {
+        let _ = hostcalls::set_property(vec![ENQUEUED], Some(&now.to_le_bytes()));
+    }
+}
+
+pub(super) fn at_release(response: bool, release: crate::adapter::Release) -> Option<Sample> {
     let now = now_us()?;
+    let source = release.name();
     let record = hostcalls::get_property(vec![key(response)]).ok()??;
     let (approved, elapsed) = record.split_at_checked(8)?;
+    let approved = u64::from_le_bytes(approved.try_into().ok()?);
     let sample = Sample {
         inspect_us: u64::from_le_bytes(elapsed.try_into().ok()?),
-        wait_us: now.checked_sub(u64::from_le_bytes(approved.try_into().ok()?))?,
+        wait_us: now.checked_sub(approved)?,
     };
     // A downstream observer in the synthetic lab reads these durations from
     // this stream. No request identifier or clock timestamp leaves the guest.
@@ -52,6 +64,18 @@ pub(super) fn at_release(response: bool, source: &str) -> Option<Sample> {
         "veilguard.bench.request_sample"
     };
     let value = format!("{} {} {source}", sample.inspect_us, sample.wait_us);
+    #[cfg(feature = "lab-queue-timing")]
+    let value = if response && let crate::adapter::Release::Queue { entry_us } = release {
+        let entry = entry_us?;
+        let bytes = hostcalls::get_property(vec![ENQUEUED]).ok()??;
+        let sent = u64::from_le_bytes(bytes.try_into().ok()?);
+        let before = sent.checked_sub(approved)?;
+        let delivery = entry.checked_sub(sent)?;
+        let callback = now.checked_sub(entry)?;
+        format!("{value} {before} {delivery} {callback}")
+    } else {
+        value
+    };
     let _ = hostcalls::set_property(vec![key], Some(value.as_bytes()));
     Some(sample)
 }

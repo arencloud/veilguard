@@ -114,3 +114,21 @@ class ResponseRelease(unittest.TestCase):
         lanes[-1] = lanes[0]
         with self.assertRaises(ValueError):
             report.summarize(record)
+
+    def test_queue_phases_reconcile_and_watchdogs_have_separate_denominators(self):
+        queue = b"1 2 15 18 2 5 1 11 queue 1 8 2\n"
+        tick = b"2 1 8 11 2 5 2 5 tick\n"
+        result = self.release.stream_stats(queue * 2 + tick * 18, 20, joined=True, queue_timing=True)
+        all_sources = result["all"]["by_source"]
+        self.assertEqual(all_sources["queue"], {"streams": 2, "approval_wait_us": 22, "post_receipt_us": 26,
+                                               "through_enqueue_us": 2, "delivery_us": 16, "callback_us": 4})
+        self.assertEqual(all_sources["tick"], {"streams": 18, "approval_wait_us": 90, "post_receipt_us": 108})
+        tail = result["at_or_above_post_receipt_p95"]["by_source"]
+        self.assertEqual(tail["tick"]["streams"], 0)
+        self.assertEqual(tail["queue"], all_sources["queue"])
+
+    def test_queue_sample_requires_three_bounded_durations_only_for_queue_releases(self):
+        for sample in (b"1 3 queue", b"1 3 queue 1 2 3", b"1 3 queue - 2 1", b"1 3 queue 0 3 0 extra",
+                       b"1 3 tick 1 2 0", b"1 3 other 1 2 0", b"1 3 queue 123456789 2 0"):
+            with self.subTest(sample=sample), self.assertRaises(ValueError):
+                self.release.release_sample(sample, True)

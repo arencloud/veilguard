@@ -51,7 +51,12 @@ pub(super) fn notify(response: bool) {
     {
         let (token, context) = address.split_at(4);
         let token = u32::from_le_bytes(token.try_into().expect("VG_TOKEN"));
-        let _ = hostcalls::enqueue_shared_queue(token, Some(context));
+        let sent = hostcalls::enqueue_shared_queue(token, Some(context));
+        #[cfg(feature = "lab-queue-timing")]
+        if response && sent.is_ok() {
+            crate::timing::after_enqueue();
+        }
+        let _ = sent;
     }
 }
 

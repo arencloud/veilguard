@@ -19,6 +19,7 @@ paired-filter = []
 replacement-probe = ["paired-filter"]
 # Local benchmark variants, built separately from the qualified mesh artifact.
 lab-timing = ["paired-filter"]
+lab-queue-timing = ["lab-wakeup", "lab-timing"]
 lab-hostcalls = ["lab-wakeup"]
 lab-body-timing = ["lab-wakeup"]
 lab-fast-poll = ["paired-filter"]
