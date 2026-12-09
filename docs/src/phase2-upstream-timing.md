@@ -88,11 +88,8 @@ Within rounds, observation shifted VeilGuard exchange p95 by a median
 filter, the response fields and client instrumentation. The sustained
 fresh-connection release gate remains open.
 
-The next comparison should measure the interval from Envoy receiving the
-first upstream response byte to sending the first downstream response
-byte. Recording numeric durations in the local proxy at stream completion
-would allow the ordinary client to run without timing headers or internal
-timestamps.
+The [stream-completion study](#how-long-does-envoy-take-to-start-sending-the-response-downstream)
+measures the next interval with the ordinary client and proxy-side timing.
 
 ## Reproduce the comparison
 
@@ -145,3 +142,75 @@ downstream byte**, retaining ties. All three interval means for that group
 use the same streams. Client latency and load qualification use the 256
 timed requests per proxy. Without per-request identifiers, the server
 groups and individual late client starts cannot be joined.
+
+### What did Envoy measure on the response path?
+
+Across 2,176 completed streams per observed proxy profile, the interval
+from the first upstream response byte to the first downstream byte averaged
+**0.204 ms with VeilGuard** and **0.014 ms on the plain router**. Its p95
+was higher with VeilGuard in every round. The median within-round p95
+difference was **+0.403 ms** across all eight pairs and **+0.377 ms**
+in the three pairs that met the load checks.
+
+| Proxy and stream selection | Streams | Before forwarding | Upstream to first response byte | First upstream to first downstream response byte | Total to first downstream byte |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Router, all | 2,176 | 0.194 ms | 0.452 ms | 0.014 ms | 0.660 ms |
+| VeilGuard, all | 2,176 | 0.370 ms | 0.521 ms | 0.204 ms | 1.096 ms |
+| Router, at or above total p95 | 120 | 0.435 ms | 1.299 ms | 0.016 ms | 1.750 ms |
+| VeilGuard, at or above total p95 | 120 | 0.854 ms | 1.226 ms | 0.413 ms | 2.494 ms |
+
+The table shows stream-weighted means. The upstream wait was the longest
+mean stage in the slow group on both proxies. VeilGuard also spent more
+time before forwarding and after the first upstream response byte arrived.
+The response interval can include receiving the rest of the upstream body,
+inspection, editing and releasing the response. The two byte boundaries
+alone cannot distinguish their contributions.
+
+![Three consecutive Envoy intervals, from initial request receipt to the first downstream response byte. The response stage averaged 0.413 ms in VeilGuard's slow group and 0.016 ms in the router's.](assets/stream-completion.svg)
+
+### What did the ordinary client observe?
+
+All **8,192 timed exchanges** returned the expected bytes. The 16 proxies
+with logging enabled produced exactly **4,352 numeric stream records**,
+including warmup. The ordinary client used identical request code in both
+configurations.
+
+| Completion logging | Qualifying pairs | Median added exchange p95 in qualifying pairs | Late router starts | Late VeilGuard starts | Throttled VeilGuard runs |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Off | 5/8 | −0.508 ms | 75 | 110 | 1/8 |
+| On | 3/8 | +0.544 ms | 78 | 88 | 0/8 |
+
+Across all eight attempted pairs, the client measured median added p95
+of +0.565 ms with logging off and +0.598 ms with logging on. Within each
+round, switching logging on shifted VeilGuard's client p95 by a median
++0.391 ms and the router's by −0.622 ms. The local paced study locates a
+repeatable response-path cost. The sustained fresh-connection release gate
+remains open.
+
+Next, record Envoy's **last upstream response byte** at stream completion.
+Measuring its position relative to the first downstream byte will show
+how much of the response interval elapses while upstream bytes are still
+arriving, and whether either proxy begins sending downstream before
+upstream reception finishes.
+
+### Reproduce the completion measurements
+
+Use the local Docker environment above. Both configurations run in one
+invocation to preserve the within-round comparisons.
+
+```sh
+set -e
+study="$PWD/tmp/stream-completion-replay"
+mkdir -p "$study/source/tmp"
+git archive 6a198f9 | tar -x -C "$study/source"
+(cd "$study/source" && bash scripts/build-wasm.sh --wakeup)
+.tools/host-tests/bin/python "$study/source/scripts/benchmark-connection-reuse.py" \
+  --stream-completion --queue-module "$study/source/dist/veilguard-wakeup.wasm" >"$study/results.json"
+python3 "$study/source/scripts/summarize-rate-sweep.py" "$study/results.json"
+```
+
+To inspect the saved aggregates, run
+
+```sh
+python3 scripts/summarize-rate-sweep.py tests/host/stream-completion.json
+```

@@ -4,6 +4,11 @@ Release history and development changes. Dates use ISO 8601.
 
 ## Unreleased · Phase 2
 
+- Measured the response path at stream completion with the ordinary HTTPS
+  client. VeilGuard averaged 0.204 ms from the first upstream response byte
+  to the first downstream byte, versus 0.014 ms on the router. All 8,192
+  timed exchanges passed. [Completion measurements](docs/src/phase2-upstream-timing.md#what-did-envoy-measure-on-the-response-path)
+
 - Measured Envoy forwarding and upstream response times at 550 requests/s.
   On the 114 VeilGuard exchanges whose header wait overlapped a late start,
   means were 0.700 ms before forwarding and 0.831 ms upstream. Only one

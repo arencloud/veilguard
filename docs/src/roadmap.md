@@ -168,9 +168,15 @@ client saw 156 late starts versus 77 on the control.
 At 550 requests/s, Envoy averaged 0.700 ms before forwarding and 0.831 ms
 from forwarding to the first upstream response byte on 114 selected
 VeilGuard exchanges. The ordering reversed in the only qualifying observed
-pair. Next, measure the interval from first upstream response byte to
-first downstream response byte using proxy-side completion timing.
+pair.
 [Envoy timing and controls](phase2-upstream-timing.md#which-interval-was-longer)
+
+At 550 requests/s, the first upstream to first downstream response byte
+averaged 0.204 ms with VeilGuard and 0.014 ms on the router. VeilGuard's
+paired p95 excess for this interval was 0.377 ms in the three qualifying
+observed pairs. Next, measure when the final upstream response byte arrives
+relative to the first downstream byte. The sustained gate remains open.
+[Stream-completion results](phase2-upstream-timing.md#what-did-envoy-measure-on-the-response-path)
 
 **Depends on:** proven callback, blocking, and memory semantics.
 
