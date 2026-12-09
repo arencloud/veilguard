@@ -186,9 +186,14 @@ receipt finished on every stream.
 On the 120 diagnostic streams at or above each round's post-receipt p95,
 policy evaluation averaged 12.3 µs, approval wait 594.3 µs and Envoy's
 post-receipt wait 664.0 µs. The queue released 119 of these responses.
-Next, time notification delivery and the holder callback separately. Keep
-the retained build and held-final-byte check as controls.
 [Response release measurements](phase2-response-release.md)
+
+On the 112 queue releases in the post-receipt tail of the callback study,
+the mean wait from enqueue to callback entry was 565.6 µs. The holder
+took 6.2 µs from entry to its pre-resume timestamp. Next, compare that
+delivery wait with one and two workers under the same one-CPU quota and
+report scheduled-load eligibility alongside throttling.
+[Queue callback study](phase2-response-release.md#where-does-the-queue-release-spend-its-time)
 
 **Depends on:** proven callback, blocking, and memory semantics.
 

@@ -91,11 +91,9 @@ logging. No pair qualified for the extra guest fields, so their effect on
 client latency at matched load remains unresolved. The approval wait grew
 from 99.2 µs across all joined streams to 594.3 µs in the tail. The release
 source counts alone cannot distinguish delay before the queue callback
-from work done inside it. The next experiment should time the interval
-from notification to callback entry and from entry to the holder's resume
-call, with watchdog releases reported separately. Keep the final-byte
-preflight and the retained build as controls. The sustained fresh-connection
-release gate still requires the ordinary router comparison.
+from work done inside it. The [callback measurements](#where-does-the-queue-release-spend-its-time)
+follow below. The sustained fresh-connection release gate still requires
+the ordinary router comparison.
 
 ## How to reproduce the comparison
 
@@ -121,4 +119,120 @@ To inspect the recorded aggregates from the repository root, run
 
 ```sh
 python3 scripts/summarize-rate-sweep.py tests/host/response-release.json
+```
+
+## Where does the queue release spend its time?
+
+A second diagnostic build reads the host clock at four points on an
+approved response. The same completion record carries the release source,
+the total approval wait and, for queue releases, the three durations below.
+
+| Interval | Starts | Ends |
+| --- | --- | --- |
+| Through enqueue | Inspector takes the existing approval timestamp just before publishing its decision | The notification enqueue hostcall returns successfully and the inspector reads the clock |
+| Awaiting callback | That post-enqueue timestamp | The holder enters the queue-ready callback, before checking the queue token or dequeuing the hint |
+| Inside callback | That callback-entry timestamp | The holder has selected the stream and verified approval, abort state and deadline, and takes its last timestamp before reporting the sample and calling resume |
+
+The callback interval excludes formatting and publishing the diagnostic sample
+and executing the resume hostcall. The delivery interval includes recording
+the enqueue timestamp and any delay before the host invokes the guest. It
+measures elapsed time and cannot distinguish worker scheduling from other
+work on the event loop.
+
+The parser checks that the three durations sum to the guest's approval wait
+on every queue release. A watchdog tick can release a stream independently.
+It contributes to the overall distribution and its own row. The three
+queue intervals are defined only for streams that the queue released.
+Absolute clock values stay in stream-local state or the callback stack.
+The report contains counts and elapsed-time aggregates.
+
+All four configurations wrote the six Envoy spans. The first used the
+retained Wasm. The second used an uninstrumented build from the new
+source, which compiled to different bytes. The third enabled the guest
+timers on the same source, and the fourth also wrote their durations into
+the completion record. Eight rounds balanced run order at 550 scheduled
+requests/s with the same 8 KiB fixture, four fresh-connection clients,
+two workers and one CPU. All three builds passed the blocked-request and
+held-final-byte preflights before scoring.
+
+### What happened on the slowest streams?
+
+**The longest queue releases spent most of their approval wait awaiting
+callback entry.** Of the 120 streams at or above their run's post-receipt
+p95, 112 were released by the queue. On those 112, an average **565.6 µs**
+elapsed between successful enqueue and callback entry, or **98.0%** of their
+577.2 µs mean approval wait. The callback took 6.2 µs to reach its
+pre-resume timestamp. Each row below weights streams equally.
+
+| Release source and selection | Streams | Through enqueue | Awaiting callback | Inside callback | Approval wait | Envoy post-receipt wait |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Queue, all | 2,108 | 4.9 µs | 84.8 µs | 5.9 µs | 95.6 µs | 154.0 µs |
+| Queue, post-receipt tail | 112 | 5.4 µs | 565.6 µs | 6.2 µs | 577.2 µs | 661.5 µs |
+| Watchdog, all | 68 | — | — | — | 115.6 µs | 169.1 µs |
+| Watchdog, post-receipt tail | 8 | — | — | — | 456.9 µs | 534.8 µs |
+
+![Mean queue approval wait grew from 95.6 µs overall to 577.2 µs in the tail. Almost all of the increase occurred before the callback began.](assets/queue-callback.svg)
+
+All 8,192 timed exchanges returned the expected edited bytes. Envoy began
+sending after full upstream receipt on all 8,704 observed streams, including
+warmup. The mean post-receipt waits were 141.4 µs on the retained build,
+143.1 µs on the uninstrumented rebuild, 162.6 µs with guest timing enabled
+and 154.5 µs with the guest fields included in the completion record.
+
+| Change, paired within each round | Pairs meeting load checks | Median client p95 delta, all pairs | Median client p95 delta, qualifying pairs | Median post-receipt p95 delta, qualifying pairs |
+| --- | ---: | ---: | ---: | ---: |
+| Retained to uninstrumented rebuild | 2/8 | +0.559 ms | −0.959 ms | −23.5 µs |
+| Enable guest timing on the rebuilt source | 2/8 | +0.297 ms | +0.181 ms | +51.5 µs |
+| Include guest fields in the completion record | 3/8 | −0.474 ms | −0.042 ms | +17.0 µs |
+
+Only two same-source build pairs met the load checks. Use the durations
+to locate the wait within the diagnostic, with the controls above showing
+how far client and server timings moved between runs. The sustained
+fresh-connection release gate remains open.
+
+The next experiment should compare one and two Envoy workers at the same
+one-CPU quota. Keep the fixture, scheduled load and full-body hold fixed.
+Measure enqueue-to-entry time alongside CPU throttling and report how
+many runs sustain the schedule at each worker count. This tests whether
+worker count changes the delivery wait that dominates the two-worker tail.
+
+### Reproduce the callback measurements
+
+Use the local Docker and Python setup above. Each build command runs in
+its own source checkout. The runner checks the three Wasm digests before
+starting traffic.
+
+```sh
+set -e
+study="$PWD/tmp/queue-callback-replay"
+mkdir -p "$study/prior/tmp" "$study/current/tmp"
+git archive 557ae48 | tar -x -C "$study/prior"
+git archive 8b412f6 | tar -x -C "$study/current"
+(cd "$study/prior" && bash scripts/build-wasm.sh --wakeup)
+(cd "$study/current" && bash scripts/build-wasm.sh --wakeup && bash scripts/build-wasm.sh --queue-timing)
+.tools/host-tests/bin/python "$study/current/scripts/benchmark-response-release.py" \
+  --retained "$study/prior/dist/veilguard-wakeup.wasm" \
+  --queue-control "$study/current/dist/veilguard-wakeup.wasm" \
+  --diagnostic "$study/current/dist/veilguard-queue-timing.wasm" >"$study/results.json"
+python3 "$study/current/scripts/summarize-rate-sweep.py" "$study/results.json"
+```
+
+To repeat the wire and privacy checks on the diagnostic module, keep the
+same shell and run
+
+```sh
+(cd "$study/current" && bash scripts/build-wasm.sh --queue-timing-faults)
+.tools/host-tests/bin/python "$study/current/scripts/test-policy-host.py" \
+  --variant queue-timing \
+  --image envoyproxy/envoy@sha256:8de97e654644827d62afdbf7e1d3dc9fee01a8690d410dd1c63a30dc6b6cecbb
+```
+
+The check requires the expected decision events and one bounded timing
+record per successful edit in the diagnostic build. It checks raw proxy
+output for synthetic privacy markers before parsing those events.
+
+To inspect the saved aggregates, run
+
+```sh
+python3 scripts/summarize-rate-sweep.py tests/host/queue-callback.json
 ```

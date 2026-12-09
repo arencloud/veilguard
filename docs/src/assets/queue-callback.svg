@@ -1,0 +1,202 @@
+<?xml version="1.0" encoding="utf-8" standalone="no"?>
+<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN"
+  "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
+<svg xmlns:xlink="http://www.w3.org/1999/xlink" width="576pt" height="230.4pt" viewBox="0 0 576 230.4" xmlns="http://www.w3.org/2000/svg" version="1.1">
+ <title>Queue delivery and callback time in the response approval wait</title>
+ <metadata>
+  <rdf:RDF xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:cc="http://creativecommons.org/ns#" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
+   <cc:Work>
+    <dc:type rdf:resource="http://purl.org/dc/dcmitype/StillImage"/>
+    <dc:title>Queue delivery and callback time in the response approval wait</dc:title>
+    <dc:format>image/svg+xml</dc:format>
+    <dc:creator>
+     <cc:Agent>
+      <dc:title>Matplotlib v3.11.2, https://matplotlib.org/</dc:title>
+     </cc:Agent>
+    </dc:creator>
+   </cc:Work>
+  </rdf:RDF>
+ </metadata>
+ <defs>
+  <style type="text/css">*{stroke-linejoin: round; stroke-linecap: butt}</style>
+ </defs>
+ <g id="figure_1">
+  <g id="patch_1">
+   <path d="M 0 230.4
+L 576 230.4
+L 576 0
+L 0 0
+z
+" style="fill: #f8fafc"/>
+  </g>
+  <g id="axes_1">
+   <g id="patch_2">
+    <path d="M 107.31899 197.398979
+L 572.99976 197.398979
+L 572.99976 41.702361
+L 107.31899 41.702361
+z
+" style="fill: #f8fafc"/>
+   </g>
+   <g id="patch_3">
+    <path d="M 107.31899 66.853353
+L 110.580132 66.853353
+L 110.580132 96.395788
+L 107.31899 96.395788
+z
+" clip-path="url(#pba404d76e9)" style="fill: #385471"/>
+   </g>
+   <g id="patch_4">
+    <path d="M 107.31899 146.697772
+L 110.93285 146.697772
+L 110.93285 176.240208
+L 107.31899 176.240208
+z
+" clip-path="url(#pba404d76e9)" style="fill: #385471"/>
+   </g>
+   <g id="patch_5">
+    <path d="M 110.580132 66.853353
+L 167.090376 66.853353
+L 167.090376 96.395788
+L 110.580132 96.395788
+z
+" clip-path="url(#pba404d76e9)" style="fill: #0b7976"/>
+   </g>
+   <g id="patch_6">
+    <path d="M 110.93285 146.697772
+L 488.071198 146.697772
+L 488.071198 176.240208
+L 110.93285 176.240208
+z
+" clip-path="url(#pba404d76e9)" style="fill: #0b7976"/>
+   </g>
+   <g id="patch_7">
+    <path d="M 167.090376 66.853353
+L 171.035618 66.853353
+L 171.035618 96.395788
+L 167.090376 96.395788
+z
+" clip-path="url(#pba404d76e9)" style="fill: #b26632"/>
+   </g>
+   <g id="patch_8">
+    <path d="M 488.071198 146.697772
+L 492.17913 146.697772
+L 492.17913 176.240208
+L 488.071198 176.240208
+z
+" clip-path="url(#pba404d76e9)" style="fill: #b26632"/>
+   </g>
+   <g id="matplotlib.axis_1">
+    <g id="xtick_1">
+     <g id="line2d_1"/>
+     <g id="text_1">
+      <text style="font-size: 10px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #20354a" x="107.31899" y="210.996635" transform="rotate(-0 107.31899 210.996635)">0</text>
+     </g>
+    </g>
+    <g id="xtick_2">
+     <g id="line2d_2"/>
+     <g id="text_2">
+      <text style="font-size: 10px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #20354a" x="173.995383" y="210.996635" transform="rotate(-0 173.995383 210.996635)">100</text>
+     </g>
+    </g>
+    <g id="xtick_3">
+     <g id="line2d_3"/>
+     <g id="text_3">
+      <text style="font-size: 10px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #20354a" x="240.671776" y="210.996635" transform="rotate(-0 240.671776 210.996635)">200</text>
+     </g>
+    </g>
+    <g id="xtick_4">
+     <g id="line2d_4"/>
+     <g id="text_4">
+      <text style="font-size: 10px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #20354a" x="307.348169" y="210.996635" transform="rotate(-0 307.348169 210.996635)">300</text>
+     </g>
+    </g>
+    <g id="xtick_5">
+     <g id="line2d_5"/>
+     <g id="text_5">
+      <text style="font-size: 10px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #20354a" x="374.024562" y="210.996635" transform="rotate(-0 374.024562 210.996635)">400</text>
+     </g>
+    </g>
+    <g id="xtick_6">
+     <g id="line2d_6"/>
+     <g id="text_6">
+      <text style="font-size: 10px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #20354a" x="440.700955" y="210.996635" transform="rotate(-0 440.700955 210.996635)">500</text>
+     </g>
+    </g>
+    <g id="xtick_7">
+     <g id="line2d_7"/>
+     <g id="text_7">
+      <text style="font-size: 10px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #20354a" x="507.377347" y="210.996635" transform="rotate(-0 507.377347 210.996635)">600</text>
+     </g>
+    </g>
+    <g id="text_8">
+     <text style="font-size: 10px; font-family: 'DejaVu Sans'; text-anchor: middle" x="340.159375" y="224.997416" transform="rotate(-0 340.159375 224.997416)">Mean approval wait, queue releases only (µs)</text>
+    </g>
+   </g>
+   <g id="matplotlib.axis_2">
+    <g id="ytick_1">
+     <g id="line2d_8"/>
+     <g id="text_9">
+      <text style="font-size: 10px; font-family: 'DejaVu Sans'; text-anchor: end; fill: #20354a" x="101.31899" y="85.423789" transform="rotate(-0 101.31899 85.423789)">All queue releases</text>
+     </g>
+    </g>
+    <g id="ytick_2">
+     <g id="line2d_9"/>
+     <g id="text_10">
+      <text style="font-size: 10px; font-family: 'DejaVu Sans'; fill: #20354a" transform="translate(11.31899 159.76733)">Queue releases in</text>
+      <text style="font-size: 10px; font-family: 'DejaVu Sans'; fill: #20354a" transform="translate(3.00024 171.770064)">the post-receipt tail</text>
+     </g>
+    </g>
+   </g>
+   <g id="text_11">
+    <text style="font-size: 10px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #20354a" x="176.035618" y="84.222227" transform="rotate(-0 176.035618 84.222227)">95.6 µs</text>
+   </g>
+   <g id="text_12">
+    <text style="font-size: 10px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #20354a" x="497.17913" y="164.066646" transform="rotate(-0 497.17913 164.066646)">577.2 µs</text>
+   </g>
+   <g id="legend_1">
+    <g id="patch_9">
+     <path d="M 115.41899 31.440251
+L 133.41899 31.440251
+L 133.41899 25.140251
+L 115.41899 25.140251
+z
+" style="fill: #385471"/>
+    </g>
+    <g id="text_13">
+     <text style="font-size: 9px; font-family: 'DejaVu Sans'; text-anchor: start" x="140.61899" y="31.440251" transform="rotate(-0 140.61899 31.440251)">Through enqueue</text>
+    </g>
+    <g id="patch_10">
+     <path d="M 238.247896 31.440251
+L 256.247896 31.440251
+L 256.247896 25.140251
+L 238.247896 25.140251
+z
+" style="fill: #0b7976"/>
+    </g>
+    <g id="text_14">
+     <text style="font-size: 9px; font-family: 'DejaVu Sans'; text-anchor: start" x="263.447896" y="31.440251" transform="rotate(-0 263.447896 31.440251)">Awaiting callback</text>
+    </g>
+    <g id="patch_11">
+     <path d="M 359.776021 31.440251
+L 377.776021 31.440251
+L 377.776021 25.140251
+L 359.776021 25.140251
+z
+" style="fill: #b26632"/>
+    </g>
+    <g id="text_15">
+     <text style="font-size: 9px; font-family: 'DejaVu Sans'; text-anchor: start" x="384.976021" y="31.440251" transform="rotate(-0 384.976021 31.440251)">Inside callback</text>
+    </g>
+   </g>
+  </g>
+  <g id="text_16">
+   <text style="font-weight: 700; font-size: 12px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #20354a" x="288" y="12.118365" transform="rotate(-0 288 12.118365)">Where does the response holder spend its approval wait?</text>
+  </g>
+ </g>
+ <defs>
+  <clipPath id="pba404d76e9">
+   <rect x="107.31899" y="41.702361" width="465.68077" height="155.696618"/>
+  </clipPath>
+ </defs>
+</svg>

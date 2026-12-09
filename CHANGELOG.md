@@ -4,6 +4,11 @@ Release history and development changes. Dates use ISO 8601.
 
 ## Unreleased · Phase 2
 
+- Split response approval wait at queue callback entry. The 112 queue
+  releases in the post-receipt tail averaged 565.6 µs waiting for the
+  callback and 6.2 µs inside it. All 8,192 timed exchanges passed.
+  [Queue timing and controls](docs/src/phase2-response-release.md#where-does-the-queue-release-spend-its-time)
+
 - Matched response policy and holder timings to Envoy's post-receipt wait
   on 2,176 synthetic streams at 550 requests/s. On the slowest 120,
   evaluation averaged 12.3 µs and approval wait averaged 594.3 µs.
