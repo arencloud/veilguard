@@ -115,3 +115,33 @@ To inspect the saved aggregates, run
 ```sh
 python3 scripts/summarize-rate-sweep.py tests/host/envoy-phases.json
 ```
+
+## How long does Envoy take to start sending the response downstream?
+
+The completion experiment uses the ordinary HTTPS client throughout.
+In each of eight rounds it sends fresh mTLS requests to four new proxies:
+the plain router and the retained VeilGuard build, each with completion
+logging on and off. Every run uses the two-worker, one-CPU budget and a
+schedule of 550 requests/s. The observed proxies write four integer
+microsecond durations per completed stream to a file inside their own
+local containers. The logger adds no fields to requests or responses.
+
+| Recorded interval | Envoy timing boundaries |
+| --- | --- |
+| Before forwarding upstream | `DS_RX_BEG` to `US_TX_BEG` |
+| Upstream to first response byte | `US_TX_BEG` to `US_RX_BEG` |
+| First upstream response byte to first downstream response byte | `US_RX_BEG` to `DS_TX_BEG` |
+| Total to first downstream response byte | `DS_RX_BEG` to `DS_TX_BEG` |
+
+After the client completes and the CPU counters are read, the runner stops
+the observed proxy, reads its flushed file and checks for exactly 272
+records. It verifies all four fields and reconciles the three consecutive
+intervals with the total on every stream, allowing up to 2 µs for
+independent truncation. Only counts, sums and quantiles are saved.
+
+The proxy statistics include all 16 warmup and 256 timed requests. A
+second group contains streams at or above the batch's p95 **total to first
+downstream byte**, retaining ties. All three interval means for that group
+use the same streams. Client latency and load qualification use the 256
+timed requests per proxy. Without per-request identifiers, the server
+groups and individual late client starts cannot be joined.

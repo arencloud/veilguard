@@ -41,3 +41,18 @@ class RateSweep(unittest.TestCase):
 
     def test_empty_subset_has_no_latency_estimate(self):
         self.assertEqual(report.paired_stats([]), {"pairs": 0})
+
+    def test_completion_tail_keeps_whole_streams_and_threshold_ties(self):
+        data = (b"3 4 2 10\n" * 17 + b"31 2 1 34\n" + b"1 2 30 34\n" + b"1 2 50 53\n")
+        result = bench.completion_stats(data, 20)
+        self.assertEqual(result["total_p95_us"], 34)
+        tail = result["at_or_above_total_p95"]
+        self.assertEqual(tail["streams"], 3)
+        self.assertEqual(tail["response_forward"]["sum_us"], 81)
+        self.assertEqual(tail["before_forward"]["sum_us"], 33)
+        self.assertEqual(result["all"]["response_forward"]["p95_us"], 30)
+
+    def test_completion_parser_rejects_missing_extra_and_inconsistent_fields(self):
+        for data in (b"", b"1 2 - 3", b"1 2 3 6 extra", b"1 2 3 5", b"1 2 3 9", b"1 2 3 6\n1 2 3 6"):
+            with self.subTest(data=data), self.assertRaises(ValueError):
+                bench.completion_stats(data, 1)

@@ -53,7 +53,7 @@ def removal_policy():
 
 
 def start_proxy(lab, module, profile, size, policy, *, observer=None, cpu_period_us=None,
-                log_decisions=True, workers=2, cpuset=None, fault_role=None):
+                log_decisions=True, workers=2, cpuset=None, fault_role=None, access_log=None):
     configs = [
         paired.policy(
             role,
@@ -91,6 +91,7 @@ def start_proxy(lab, module, profile, size, policy, *, observer=None, cpu_period
         cpu_limit=1,
         cpu_period_us=cpu_period_us,
         cpuset=cpuset,
+        access_log=access_log,
         wasm_info=profile in schemas and log_decisions,
         listener_buffer_bytes=max(8192, size),
     )

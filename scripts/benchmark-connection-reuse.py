@@ -6,6 +6,7 @@ import hashlib
 import http.client
 import importlib.util
 import json
+import re
 from pathlib import Path
 import sys
 import time
@@ -83,6 +84,62 @@ def measure_block(lab, module, index, rate, *, attribute_delay=False):
     return row
 
 
+COMPLETION_FILE = "/tmp/veilguard-stream-times.us"
+COMPLETION_SPANS = {
+    "before_forward": ("DS_RX_BEG", "US_TX_BEG"),
+    "upstream_first_byte": ("US_TX_BEG", "US_RX_BEG"),
+    "response_forward": ("US_RX_BEG", "DS_TX_BEG"),
+    "to_downstream_first_byte": ("DS_RX_BEG", "DS_TX_BEG"),
+}
+
+
+def completion_logger():
+    fields = [f"%COMMON_DURATION({begin}:{end}:us)%" for begin, end in COMPLETION_SPANS.values()]
+    return {"name": "envoy.access_loggers.file", "typed_config": {
+        "@type": "type.googleapis.com/envoy.extensions.access_loggers.file.v3.FileAccessLog",
+        "path": COMPLETION_FILE, "log_format": {"text_format_source": {"inline_string": " ".join(fields) + "\n"}},
+    }}
+
+
+def completion_stats(data, expected):
+    lines = data.splitlines()
+    if not expected or len(lines) != expected:
+        raise ValueError("Incomplete completion timing batch")
+    rows = []
+    for line in lines:
+        if not re.fullmatch(rb"[0-9]{1,8}(?: [0-9]{1,8}){3}", line):
+            raise ValueError("Missing or invalid completion timing")
+        values = tuple(map(int, line.split()))
+        # Formatting each elapsed duration independently truncates fractions of a microsecond.
+        if not 0 <= values[-1] - sum(values[:-1]) <= 2:
+            raise ValueError("Completion spans do not reconcile")
+        rows.append(values)
+    rank = max(1, expected * 95 // 100)
+    threshold = sorted(row[-1] for row in rows)[rank - 1]
+    result = {"total_p95_us": threshold}
+    for group, cohort in (("all", rows), ("at_or_above_total_p95", [r for r in rows if r[-1] >= threshold])):
+        stats = {"streams": len(cohort)}
+        for index, field in enumerate(COMPLETION_SPANS):
+            values = sorted(r[index] for r in cohort)
+            stats[field] = {"sum_us": sum(values), "p95_us": values[max(1, len(values) * 95 // 100) - 1]}
+        result[group] = stats
+    return result
+
+
+def collect_completions(lab, port):
+    counters = connection_counts(lab, port)
+    name = lab.proxy_names[port]
+    # Flush on orderly shutdown after the client schedule and CPU counter snapshots.
+    lab.docker("stop", "--time", "5", name)
+    local = lab.temp / (name + "-stream-times.us")
+    lab.docker("cp", name + ":" + COMPLETION_FILE, local)
+    try:
+        stats = completion_stats(local.read_bytes(), counters["downstream_requests"])
+    finally:
+        local.unlink(missing_ok=True)
+    return dict(counters, completion=stats)
+
+
 def measure_delay_phases(lab, module, index, timed_client="phase_timed"):
     lanes = (("router", "ordinary"), ("retained", "ordinary"), ("router", timed_client), ("retained", timed_client))
     exchanges = profile.WARMUP + profile.COUNT
@@ -90,18 +147,23 @@ def measure_delay_phases(lab, module, index, timed_client="phase_timed"):
     for shift in (0, 1, 3, 2):
         proxy, client = lanes[(index + shift) % 4]
         print(f"Round {index + 1}, 550 requests/s, {proxy} {client}", file=sys.stderr, flush=True)
-        result = worker.measure(lab, module, proxy, False, throttling=True, collect=connection_counts,
-                                scheduled_rate=550, attribute_delay=True, client_timing=client)
+        log_streams = client == "completion_log"
+        result = worker.measure(lab, module, proxy, False, throttling=True,
+                                collect=collect_completions if log_streams else connection_counts,
+                                scheduled_rate=550, attribute_delay=True, client_timing="ordinary" if log_streams else client,
+                                access_log=completion_logger() if log_streams else None)
         assert all(result[key] == exchanges for key in
                    ("upstream_connections", "upstream_requests", "downstream_connections", "downstream_requests"))
-        row.append(dict(profile=proxy, client=client, **result))
+        mode = {"observation": client} if timed_client == "completion_log" else {"client": client}
+        row.append(dict(profile=proxy, **mode, **result))
     return row
 
 
-def run(module, matched_rate=False, rate_sweep=False, start_delay=False, delay_phases=False, http_phases=False, envoy_phases=False):
+def run(module, matched_rate=False, rate_sweep=False, start_delay=False, delay_phases=False, http_phases=False, envoy_phases=False, stream_completion=False):
     rate = 200 if matched_rate else None
     phase_studies = [(delay_phases, "phase_timed", "delay-phases"), (http_phases, "http_timed", "http-phases"),
-                     (envoy_phases, "envoy_timed", "envoy-phases")]
+                     (envoy_phases, "envoy_timed", "envoy-phases"),
+                     (stream_completion, "completion_log", "stream-completion")]
     selected = next(((client, name) for enabled, client, name in phase_studies if enabled), None)
     pin = json.loads((host.ROOT / "tests/host/throttle-phases.json").read_bytes())
     digest = hashlib.sha256(module.read_bytes()).hexdigest()
@@ -160,6 +222,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--queue-module", type=Path, required=True)
     pacing = parser.add_mutually_exclusive_group()
+    pacing.add_argument("--stream-completion", action="store_true", help="Measure the first upstream to first downstream response byte on completion")
     pacing.add_argument("--envoy-phases", action="store_true", help="Measure Envoy pre-forward and upstream times at 550 requests/s")
     pacing.add_argument("--http-phases", action="store_true", help="Time ordinary HTTPS request writes and response headers at 550 requests/s")
     pacing.add_argument("--delay-phases", action="store_true", help="Split preceding fresh exchanges into TCP, TLS and HTTP at 550 requests/s")
@@ -167,4 +230,4 @@ if __name__ == "__main__":
     pacing.add_argument("--rate-sweep", action="store_true", help="Compare 300, 450 and 600 requests/s in each round")
     pacing.add_argument("--matched-rate", action="store_true", help="Schedule 200 requests/s for all four profiles")
     args = parser.parse_args()
-    print(json.dumps(run(args.queue_module, args.matched_rate, args.rate_sweep, args.start_delay, args.delay_phases, args.http_phases, args.envoy_phases), indent=2))
+    print(json.dumps(run(args.queue_module, args.matched_rate, args.rate_sweep, args.start_delay, args.delay_phases, args.http_phases, args.envoy_phases, args.stream_completion), indent=2))
