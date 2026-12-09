@@ -4,6 +4,12 @@ Release history and development changes. Dates use ISO 8601.
 
 ## Unreleased · Phase 2
 
+- Matched response policy and holder timings to Envoy's post-receipt wait
+  on 2,176 synthetic streams at 550 requests/s. On the slowest 120,
+  evaluation averaged 12.3 µs and approval wait averaged 594.3 µs.
+  Both builds passed the held-final-byte check.
+  [Response release study](docs/src/phase2-response-release.md)
+
 - Verified the order of the last upstream and first downstream response
   bytes using a held-byte preflight and 4,352 observed streams. At 550
   requests/s, VeilGuard averaged 141.2 µs after upstream completion before

@@ -283,12 +283,9 @@ pairs and eight observed pairs were within 2 ms across those attempts.
 The small qualifying subsets limit the end-to-end comparison. The
 sustained fresh-connection release gate remains open.
 
-The next experiment should use the existing diagnostic Wasm timings to
-measure response policy evaluation and the wait for the holder to release
-the response on the same streams as the post-receipt measurement. Compare
-with the retained build at the same load. This will help identify which
-part of the measured 141.2 µs is worth optimizing while preserving the
-full-body approval check.
+The [response release study](phase2-response-release.md) compares policy
+evaluation and the wait for approval with Envoy's post-receipt wait on
+the same streams. Both builds repeat the held-final-byte check.
 
 ### Reproduce the final-byte comparison
 

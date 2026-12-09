@@ -180,9 +180,15 @@ observed pairs. The sustained gate remains open.
 At 550 requests/s, all 2,176 observed VeilGuard streams started downstream
 after upstream reception finished. The mean wait after receipt was 141.2 µs,
 or 67.06% of the forwarding interval. The router started downstream before
-receipt finished on every stream. Next, compare response evaluation and
-holder release timings with the measured post-receipt wait.
+receipt finished on every stream.
 [Final-byte measurements](phase2-upstream-timing.md#how-much-time-elapsed-after-the-last-upstream-byte)
+
+On the 120 diagnostic streams at or above each round's post-receipt p95,
+policy evaluation averaged 12.3 µs, approval wait 594.3 µs and Envoy's
+post-receipt wait 664.0 µs. The queue released 119 of these responses.
+Next, time notification delivery and the holder callback separately. Keep
+the retained build and held-final-byte check as controls.
+[Response release measurements](phase2-response-release.md)
 
 **Depends on:** proven callback, blocking, and memory semantics.
 
