@@ -1,0 +1,290 @@
+<?xml version="1.0" encoding="utf-8" standalone="no"?>
+<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN"
+  "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
+<svg xmlns:xlink="http://www.w3.org/1999/xlink" width="612pt" height="313.2pt" viewBox="0 0 612 313.2" xmlns="http://www.w3.org/2000/svg" version="1.1">
+ <title>Preceding exchange duration and its overlap with late starts</title>
+ <metadata>
+  <rdf:RDF xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:cc="http://creativecommons.org/ns#" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
+   <cc:Work>
+    <dc:type rdf:resource="http://purl.org/dc/dcmitype/StillImage"/>
+    <dc:title>Preceding exchange duration and its overlap with late starts</dc:title>
+    <dc:format>image/svg+xml</dc:format>
+    <dc:creator>
+     <cc:Agent>
+      <dc:title>Matplotlib v3.11.2, https://matplotlib.org/</dc:title>
+     </cc:Agent>
+    </dc:creator>
+   </cc:Work>
+  </rdf:RDF>
+ </metadata>
+ <defs>
+  <style type="text/css">*{stroke-linejoin: round; stroke-linecap: butt}</style>
+ </defs>
+ <g id="figure_1">
+  <g id="patch_1">
+   <path d="M 0 313.2
+L 612 313.2
+L 612 0
+L 0 0
+z
+" style="fill: #f8fafc"/>
+  </g>
+  <g id="axes_1">
+   <g id="patch_2">
+    <path d="M 145.01274 151.271328
+L 599.45601 151.271328
+L 599.45601 42.702439
+L 145.01274 42.702439
+z
+" style="fill: #f8fafc"/>
+   </g>
+   <g id="patch_3">
+    <path d="M 145.01274 47.637388
+L 161.334544 47.637388
+L 161.334544 83.067795
+L 145.01274 83.067795
+z
+" clip-path="url(#pd0c30e479b)" style="fill: #9d512d"/>
+   </g>
+   <g id="patch_4">
+    <path d="M 145.01274 110.905972
+L 158.418214 110.905972
+L 158.418214 146.336379
+L 145.01274 146.336379
+z
+" clip-path="url(#pd0c30e479b)" style="fill: #9d512d"/>
+   </g>
+   <g id="patch_5">
+    <path d="M 161.334544 47.637388
+L 397.046154 47.637388
+L 397.046154 83.067795
+L 161.334544 83.067795
+z
+" clip-path="url(#pd0c30e479b)" style="fill: #236474"/>
+   </g>
+   <g id="patch_6">
+    <path d="M 158.418214 110.905972
+L 360.96388 110.905972
+L 360.96388 146.336379
+L 158.418214 146.336379
+z
+" clip-path="url(#pd0c30e479b)" style="fill: #236474"/>
+   </g>
+   <g id="patch_7">
+    <path d="M 397.046154 47.637388
+L 599.45601 47.637388
+L 599.45601 83.067795
+L 397.046154 83.067795
+z
+" clip-path="url(#pd0c30e479b)" style="fill: #b6cadd"/>
+   </g>
+   <g id="patch_8">
+    <path d="M 360.96388 110.905972
+L 599.45601 110.905972
+L 599.45601 146.336379
+L 360.96388 146.336379
+z
+" clip-path="url(#pd0c30e479b)" style="fill: #b6cadd"/>
+   </g>
+   <g id="matplotlib.axis_1">
+    <g id="xtick_1">
+     <g id="line2d_1"/>
+    </g>
+    <g id="xtick_2">
+     <g id="line2d_2"/>
+    </g>
+    <g id="xtick_3">
+     <g id="line2d_3"/>
+    </g>
+    <g id="xtick_4">
+     <g id="line2d_4"/>
+    </g>
+    <g id="xtick_5">
+     <g id="line2d_5"/>
+    </g>
+    <g id="xtick_6">
+     <g id="line2d_6"/>
+    </g>
+   </g>
+   <g id="matplotlib.axis_2">
+    <g id="ytick_1">
+     <g id="line2d_7"/>
+     <g id="text_1">
+      <text style="font-size: 10px; font-family: 'DejaVu Sans'; text-anchor: end" x="139.01274" y="69.15181" transform="rotate(-0 139.01274 69.15181)">Whole preceding exchange</text>
+     </g>
+    </g>
+    <g id="ytick_2">
+     <g id="line2d_8"/>
+     <g id="text_2">
+      <text style="font-size: 10px; font-family: 'DejaVu Sans'; text-anchor: end" x="139.01274" y="132.420394" transform="rotate(-0 139.01274 132.420394)">Portion overlapping delay</text>
+     </g>
+    </g>
+   </g>
+   <g id="text_3">
+    <text style="font-weight: 700; font-size: 11px; font-family: 'DejaVu Sans'; text-anchor: start" x="145.01274" y="36.702439" transform="rotate(-0 145.01274 36.702439)">Plain router</text>
+   </g>
+   <g id="legend_1">
+    <g id="patch_9">
+     <path d="M 270.043354 32.440329
+L 288.043354 32.440329
+L 288.043354 26.140329
+L 270.043354 26.140329
+z
+" style="fill: #9d512d"/>
+    </g>
+    <g id="text_4">
+     <text style="font-size: 9px; font-family: 'DejaVu Sans'; text-anchor: start" x="295.243354" y="32.440329" transform="rotate(-0 295.243354 32.440329)">TCP setup</text>
+    </g>
+    <g id="patch_10">
+     <path d="M 357.956479 32.440329
+L 375.956479 32.440329
+L 375.956479 26.140329
+L 357.956479 26.140329
+z
+" style="fill: #236474"/>
+    </g>
+    <g id="text_5">
+     <text style="font-size: 9px; font-family: 'DejaVu Sans'; text-anchor: start" x="383.156479" y="32.440329" transform="rotate(-0 383.156479 32.440329)">TLS handshake</text>
+    </g>
+    <g id="patch_11">
+     <path d="M 469.21476 32.440329
+L 487.21476 32.440329
+L 487.21476 26.140329
+L 469.21476 26.140329
+z
+" style="fill: #b6cadd"/>
+    </g>
+    <g id="text_6">
+     <text style="font-size: 9px; font-family: 'DejaVu Sans'; text-anchor: start" x="494.41476" y="32.440329" transform="rotate(-0 494.41476 32.440329)">Post-handshake HTTP</text>
+    </g>
+   </g>
+  </g>
+  <g id="axes_2">
+   <g id="patch_12">
+    <path d="M 145.01274 280.198979
+L 599.45601 280.198979
+L 599.45601 171.630089
+L 145.01274 171.630089
+z
+" style="fill: #f8fafc"/>
+   </g>
+   <g id="patch_13">
+    <path d="M 145.01274 176.565039
+L 157.550359 176.565039
+L 157.550359 211.995446
+L 145.01274 211.995446
+z
+" clip-path="url(#p0a81458aa6)" style="fill: #9d512d"/>
+   </g>
+   <g id="patch_14">
+    <path d="M 145.01274 239.833622
+L 145.01274 239.833622
+L 145.01274 275.264029
+L 145.01274 275.264029
+z
+" clip-path="url(#p0a81458aa6)" style="fill: #9d512d"/>
+   </g>
+   <g id="patch_15">
+    <path d="M 157.550359 176.565039
+L 392.196329 176.565039
+L 392.196329 211.995446
+L 157.550359 211.995446
+z
+" clip-path="url(#p0a81458aa6)" style="fill: #236474"/>
+   </g>
+   <g id="patch_16">
+    <path d="M 145.01274 239.833622
+L 185.09156 239.833622
+L 185.09156 275.264029
+L 145.01274 275.264029
+z
+" clip-path="url(#p0a81458aa6)" style="fill: #236474"/>
+   </g>
+   <g id="patch_17">
+    <path d="M 392.196329 176.565039
+L 599.45601 176.565039
+L 599.45601 211.995446
+L 392.196329 211.995446
+z
+" clip-path="url(#p0a81458aa6)" style="fill: #b6cadd"/>
+   </g>
+   <g id="patch_18">
+    <path d="M 185.09156 239.833622
+L 599.45601 239.833622
+L 599.45601 275.264029
+L 185.09156 275.264029
+z
+" clip-path="url(#p0a81458aa6)" style="fill: #b6cadd"/>
+   </g>
+   <g id="matplotlib.axis_3">
+    <g id="xtick_7">
+     <g id="line2d_9"/>
+     <g id="text_7">
+      <text style="font-size: 10px; font-family: 'DejaVu Sans'; text-anchor: middle" x="145.01274" y="293.796635" transform="rotate(-0 145.01274 293.796635)">0</text>
+     </g>
+    </g>
+    <g id="xtick_8">
+     <g id="line2d_10"/>
+     <g id="text_8">
+      <text style="font-size: 10px; font-family: 'DejaVu Sans'; text-anchor: middle" x="235.901394" y="293.796635" transform="rotate(-0 235.901394 293.796635)">20</text>
+     </g>
+    </g>
+    <g id="xtick_9">
+     <g id="line2d_11"/>
+     <g id="text_9">
+      <text style="font-size: 10px; font-family: 'DejaVu Sans'; text-anchor: middle" x="326.790048" y="293.796635" transform="rotate(-0 326.790048 293.796635)">40</text>
+     </g>
+    </g>
+    <g id="xtick_10">
+     <g id="line2d_12"/>
+     <g id="text_10">
+      <text style="font-size: 10px; font-family: 'DejaVu Sans'; text-anchor: middle" x="417.678702" y="293.796635" transform="rotate(-0 417.678702 293.796635)">60</text>
+     </g>
+    </g>
+    <g id="xtick_11">
+     <g id="line2d_13"/>
+     <g id="text_11">
+      <text style="font-size: 10px; font-family: 'DejaVu Sans'; text-anchor: middle" x="508.567356" y="293.796635" transform="rotate(-0 508.567356 293.796635)">80</text>
+     </g>
+    </g>
+    <g id="xtick_12">
+     <g id="line2d_14"/>
+     <g id="text_12">
+      <text style="font-size: 10px; font-family: 'DejaVu Sans'; text-anchor: middle" x="599.45601" y="293.796635" transform="rotate(-0 599.45601 293.796635)">100</text>
+     </g>
+    </g>
+    <g id="text_13">
+     <text style="font-size: 10px; font-family: 'DejaVu Sans'; text-anchor: middle" x="372.234375" y="307.797416" transform="rotate(-0 372.234375 307.797416)">Share of measured time (%)</text>
+    </g>
+   </g>
+   <g id="matplotlib.axis_4">
+    <g id="ytick_3">
+     <g id="line2d_15"/>
+     <g id="text_14">
+      <text style="font-size: 10px; font-family: 'DejaVu Sans'; text-anchor: end" x="139.01274" y="198.079461" transform="rotate(-0 139.01274 198.079461)">Whole preceding exchange</text>
+     </g>
+    </g>
+    <g id="ytick_4">
+     <g id="line2d_16"/>
+     <g id="text_15">
+      <text style="font-size: 10px; font-family: 'DejaVu Sans'; text-anchor: end" x="139.01274" y="261.348045" transform="rotate(-0 139.01274 261.348045)">Portion overlapping delay</text>
+     </g>
+    </g>
+   </g>
+   <g id="text_16">
+    <text style="font-weight: 700; font-size: 11px; font-family: 'DejaVu Sans'; text-anchor: start" x="145.01274" y="165.630089" transform="rotate(-0 145.01274 165.630089)">VeilGuard</text>
+   </g>
+  </g>
+  <g id="text_17">
+   <text style="font-weight: 700; font-size: 13px; font-family: 'DejaVu Sans'; text-anchor: middle" x="306" y="12.878209" transform="rotate(-0 306 12.878209)">Fresh mTLS at 550 requests/s · starts at least one slot late</text>
+  </g>
+ </g>
+ <defs>
+  <clipPath id="pd0c30e479b">
+   <rect x="145.01274" y="42.702439" width="454.44327" height="108.568889"/>
+  </clipPath>
+  <clipPath id="p0a81458aa6">
+   <rect x="145.01274" y="171.630089" width="454.44327" height="108.568889"/>
+  </clipPath>
+ </defs>
+</svg>

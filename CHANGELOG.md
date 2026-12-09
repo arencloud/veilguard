@@ -4,6 +4,12 @@ Release history and development changes. Dates use ISO 8601.
 
 ## Unreleased · Phase 2
 
+- Split late-start overlap at 550 requests/s into TCP setup, TLS handshake
+  and HTTP. HTTP accounted for 91.18% of overlap on phase-timed VeilGuard
+  runs. The ordinary client saw 254 late starts and the phase-timed client
+  saw 47. All 8,192 timed exchanges passed.
+  [Phase attribution and controls](docs/src/phase2-rate-sweep.md#where-did-the-late-start-overlap-fall)
+
 - Measured start delay at 500 and 550 requests/s. All 16,384 timed
   exchanges passed. At 550, 87.88% of the total delay for fresh VeilGuard
   starts at least one slot late elapsed during the preceding exchange.

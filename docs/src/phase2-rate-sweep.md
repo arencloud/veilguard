@@ -170,11 +170,9 @@ Fresh VeilGuard runs recorded one throttled period out of 56 at 500 requests/s
 reused profiles recorded zero. These counters cover whole batches, so an
 individual late start cannot be attributed to throttling from these counts.
 
-The sustained fresh-connection release gate remains open. Next, split
-the preceding exchange at 550 requests/s into TCP setup, TLS handshake
-and post-handshake HTTP. Intersect each phase with the late-start window
-and compare with runs using the ordinary client to measure how the extra
-timing affects the result.
+The [phase comparison](#which-phase-of-a-fresh-exchange-overlaps-the-next-late-start)
+locates this overlap within the preceding exchange. The sustained
+fresh-connection release gate remains open.
 
 ### Reproduce the start-delay measurements
 
@@ -224,3 +222,72 @@ preceding phase, allowing comparison with its share of total exchange
 time. Because the deadline can arrive partway through an exchange, its
 last phase can occupy most of the overlap even when an earlier phase
 took longer.
+
+### Where did the late-start overlap fall?
+
+**Post-handshake HTTP accounted for 91.18% of the measured VeilGuard
+overlap.** All 47 starts at least one slot late overlapped HTTP on the
+same client's previous exchange. Twelve also overlapped TLS. None
+overlapped TCP setup. HTTP accounted for the largest share in every
+phase-timed VeilGuard round and for 87.92% of the overlap in the four
+rounds where the phase-timed router and VeilGuard both met the load checks.
+
+| Phase-timed proxy | Late starts out of 2,048 | In-flight overlap | TCP share | TLS share | HTTP share |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Plain router | 185 | 1,265.39 ms | 2.95% | 44.57% | 52.48% |
+| VeilGuard | 47 | 133.97 ms | 0.00% | 8.82% | 91.18% |
+
+TLS occupied 51.6% of the *whole* preceding VeilGuard exchange time in
+this cohort. HTTP occupied 45.6%. The next request's deadline often fell
+after TLS had finished, leaving HTTP at the end of the overlap window.
+These client-side intervals include work in the client, proxy, transport
+and fixture. They cannot isolate the time spent inside the Wasm filter.
+
+![For the same preceding exchanges, the router spent 44.5% of whole exchange time and 52.5% of overlap in HTTP. VeilGuard spent 45.6% of whole exchange time and 91.2% of overlap in HTTP.](assets/delay-phases.svg)
+
+### Did phase timing change the workload?
+
+All **8,192 timed exchanges** returned the expected bytes. On the ordinary
+client, five of eight router–VeilGuard pairs qualified and their median
+added p95 was **+0.324 ms**. All five met the 2 ms target. Across all
+eight ordinary pairs the median was +1.123 ms, with seven within target.
+
+| Client | Qualifying router–VeilGuard pairs | Median added p95 in qualifying pairs | Late router starts | Late VeilGuard starts | Throttled VeilGuard runs |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Ordinary | 5/8 | +0.324 ms | 36 | 254 | 3/8 |
+| Phase-timed | 4/8 | +0.032 ms | 185 | 47 | 0/8 |
+
+Comparing client methods within each round, the phase-timed client shifted
+VeilGuard exchange p95 by a median −0.763 ms and router p95 by +0.126 ms.
+Median paired throughput shifts were +0.31 and −0.33 requests/s respectively.
+The change in late-start counts and throttling limits how far the measured
+phase distribution can be generalized to the ordinary client.
+
+The sustained fresh-connection release gate remains open. Next, keep the
+ordinary HTTPS connection path and timestamp request-write completion and
+response-header arrival. These boundaries separate waiting for headers
+from reading the body and closing the connection. Matched runs without
+the additional timestamps will show whether the ordinary tail is
+preserved.
+
+### Reproduce the phase comparison
+
+Use the local Docker setup above and run both client methods in the same
+invocation to preserve the balanced run order.
+
+```sh
+set -e
+study="$PWD/tmp/delay-phases-replay"
+mkdir -p "$study/source/tmp"
+git archive b69e355 | tar -x -C "$study/source"
+(cd "$study/source" && bash scripts/build-wasm.sh --wakeup)
+.tools/host-tests/bin/python "$study/source/scripts/benchmark-connection-reuse.py" \
+  --delay-phases --queue-module "$study/source/dist/veilguard-wakeup.wasm" >"$study/results.json"
+python3 "$study/source/scripts/summarize-rate-sweep.py" "$study/results.json"
+```
+
+To inspect the aggregate measurements from this run, use
+
+```sh
+python3 scripts/summarize-rate-sweep.py tests/host/delay-phases.json
+```

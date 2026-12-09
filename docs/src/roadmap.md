@@ -151,8 +151,14 @@ At 500 and 550 requests/s, five fresh pairs qualified at each rate.
 Median added p95 was 0.525 ms and 0.901 ms respectively. At 550, all
 183 fresh VeilGuard starts at least one slot late overlapped the previous
 exchange during their delay, accounting for 87.88% of their total delay.
-Next, measure which phase of that exchange overlaps the delay at 550.
 [Start-delay results](phase2-rate-sweep.md#what-held-up-the-fresh-clients)
+
+At 550 requests/s, post-handshake HTTP accounted for 91.18% of VeilGuard's
+measured late-start overlap. The phase-timed client had 47 late starts
+and zero throttled VeilGuard runs, versus 254 and three with the ordinary
+client. Next, split the ordinary HTTPS path at request-write completion
+and response-header arrival, with ordinary controls.
+[Phase attribution and control results](phase2-rate-sweep.md#where-did-the-late-start-overlap-fall)
 
 **Depends on:** proven callback, blocking, and memory semantics.
 
