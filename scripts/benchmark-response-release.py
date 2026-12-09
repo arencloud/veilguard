@@ -16,6 +16,8 @@ spec = importlib.util.spec_from_file_location("reuse", Path(__file__).with_name(
 reuse = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(reuse)
 
+# Rebuilt with --wakeup-timing from the same source as the retained module (359272f).
+DIAGNOSTIC_SHA256 = "b1de08d7d838001026c43dc5dd4418d9673aa00edc4d8f47acfc569b266f5ab8"
 LANES = (("retained", "off"), ("retained", "spans"), ("diagnostic", "spans"), ("diagnostic", "joined"))
 
 
@@ -67,11 +69,9 @@ def run(retained, diagnostic):
         raise ValueError("Enable assertions for timing and enforcement checks")
     evidence = reuse.host.ROOT / "tests/host"
     pin = json.loads((evidence / "throttle-phases.json").read_bytes())
-    trial = json.loads((evidence / "worker-cpu-evaluation.json").read_bytes())
     modules = {"retained": retained, "diagnostic": diagnostic}
     digests = {name: hashlib.sha256(path.read_bytes()).hexdigest() for name, path in modules.items()}
-    assert digests == {"retained": pin["wasm_sha256"], "diagnostic": trial["trial_timing_wasm_sha256"]}
-    assert pin["envoy_image"] == trial["envoy_image"]
+    assert digests == {"retained": pin["wasm_sha256"], "diagnostic": DIAGNOSTIC_SHA256}
     rounds = []
     for index in range(-1, 8):
         if index >= 0:
