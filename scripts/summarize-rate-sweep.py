@@ -151,7 +151,51 @@ def summarize_delay_phases(record, timed_client, phase_names, *, lane_field="cli
     return result
 
 
+def summarize_response_release(record):
+    lanes = (("retained", "off"), ("retained", "spans"), ("diagnostic", "spans"), ("diagnostic", "joined"))
+    rounds = []
+    for block in record["rounds"]:
+        runs = {(r["build"], r["observation"]): r for r in block}
+        if len(block) != len(lanes) or runs.keys() != set(lanes):
+            raise ValueError("Incomplete or duplicate response release comparison")
+        rounds.append(runs)
+    if not rounds:
+        raise ValueError("Empty response release comparison")
+    result = {"observed": {}, "paired_effects": {}}
+    for lane in lanes[1:]:
+        data = {}
+        for cohort in ("all", "at_or_above_post_receipt_p95"):
+            groups = [r[lane]["completion"][cohort] for r in rounds]
+            count = sum(g["streams"] for g in groups)
+            summary = {"streams": count, "upstream_complete_first": sum(g["upstream_complete_first"] for g in groups)}
+            fields = ["post_receipt"]
+            if lane[1] == "joined":
+                fields.extend(["response_evaluate", "approval_wait"])
+                summary["release_source"] = {s: sum(g["release_source"][s] for g in groups) for s in ("queue", "tick")}
+            for field in fields:
+                summary[field + "_mean_us"] = round(sum(g[field]["sum_us"] for g in groups) / count, 3)
+            data[cohort] = summary
+        result["observed"]["_".join(lane)] = data
+    for base, observed in zip(lanes, lanes[1:]):
+        pairs = [(r[base], r[observed]) for r in rounds]
+        comparable = [pair for pair in pairs if all(on_schedule(p, record["scheduled_requests_per_second"],
+                                                                  record["timed_per_proxy"]) for p in pair)]
+        data = {}
+        for key, subset in (("all", pairs), ("on_schedule", comparable)):
+            effect = {"pairs": len(subset)}
+            if subset:
+                effect["median_exchange_p95_delta_ms"] = round(median(b["p95_ms"] - a["p95_ms"] for a, b in subset), 4)
+                if base[1] != "off":
+                    effect["median_post_receipt_p95_delta_us"] = median(
+                        b["completion"]["post_receipt_p95_us"] - a["completion"]["post_receipt_p95_us"] for a, b in subset)
+            data[key] = effect
+        result["paired_effects"]["_".join(observed) + "_minus_" + "_".join(base)] = data
+    return result
+
+
 def summarize(record):
+    if record["format"] == "veilguard.phase2.response-release/1":
+        return summarize_response_release(record)
     if record["format"] == "veilguard.phase2.body-end/1":
         return summarize_delay_phases(record, "body_end_log", (), lane_field="observation")
     if record["format"] == "veilguard.phase2.stream-completion/1":

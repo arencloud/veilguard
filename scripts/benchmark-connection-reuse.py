@@ -107,26 +107,28 @@ def completion_logger(body_end=False):
     }}
 
 
+def completion_row(line, body_end):
+    pattern = rb"[0-9]{1,8}(?: [0-9]{1,8}){5}" if body_end else rb"[0-9]{1,8}(?: [0-9]{1,8}){3}"
+    if not re.fullmatch(pattern, line):
+        raise ValueError("Missing or invalid completion timing")
+    values = tuple(map(int, line.split()))
+    # Formatting each elapsed duration independently truncates fractions of a microsecond.
+    if not 0 <= values[3] - sum(values[:3]) <= 2:
+        raise ValueError("Completion spans do not reconcile")
+    if body_end:
+        before, upstream, forward, _, receipt, total_receipt = values
+        if not 0 <= total_receipt - (before + upstream + receipt) <= 2:
+            raise ValueError("Upstream receipt spans do not reconcile")
+        gap = forward - receipt
+        values += (min(forward, receipt), max(0, gap), gap)
+    return values
+
+
 def completion_stats(data, expected, body_end=False):
     lines = data.splitlines()
     if not expected or len(lines) != expected:
         raise ValueError("Incomplete completion timing batch")
-    rows = []
-    pattern = rb"[0-9]{1,8}(?: [0-9]{1,8}){5}" if body_end else rb"[0-9]{1,8}(?: [0-9]{1,8}){3}"
-    for line in lines:
-        if not re.fullmatch(pattern, line):
-            raise ValueError("Missing or invalid completion timing")
-        values = tuple(map(int, line.split()))
-        # Formatting each elapsed duration independently truncates fractions of a microsecond.
-        if not 0 <= values[3] - sum(values[:3]) <= 2:
-            raise ValueError("Completion spans do not reconcile")
-        if body_end:
-            before, upstream, forward, _, receipt, total_receipt = values
-            if not 0 <= total_receipt - (before + upstream + receipt) <= 2:
-                raise ValueError("Upstream receipt spans do not reconcile")
-            gap = forward - receipt
-            values += (min(forward, receipt), max(0, gap), gap)
-        rows.append(values)
+    rows = [completion_row(line, body_end) for line in lines]
     rank = max(1, expected * 95 // 100)
     threshold = sorted(row[3] for row in rows)[rank - 1]
     result = {"total_p95_us": threshold}
@@ -146,6 +148,10 @@ def completion_stats(data, expected, body_end=False):
 
 
 def collect_completions(lab, port, body_end=False):
+    return collect_stream_stats(lab, port, partial(completion_stats, body_end=body_end))
+
+
+def collect_stream_stats(lab, port, summarize):
     counters = connection_counts(lab, port)
     name = lab.proxy_names[port]
     # Flush on orderly shutdown after the client schedule and CPU counter snapshots.
@@ -153,7 +159,7 @@ def collect_completions(lab, port, body_end=False):
     local = lab.temp / (name + "-stream-times.us")
     lab.docker("cp", name + ":" + COMPLETION_FILE, local)
     try:
-        stats = completion_stats(local.read_bytes(), counters["downstream_requests"], body_end)
+        stats = summarize(local.read_bytes(), counters["downstream_requests"])
     finally:
         local.unlink(missing_ok=True)
     return dict(counters, completion=stats)

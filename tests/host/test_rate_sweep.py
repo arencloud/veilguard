@@ -70,3 +70,47 @@ class RateSweep(unittest.TestCase):
         self.assertEqual(result["at_or_above_total_p95"]["streams"], 2)
         with self.assertRaises(ValueError):
             bench.completion_stats(b"2 3 6 11 20 19", 1, body_end=True)
+
+
+class ResponseRelease(unittest.TestCase):
+    def setUp(self):
+        self.release = script("benchmark-response-release")
+
+    def test_tail_ranks_post_receipt_and_keeps_guest_fields_on_the_same_stream(self):
+        low = b"100 2 6 108 4 106 9 2 tick\n"
+        high = b"1 2 15 18 2 5 1 11 queue\n"
+        result = self.release.stream_stats(low * 18 + high * 2, 20, joined=True)
+        self.assertEqual(result["post_receipt_p95_us"], 13)
+        tail = result["at_or_above_post_receipt_p95"]
+        self.assertEqual(tail["release_source"], {"queue": 2, "tick": 0})
+        self.assertEqual(tail["response_evaluate"]["sum_us"], 2)
+        self.assertEqual(tail["approval_wait"]["sum_us"], 22)
+
+    def test_incomplete_or_unexpected_sample_fails_closed(self):
+        spans = b"100 2 6 108 4 106"
+        for suffix in (b"", b" 1 2 -", b" 1 -2 queue", b" 1 2 queue extra", b" 123456789 2 tick"):
+            with self.subTest(suffix=suffix), self.assertRaises(ValueError):
+                self.release.stream_stats(spans + suffix, 1, joined=True)
+        for data, expected, joined in ((spans + b" 1 2 queue", 1, False), (spans, 2, False),
+                                      (b"100 2 6 90 4 106 1 2 queue", 1, True)):
+            with self.assertRaises(ValueError):
+                self.release.stream_stats(data, expected, joined=joined)
+
+    def test_summary_handles_no_qualifying_pairs(self):
+        lanes = []
+        for build, mode in self.release.LANES:
+            lane = {"build": build, "observation": mode, "p95_ms": 3, "requests_per_second": 550,
+                    "schedule": {"late_by_slot": 14, "starts_per_second": 550}}
+            if mode != "off":
+                data = b"100 2 6 108 4 106" + (b" 1 2 queue" if mode == "joined" else b"")
+                lane["completion"] = self.release.stream_stats(data, 1, joined=mode == "joined")
+            lanes.append(lane)
+        record = {"format": "veilguard.phase2.response-release/1", "rounds": [lanes],
+                  "scheduled_requests_per_second": 550, "timed_per_proxy": 256}
+        result = report.summarize(record)
+        self.assertEqual(result["observed"]["diagnostic_joined"]["all"]["approval_wait_mean_us"], 2)
+        for effect in result["paired_effects"].values():
+            self.assertEqual(effect["on_schedule"], {"pairs": 0})
+        lanes[-1] = lanes[0]
+        with self.assertRaises(ValueError):
+            report.summarize(record)
