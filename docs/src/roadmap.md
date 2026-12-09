@@ -156,9 +156,15 @@ exchange during their delay, accounting for 87.88% of their total delay.
 At 550 requests/s, post-handshake HTTP accounted for 91.18% of VeilGuard's
 measured late-start overlap. The phase-timed client had 47 late starts
 and zero throttled VeilGuard runs, versus 254 and three with the ordinary
-client. Next, split the ordinary HTTPS path at request-write completion
-and response-header arrival, with ordinary controls.
+client.
 [Phase attribution and control results](phase2-rate-sweep.md#where-did-the-late-start-overlap-fall)
+
+On the ordinary HTTPS path with two internal timestamps, 59.02% of
+VeilGuard's late-start overlap fell between the request write and response
+headers. Reading the body and closing accounted for 1.41%. The instrumented
+client saw 156 late starts versus 77 on the control. Next, compare Envoy's
+time before forwarding with its upstream wait at 550 requests/s.
+[Ordinary HTTPS measurements](phase2-rate-sweep.md#what-happened-between-the-request-write-and-the-response-headers)
 
 **Depends on:** proven callback, blocking, and memory semantics.
 

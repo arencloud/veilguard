@@ -263,12 +263,9 @@ Median paired throughput shifts were +0.31 and −0.33 requests/s respectively.
 The change in late-start counts and throttling limits how far the measured
 phase distribution can be generalized to the ordinary client.
 
-The sustained fresh-connection release gate remains open. Next, keep the
-ordinary HTTPS connection path and timestamp request-write completion and
-response-header arrival. These boundaries separate waiting for headers
-from reading the body and closing the connection. Matched runs without
-the additional timestamps will show whether the ordinary tail is
-preserved.
+The [ordinary HTTPS comparison](#where-does-the-ordinary-https-client-wait)
+locates the overlap using timestamps inside the existing request helper.
+The sustained fresh-connection release gate remains open.
 
 ### Reproduce the phase comparison
 
@@ -317,3 +314,73 @@ Their sum must equal the measured in-flight overlap. Results are reported
 for all runs and for the subset where both proxies met the scheduled-load
 checks. Within-round changes in p95, late starts and CPU throttling help
 assess whether the additional timestamps altered the observed tail.
+
+### What happened between the request write and the response headers?
+
+**Waiting for complete response headers accounted for 59.02% of VeilGuard's
+measured late-start overlap.** Of 156 instrumented VeilGuard requests
+that started at least one slot late, 155 had a delay window overlapping
+the preceding exchange. All 155 overlapped the wait for headers. The
+interval after the headers arrived accounted for 1.41% of overlap.
+
+| Instrumented proxy | Late starts | Setup and write | Wait for headers | Read body and close |
+| --- | ---: | ---: | ---: | ---: |
+| Plain router | 58 | 27.93% | 68.63% | 3.43% |
+| VeilGuard | 156 | 39.57% | 59.02% | 1.41% |
+
+The percentages divide summed phase overlap by summed in-flight overlap.
+The header wait was the largest component in seven of eight VeilGuard
+rounds. Round six contributed 46.8% of the total overlap, and setup and
+write was its largest component. The four qualifying instrumented pairs
+had only 16 overlapping late VeilGuard starts. Header wait accounted for
+93.94% of their overlap. On the plain router it accounted for 70.42% in
+those same four rounds.
+
+![Waiting for headers was the largest component of overlap on both proxies. Setup and write occupied more than half of whole preceding exchange time for both.](assets/http-phases.svg)
+
+### Did the ordinary controls show the same tail?
+
+All **8,192 timed exchanges** returned the expected bytes. On the control
+client, six of eight router–VeilGuard pairs qualified and their median
+added p95 was **−0.256 ms**. All eight attempted control pairs were within
+2 ms, with a median of −0.053 ms across the eight.
+
+| Client | Qualifying pairs | Median added p95 in qualifying pairs | Late router starts | Late VeilGuard starts | Throttled VeilGuard runs |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Ordinary control | 6/8 | −0.256 ms | 52 | 77 | 2/8 |
+| Same HTTPS path with two timestamps | 4/8 | +0.217 ms | 58 | 156 | 0/8 |
+
+Compared within each round, adding timestamps shifted VeilGuard p95 by a
+median +0.642 ms and router p95 by −0.113 ms. Median paired throughput
+changes were less than half a request/s on both proxies. The VeilGuard
+late-start counts and throttling differed between the two cohorts, so the
+phase shares describe the instrumented requests. The sustained
+fresh-connection release gate remains open.
+
+The next comparison should use Envoy's existing timing boundaries at this
+load to distinguish time before forwarding the request from time between
+the first upstream request byte and the first upstream response byte.
+The control should use the ordinary client without internal timestamps.
+[Existing Envoy timing measurements](phase2-latency.md)
+
+### Reproduce the ordinary HTTPS comparison
+
+Use the local Docker setup above to run the ordinary controls and the
+instrumented requests together.
+
+```sh
+set -e
+study="$PWD/tmp/http-phases-replay"
+mkdir -p "$study/source/tmp"
+git archive 91f44c5 | tar -x -C "$study/source"
+(cd "$study/source" && bash scripts/build-wasm.sh --wakeup)
+.tools/host-tests/bin/python "$study/source/scripts/benchmark-connection-reuse.py" \
+  --http-phases --queue-module "$study/source/dist/veilguard-wakeup.wasm" >"$study/results.json"
+python3 "$study/source/scripts/summarize-rate-sweep.py" "$study/results.json"
+```
+
+To inspect the recorded aggregates, run
+
+```sh
+python3 scripts/summarize-rate-sweep.py tests/host/http-phases.json
+```

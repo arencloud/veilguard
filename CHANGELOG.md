@@ -4,6 +4,12 @@ Release history and development changes. Dates use ISO 8601.
 
 ## Unreleased · Phase 2
 
+- Measured the ordinary HTTPS path at 550 requests/s. Waiting for response
+  headers accounted for 59.02% of VeilGuard's instrumented late-start
+  overlap. All 8,192 timed exchanges passed. Six ordinary control pairs
+  qualified, with median added p95 of −0.256 ms.
+  [HTTPS timing and controls](docs/src/phase2-rate-sweep.md#what-happened-between-the-request-write-and-the-response-headers)
+
 - Split late-start overlap at 550 requests/s into TCP setup, TLS handshake
   and HTTP. HTTP accounted for 91.18% of overlap on phase-timed VeilGuard
   runs. The ordinary client saw 254 late starts and the phase-timed client
