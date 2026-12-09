@@ -42,9 +42,9 @@ def delay_summary(runs, group):
             "runs_with_delay": len(shares)}
 
 
-def phase_summary(runs, group):
+def phase_summary(runs, group, phase_names):
     phases = {}
-    for phase in ("tcp", "tls", "http"):
+    for phase in phase_names:
         parts = [r["schedule"]["previous_phases"][group][phase] for r in runs]
         phases[phase] = {key: sum(row[key] for row in parts)
                          for key in ("overlap_ns", "duration_ns", "overlapping_requests")}
@@ -61,14 +61,14 @@ def phase_summary(runs, group):
     return {"runs": len(runs), "phases": shares}
 
 
-def summarize_delay_phases(record):
+def summarize_delay_phases(record, timed_client, phase_names):
     rate, timed = record["scheduled_requests_per_second"], record["timed_per_proxy"]
     rounds = [{(p["profile"], p["client"]): p for p in row} for row in record["rounds"]]
-    expected = {(proxy, client) for proxy in ("router", "retained") for client in ("ordinary", "phase_timed")}
+    expected = {(proxy, client) for proxy in ("router", "retained") for client in ("ordinary", timed_client)}
     if any(len(row) != 4 or keyed.keys() != expected for row, keyed in zip(record["rounds"], rounds)):
         raise ValueError("Missing or duplicate proxy/client measurement")
     result = {}
-    for client in ("ordinary", "phase_timed"):
+    for client in ("ordinary", timed_client):
         pairs = [(r["router", client], r["retained", client]) for r in rounds]
         comparable = [pair for pair in pairs if all(on_schedule(p, rate, timed) for p in pair)]
         result[client] = {"all": paired_stats(pairs), "comparable": paired_stats(comparable)}
@@ -77,14 +77,14 @@ def summarize_delay_phases(record):
             data = {"qualified_runs": sum(on_schedule(r, rate, timed) for r in runs),
                     "late_starts": sum(r["schedule"]["late_by_slot"] for r in runs),
                     "throttled_runs": sum(r["cpu_throttling"]["nr_throttled"] > 0 for r in runs)}
-            if client == "phase_timed":
+            if client == timed_client:
                 matched = [r for pair in comparable for r in pair if r["profile"] == profile]
-                data["phases"] = {group: phase_summary(runs, group) for group in ("all", "late_by_slot")}
-                data["comparable_late_phases"] = phase_summary(matched, "late_by_slot")
+                data["phases"] = {group: phase_summary(runs, group, phase_names) for group in ("all", "late_by_slot")}
+                data["comparable_late_phases"] = phase_summary(matched, "late_by_slot", phase_names)
             result[client][profile] = data
     effects = {}
     for profile in ("router", "retained"):
-        pairs = [(r[profile, "ordinary"], r[profile, "phase_timed"]) for r in rounds]
+        pairs = [(r[profile, "ordinary"], r[profile, timed_client]) for r in rounds]
         effects[profile] = {}
         for label, subset in (("all", pairs), ("comparable", [pair for pair in pairs if all(on_schedule(p, rate, timed) for p in pair)])):
             stats = {"pairs": len(subset)}
@@ -93,13 +93,15 @@ def summarize_delay_phases(record):
                              throughput_delta_rps=round(median(t["requests_per_second"] - o["requests_per_second"] for o, t in subset), 3),
                              late_start_delta=median(t["schedule"]["late_by_slot"] - o["schedule"]["late_by_slot"] for o, t in subset))
             effects[profile][label] = stats
-    result["phase_timed_minus_ordinary"] = effects
+    result[timed_client + "_minus_ordinary"] = effects
     return result
 
 
 def summarize(record):
     if record["format"] == "veilguard.phase2.delay-phases/1":
-        return summarize_delay_phases(record)
+        return summarize_delay_phases(record, "phase_timed", ("tcp", "tls", "http"))
+    if record["format"] == "veilguard.phase2.http-phases/1":
+        return summarize_delay_phases(record, "http_timed", ("setup_and_write", "wait_for_headers", "read_and_close"))
     with_delay = record["format"] == "veilguard.phase2.start-delay/1"
     if not with_delay and record["format"] != "veilguard.phase2.rate-sweep/1":
         raise ValueError("Expected a VeilGuard rate-sweep record")

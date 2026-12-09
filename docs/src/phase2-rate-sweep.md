@@ -291,3 +291,29 @@ To inspect the aggregate measurements from this run, use
 ```sh
 python3 scripts/summarize-rate-sweep.py tests/host/delay-phases.json
 ```
+
+## Where does the ordinary HTTPS client wait?
+
+Both clients in this comparison use the same HTTPS connection, request
+writer, response reader and close path. The instrumented client reads the
+monotonic clock twice more. Eight rounds at 550 requests/s each include
+both clients on the router and VeilGuard, with balanced run order. Each
+proxy must serve 272 fresh authenticated downstream connections and
+272 upstream exchanges, including warmup.
+
+| Client interval | End of interval | What it includes |
+| --- | --- | --- |
+| Setup and request write | The HTTPS request call returns | Creating the connection, TCP and TLS setup, and writing the request headers and body |
+| Wait for response headers | The response call returns with parsed headers | Waiting for the response status and complete headers, including work in Envoy, the fixture and the client |
+| Read body and close | The ordinary request helper returns | Collecting response headers, reading the body and closing the connection |
+
+Write completion marks the return of a client call. Header arrival here
+means the client has parsed the complete response headers. Neither mark
+reports the instant bytes crossed the network.
+
+For every start at least one slot late, the analysis intersects its delay
+with each of those three intervals on the same client's preceding exchange.
+Their sum must equal the measured in-flight overlap. Results are reported
+for all runs and for the subset where both proxies met the scheduled-load
+checks. Within-round changes in p95, late starts and CPU throttling help
+assess whether the additional timestamps altered the observed tail.

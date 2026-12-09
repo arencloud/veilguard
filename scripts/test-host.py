@@ -318,21 +318,25 @@ class Lab:
         self.docker("network", "rm", self.name, check=False)
 
 
-def exchange(connection, path, body, headers=None, chunked=False):
+def exchange(connection, path, body, headers=None, chunked=False, *, http_marks=None):
     """Send and read one complete exchange on the supplied HTTP connection."""
     values = {"Content-Type": "application/json", **(headers or {})}
     payload = [body[:1], body[1:]] if chunked and body else body
     connection.request("POST" if body is not None else "GET", path,
                        body=payload, headers=values, encode_chunked=chunked)
+    if http_marks is not None:
+        http_marks.append(time.perf_counter_ns())
     response = connection.getresponse()
+    if http_marks is not None:
+        http_marks.append(time.perf_counter_ns())
     return response.status, dict(response.getheaders()), response.read()
 
 
-def request(port, path="/safe", body=None, headers=None, chunked=False, tls_context=None):
+def request(port, path="/safe", body=None, headers=None, chunked=False, tls_context=None, *, http_marks=None):
     connection = (http.client.HTTPSConnection("127.0.0.1", port, timeout=4, context=tls_context)
                   if tls_context else http.client.HTTPConnection("127.0.0.1", port, timeout=4))
     try:
-        return exchange(connection, path, body, headers, chunked)
+        return exchange(connection, path, body, headers, chunked, http_marks=http_marks)
     except (http.client.HTTPException, ConnectionError):
         return 0, {}, b""
     finally:

@@ -25,17 +25,29 @@ spec.loader.exec_module(paired)
 host = paired.host
 
 
-def request_batch(port, context, path, payload, expected, count, *, intervals=None):
+TLS_PHASES = ("tcp", "tls", "http")
+HTTP_PHASES = ("setup_and_write", "wait_for_headers", "read_and_close")
+
+
+def request_batch(port, context, path, payload, expected, count, *, intervals=None, http_boundaries=None):
     samples = []
     for _ in range(count):
+        marks = [] if http_boundaries is not None else None
         start = time.perf_counter_ns()
-        response = host.request(port, path, body=payload, tls_context=context)
+        response = host.request(port, path, body=payload, tls_context=context, http_marks=marks)
         end = time.perf_counter_ns()
         samples.append((end - start) / 1_000_000)
         if intervals is not None:
             intervals.append((start, end))
         assert response[0] == 200 and response[2] == expected, f"Synthetic response mismatch (status {response[0]})"
+        if http_boundaries is not None:
+            written, headers_read = marks
+            http_boundaries.append((start, written, headers_read, end))
     return samples
+
+
+def http_phase_exchange(port, context, path, payload, expected, *, boundaries):
+    request_batch(port, context, path, payload, expected, 1, http_boundaries=boundaries)
 
 
 @contextmanager
@@ -115,15 +127,14 @@ def start_delay_parts(batches, warmup, rate):
     return totals
 
 
-def previous_phase_overlap(batches, phase_bounds, warmup, rate, parts):
-    """Split the preceding exchange's overlap at its TCP and TLS completion timestamps."""
-    phases = ("tcp", "tls", "http")
+def previous_phase_overlap(batches, phase_bounds, warmup, rate, parts, phases=TLS_PHASES):
+    """Split overlap at the two internal timestamps recorded by the selected client."""
     fields = ("duration_ns", "overlap_ns", "overlapping_requests")
     totals = {group: {phase: dict.fromkeys(fields, 0) for phase in phases} for group in parts}
     assert warmup > 0
     for batch, bounds in zip(batches, phase_bounds, strict=True):
-        for (_, start, end), (begin, connected, secured, finish) in zip(batch, bounds, strict=True):
-            assert start == begin <= connected <= secured <= finish == end
+        for (_, start, end), (begin, first, second, finish) in zip(batch, bounds, strict=True):
+            assert start == begin <= first <= second <= finish == end
         for index in range(warmup, len(batch)):
             due, start, _ = batch[index]
             prev = bounds[index - 1]
@@ -142,7 +153,7 @@ def previous_phase_overlap(batches, phase_bounds, warmup, rate, parts):
 
 
 def measure_scheduled(port, contexts, path, payload, expected, batch_fn, rate, *,
-                      attribute_delay=False, phase_exchange=None):
+                      attribute_delay=False, phase_exchange=None, phase_names=TLS_PHASES):
     clients = len(contexts)
     assert phase_exchange is None or attribute_delay
     phase_bounds = [[] for _ in contexts] if phase_exchange else None
@@ -191,7 +202,7 @@ def measure_scheduled(port, contexts, path, payload, expected, batch_fn, rate, *
         assert parts["late_by_slot"]["requests"] == sample["schedule"]["late_by_slot"]
         sample["schedule"]["start_delay"] = parts
         if phase_exchange:
-            sample["schedule"]["previous_phases"] = previous_phase_overlap(batches, phase_bounds, first_timed, rate, parts)
+            sample["schedule"]["previous_phases"] = previous_phase_overlap(batches, phase_bounds, first_timed, rate, parts, phase_names)
     return sample
 
 
