@@ -45,9 +45,9 @@ The proxy hit its CPU quota in every ordinary client batch. VeilGuard's
 median cumulative throttled time per batch was 104.5 ms on the original
 fixture and 104.8 ms on the pool. These counters include warmups and
 cannot identify which exchange was waiting. Keep the per-connection
-fixture for release scoring. The next comparison will hold the 100 ms
-period and two Envoy workers fixed and give the proxy either one or two
-CPUs of quota to test whether CPU headroom reduces the post-send wait.
+fixture for release scoring. The follow-up held the 100 ms period and
+two Envoy workers fixed while varying the proxy's CPU allowance.
+[CPU quota comparison](phase2-cpu-headroom.md)
 
 ## How the fixture comparison works
 

@@ -4,6 +4,11 @@ Release history and development changes. Dates use ISO 8601.
 
 ## Unreleased · Phase 2
 
+- Compared one and two CPUs of proxy quota at the 100 ms period. Median
+  added client p95 fell from +7.55 ms to +0.75 ms. The one-CPU release
+  setting missed the +2 ms target in all eight rounds. The two-CPU
+  comparison met it in six. [Results and reproduction](docs/src/phase2-cpu-headroom.md)
+
 - Compared one fixture thread per fresh upstream connection with four
   prestarted workers. The pool narrowed VeilGuard's slow-client post-send
   gap in three of eight rounds. Both modes met the +2 ms added-p95

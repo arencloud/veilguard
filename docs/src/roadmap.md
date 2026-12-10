@@ -261,9 +261,14 @@ respectively. The original client passed in two of eight rounds.
 Prestarting four fixture workers narrowed the slow-client post-send gap
 in three of eight rounds. The original fixture scored +5.10 ms added p95,
 and both fixture modes passed twice. Keep the original release reference.
-Next, compare one and two CPUs of proxy quota at the same 100 ms period
-with two Envoy workers and the per-connection fixture.
 [Fixture worker comparison](phase2-fixture-workers.md)
+
+At one CPU, the ordinary client scored +7.55 ms added p95 and missed the
+target in all eight rounds. At two CPUs the proxy recorded zero throttling
+in the ordinary batches, and scored +0.75 ms with six rounds within target.
+The post-send wait gap narrowed in four rounds. Next, compare full and
+resumed mTLS handshakes on fresh sockets at the one-CPU release setting.
+[Proxy CPU quota and sustained latency](phase2-cpu-headroom.md)
 
 **Depends on:** proven callback, blocking, and memory semantics.
 
