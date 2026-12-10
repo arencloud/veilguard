@@ -85,10 +85,9 @@ describe the instrumented path. They cannot assign portions of the
 retained filter's 8.036 ms added p95 to individual phases.
 
 All 16,384 timed exchanges passed byte checks at both ends. The 4,096
-joined exchanges each supplied one validated release sample. The next
-comparison will split the time after TLS into request write, wait for
-response headers, and body read and close on the ordinary router and
-retained filter, using client-side clocks and no diagnostic headers.
+joined exchanges each supplied one validated release sample. The
+[post-TLS comparison](#where-does-client-time-go-after-tls) measures the
+remaining HTTP work on the ordinary router and retained filter.
 
 ## Reproduce locally
 
@@ -113,4 +112,97 @@ To inspect the stored aggregates, run
 
 ```sh
 python3 scripts/summarize-rate-sweep.py tests/host/client-queue.json
+```
+
+## Where does client time go after TLS?
+
+**At the 100 ms release setting, waiting for response headers was the
+largest post-TLS interval on both proxies.** In the slowest client group,
+mean header wait was 11.825 ms on the retained filter and 6.276 ms on
+the plain router. The filter's mean was higher in all eight rounds, with
+a median within-round difference of **+5.343 ms**. Request write and body
+read each averaged less than 0.1 ms in that group at 100 ms.
+
+![Mean request write, wait for response headers and body read by client group and CPU quota period. The longest interval is the header wait for slow filter exchanges at 100 ms.](assets/post-tls.svg)
+
+| Quota period | Proxy, slowest client group | TLS handshake | Request write | Wait for headers | Body read and close |
+| --- | --- | ---: | ---: | ---: | ---: |
+| 100 ms | Router | 6.256 ms | 0.072 ms | 6.276 ms | 0.091 ms |
+| 100 ms | Retained filter | 10.174 ms | 0.068 ms | 11.825 ms | 0.053 ms |
+| 10 ms | Router | 5.234 ms | 0.077 ms | 5.565 ms | 0.148 ms |
+| 10 ms | Retained filter | 5.684 ms | 0.082 ms | 6.108 ms | 0.062 ms |
+
+Each row covers 104 slow exchanges. Among the other 1,944 exchanges per
+profile and period, mean header wait at 100 ms was 2.462 ms on the filter
+and 1.973 ms on the router. At 10 ms those means were 2.903 and 2.184 ms.
+TLS also took longer in the 100 ms filter's slow group in every round.
+These cohort means describe where the timed client waited. They do not
+decompose the p95 difference measured by the original client.
+
+| Original-client score and timing controls | 100 ms period | 10 ms period |
+| --- | ---: | ---: |
+| Median added client p95, retained filter minus router | +4.331 ms | +0.947 ms |
+| Rounds within +2 ms | 1 of 8 | 8 of 8 |
+| Median change in router p95 with phase timing | −0.427 ms | +0.063 ms |
+| Median change in retained filter p95 with phase timing | +0.819 ms | +0.327 ms |
+
+The **100 ms release gate remains open**. All 16,384 timed exchanges passed
+request and response byte checks. For the 8,192 phase-timed exchanges, the
+five intervals reconciled with client elapsed time. The next comparison
+will match the slow clients' header waits to Envoy's upstream forwarding
+and response milestones on the same exchanges, using local timing records
+and keeping diagnostic headers off the response.
+
+### Reading the client clock
+
+The client uses one monotonic clock per exchange. It records the end of
+TCP setup and the verified TLS handshake, then partitions everything
+through connection close into three intervals.
+
+| Interval | Starts | Ends | What it includes |
+| --- | --- | --- | --- |
+| Request write | TLS wrap returns | HTTP request call returns | Fresh-session check, constructing the POST and sending its headers and body |
+| Wait for headers | Request call returns | Response headers have been parsed | Any remaining request transit, proxy and upstream work, and response header transit and parsing |
+| Body read and close | Response headers have been parsed | Client closes the connection | Reading the edited response body, including any bytes already buffered, and closing the socket |
+
+The five intervals sum to the client duration for every exchange.
+The request-write boundary says when the local call completed. The
+client cannot tell when Envoy or the upstream received the last request
+byte. A long header wait therefore identifies a client-visible interval
+that still contains several possible sources of delay.
+
+Each of eight rounds crosses two CPU quota periods, two ordinary proxy
+profiles and two client modes. The timed client records the six clock
+marks. The original client supplies an independent p95 for both profiles
+at both periods. All conditions use fresh mTLS, four concurrent clients
+and two workers sharing one CPU. Only the retained filter performs edits.
+Neither mode installs a timing filter or returns diagnostic headers.
+
+For each measured proxy, rank the 256 exchanges by total duration. The
+slow group contains the longest 13 and the other group contains 243.
+Each group is selected independently per proxy and round. A paired phase
+difference subtracts the router's group mean from the filter's group mean
+in the same round. The release score uses the *original* client's p95
+difference at 100 ms.
+
+### Reproduce the post-TLS comparison
+
+Use the local Docker and Python setup above. From the repository root, run
+
+```sh
+set -e
+study="$PWD/tmp/post-tls-replay"
+mkdir -p "$study/retained/tmp" "$study/runner/tmp"
+git archive 557ae48 | tar -x -C "$study/retained"
+git archive 539bfb0 | tar -x -C "$study/runner"
+(cd "$study/retained" && bash scripts/build-wasm.sh --wakeup)
+.tools/host-tests/bin/python "$study/runner/scripts/benchmark-client-queue.py" \
+  --post-tls --retained "$study/retained/dist/veilguard-wakeup.wasm" >"$study/results.json"
+python3 "$study/runner/scripts/summarize-rate-sweep.py" "$study/results.json"
+```
+
+To inspect the stored aggregates, run
+
+```sh
+python3 scripts/summarize-rate-sweep.py tests/host/post-tls.json
 ```

@@ -4,6 +4,12 @@ Release history and development changes. Dates use ISO 8601.
 
 ## Unreleased · Phase 2
 
+- Measured request write, header wait and body read with client clocks
+  on the ordinary filter and router. At the 100 ms quota period, slow
+  clients waited 11.825 ms on average for filter response headers and
+  6.276 ms for router response headers. The original client met the
+  2 ms added-p95 target in one of eight rounds. [Measurements and reproduction](docs/src/phase2-client-queue.md#where-does-client-time-go-after-tls)
+
 - Paired client TLS and response queue timing on 4,096 local exchanges.
   At the 100 ms quota period, slow queue callbacks occurred in 5.7% of
   queue releases in both client groups. The uninstrumented filter met

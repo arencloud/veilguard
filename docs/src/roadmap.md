@@ -237,9 +237,16 @@ from 514.8 to 762.8 µs at the shorter period.
 On the same exchanges at 100 ms, slow response callbacks occurred in
 5.7% of queue releases in both the slow and other client groups. The
 uninstrumented release score was +8.036 ms at p95 and passed in one of
-eight rounds. Next, split post-TLS client time into request write, wait
-for headers and body read on the ordinary router and retained filter.
+eight rounds.
 [Client phases and queue overlap](phase2-client-queue.md)
+
+At 100 ms, slow clients waited a mean 11.825 ms for response headers on
+the retained filter and 6.276 ms on the router. The filter's mean was
+higher in all eight rounds. The original client scored +4.331 ms added
+p95 and met the 2 ms target once. Next, match header waits on the same
+exchanges to Envoy's upstream forwarding and response milestones under
+sustained load.
+[Post-TLS phase comparison](phase2-client-queue.md#where-does-client-time-go-after-tls)
 
 **Depends on:** proven callback, blocking, and memory semantics.
 
