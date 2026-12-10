@@ -37,6 +37,7 @@
   - [Queue delivery with one or two workers](phase2-queue-workers.md)
   - [Sustained latency against the plain router](phase2-sustained-release.md)
   - [Client latency and queue delivery on the same exchange](phase2-client-queue.md)
+  - [Client header waits and Envoy forwarding under sustained load](phase2-client-spans.md)
   - [Allocations when decoding JSON strings](phase2-policy-allocations.md)
   - [CPU cost of two minimal Wasm filters](phase2-dispatch.md)
   - [Calls from Wasm into Envoy](phase2-hostcalls.md)

@@ -243,10 +243,16 @@ eight rounds.
 At 100 ms, slow clients waited a mean 11.825 ms for response headers on
 the retained filter and 6.276 ms on the router. The filter's mean was
 higher in all eight rounds. The original client scored +4.331 ms added
-p95 and met the 2 ms target once. Next, match header waits on the same
-exchanges to Envoy's upstream forwarding and response milestones under
-sustained load.
+p95 and met the 2 ms target once.
 [Post-TLS phase comparison](phase2-client-queue.md#where-does-client-time-go-after-tls)
+
+Matching those client phases to Envoy on fresh exchanges, the largest
+median increase for slow clients at 100 ms was +1.80 ms from the first
+upstream request byte sent to the first response byte received. The
+ordinary client scored +7.49 ms added p95 and passed once in eight rounds.
+Next, split that upstream interval at the last request byte sent and
+measure the fixture's handling time on the same exchanges.
+[Sustained forwarding measurements](phase2-client-spans.md)
 
 **Depends on:** proven callback, blocking, and memory semantics.
 

@@ -148,10 +148,9 @@ decompose the p95 difference measured by the original client.
 
 The **100 ms release gate remains open**. All 16,384 timed exchanges passed
 request and response byte checks. For the 8,192 phase-timed exchanges, the
-five intervals reconciled with client elapsed time. The next comparison
-will match the slow clients' header waits to Envoy's upstream forwarding
-and response milestones on the same exchanges, using local timing records
-and keeping diagnostic headers off the response.
+five intervals reconciled with client elapsed time. The follow-up matched
+client header waits to Envoy's forwarding and response milestones on
+the same exchanges. [Sustained forwarding measurements](phase2-client-spans.md)
 
 ### Reading the client clock
 
