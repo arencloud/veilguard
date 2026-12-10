@@ -269,8 +269,8 @@ runs accounted for all 3,264 responses, including warmups. The client
 clock covers fresh TLS and the complete exchange. Envoy selects slow
 responses using only the interval after the last upstream byte. These
 measurements came from separate proxies, so the two groups can contain
-different exchanges. To locate the difference, the next diagnostic will
-measure client latency and response queue delivery on the same exchanges.
+different exchanges. The [same-exchange diagnostic](phase2-client-queue.md)
+measures client latency and response queue delivery together.
 
 ### Reproduce the quota-period queue comparison
 

@@ -231,10 +231,15 @@ each direction on the original fixture and 1–2 µs on the escaped cases.
 With two workers sharing one CPU, the retained filter met the 2 ms
 added-p95 target in one of six rounds at the 100 ms release setting and
 five of six at 10 ms. Mean queue delivery on slow responses increased
-from 514.8 to 762.8 µs at the shorter period. Next, measure queue delivery
-on the same exchanges used to identify the slow client requests at each
-period, with uninstrumented router and filter controls.
+from 514.8 to 762.8 µs at the shorter period.
 [Queue delivery and quota periods](phase2-sustained-release.md#does-a-shorter-cpu-quota-period-change-response-queue-delivery)
+
+On the same exchanges at 100 ms, slow response callbacks occurred in
+5.7% of queue releases in both the slow and other client groups. The
+uninstrumented release score was +8.036 ms at p95 and passed in one of
+eight rounds. Next, split post-TLS client time into request write, wait
+for headers and body read on the ordinary router and retained filter.
+[Client phases and queue overlap](phase2-client-queue.md)
 
 **Depends on:** proven callback, blocking, and memory semantics.
 

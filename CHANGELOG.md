@@ -4,6 +4,12 @@ Release history and development changes. Dates use ISO 8601.
 
 ## Unreleased · Phase 2
 
+- Paired client TLS and response queue timing on 4,096 local exchanges.
+  At the 100 ms quota period, slow queue callbacks occurred in 5.7% of
+  queue releases in both client groups. The uninstrumented filter met
+  the 2 ms added-p95 target in one of eight rounds.
+  [Same-exchange results and reproduction](docs/src/phase2-client-queue.md)
+
 - Compared response queue delivery at two CPU quota periods under sustained
   local mTLS traffic. The 100 ms release profile added a median 5.321 ms at
   client p95 and met the 2 ms target in one of six rounds. At 10 ms, added
