@@ -82,7 +82,7 @@ def worker_deltas(before, after, *, scheduler_wait):
 def measure(lab, module, profile, guest_timing, *, collect=None, workers=2, throttling=False,
             cpuset=None, expected_cpuset=None, scheduler_wait=False, observer=None, reuse_connections=False, scheduled_rate=None,
             attribute_delay=False, client_timing="ordinary", access_log=None, decoder_case=None, cpu_period_us=None,
-            response_observer=None):
+            response_observer=None, cpu_limit=1):
     policy = phase2.removal_policy()
     if profile == "marker_only":
         for route in policy["routes"]:
@@ -91,13 +91,13 @@ def measure(lab, module, profile, guest_timing, *, collect=None, workers=2, thro
     plain = profile in ("router", "dispatch")
     port = phase2.start_proxy(
         lab, module, profile if plain or profile in ("fixed", "early_headers") else "phase2", control.holder.SIZE, policy,
-        log_decisions=profile != "quiet_sink", workers=workers, cpuset=cpuset, cpu_period_us=cpu_period_us,
+        log_decisions=profile != "quiet_sink", workers=workers, cpuset=cpuset, cpu_period_us=cpu_period_us, cpu_limit=cpu_limit,
         access_log=access_log,
         observer=control.tail.observer(False) if client_timing == "envoy_timed" else response_observer,
     )
     name = lab.proxy_names[port]
     period = 100000 if cpu_period_us is None else cpu_period_us
-    assert lab.docker("exec", name, "cat", "/sys/fs/cgroup/cpu.max") == f"{period} {period}"
+    assert lab.docker("exec", name, "cat", "/sys/fs/cgroup/cpu.max") == f"{int(cpu_limit * period)} {period}"
     if decoder_case is None:
         original, edited = phase2.benchmark_messages(control.holder.SIZE)
         path = "/bench-plain?8192" if plain else "/bench-edited?8192"

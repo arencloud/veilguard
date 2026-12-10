@@ -262,6 +262,41 @@ class SustainedRelease(unittest.TestCase):
         with self.assertRaises(ValueError):
             report.summarize(record)
 
+    def test_cpu_quota_study_scores_release_and_throttling_against_each_quota_router(self):
+        previous = json.loads(Path(__file__).with_name("fixture-workers.json").read_bytes())
+        record = dict(previous, format="veilguard.phase2.cpu-headroom/1", cpu_limits_cores=[1, 2],
+                      release_cpu_limit_cores=1, fixture_mode="per_connection")
+        for block in record["rounds"]:
+            for row in block:
+                cores = 1 if row["fixture_mode"] == "per_connection" else 2
+                row.update(cpu_limit_cores=cores, fixture_mode="per_connection")
+                if row["profile"].endswith("_timed"):
+                    continue
+                plain = row["profile"] == "router"
+                row["p95_ms"] = (4 if plain else 9) if cores == 1 else (3 if plain else 4)
+                throttle_us = (3000 if plain else 9000) if cores == 1 else (1000 if plain else 0)
+                row["cpu_throttling"] = dict(nr_periods=5, nr_throttled=int(throttle_us > 0),
+                                             throttled_usec=throttle_us)
+        result = report.summarize(record)
+        one, two = (result["by_cpu_limit"][n] for n in (1, 2))
+        self.assertEqual((one["within_target"], two["within_target"]), (0, 8))
+        self.assertEqual((one["median_added_p95_ms"], two["median_added_p95_ms"]), (5, 1))
+        self.assertEqual(two["ordinary_profiles"]["retained"]["throttled_batches"], 0)
+        self.assertEqual(one["ordinary_profiles"]["retained"]["median_throttled_ms"], 9)
+        effects = result["two_cpus_minus_one"]
+        self.assertEqual(effects["ordinary_p95"]["retained_minus_router"]["delta_ms"], [-4] * 8)
+        self.assertEqual(effects["ordinary_throttled_time"]["retained_minus_router"]["median_delta_ms"], -7)
+        row = record["rounds"][0][0]
+        for field, value in (("fixture_mode", "prestarted"), ("cpu_period_us", 10000), ("cpu_limit_cores", 3)):
+            original = row[field]
+            row[field] = value
+            with self.assertRaises(ValueError):
+                report.summarize(record)
+            row[field] = original
+        record["release_cpu_limit_cores"] = 2
+        with self.assertRaises(ValueError):
+            report.summarize(record)
+
     def test_fixture_handling_matches_slots_and_splits_the_upstream_span(self):
         bench = script("benchmark-client-queue")
         probe = bench.ClientSpanProbe()

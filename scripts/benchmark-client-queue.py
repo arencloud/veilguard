@@ -204,7 +204,8 @@ def observe_http(_lab, _name):
     yield PostTlsProbe()
 
 
-def measure_profile(lab, retained, period, profile, *, diagnostic=None, header=None, envoy_spans=False, fixture_handling=False):
+def measure_profile(lab, retained, period, profile, *, diagnostic=None, header=None, envoy_spans=False,
+                    fixture_handling=False, cpu_limit=1):
     joined = profile == "joined"
     observer = observe_queue if joined else None
     collect = reuse.connection_counts
@@ -222,7 +223,7 @@ def measure_profile(lab, retained, period, profile, *, diagnostic=None, header=N
     module = diagnostic if profile in ("joined", "diagnostic_control") else retained
     stats = reuse.worker.measure(
         lab, module, "router" if profile in ("router", "router_timed") else "retained", False,
-        cpu_period_us=period, throttling=True, collect=collect, access_log=access_log,
+        cpu_period_us=period, cpu_limit=cpu_limit, throttling=True, collect=collect, access_log=access_log,
         observer=observer,
         response_observer=header if joined else None,
     )

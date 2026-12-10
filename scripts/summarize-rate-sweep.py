@@ -435,12 +435,13 @@ def mean_slow_post_send_ms(run):
     return cohort["after_upstream_send_us"] / (1000 * cohort["exchanges"])
 
 
-def fixture_differences(rounds, suffix, metric):
+def setting_differences(rounds, settings, suffix, metric):
+    baseline, comparison = settings
     changes = {"router": [], "retained": [], "retained_minus_router": []}
     for block in rounds:
         for profile in ("router", "retained"):
             key = profile + suffix
-            changes[profile].append(metric(block["prestarted", key]) - metric(block["per_connection", key]))
+            changes[profile].append(metric(block[comparison, key]) - metric(block[baseline, key]))
         changes["retained_minus_router"].append(changes["retained"][-1] - changes["router"][-1])
     return {name: {"delta_ms": [round(d, 4) for d in diffs], "median_delta_ms": round(median(diffs), 4),
                    "lower_rounds": sum(round(d, 9) < 0 for d in diffs)} for name, diffs in changes.items()}
@@ -448,15 +449,27 @@ def fixture_differences(rounds, suffix, metric):
 
 def summarize_post_tls(record):
     worker_trial = record["format"] == "veilguard.phase2.fixture-workers/1"
-    settings = ("per_connection", "prestarted") if worker_trial else (100000, 10000)
+    cpu_trial = record["format"] == "veilguard.phase2.cpu-headroom/1"
+    if cpu_trial:
+        settings, setting_key = (1, 2), "cpu_limit_cores"
+        if (record["release_cpu_limit_cores"] != 1 or record["cpu_limits_cores"] != [1, 2]
+                or record["workers"] != 2 or record["cpu_periods_us"] != [100000]
+                or record["release_period_us"] != 100000 or record["fixture_mode"] != "per_connection"):
+            raise ValueError("Unexpected CPU quota study configuration")
+    elif worker_trial:
+        settings, setting_key = ("per_connection", "prestarted"), "fixture_mode"
+    else:
+        settings, setting_key = (100000, 10000), "cpu_period_us"
     rounds = client_profile_rounds(record, ("router", "retained", "router_timed", "retained_timed"),
-                                  settings=settings, setting_key="fixture_mode" if worker_trial else "cpu_period_us")
-    if worker_trial and any(run["cpu_period_us"] != 100000 for block in rounds for run in block.values()):
-        raise ValueError("Expected the release CPU quota period throughout the fixture comparison")
+                                  settings=settings, setting_key=setting_key)
+    if (worker_trial or cpu_trial) and any(run["cpu_period_us"] != 100000 for block in rounds for run in block.values()):
+        raise ValueError("Expected the release CPU quota period throughout the comparison")
+    if cpu_trial and any(run["fixture_mode"] != "per_connection" for block in rounds for run in block.values()):
+        raise ValueError("Expected one fixture thread per connection throughout the quota comparison")
     timed = record["timed_per_proxy"]
     split = timed * 95 // 100
     fields = ("tcp", "tls", "request_write", "wait_for_headers", "read_and_close")
-    fixture_timed = worker_trial or record["format"] == "veilguard.phase2.fixture-handling/1"
+    fixture_timed = worker_trial or cpu_trial or record["format"] == "veilguard.phase2.fixture-handling/1"
     span_fields = ENVOY_SPANS + (("upstream_send", "after_upstream_send") if fixture_timed else ())
     result = {}
     for setting in settings:
@@ -492,12 +505,29 @@ def summarize_post_tls(record):
                 if fixture_timed:
                     group_stats["fixture_handling"] = paired_cohort_means(spans, "fixture_handling_ns", n, 1e6)
             stats[group] = group_stats
+        if cpu_trial:
+            stats["ordinary_profiles"] = {}
+            for profile in ("router", "retained"):
+                runs = [r[setting, profile] for r in rounds]
+                counters = [run["cpu_throttling"] for run in runs]
+                if any(not 0 <= c["nr_throttled"] <= c["nr_periods"] or c["throttled_usec"] < 0 for c in counters):
+                    raise ValueError("Invalid CPU throttling counters")
+                stats["ordinary_profiles"][profile] = dict(
+                    sustained_profile(runs),
+                    throttled_batches=sum(c["nr_throttled"] > 0 for c in counters),
+                    median_throttled_ms=median(c["throttled_usec"] for c in counters) / 1000,
+                )
         result[setting] = stats
-    if worker_trial:
-        return {"by_fixture": result, "prestarted_minus_per_connection": {
-            "ordinary_p95": fixture_differences(rounds, "", lambda run: run["p95_ms"]),
-            "slow_client_after_send": fixture_differences(rounds, "_timed", mean_slow_post_send_ms),
-        }}
+    if worker_trial or cpu_trial:
+        changes = {
+            "ordinary_p95": setting_differences(rounds, settings, "", lambda run: run["p95_ms"]),
+            "slow_client_after_send": setting_differences(rounds, settings, "_timed", mean_slow_post_send_ms),
+        }
+        if cpu_trial:
+            changes["ordinary_throttled_time"] = setting_differences(
+                rounds, settings, "", lambda run: run["cpu_throttling"]["throttled_usec"] / 1000)
+            return {"by_cpu_limit": result, "two_cpus_minus_one": changes}
+        return {"by_fixture": result, "prestarted_minus_per_connection": changes}
     return result
 
 
@@ -587,7 +617,8 @@ def summarize_decoder_timing(record):
 
 def summarize(record):
     if record["format"] in ("veilguard.phase2.post-tls/1", "veilguard.phase2.client-spans/1",
-                            "veilguard.phase2.fixture-handling/1", "veilguard.phase2.fixture-workers/1"):
+                            "veilguard.phase2.fixture-handling/1", "veilguard.phase2.fixture-workers/1",
+                            "veilguard.phase2.cpu-headroom/1"):
         return summarize_post_tls(record)
     if record["format"] == "veilguard.phase2.client-queue/1":
         return summarize_client_queue(record)
