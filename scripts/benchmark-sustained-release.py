@@ -29,6 +29,13 @@ def trial_order(index):
     return tuple(lanes[(index + shift) % 4] for shift in (0, 1, 3, 2))
 
 
+def quota_order(index):
+    # Each condition occupies each position once and
+    # immediately follows every other condition once across the six rounds.
+    lanes = [(lane, period) for period in (100000, 10000) for lane in ("router", "retained", "diagnostic")]
+    return [lanes[(index + shift) % 6] for shift in (0, 1, 5, 2, 4, 3)]
+
+
 def collect_events(lab, port, *, wire, exchanges, filter_enabled):
     counts = reuse.connection_counts(lab, port)
     n = exchanges if filter_enabled else 0
@@ -76,15 +83,17 @@ TRIAL_PINS = {
 }
 
 
-def run(retained, diagnostic=None, *, trial=None, source_control=None, study="success-events"):
+def run(retained, diagnostic=None, *, trial=None, source_control=None, study="success-events", quota_comparison=False):
     if not __debug__:
         raise ValueError("Enable assertions for timing and enforcement checks")
+    if quota_comparison and (diagnostic is None or trial is not None):
+        raise ValueError("Quota comparison requires the retained and diagnostic modules")
     pin = json.loads((reuse.host.ROOT / "tests/host/queue-workers-450.json").read_bytes())
     exchanges = reuse.profile.WARMUP + reuse.profile.COUNT
     if trial is None:
         modules = {"retained": retained, "diagnostic": diagnostic}
         pins = pin["wasm_sha256"]
-        study = "sustained-release"
+        study = "queue-quota" if quota_comparison else "sustained-release"
         order = round_order
         summarize = partial(release.stream_stats, joined=True, queue_timing=True)
         collectors = {"diagnostic": partial(reuse.collect_stream_stats, summarize=summarize)}
@@ -100,7 +109,8 @@ def run(retained, diagnostic=None, *, trial=None, source_control=None, study="su
     digests = {name: hashlib.sha256(path.read_bytes()).hexdigest() for name, path in modules.items()}
     assert digests == pins, "Unexpected Wasm digest"
     rounds = []
-    for index in range(-1, 8):
+    (reuse.host.ROOT / "tmp").mkdir(exist_ok=True)
+    for index in range(-1, 6 if quota_comparison else 8):
         if index >= 0:
             time.sleep(20)
         lab = reuse.host.Lab(pin["envoy_image"])
@@ -109,24 +119,30 @@ def run(retained, diagnostic=None, *, trial=None, source_control=None, study="su
             lab.certificates()
             if index < 0:
                 for module in modules.values():
-                    reuse.verify(lab, module)
-                    reuse.verify_body_order(lab, module)
+                    for period in ((100000, 10000) if quota_comparison else (None,)):
+                        reuse.verify(lab, module, cpu_period_us=period)
+                        reuse.verify_body_order(lab, module, cpu_period_us=period)
                     if study == "borrowed-strings":
                         verify_decoder(lab, module, wire)
                 print("Filter builds passed enforcement and final-byte preflights.", file=sys.stderr, flush=True)
                 continue
             block = []
-            for lane in order(index):
-                print(f"Round {index + 1}, {lane}", file=sys.stderr, flush=True)
+            runs = quota_order(index) if quota_comparison else [(lane, None) for lane in order(index)]
+            for lane, period in runs:
+                label = f"{lane}, {period // 1000} ms" if quota_comparison else lane
+                print(f"Round {index + 1}, {label}", file=sys.stderr, flush=True)
                 observe = lane == "diagnostic"
                 profile = "router" if lane in ("router", "reference_router") else "retained"
                 result = reuse.worker.measure(
                     lab, modules.get(lane, retained), profile, False, workers=2, throttling=True,
                     collect=collectors.get(lane, reuse.connection_counts),
                     access_log=release.logger(True) if observe else None,
+                    cpu_period_us=period,
                 )
                 assert all(result[key] == exchanges for key in
                            ("upstream_connections", "upstream_requests", "downstream_connections", "downstream_requests"))
+                if quota_comparison:
+                    result["cpu_period_us"] = period
                 block.append(dict(profile=lane, **result))
             rounds.append(block)
         except Exception:
@@ -134,9 +150,11 @@ def run(retained, diagnostic=None, *, trial=None, source_control=None, study="su
             raise SystemExit("Sustained release benchmark failed. Diagnostics retained locally.") from None
         finally:
             lab.close()
+    cpu = ({"release_period_us": 100000, "cpu_periods_us": [100000, 10000], "cpu_limit_cores": 1}
+           if quota_comparison else {"cpu_quota_us": 100000, "cpu_period_us": 100000})
     return {"format": f"veilguard.phase2.{study}/1", "synthetic_only": True, "envoy_image": pin["envoy_image"],
             "wasm_sha256": digests, "workers": 2, "clients": 4, "protocol": "HTTP/1.1", "mtls": True,
-            "connection_mode": "fresh", "load": "sustained", "cpu_quota_us": 100000, "cpu_period_us": 100000,
+            "connection_mode": "fresh", "load": "sustained", **cpu,
             "memory_limit_mib": 128, "input_bytes": reuse.profile.SIZE, "warmup_per_proxy": reuse.profile.WARMUP,
             "timed_per_proxy": reuse.profile.COUNT, "round_idle_seconds": 20, "target_added_p95_ms": 2, "rounds": rounds}
 
@@ -148,10 +166,14 @@ if __name__ == "__main__":
     experiment.add_argument("--diagnostic", type=Path)
     experiment.add_argument("--event-trial", type=Path)
     experiment.add_argument("--decoder-trial", type=Path)
+    parser.add_argument("--quota-comparison", action="store_true", help="Compare queue delivery at 100 and 10 ms quota periods")
     parser.add_argument("--source-control", type=Path, help="Ordinary module built at the trial revision")
     args = parser.parse_args()
+    if args.quota_comparison and not args.diagnostic:
+        parser.error("--quota-comparison requires --diagnostic")
     trial = args.event_trial or args.decoder_trial
     if (trial is None) != (args.source_control is None):
         parser.error("Supply --source-control with a trial module")
     study = "borrowed-strings" if args.decoder_trial else "success-events"
-    print(json.dumps(run(args.retained, args.diagnostic, trial=trial, source_control=args.source_control, study=study), indent=2))
+    print(json.dumps(run(args.retained, args.diagnostic, trial=trial, source_control=args.source_control,
+                         study=study, quota_comparison=args.quota_comparison), indent=2))

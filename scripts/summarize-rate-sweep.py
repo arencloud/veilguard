@@ -346,6 +346,53 @@ def summarize_sustained_release(record):
     return result
 
 
+def summarize_queue_quota(record):
+    periods = (100000, 10000)
+    profiles = ("router", "retained", "diagnostic")
+    expected = {(period, profile) for period in periods for profile in profiles}
+    exchanges = record["warmup_per_proxy"] + record["timed_per_proxy"]
+    rounds = []
+    for block in record["rounds"]:
+        runs = {(run["cpu_period_us"], run["profile"]): run for run in block}
+        if len(block) != len(expected) or runs.keys() != expected:
+            raise ValueError("Incomplete quota-period comparison")
+        for period in periods:
+            sample = runs[period, "diagnostic"]["completion"]["all"]
+            if sample["streams"] != exchanges or sum(sample["release_source"].values()) != exchanges:
+                raise ValueError("Incomplete response release sample")
+        rounds.append(runs)
+    if len(rounds) != 6:
+        raise ValueError("Expected six counterbalanced quota rounds")
+
+    scores = {}
+    delivery = {}
+    cohorts = ("all", "at_or_above_post_receipt_p95")
+    for period in periods:
+        added = [round(r[period, "retained"]["p95_ms"] - r[period, "router"]["p95_ms"], 3) for r in rounds]
+        scores[period] = {
+            "added_p95_ms": added, "median_added_p95_ms": median(added),
+            "within_target": sum(d <= record["target_added_p95_ms"] for d in added),
+            "profiles": {p: sustained_profile([r[period, p] for r in rounds]) for p in profiles},
+        }
+        for cohort in cohorts:
+            groups = [r[period, "diagnostic"]["completion"][cohort] for r in rounds]
+            scores[period][cohort] = release_source_means(groups)
+            queues = [g["by_source"]["queue"] for g in groups]
+            delivery[period, cohort] = [q["delivery_us"] / q["streams"] if q["streams"] else None for q in queues]
+
+    paired = {}
+    for cohort in cohorts:
+        differences = [short - long for long, short in zip(delivery[100000, cohort], delivery[10000, cohort])
+                       if long is not None and short is not None]
+        paired[cohort] = {
+            "pairs_with_queue_releases": len(differences), "lower_at_10ms": sum(d < 0 for d in differences),
+            "median_delivery_delta_us": round(median(differences), 3) if differences else None,
+        }
+    latency = [short - long for long, short in zip(scores[100000]["added_p95_ms"], scores[10000]["added_p95_ms"])]
+    paired.update(median_added_p95_delta_ms=round(median(latency), 4), lower_added_p95_at_10ms=sum(d < 0 for d in latency))
+    return {"periods_us": scores, "short_minus_long": paired}
+
+
 def summarize_decoder_timing(record):
     cases = ("sustained", "escaped_value", "escaped_keys")
     decoders = ("owned", "borrowed")
@@ -384,6 +431,8 @@ def summarize_decoder_timing(record):
 
 
 def summarize(record):
+    if record["format"] == "veilguard.phase2.queue-quota/1":
+        return summarize_queue_quota(record)
     if record["format"] == "veilguard.phase2.decoder-timing/1":
         return summarize_decoder_timing(record)
     if record["format"] in ("veilguard.phase2.success-events/1", "veilguard.phase2.borrowed-strings/1"):

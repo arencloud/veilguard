@@ -185,6 +185,43 @@ class ResponseRelease(unittest.TestCase):
 
 
 class SustainedRelease(unittest.TestCase):
+    def test_quota_score_uses_same_period_router_and_paired_queue_means(self):
+        bench = script("benchmark-sustained-release")
+        orders = [bench.quota_order(i) for i in range(6)]
+        for column in zip(*orders):
+            self.assertEqual(len(set(column)), 6)
+        neighbors = [pair for order in orders for pair in zip(order, order[1:])]
+        self.assertEqual(set(neighbors), set(permutations(orders[0], 2)))
+        blocks = []
+        for index, order in enumerate(orders):
+            block = []
+            for profile, period in order:
+                short = period == 10000
+                p95 = 7 if short else 10
+                if profile == "retained":
+                    p95 += 1 if short else 4
+                run = dict(profile=profile, cpu_period_us=period, p95_ms=p95, workers_total_us=400,
+                           requests_per_second=600, cpu_throttling={"nr_throttled": 1, "nr_periods": 5})
+                if profile == "diagnostic":
+                    sources = {"queue": 2, "tick": 0}
+                    all_rows = {"streams": 2, "release_source": sources, "by_source": {
+                        "queue": {"streams": 2, "delivery_us": 10 if short else 20}, "tick": {"streams": 0}}}
+                    tail = {"by_source": {"queue": {"streams": 0, "delivery_us": 0}, "tick": {"streams": 1}}}
+                    run["completion"] = {"all": all_rows, "at_or_above_post_receipt_p95": tail if short and index == 0 else all_rows}
+                block.append(run)
+            blocks.append(block)
+        record = {"format": "veilguard.phase2.queue-quota/1", "rounds": blocks, "warmup_per_proxy": 0,
+                  "timed_per_proxy": 2, "target_added_p95_ms": 2}
+        summary = report.summarize(record)
+        self.assertEqual(summary["periods_us"][100000]["within_target"], 0)
+        self.assertEqual(summary["periods_us"][10000]["within_target"], 6)
+        self.assertEqual(summary["short_minus_long"]["median_added_p95_delta_ms"], -3)
+        self.assertEqual(summary["short_minus_long"]["at_or_above_post_receipt_p95"],
+                         {"pairs_with_queue_releases": 5, "lower_at_10ms": 5, "median_delivery_delta_us": -5})
+        blocks[0][0] = blocks[0][1]
+        with self.assertRaises(ValueError):
+            report.summarize(record)
+
     def test_decoder_timing_pairs_fixture_direction_and_round(self):
         bench = script("benchmark-decoder-timing")
         blocks = []
