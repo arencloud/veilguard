@@ -99,6 +99,17 @@ def stream_stats(data, expected, *, joined, queue_timing=False):
     return result
 
 
+def wait_for_fixture_clock(lab):
+    # OpenSSL issues on the client host. Envoy validates on the Docker VM's clock.
+    issued_by = int(time.time())
+    deadline = time.monotonic() + 10
+    while time.monotonic() < deadline:
+        if int(lab.docker("exec", lab.name + "-fixture", "date", "+%s")) > issued_by:
+            return
+        time.sleep(0.25)
+    raise RuntimeError("Docker clock did not pass synthetic certificate issuance")
+
+
 def run(retained, diagnostic, queue_control=None, *, worker_comparison=False, scheduled_rate=550):
     if not __debug__:
         raise ValueError("Enable assertions for timing and enforcement checks")
@@ -134,6 +145,7 @@ def run(retained, diagnostic, queue_control=None, *, worker_comparison=False, sc
         try:
             lab.start()
             lab.certificates()
+            wait_for_fixture_clock(lab)
             if index < 0:
                 for module in modules.values():
                     for n in counts:
