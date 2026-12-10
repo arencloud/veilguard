@@ -217,10 +217,12 @@ and lowered p95 against the same-source control in four. It stays opt-in.
 
 Borrowing unescaped JSON strings saved three native allocations and 8,177
 bytes per evaluation of the 8 KiB fixture. An escaped padding value reduced
-the saving to 14 bytes. Next, verify wire and rollback behavior on local
-Envoy and score the isolated decoder change against the same-source
-control and plain router.
-[Native allocation measurements](phase2-policy-allocations.md)
+the saving to 14 bytes. Local Envoy passed the escaped-body and rollback
+checks. Borrowed decoding added a median 6.06 ms at client p95 over the
+router and passed the 2 ms target in two of eight rounds. Ordinary decoding
+from the same source passed in four. Keep the trial opt-in. Next, time
+policy evaluation inside Wasm on the original and escaped fixtures.
+[Native and Envoy decoder results](phase2-policy-allocations.md#does-borrowing-improve-proxy-latency)
 
 **Depends on:** proven callback, blocking, and memory semantics.
 

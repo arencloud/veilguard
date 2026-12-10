@@ -4,6 +4,11 @@ Release history and development changes. Dates use ISO 8601.
 
 ## Unreleased · Phase 2
 
+- Verified borrowed JSON decoding on local Envoy, including byte-exact
+  escaped edits and rollback. The trial added a median 6.06 ms at p95
+  over the router and was slower than ordinary decoding in seven of eight
+  paired rounds. It remains opt-in. [Results and reproduction](docs/src/phase2-policy-allocations.md#does-borrowing-improve-proxy-latency)
+
 - Added an opt-in policy decoder that borrows unescaped JSON strings.
   On the sustained 8 KiB fixture it reduced native allocation from 16,665
   to 8,488 bytes per body. An escape in the long value reduced the saving
