@@ -99,6 +99,13 @@ def measure_scope_reads(lab, control, trial):
     return observations
 
 
+SNAPSHOT_PINS = {
+    "scope-snapshot": ("cce9edac6f52c443e5397345bade6aeada10187cfefc9b93d2b208a91340d5db",
+                       "9fc0477309fe91d2916bf6e3a2c8f9a17b3a49fe9dceb6ffb70d9c4adeebe779"),
+    "single-pass": ("f19c666c1a6a64479934422d3fd796a8ada89336c29647981f26a2bd0bd73d0e",
+                    "38c535748045aced2c8c5a07b69a1d5f4e3960e60e9098a333a68758b3c246f6"),
+}
+
 TRIAL_PINS = {
     "success-events": {
         "source_control": "176ccc283c39b31d72c6d1118df3842b27c4a7280d4dcd6c534f8147d8277cd9",
@@ -138,11 +145,10 @@ def run(retained, diagnostic=None, *, trial=None, source_control=None, study="su
         else:
             order = trial_order
             retained_pin = pin["wasm_sha256"]["retained"]
-            if study == "scope-snapshot":
+            if study in SNAPSHOT_PINS:
                 source_control = retained
-                control_pin = "cce9edac6f52c443e5397345bade6aeada10187cfefc9b93d2b208a91340d5db"
-                pins = {"retained": control_pin, "source_control": control_pin,
-                        "trial": "9fc0477309fe91d2916bf6e3a2c8f9a17b3a49fe9dceb6ffb70d9c4adeebe779"}
+                control_pin, trial_pin = SNAPSHOT_PINS[study]
+                pins = {"retained": control_pin, "source_control": control_pin, "trial": trial_pin}
             elif study == "lto":
                 source_control = retained
                 pins = {"retained": retained_pin, "source_control": retained_pin,
@@ -157,7 +163,7 @@ def run(retained, diagnostic=None, *, trial=None, source_control=None, study="su
                       for lane in order(0)}
     digests = {name: hashlib.sha256(path.read_bytes()).hexdigest() for name, path in modules.items()}
     assert digests == pins, "Unexpected Wasm digest"
-    full_handshake = repeat or study in ("rule-reuse", "lto", "scope-snapshot")
+    full_handshake = repeat or study in ("rule-reuse", "lto") or study in SNAPSHOT_PINS
     diagnostics = {}
     rounds = []
     (reuse.host.ROOT / "tmp").mkdir(exist_ok=True)
@@ -225,6 +231,7 @@ if __name__ == "__main__":
     experiment.add_argument("--event-trial", type=Path)
     experiment.add_argument("--decoder-trial", type=Path)
     experiment.add_argument("--rule-trial", type=Path)
+    experiment.add_argument("--single-pass", type=Path, help="Compare one header pass with two runs of the two-pass control")
     experiment.add_argument("--scope-trial", type=Path, help="Compare snapshot admission with two runs of the ordinary same-source build")
     experiment.add_argument("--fat-lto", type=Path, help="Compare fat LTO with two runs of the retained thin-LTO file")
     experiment.add_argument("--repeat-retained", action="store_true", help="Run the same retained module twice per router")
@@ -239,7 +246,10 @@ if __name__ == "__main__":
     if trial is None and args.source_control is not None:
         parser.error("--source-control applies only to --event-trial, --decoder-trial and --rule-trial")
     study = "borrowed-strings" if args.decoder_trial else "success-events"
-    if args.scope_trial:
+    if args.single_pass:
+        trial = args.single_pass
+        study = "single-pass"
+    elif args.scope_trial:
         trial = args.scope_trial
         study = "scope-snapshot"
     elif args.fat_lto:

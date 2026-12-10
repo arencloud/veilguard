@@ -1,21 +1,39 @@
 //! Representation checks on a single snapshot of the current HTTP header map.
 
-/// Borrow the target only when both required pseudo-headers are unambiguous.
-pub(super) fn request_target(fields: &[(String, Vec<u8>)]) -> Option<&[u8]> {
-    let mut method_allowed = false;
-    let mut path = None;
-    for (name, value) in fields {
-        match name.as_str() {
-            ":method" if !method_allowed && matches!(value.as_slice(), b"GET" | b"POST") => {
-                method_allowed = true;
+#[derive(Default)]
+struct Scope<'a> {
+    method_allowed: bool,
+    path: Option<&'a [u8]>,
+}
+
+impl<'a> Scope<'a> {
+    fn accept(&mut self, name: &str, value: &'a [u8]) -> bool {
+        match name {
+            ":method" if self.method_allowed => false,
+            ":method" => {
+                self.method_allowed = matches!(value, b"GET" | b"POST");
+                self.method_allowed
             }
-            ":method" => return None,
-            ":path" if path.is_none() => path = Some(value.as_slice()),
-            ":path" => return None,
-            _ => {}
+            ":path" => self.path.replace(value).is_none(),
+            _ => true,
         }
     }
-    if method_allowed { path } else { None }
+
+    fn target(self) -> Option<&'a [u8]> {
+        if self.method_allowed { self.path } else { None }
+    }
+}
+
+/// Borrow the target only when both required pseudo-headers are unambiguous.
+#[cfg(any(not(feature = "lab-single-pass"), test))]
+pub(super) fn request_target(fields: &[(String, Vec<u8>)]) -> Option<&[u8]> {
+    let mut scope = Scope::default();
+    for (name, value) in fields {
+        if !scope.accept(name, value) {
+            return None;
+        }
+    }
+    scope.target()
 }
 
 pub(super) fn bounded_length(value: &[u8], limit: usize) -> Option<usize> {
@@ -26,37 +44,62 @@ pub(super) fn bounded_length(value: &[u8], limit: usize) -> Option<usize> {
         .filter(|&n| n <= limit)
 }
 
+#[derive(Default)]
+struct Representation {
+    json: bool,
+    length: Option<usize>,
+}
+
+impl Representation {
+    fn accept(&mut self, name: &mut str, value: &[u8], response: bool, limit: usize) -> bool {
+        name.make_ascii_lowercase();
+        match &*name {
+            "content-type" => {
+                if self.json || !value.eq_ignore_ascii_case(b"application/json") {
+                    return false;
+                }
+                self.json = true;
+                true
+            }
+            "content-length" => bounded_length(value, limit)
+                .is_some_and(|n| self.length.replace(n).is_none_or(|prior| prior == n)),
+            "content-encoding" | "signature" | "signature-input" | "content-range" | "range"
+            | "trailer" | "upgrade" => false,
+            ":status" if response => value == b"200",
+            _ => true,
+        }
+    }
+}
+
 pub(super) fn supports_removal(
     fields: Vec<(String, Vec<u8>)>,
     response: bool,
     max_body_bytes: usize,
 ) -> bool {
-    let mut json = false;
-    let mut length = None;
-    for (mut name, value) in fields {
-        name.make_ascii_lowercase();
-        match name.as_str() {
-            "content-type" => {
-                if json || !value.eq_ignore_ascii_case(b"application/json") {
-                    return false;
-                }
-                json = true;
-            }
-            "content-length" => {
-                let Some(n) = bounded_length(&value, max_body_bytes) else {
-                    return false;
-                };
-                if length.replace(n).is_some_and(|prior| prior != n) {
-                    return false;
-                }
-            }
-            "content-encoding" | "signature" | "signature-input" | "content-range" | "range"
-            | "trailer" | "upgrade" => return false,
-            ":status" if response && value != b"200" => return false,
-            _ => {}
+    let mut representation = Representation::default();
+    fields
+        .into_iter()
+        .all(|(mut name, value)| representation.accept(&mut name, &value, response, max_body_bytes))
+        && representation.json
+}
+
+#[cfg(feature = "lab-single-pass")]
+pub(super) fn inspect_request(
+    fields: &mut [(String, Vec<u8>)],
+    max_body_bytes: usize,
+) -> (Option<&[u8]>, bool) {
+    let mut scope = Scope::default();
+    let mut representation = Representation::default();
+    let mut valid = true;
+    for (name, value) in fields {
+        // Scope uses exact pseudo-header names before representation normalizes case.
+        if !scope.accept(name, value) {
+            return (None, false);
         }
+        // Even after a representation failure, finish checking the higher-priority scope.
+        valid = valid && representation.accept(name, value, false, max_body_bytes);
     }
-    json
+    (scope.target(), valid && representation.json)
 }
 
 #[cfg(test)]
@@ -127,6 +170,46 @@ mod tests {
                 (name, b""),
                 ("content-type", b"application/json")
             ]));
+        }
+    }
+    #[cfg(feature = "lab-single-pass")]
+    #[test]
+    fn one_pass_agrees_with_separate_checks_in_either_field_order() {
+        let cases: &[(&str, &[u8])] = &[
+            ("Content-Type", b"APPLICATION/JSON"),
+            ("content-type", b"text/plain"),
+            ("Content-Length", b"64"),
+            ("content-length", b"65"),
+            ("content-length", b"63"),
+            ("content-length", b"\xff"),
+            ("Signature", b""),
+            ("Content-Encoding", b"gzip"),
+            (":path", b"/duplicate"),
+            (":method", b"POST"),
+            (":METHOD", b"PUT"),
+            ("x-example", b"\xff"),
+        ];
+        for first in cases {
+            for second in cases {
+                let mut fields = [
+                    (":method", b"GET".as_slice()),
+                    (":path", b"/demo?q=\xff"),
+                    *first,
+                    *second,
+                ]
+                .map(|(name, value)| (name.to_owned(), value.to_vec()));
+                for _ in 0..fields.len() {
+                    let target = request_target(&fields);
+                    let supported = supports_removal(fields.to_vec(), false, 64);
+                    let mut snapshot = fields.clone();
+                    let (actual, representation) = inspect_request(&mut snapshot, 64);
+                    assert_eq!(actual, target);
+                    if target.is_some() {
+                        assert_eq!(representation, supported);
+                    }
+                    fields.rotate_left(1);
+                }
+            }
         }
     }
 }

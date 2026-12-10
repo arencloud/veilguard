@@ -350,7 +350,8 @@ def summarize_sustained_trial(record):
         n = 0 if lane == "router" else exchanges
         if any(run["success_events"] != {"request": n, "response": n} for run in runs):
             raise ValueError("Incomplete event parity evidence")
-        if record["format"] in ("veilguard.phase2.rule-reuse/1", "veilguard.phase2.lto/1", "veilguard.phase2.scope-snapshot/1"):
+        if record["format"] in ("veilguard.phase2.rule-reuse/1", "veilguard.phase2.lto/1",
+                                "veilguard.phase2.scope-snapshot/1", "veilguard.phase2.single-pass/1"):
             full = {"warmup_full": record["warmup_per_proxy"], "warmup_resumed": 0,
                     "timed_full": record["timed_per_proxy"], "timed_resumed": 0}
             if any(run["handshakes"] != full for run in runs):
@@ -379,7 +380,10 @@ def summarize_repeated_control_trial(record):
     is_lto = record["format"] == "veilguard.phase2.lto/1"
     if is_lto and record["lto"] != {"retained": "thin", "source_control": "thin", "trial": "fat"}:
         raise ValueError("Expected thin controls and a fat trial")
-    control, candidate = ("thin", "fat") if is_lto else ("control", "snapshot")
+    labels = {"veilguard.phase2.lto/1": ("thin", "fat"),
+              "veilguard.phase2.scope-snapshot/1": ("control", "snapshot"),
+              "veilguard.phase2.single-pass/1": ("two_pass", "single_pass")}
+    control, candidate = labels[record["format"]]
     rounds = sustained_rounds(record, ("router", *lanes))
     orders = [tuple(row) for row in rounds]
     transitions = Counter(pair for order in orders for pair in zip(order, order[1:]))
@@ -410,7 +414,7 @@ def summarize_repeated_control_trial(record):
                               f"median_absolute_{control}_gap_ms": round(median(gaps), 5),
                               "below_both": lower, "above_both": higher, f"within_{control}_range": len(rounds) - lower - higher}
     result["paired_controls"] = comparisons
-    if not is_lto:
+    if record["format"] == "veilguard.phase2.scope-snapshot/1":
         observations = record["diagnostic_reads"]
         if set(observations) != {"control", "trial"} or any(row["exchanges"] != exchanges
                 or row["header_identity_reads"] <= 0 for row in observations.values()):
@@ -754,7 +758,7 @@ def summarize(record):
     if record["format"] in ("veilguard.phase2.success-events/1", "veilguard.phase2.borrowed-strings/1",
                             "veilguard.phase2.rule-reuse/1"):
         return summarize_sustained_trial(record)
-    if record["format"] in ("veilguard.phase2.lto/1", "veilguard.phase2.scope-snapshot/1"):
+    if record["format"] in ("veilguard.phase2.lto/1", "veilguard.phase2.scope-snapshot/1", "veilguard.phase2.single-pass/1"):
         return summarize_repeated_control_trial(record)
     if record["format"] == "veilguard.phase2.repeatability/1":
         return summarize_repeatability(record)

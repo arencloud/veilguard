@@ -154,33 +154,50 @@ def route_admission(lab):
         policy["routes"] = [dict(original_rule, id=side, direction=side) for side in sides]
         port = removal_port(lab, policy, direction)
         events = []
-        for method, path, media, allowed in [
-            ("GET", "/demo?scope", "application/json", True),
-            ("POST", "/demo?scope", "application/json", True),
-            ("PUT", "/demo", "application/json", False),
-            ("POST", "/Demo", "application/json", False),
-            ("POST", "/demo/child", "application/json", False),
-            ("POST", "/outside?/demo", "application/json", False),
-            ("POST", "/demo", "text/plain", direction == "response"),
+        for method, path, media, reason in [
+            ("GET", "/demo?scope", "application/json", None),
+            ("POST", "/demo?scope", "application/json", None),
+            ("PUT", "/demo", "application/json", "scope"),
+            ("POST", "/Demo", "application/json", "scope"),
+            ("POST", "/demo/child", "application/json", "scope"),
+            ("POST", "/outside?/demo", "application/json", "scope"),
+            ("POST", "/demo", "text/plain", None if direction == "response" else "headers"),
+            ("PUT", "/demo", "text/plain", "scope"),
+            ("POST", "/outside", "text/plain", "scope"),
         ]:
             before = lab.received()
             with closing(http.client.HTTPSConnection("127.0.0.1", port, context=ctx, timeout=4)) as conn:
                 conn.request(method, path, body=payload, headers={"Content-Type": media, "Connection": "close"})
                 reply = conn.getresponse()
                 body = reply.read()
-                if allowed:
+                if reason is None:
                     assert reply.status == 200 and lab.received() == before + 1
                     if direction != "request":
                         assert body == edited
                     events.extend(expected_event(side, "fields_removed") for side in sides)
                 else:
                     paired.host.denied((reply.status, dict(reply.getheaders()), body))
-                    reason = "headers" if media == "text/plain" else "scope"
                     assert reply.status == 403 and reply.getheader("x-veilguard-reason") == reason
                     assert lab.received() == before
                     events.append(expected_event("request", "inspection_rejected"))
         assert_events(lab, port, events)
-    print("All 21 method, route and media checks passed across three protection directions.")
+    # The front protects only responses, so the back must see the request.
+    # Both roles admit /demo; the back must reject the binding before media.
+    configs = []
+    for role, side in (("front", "response"), ("back", "request")):
+        document = dict(policy, routes=[dict(original_rule, id=side, direction=side)])
+        configs.append(paired.policy(role, schema_version="phase2.removal-alpha1", mode="json_removal",
+                                     direction=side, max_body_bytes=document["limits"]["max_body_bytes"],
+                                     require_peer_identity=True, identity_source="validated_mtls_listener",
+                                     policy=document))
+    port = paired.proxy(lab, lab.module, *configs, tls=True, require_client_certificate=True, wasm_info=True)
+    before = lab.received()
+    result = paired.host.request(port, "/demo", body=payload, headers={"Content-Type": "text/plain"}, tls_context=ctx)
+    paired.host.denied(result)
+    assert result[0] == 403 and result[1].get("x-veilguard-reason") == "pair-mismatch"
+    assert lab.received() == before
+    assert_events(lab, port, [expected_event("request", "enforcement_failed")])
+    print("All 27 route/media cases and the overlapping pair-mismatch denial passed.")
 
 
 def expected_event(direction, reason):
@@ -462,7 +479,7 @@ def approval_rollback(lab, previous):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--image", required=True)
-    parser.add_argument("--variant", choices=("paired", "fast-poll", "wakeup", "queue-timing", "success-event", "borrowed-strings", "rule-reuse", "scope-snapshot"), default="paired")
+    parser.add_argument("--variant", choices=("paired", "fast-poll", "wakeup", "queue-timing", "success-event", "borrowed-strings", "rule-reuse", "scope-snapshot", "single-pass"), default="paired")
     parser.add_argument("--module-dir", type=Path, default=paired.host.ROOT / "dist",
                         help="Directory holding the selected module and its fault-injection companion")
     parser.add_argument("--rollback-module", type=Path, help="Verify trial and previous modules across ECDS rollback")
@@ -481,7 +498,7 @@ if __name__ == "__main__":
         detection(lab)
         event_failures(lab)
         multiplex(lab)
-        if args.variant in ("wakeup", "queue-timing", "success-event", "borrowed-strings", "rule-reuse", "scope-snapshot"):
+        if args.variant in ("wakeup", "queue-timing", "success-event", "borrowed-strings", "rule-reuse", "scope-snapshot", "single-pass"):
             premature_hints(lab)
         if args.rollback_module:
             approval_rollback(lab, args.rollback_module)

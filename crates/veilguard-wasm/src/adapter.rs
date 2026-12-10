@@ -468,12 +468,7 @@ impl Http {
             .is_none_or(|pair| (pair.role == Role::Front) != response)
     }
 
-    fn headers(
-        &mut self,
-        response: bool,
-        end: bool,
-        snapshot: Option<Vec<(String, Vec<u8>)>>,
-    ) -> Action {
+    fn headers(&mut self, response: bool, end: bool, prechecked: Option<bool>) -> Action {
         self.slot.headers_passed.set(false);
         if self.slot.blocked.get() {
             return self.deny(response, "incomplete");
@@ -492,11 +487,11 @@ impl Http {
         // HTTP field values may contain non-UTF-8 octets. The SDK's String
         // accessor unwraps UTF-8 and can panic an entire VM; inspect bytes.
         let supported = if config.mode == Mode::JsonRemoval {
-            snapshot
-                .or_else(|| hostcalls::get_map_bytes(map).ok())
-                .is_some_and(|fields| {
+            prechecked.unwrap_or_else(|| {
+                hostcalls::get_map_bytes(map).is_ok_and(|fields| {
                     crate::headers::supports_removal(fields, response, config.max_body_bytes)
                 })
+            })
         } else {
             let get = |name| hostcalls::get_map_value_bytes(map, name).ok().flatten();
             get("content-type").is_some_and(|v| v.eq_ignore_ascii_case(b"application/json"))
@@ -822,10 +817,19 @@ impl HttpContext for Http {
         };
         #[cfg(not(feature = "lab-scope-snapshot"))]
         let snapshot: Option<Vec<(String, Vec<u8>)>> = None;
+        #[cfg(feature = "lab-single-pass")]
+        let mut snapshot = snapshot;
+        #[cfg(feature = "lab-single-pass")]
+        let (snapshot_target, prechecked) = snapshot
+            .as_deref_mut()
+            .map(|fields| crate::headers::inspect_request(fields, config.max_body_bytes))
+            .unzip();
+        #[cfg(not(feature = "lab-single-pass"))]
+        let snapshot_target = snapshot.as_deref().map(crate::headers::request_target);
         if config.mode == Mode::JsonRemoval {
             let owned_target;
-            let target = if let Some(fields) = snapshot.as_deref() {
-                crate::headers::request_target(fields)
+            let target = if let Some(target) = snapshot_target {
+                target
             } else {
                 let map = MapType::HttpRequestHeaders;
                 if !matches!(
@@ -906,7 +910,11 @@ impl HttpContext for Http {
             }
         }
         if self.protected(false) {
-            self.headers(false, end, snapshot)
+            #[cfg(not(feature = "lab-single-pass"))]
+            let prechecked = snapshot.map(|fields| {
+                crate::headers::supports_removal(fields, false, config.max_body_bytes)
+            });
+            self.headers(false, end, prechecked)
         } else {
             Action::Continue
         }

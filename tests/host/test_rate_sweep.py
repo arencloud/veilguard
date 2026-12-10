@@ -612,6 +612,10 @@ class SustainedRelease(unittest.TestCase):
         self.assertEqual(latency["median_absolute_thin_gap_ms"], 2)
         self.assertEqual((latency["below_both"], latency["within_thin_range"], latency["above_both"]), (4, 4, 0))
         self.assertEqual(result["paired_controls"]["workers_total_us"]["median_fat_minus_thin_mean_ms"], -1)
+        single = dict(record, format="veilguard.phase2.single-pass/1")
+        comparison = report.summarize(single)["paired_controls"]["workers_total_us"]
+        self.assertEqual(comparison["median_single_pass_minus_two_pass_mean_ms"], -1)
+        self.assertEqual(comparison["median_absolute_two_pass_gap_ms"], 4)
         snapshot = dict(record, format="veilguard.phase2.scope-snapshot/1",
                         diagnostic_reads={"control": {"header_identity_reads": 3264, "exchanges": 272},
                                           "trial": {"header_identity_reads": 2176, "exchanges": 272}})
