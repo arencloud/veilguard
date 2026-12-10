@@ -585,3 +585,39 @@ class SustainedRelease(unittest.TestCase):
         record["rounds"][0][0]["handshakes"]["timed_resumed"] = 1
         with self.assertRaises(ValueError):
             report.summarize(record)
+
+    def test_lto_trial_uses_both_thin_controls_and_one_router_per_round(self):
+        runner = script("benchmark-sustained-release")
+        modes = {"retained": "thin", "source_control": "thin", "trial": "fat"}
+        thin, fat = "a" * 64, "b" * 64
+        record = {"format": "veilguard.phase2.lto/1", "rounds": [], "lto": modes,
+                  "wasm_sha256": {"retained": thin, "source_control": thin, "trial": fat},
+                  "warmup_per_proxy": 16, "timed_per_proxy": 256, "target_added_p95_ms": 2}
+        for index in range(8):
+            group = []
+            for lane in runner.trial_order(index):
+                count = 0 if lane == "router" else 272
+                delta = {"router": 0, "retained": 1, "source_control": 3, "trial": (0, 3)[index % 2]}[lane]
+                group.append(dict(profile=lane, p95_ms=10 + index + delta, workers_total_us=300000 + 2000 * delta,
+                                  requests_per_second=600, cpu_throttling={"nr_throttled": 1, "nr_periods": 5},
+                                  success_events={"request": count, "response": count},
+                                  handshakes=dict(warmup_full=16, timed_full=256, warmup_resumed=0, timed_resumed=0),
+                                  upstream_connections=272, upstream_requests=272,
+                                  downstream_connections=272, downstream_requests=272))
+            record["rounds"].append(group)
+        result = report.summarize(record)
+        self.assertEqual(result["profiles"]["trial"]["within_target"], 4)
+        latency = result["paired_controls"]["p95_ms"]
+        self.assertEqual(latency["fat_minus_thin_mean_ms"], [-2, 1] * 4)
+        self.assertEqual(latency["median_absolute_thin_gap_ms"], 2)
+        self.assertEqual((latency["below_both"], latency["within_thin_range"], latency["above_both"]), (4, 4, 0))
+        self.assertEqual(result["paired_controls"]["workers_total_us"]["median_fat_minus_thin_mean_ms"], -1)
+        for lane, invalid in (("source_control", fat), ("trial", thin)):
+            original = record["wasm_sha256"][lane]
+            record["wasm_sha256"][lane] = invalid
+            with self.assertRaises(ValueError):
+                report.summarize(record)
+            record["wasm_sha256"][lane] = original
+        record["rounds"][0] = record["rounds"][1]
+        with self.assertRaises(ValueError):
+            report.summarize(record)

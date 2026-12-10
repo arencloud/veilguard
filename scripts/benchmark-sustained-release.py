@@ -117,8 +117,14 @@ def run(retained, diagnostic=None, *, trial=None, source_control=None, study="su
             pins = {lane: pin["wasm_sha256"]["retained"] for lane in modules}
         else:
             order = trial_order
+            retained_pin = pin["wasm_sha256"]["retained"]
+            if study == "lto":
+                source_control = retained
+                pins = {"retained": retained_pin, "source_control": retained_pin,
+                        "trial": "ab7483eb7cf1d1a9f8305a08b9158e55a2d5f48a536ce9cc530b082f6341962e"}
+            else:
+                pins = {"retained": retained_pin, **TRIAL_PINS[study]}
             modules = {"retained": retained, "source_control": source_control, "trial": trial}
-            pins = {"retained": pin["wasm_sha256"]["retained"], **TRIAL_PINS[study]}
         spec = importlib.util.spec_from_file_location("wire", Path(__file__).with_name("test-policy-host.py"))
         wire = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(wire)
@@ -126,7 +132,7 @@ def run(retained, diagnostic=None, *, trial=None, source_control=None, study="su
                       for lane in order(0)}
     digests = {name: hashlib.sha256(path.read_bytes()).hexdigest() for name, path in modules.items()}
     assert digests == pins, "Unexpected Wasm digest"
-    full_handshake = repeat or study == "rule-reuse"
+    full_handshake = repeat or study in ("rule-reuse", "lto")
     rounds = []
     (reuse.host.ROOT / "tmp").mkdir(exist_ok=True)
     round_count = 12 if repeat else (6 if quota_comparison else 8)
@@ -177,6 +183,7 @@ def run(retained, diagnostic=None, *, trial=None, source_control=None, study="su
     return {"format": f"veilguard.phase2.{study}/1", "synthetic_only": True, "envoy_image": pin["envoy_image"],
             "wasm_sha256": digests, "workers": 2, "clients": 4, "protocol": "HTTP/1.1", "mtls": True,
             **({"tls_version": "TLSv1.3", "handshake_mode": "full", "fixture_mode": "per_connection"} if full_handshake else {}),
+            **({"lto": {"retained": "thin", "source_control": "thin", "trial": "fat"}} if study == "lto" else {}),
             "connection_mode": "fresh", "load": "sustained", **cpu,
             "memory_limit_mib": 128, "input_bytes": reuse.profile.SIZE, "warmup_per_proxy": reuse.profile.WARMUP,
             "timed_per_proxy": reuse.profile.COUNT, "round_idle_seconds": 20, "target_added_p95_ms": 2, "rounds": rounds}
@@ -190,6 +197,7 @@ if __name__ == "__main__":
     experiment.add_argument("--event-trial", type=Path)
     experiment.add_argument("--decoder-trial", type=Path)
     experiment.add_argument("--rule-trial", type=Path)
+    experiment.add_argument("--fat-lto", type=Path, help="Compare fat LTO with two runs of the retained thin-LTO file")
     experiment.add_argument("--repeat-retained", action="store_true", help="Run the same retained module twice per router")
     parser.add_argument("--quota-comparison", action="store_true", help="Compare queue delivery at 100 and 10 ms quota periods")
     parser.add_argument("--source-control", type=Path, help="Ordinary module built at the trial revision")
@@ -197,10 +205,15 @@ if __name__ == "__main__":
     if args.quota_comparison and not args.diagnostic:
         parser.error("--quota-comparison requires --diagnostic")
     trial = args.event_trial or args.decoder_trial or args.rule_trial
-    if (trial is None) != (args.source_control is None):
-        parser.error("Supply --source-control with a trial module")
+    if trial is not None and args.source_control is None:
+        parser.error("Supply --source-control with the selected trial module")
+    if trial is None and args.source_control is not None:
+        parser.error("--source-control applies only to --event-trial, --decoder-trial and --rule-trial")
     study = "borrowed-strings" if args.decoder_trial else "success-events"
-    if args.rule_trial:
+    if args.fat_lto:
+        trial = args.fat_lto
+        study = "lto"
+    elif args.rule_trial:
         study = "rule-reuse"
     elif args.repeat_retained:
         study = "repeatability"

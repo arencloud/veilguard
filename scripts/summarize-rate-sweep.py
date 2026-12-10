@@ -350,7 +350,7 @@ def summarize_sustained_trial(record):
         n = 0 if lane == "router" else exchanges
         if any(run["success_events"] != {"request": n, "response": n} for run in runs):
             raise ValueError("Incomplete event parity evidence")
-        if record["format"] == "veilguard.phase2.rule-reuse/1":
+        if record["format"] in ("veilguard.phase2.rule-reuse/1", "veilguard.phase2.lto/1"):
             full = {"warmup_full": record["warmup_per_proxy"], "warmup_resumed": 0,
                     "timed_full": record["timed_per_proxy"], "timed_resumed": 0}
             if any(run["handshakes"] != full for run in runs):
@@ -368,6 +368,44 @@ def summarize_sustained_trial(record):
             "p95_delta_ms": latency, "median_p95_delta_ms": median(latency), "lower_p95_rounds": sum(d < 0 for d in latency),
             "cpu_delta_us": cpu, "median_cpu_delta_ms": median(cpu) / 1000, "lower_cpu_rounds": sum(d < 0 for d in cpu),
         }
+    return result
+
+
+def summarize_lto(record):
+    pins = record["wasm_sha256"]
+    expected = {"retained": "thin", "source_control": "thin", "trial": "fat"}
+    if (record["lto"] != expected or set(pins) != set(expected)
+            or pins["retained"] != pins["source_control"] or pins["retained"] == pins["trial"]):
+        raise ValueError("Expected identical thin controls and a distinct fat module")
+    rounds = sustained_rounds(record, ("router", *expected))
+    orders = [tuple(row) for row in rounds]
+    transitions = Counter(pair for order in orders for pair in zip(order, order[1:]))
+    if (len(rounds) != 8 or any(len(set(column)) != 4 or set(Counter(column).values()) != {2}
+                                for column in zip(*orders))
+            or len(transitions) != 12 or set(transitions.values()) != {2}):
+        raise ValueError("Expected eight rounds balanced by position and predecessor")
+    exchanges = record["warmup_per_proxy"] + record["timed_per_proxy"]
+    for row in rounds:
+        for run in row.values():
+            if any(run[key] != exchanges for key in ("upstream_connections", "upstream_requests",
+                                                      "downstream_connections", "downstream_requests")):
+                raise ValueError("Incomplete fresh connections or requests")
+
+    result = summarize_sustained_trial(record)
+    comparisons = {}
+    for field, units_per_ms in (("p95_ms", 1), ("workers_total_us", 1000)):
+        deltas, gaps = [], []
+        lower = higher = 0
+        for row in rounds:
+            a, b, fat = (row[lane][field] for lane in ("retained", "source_control", "trial"))
+            deltas.append(round((fat - (a + b) / 2) / units_per_ms, 4))
+            gaps.append(round(abs(a - b) / units_per_ms, 4))
+            lower += fat < min(a, b)
+            higher += fat > max(a, b)
+        comparisons[field] = {"fat_minus_thin_mean_ms": deltas, "median_fat_minus_thin_mean_ms": round(median(deltas), 5),
+                              "median_absolute_thin_gap_ms": round(median(gaps), 5),
+                              "below_both": lower, "above_both": higher, "within_thin_range": len(rounds) - lower - higher}
+    result["paired_controls"] = comparisons
     return result
 
 
@@ -705,6 +743,8 @@ def summarize(record):
     if record["format"] in ("veilguard.phase2.success-events/1", "veilguard.phase2.borrowed-strings/1",
                             "veilguard.phase2.rule-reuse/1"):
         return summarize_sustained_trial(record)
+    if record["format"] == "veilguard.phase2.lto/1":
+        return summarize_lto(record)
     if record["format"] == "veilguard.phase2.repeatability/1":
         return summarize_repeatability(record)
     if record["format"] == "veilguard.phase2.sustained-release/1":

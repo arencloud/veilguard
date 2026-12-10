@@ -423,12 +423,14 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--image", required=True)
     parser.add_argument("--variant", choices=("paired", "fast-poll", "wakeup", "queue-timing", "success-event", "borrowed-strings", "rule-reuse"), default="paired")
+    parser.add_argument("--module-dir", type=Path, default=paired.host.ROOT / "dist",
+                        help="Directory holding the selected module and its fault-injection companion")
     parser.add_argument("--rollback-module", type=Path, help="Verify trial and previous modules across ECDS rollback")
     args = parser.parse_args()
     (paired.host.ROOT / "tmp").mkdir(exist_ok=True)
     lab = paired.host.Lab(args.image)
     lab.timing_events = args.variant == "queue-timing"
-    module = paired.host.ROOT / "dist" / ("veilguard-" + args.variant)
+    module = args.module_dir.resolve() / ("veilguard-" + args.variant)
     lab.module = module.with_suffix(".wasm")
     lab.fault_module = module.with_name(module.name + "-fault.wasm")
     try:
