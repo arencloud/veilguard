@@ -4,6 +4,11 @@ Release history and development changes. Dates use ISO 8601.
 
 ## Unreleased · Phase 2
 
+- Compared one fixture thread per fresh upstream connection with four
+  prestarted workers. The pool narrowed VeilGuard's slow-client post-send
+  gap in three of eight rounds. Both modes met the +2 ms added-p95
+  target twice. [Results and reproduction](docs/src/phase2-fixture-workers.md)
+
 - Split upstream request transmission from the wait for the first
   response byte and matched both to the local fixture's handling time.
   At the 100 ms release setting, the median paired increase for slow

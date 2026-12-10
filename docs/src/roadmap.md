@@ -255,10 +255,15 @@ ordinary client scored +7.49 ms added p95 and passed once in eight rounds.
 At 100 ms, slow VeilGuard exchanges spent a mean 2.462 ms waiting for
 the first upstream byte after sending the request, compared with 1.201 ms
 on the router. The fixture handler averaged 0.062 ms and 0.168 ms
-respectively. The original client passed in two of eight rounds. Next,
-compare the fixture's thread-per-connection server with prestarted
-workers under the same fresh-connection workload.
+respectively. The original client passed in two of eight rounds.
 [Upstream send and fixture handling](phase2-client-spans.md#what-happens-after-envoy-sends-the-request)
+
+Prestarting four fixture workers narrowed the slow-client post-send gap
+in three of eight rounds. The original fixture scored +5.10 ms added p95,
+and both fixture modes passed twice. Keep the original release reference.
+Next, compare one and two CPUs of proxy quota at the same 100 ms period
+with two Envoy workers and the per-connection fixture.
+[Fixture worker comparison](phase2-fixture-workers.md)
 
 **Depends on:** proven callback, blocking, and memory semantics.
 

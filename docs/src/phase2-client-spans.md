@@ -159,9 +159,8 @@ The fixture can start reading while Envoy is still sending. Connection
 acceptance, thread startup, header parsing, response transmission and
 Envoy worker scheduling fall outside the fixture timer. Subtracting the
 handler duration from the post-send wait cannot assign time to any one
-of those activities. The next controlled comparison will test whether
-starting a fixture thread per fresh upstream connection contributes to
-the wait by repeating the workload with prestarted workers.
+of those activities. The follow-up repeated the workload with four
+prestarted fixture workers. [Fixture worker comparison](phase2-fixture-workers.md)
 
 ### Release score and measurement controls
 
