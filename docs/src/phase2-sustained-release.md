@@ -85,11 +85,9 @@ successful enqueue and callback entry. The scored client p95 measures the
 whole exchange on a different proxy. These measurements cannot assign a
 fraction of the 5.49 ms median added p95 to queue delivery.
 
-The next trial should reduce a concrete per-exchange CPU cost. The
-adapter currently allocates and formats a decision string for every
-successful request and response edit. Test emitting the same fixed event
-bytes without that allocation, verify event count and byte parity, and
-score the trial alongside the retained build and router under this profile.
+The ordinary guest allocates and formats a success record for each edit.
+The [next experiment](#does-borrowing-the-success-event-improve-sustained-latency)
+measures what happens when the guest borrows those fixed bytes.
 
 ## Reproduce the comparison
 
@@ -116,4 +114,94 @@ To inspect the stored aggregates, run
 
 ```sh
 python3 scripts/summarize-rate-sweep.py tests/host/sustained-release.json
+```
+
+## Does borrowing the success event improve sustained latency?
+
+The trial met the 2 ms added-p95 target in **three of eight rounds**.
+Its median added p95 was **+5.02 ms**. Keep the trial opt-in.
+
+A completed request edit and a completed response edit each have one fixed
+success record. The trial passes a static string for the corresponding
+direction to the same Wasm logging hostcall, at the same point after
+successful resume. Block decisions continue through the existing formatter.
+
+The native parity test compares both static strings byte for byte with the
+original formatter. The wire suite checks the exact JSON encoding and
+decision sequence, including denials. It also exercises failed edits,
+deadline expiry, concurrent HTTP/2 streams, premature queue notifications
+and mixed-binary rollback.
+
+### How the trial is scored
+
+Each of eight rounds runs four fresh proxies under the sustained profile
+above. One plain router supplies the baseline for all three filter scores.
+The retained filter is the binary from the preceding study. The ordinary
+source control and the trial are built from the same revision, with only
+the event feature toggled. Comparing the trial with that control isolates
+the build change. Comparing it with the router scores the release target.
+The order balances each profile across all four positions and balances
+which profile immediately precedes another.
+
+After the client timing and CPU snapshots, the runner inspects guest logs
+locally. Each filter must emit exactly 272 request and 272 response success
+records per batch, including warmup, with the expected bytes and no extra
+guest messages. The plain router must emit zero. The report stores only
+aggregate counts, durations, rates and artifact digests.
+
+### What changed across the eight rounds?
+
+| Build | Median worker CPU per batch | Median added client p95 | Rounds at or below +2 ms |
+| --- | ---: | ---: | ---: |
+| Plain router | 385.3 ms | Baseline | — |
+| Retained filter | 459.1 ms | +5.79 ms | 1 of 8 |
+| Same-source filter with ordinary events | 462.6 ms | +4.69 ms | 2 of 8 |
+| Same-source filter with borrowed events | 451.2 ms | +5.02 ms | 3 of 8 |
+
+![Per-round added client p95 for three filters. The borrowed-event trial crosses below the 2 ms target in rounds 1, 2 and 8.](assets/success-events.svg)
+
+Comparing the two same-source builds within each round, the trial lowered
+client p95 in the first four rounds and raised it in the last four. The
+median paired difference was −1.98 ms. Worker CPU fell in five rounds,
+with a median paired difference of −17.7 ms per batch. These differences
+use paired measurements before taking the median. CPU covers the 16
+warmups and 256 timed exchanges. Client p95 covers the timed exchanges.
+
+All 8,192 timed exchanges passed request and response byte checks. Across
+warmups and timed exchanges each enforcing build emitted exactly 2,176
+success records per direction. All 13,056 records matched the expected
+bytes. The router emitted zero guest events.
+
+The local trial preserves the event contract, but its latency improvement
+varies by round and the release target remains open. Next, measure
+allocation counts and bytes during policy evaluation of the same 8 KiB
+fixture, starting with decoded JSON strings. That measurement can identify
+whether borrowing unescaped strings merits another proxy trial.
+
+### Reproduce the success-event trial
+
+From the repository root, use the same local Docker and Python setup.
+
+```sh
+set -e
+study="$PWD/tmp/success-events-replay"
+mkdir -p "$study/retained/tmp" "$study/current/tmp"
+git archive 557ae48 | tar -x -C "$study/retained"
+git archive 4d5307c | tar -x -C "$study/current"
+(cd "$study/retained" && bash scripts/build-wasm.sh --wakeup)
+(cd "$study/current" && bash scripts/build-wasm.sh --wakeup && bash scripts/build-wasm.sh --success-event && bash scripts/build-wasm.sh --success-event-faults)
+.tools/host-tests/bin/python "$study/current/scripts/test-policy-host.py" \
+  --variant success-event --rollback-module "$study/retained/dist/veilguard-wakeup.wasm" \
+  --image envoyproxy/envoy@sha256:8de97e654644827d62afdbf7e1d3dc9fee01a8690d410dd1c63a30dc6b6cecbb
+.tools/host-tests/bin/python "$study/current/scripts/benchmark-sustained-release.py" \
+  --retained "$study/retained/dist/veilguard-wakeup.wasm" \
+  --source-control "$study/current/dist/veilguard-wakeup.wasm" \
+  --event-trial "$study/current/dist/veilguard-success-event.wasm" >"$study/results.json"
+python3 "$study/current/scripts/summarize-rate-sweep.py" "$study/results.json"
+```
+
+To inspect the stored aggregates, run
+
+```sh
+python3 scripts/summarize-rate-sweep.py tests/host/success-events.json
 ```

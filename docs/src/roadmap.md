@@ -207,10 +207,15 @@ was 495.7 µs with one worker and 338.7 µs with two.
 On the sustained two-worker profile, the retained build met the 2 ms
 target in one of eight rounds. Median added client p95 was +5.49 ms.
 The separate diagnostic measured 644.6 µs of queue delivery on 114
-slow queue-released responses. Next, trial allocation-free emission
-of the fixed success event and verify wire and event parity before
-repeating the ordinary router comparison.
+slow queue-released responses.
 [Sustained release score](phase2-sustained-release.md#release-result)
+
+Borrowing the fixed success event preserved all 13,056 event records in
+the follow-up. The trial met the 2 ms target in three of eight rounds
+and lowered p95 against the same-source control in four. It stays opt-in.
+Next, measure allocations during policy evaluation of the 8 KiB fixture
+to determine the cost of decoding JSON strings.
+[Success-event comparison](phase2-sustained-release.md#does-borrowing-the-success-event-improve-sustained-latency)
 
 **Depends on:** proven callback, blocking, and memory semantics.
 
