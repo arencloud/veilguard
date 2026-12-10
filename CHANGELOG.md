@@ -4,6 +4,11 @@ Release history and development changes. Dates use ISO 8601.
 
 ## Unreleased · Phase 2
 
+- Timed policy evaluation inside Wasm on three 8 KiB fixtures. Borrowing
+  strings lowered the median paired evaluation p95 by 0.5 µs in each
+  direction on the original body and by 1–2 µs on the escaped bodies.
+  The ordinary decoder remains the default. [Paired timings and reproduction](docs/src/phase2-policy-allocations.md#how-long-does-evaluation-take-inside-wasm)
+
 - Verified borrowed JSON decoding on local Envoy, including byte-exact
   escaped edits and rollback. The trial added a median 6.06 ms at p95
   over the router and was slower than ordinary decoding in seven of eight

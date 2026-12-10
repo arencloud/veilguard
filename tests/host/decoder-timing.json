@@ -1,0 +1,682 @@
+{
+  "format": "veilguard.phase2.decoder-timing/1",
+  "synthetic_only": true,
+  "envoy_image": "envoyproxy/envoy@sha256:8de97e654644827d62afdbf7e1d3dc9fee01a8690d410dd1c63a30dc6b6cecbb",
+  "wasm_sha256": {
+    "owned": "c1ae7bf635ecf2f7e8a4b787004f4b447aad8ff1a3a57c8dffe137e1adbbda91",
+    "borrowed": "bff6aa56a7c55fccb8bc9255fec25057a4adc4d229734e19360b3a02c6acdc7a"
+  },
+  "workers": 2,
+  "clients": 4,
+  "fresh_mtls": true,
+  "protocol": "HTTP/1.1",
+  "cpu_quota_us": 100000,
+  "cpu_period_us": 100000,
+  "memory_limit_mib": 128,
+  "input_bytes": 8192,
+  "round_idle_seconds": 20,
+  "warmup_per_proxy": 16,
+  "timed_per_proxy": 256,
+  "rounds": [
+    [
+      {
+        "fixture": "sustained",
+        "decoder": "owned",
+        "evaluation_us": {
+          "request": {
+            "median": 10.0,
+            "p95": 15
+          },
+          "response": {
+            "median": 9.5,
+            "p95": 15
+          }
+        },
+        "success_events": {
+          "request": 272,
+          "response": 272
+        }
+      },
+      {
+        "fixture": "sustained",
+        "decoder": "borrowed",
+        "evaluation_us": {
+          "request": {
+            "median": 9.0,
+            "p95": 13
+          },
+          "response": {
+            "median": 9.0,
+            "p95": 14
+          }
+        },
+        "success_events": {
+          "request": 272,
+          "response": 272
+        }
+      },
+      {
+        "fixture": "escaped_value",
+        "decoder": "borrowed",
+        "evaluation_us": {
+          "request": {
+            "median": 11.0,
+            "p95": 16
+          },
+          "response": {
+            "median": 10.0,
+            "p95": 16
+          }
+        },
+        "success_events": {
+          "request": 272,
+          "response": 272
+        }
+      },
+      {
+        "fixture": "escaped_value",
+        "decoder": "owned",
+        "evaluation_us": {
+          "request": {
+            "median": 12.0,
+            "p95": 17
+          },
+          "response": {
+            "median": 11.0,
+            "p95": 17
+          }
+        },
+        "success_events": {
+          "request": 272,
+          "response": 272
+        }
+      },
+      {
+        "fixture": "escaped_keys",
+        "decoder": "owned",
+        "evaluation_us": {
+          "request": {
+            "median": 13.0,
+            "p95": 19
+          },
+          "response": {
+            "median": 11.0,
+            "p95": 19
+          }
+        },
+        "success_events": {
+          "request": 272,
+          "response": 272
+        }
+      },
+      {
+        "fixture": "escaped_keys",
+        "decoder": "borrowed",
+        "evaluation_us": {
+          "request": {
+            "median": 10.0,
+            "p95": 15
+          },
+          "response": {
+            "median": 10.0,
+            "p95": 16
+          }
+        },
+        "success_events": {
+          "request": 272,
+          "response": 272
+        }
+      }
+    ],
+    [
+      {
+        "fixture": "escaped_value",
+        "decoder": "borrowed",
+        "evaluation_us": {
+          "request": {
+            "median": 10.5,
+            "p95": 16
+          },
+          "response": {
+            "median": 10.0,
+            "p95": 16
+          }
+        },
+        "success_events": {
+          "request": 272,
+          "response": 272
+        }
+      },
+      {
+        "fixture": "escaped_value",
+        "decoder": "owned",
+        "evaluation_us": {
+          "request": {
+            "median": 12.0,
+            "p95": 17
+          },
+          "response": {
+            "median": 11.0,
+            "p95": 17
+          }
+        },
+        "success_events": {
+          "request": 272,
+          "response": 272
+        }
+      },
+      {
+        "fixture": "escaped_keys",
+        "decoder": "owned",
+        "evaluation_us": {
+          "request": {
+            "median": 11.0,
+            "p95": 17
+          },
+          "response": {
+            "median": 11.0,
+            "p95": 18
+          }
+        },
+        "success_events": {
+          "request": 272,
+          "response": 272
+        }
+      },
+      {
+        "fixture": "escaped_keys",
+        "decoder": "borrowed",
+        "evaluation_us": {
+          "request": {
+            "median": 11.0,
+            "p95": 16
+          },
+          "response": {
+            "median": 10.0,
+            "p95": 16
+          }
+        },
+        "success_events": {
+          "request": 272,
+          "response": 272
+        }
+      },
+      {
+        "fixture": "sustained",
+        "decoder": "borrowed",
+        "evaluation_us": {
+          "request": {
+            "median": 9.0,
+            "p95": 15
+          },
+          "response": {
+            "median": 9.0,
+            "p95": 14
+          }
+        },
+        "success_events": {
+          "request": 272,
+          "response": 272
+        }
+      },
+      {
+        "fixture": "sustained",
+        "decoder": "owned",
+        "evaluation_us": {
+          "request": {
+            "median": 10.0,
+            "p95": 15
+          },
+          "response": {
+            "median": 10.0,
+            "p95": 15
+          }
+        },
+        "success_events": {
+          "request": 272,
+          "response": 272
+        }
+      }
+    ],
+    [
+      {
+        "fixture": "escaped_keys",
+        "decoder": "owned",
+        "evaluation_us": {
+          "request": {
+            "median": 11.5,
+            "p95": 18
+          },
+          "response": {
+            "median": 10.0,
+            "p95": 17
+          }
+        },
+        "success_events": {
+          "request": 272,
+          "response": 272
+        }
+      },
+      {
+        "fixture": "escaped_keys",
+        "decoder": "borrowed",
+        "evaluation_us": {
+          "request": {
+            "median": 10.0,
+            "p95": 17
+          },
+          "response": {
+            "median": 9.5,
+            "p95": 15
+          }
+        },
+        "success_events": {
+          "request": 272,
+          "response": 272
+        }
+      },
+      {
+        "fixture": "sustained",
+        "decoder": "borrowed",
+        "evaluation_us": {
+          "request": {
+            "median": 10.0,
+            "p95": 15
+          },
+          "response": {
+            "median": 10.0,
+            "p95": 18
+          }
+        },
+        "success_events": {
+          "request": 272,
+          "response": 272
+        }
+      },
+      {
+        "fixture": "sustained",
+        "decoder": "owned",
+        "evaluation_us": {
+          "request": {
+            "median": 10.0,
+            "p95": 15
+          },
+          "response": {
+            "median": 9.0,
+            "p95": 15
+          }
+        },
+        "success_events": {
+          "request": 272,
+          "response": 272
+        }
+      },
+      {
+        "fixture": "escaped_value",
+        "decoder": "owned",
+        "evaluation_us": {
+          "request": {
+            "median": 12.0,
+            "p95": 18
+          },
+          "response": {
+            "median": 10.0,
+            "p95": 17
+          }
+        },
+        "success_events": {
+          "request": 272,
+          "response": 272
+        }
+      },
+      {
+        "fixture": "escaped_value",
+        "decoder": "borrowed",
+        "evaluation_us": {
+          "request": {
+            "median": 10.0,
+            "p95": 16
+          },
+          "response": {
+            "median": 10.0,
+            "p95": 16
+          }
+        },
+        "success_events": {
+          "request": 272,
+          "response": 272
+        }
+      }
+    ],
+    [
+      {
+        "fixture": "sustained",
+        "decoder": "borrowed",
+        "evaluation_us": {
+          "request": {
+            "median": 10.0,
+            "p95": 13
+          },
+          "response": {
+            "median": 9.0,
+            "p95": 14
+          }
+        },
+        "success_events": {
+          "request": 272,
+          "response": 272
+        }
+      },
+      {
+        "fixture": "sustained",
+        "decoder": "owned",
+        "evaluation_us": {
+          "request": {
+            "median": 10.0,
+            "p95": 15
+          },
+          "response": {
+            "median": 9.0,
+            "p95": 14
+          }
+        },
+        "success_events": {
+          "request": 272,
+          "response": 272
+        }
+      },
+      {
+        "fixture": "escaped_value",
+        "decoder": "owned",
+        "evaluation_us": {
+          "request": {
+            "median": 11.0,
+            "p95": 18
+          },
+          "response": {
+            "median": 10.0,
+            "p95": 17
+          }
+        },
+        "success_events": {
+          "request": 272,
+          "response": 272
+        }
+      },
+      {
+        "fixture": "escaped_value",
+        "decoder": "borrowed",
+        "evaluation_us": {
+          "request": {
+            "median": 11.0,
+            "p95": 16
+          },
+          "response": {
+            "median": 10.5,
+            "p95": 17
+          }
+        },
+        "success_events": {
+          "request": 272,
+          "response": 272
+        }
+      },
+      {
+        "fixture": "escaped_keys",
+        "decoder": "borrowed",
+        "evaluation_us": {
+          "request": {
+            "median": 10.0,
+            "p95": 15
+          },
+          "response": {
+            "median": 10.0,
+            "p95": 14
+          }
+        },
+        "success_events": {
+          "request": 272,
+          "response": 272
+        }
+      },
+      {
+        "fixture": "escaped_keys",
+        "decoder": "owned",
+        "evaluation_us": {
+          "request": {
+            "median": 11.0,
+            "p95": 17
+          },
+          "response": {
+            "median": 11.0,
+            "p95": 17
+          }
+        },
+        "success_events": {
+          "request": 272,
+          "response": 272
+        }
+      }
+    ],
+    [
+      {
+        "fixture": "escaped_value",
+        "decoder": "owned",
+        "evaluation_us": {
+          "request": {
+            "median": 12.0,
+            "p95": 17
+          },
+          "response": {
+            "median": 11.0,
+            "p95": 17
+          }
+        },
+        "success_events": {
+          "request": 272,
+          "response": 272
+        }
+      },
+      {
+        "fixture": "escaped_value",
+        "decoder": "borrowed",
+        "evaluation_us": {
+          "request": {
+            "median": 11.0,
+            "p95": 17
+          },
+          "response": {
+            "median": 11.0,
+            "p95": 18
+          }
+        },
+        "success_events": {
+          "request": 272,
+          "response": 272
+        }
+      },
+      {
+        "fixture": "escaped_keys",
+        "decoder": "borrowed",
+        "evaluation_us": {
+          "request": {
+            "median": 10.0,
+            "p95": 16
+          },
+          "response": {
+            "median": 10.0,
+            "p95": 17
+          }
+        },
+        "success_events": {
+          "request": 272,
+          "response": 272
+        }
+      },
+      {
+        "fixture": "escaped_keys",
+        "decoder": "owned",
+        "evaluation_us": {
+          "request": {
+            "median": 11.0,
+            "p95": 16
+          },
+          "response": {
+            "median": 11.0,
+            "p95": 17
+          }
+        },
+        "success_events": {
+          "request": 272,
+          "response": 272
+        }
+      },
+      {
+        "fixture": "sustained",
+        "decoder": "owned",
+        "evaluation_us": {
+          "request": {
+            "median": 9.0,
+            "p95": 15
+          },
+          "response": {
+            "median": 9.0,
+            "p95": 15
+          }
+        },
+        "success_events": {
+          "request": 272,
+          "response": 272
+        }
+      },
+      {
+        "fixture": "sustained",
+        "decoder": "borrowed",
+        "evaluation_us": {
+          "request": {
+            "median": 10.0,
+            "p95": 15
+          },
+          "response": {
+            "median": 9.0,
+            "p95": 15
+          }
+        },
+        "success_events": {
+          "request": 272,
+          "response": 272
+        }
+      }
+    ],
+    [
+      {
+        "fixture": "escaped_keys",
+        "decoder": "borrowed",
+        "evaluation_us": {
+          "request": {
+            "median": 10.0,
+            "p95": 16
+          },
+          "response": {
+            "median": 10.0,
+            "p95": 15
+          }
+        },
+        "success_events": {
+          "request": 272,
+          "response": 272
+        }
+      },
+      {
+        "fixture": "escaped_keys",
+        "decoder": "owned",
+        "evaluation_us": {
+          "request": {
+            "median": 11.0,
+            "p95": 17
+          },
+          "response": {
+            "median": 10.0,
+            "p95": 17
+          }
+        },
+        "success_events": {
+          "request": 272,
+          "response": 272
+        }
+      },
+      {
+        "fixture": "sustained",
+        "decoder": "owned",
+        "evaluation_us": {
+          "request": {
+            "median": 10.0,
+            "p95": 15
+          },
+          "response": {
+            "median": 9.0,
+            "p95": 15
+          }
+        },
+        "success_events": {
+          "request": 272,
+          "response": 272
+        }
+      },
+      {
+        "fixture": "sustained",
+        "decoder": "borrowed",
+        "evaluation_us": {
+          "request": {
+            "median": 9.0,
+            "p95": 14
+          },
+          "response": {
+            "median": 8.0,
+            "p95": 14
+          }
+        },
+        "success_events": {
+          "request": 272,
+          "response": 272
+        }
+      },
+      {
+        "fixture": "escaped_value",
+        "decoder": "borrowed",
+        "evaluation_us": {
+          "request": {
+            "median": 10.0,
+            "p95": 16
+          },
+          "response": {
+            "median": 10.0,
+            "p95": 16
+          }
+        },
+        "success_events": {
+          "request": 272,
+          "response": 272
+        }
+      },
+      {
+        "fixture": "escaped_value",
+        "decoder": "owned",
+        "evaluation_us": {
+          "request": {
+            "median": 12.0,
+            "p95": 18
+          },
+          "response": {
+            "median": 11.0,
+            "p95": 17
+          }
+        },
+        "success_events": {
+          "request": 272,
+          "response": 272
+        }
+      }
+    ]
+  ]
+}

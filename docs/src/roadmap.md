@@ -220,9 +220,16 @@ bytes per evaluation of the 8 KiB fixture. An escaped padding value reduced
 the saving to 14 bytes. Local Envoy passed the escaped-body and rollback
 checks. Borrowed decoding added a median 6.06 ms at client p95 over the
 router and passed the 2 ms target in two of eight rounds. Ordinary decoding
-from the same source passed in four. Keep the trial opt-in. Next, time
-policy evaluation inside Wasm on the original and escaped fixtures.
+from the same source passed in four. Keep the trial opt-in.
 [Native and Envoy decoder results](phase2-policy-allocations.md#does-borrowing-improve-proxy-latency)
+
+Inside Wasm, borrowing reduced evaluation p95 by a median 0.5 µs in
+each direction on the original fixture and 1–2 µs on the escaped cases.
+Next, compare response queue delivery at 100 ms and 10 ms CPU quota
+periods with two workers sharing one CPU. Score the release target at the
+original 100 ms period.
+[Wasm evaluation timings](phase2-policy-allocations.md#how-long-does-evaluation-take-inside-wasm)
+[Prior quota-period comparison](phase2-latency.md#does-the-cpu-quota-period-affect-sustained-latency)
 
 **Depends on:** proven callback, blocking, and memory semantics.
 

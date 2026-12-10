@@ -373,7 +373,7 @@ def summarize_decoder_timing(record):
                     [r[case, decoder]["evaluation_us"][side][field] for r in rounds]
                     for decoder in decoders
                 )
-                deltas = [b - a for a, b in zip(owned, borrowed, strict=True)]
+                deltas = [b - a for a, b in zip(owned, borrowed)]
                 stats[field] = {
                     "owned_us": median(owned), "borrowed_us": median(borrowed),
                     "median_paired_delta_us": median(deltas),

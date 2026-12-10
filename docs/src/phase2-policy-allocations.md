@@ -121,11 +121,9 @@ direction. All 13,056 records matched byte for byte and the router emitted
 zero guest records. The stored aggregates contain timings, counters,
 artifact digests and the synthetic test configuration.
 
-The escaped cases above establish correctness. The timed workload used
-the original unescaped 8 KiB body. To distinguish an improvement confined
-to the parser from a change elsewhere in the proxy, the next diagnostic
-will time `Policy::evaluate` inside Wasm for ordinary and borrowed decoding
-on all three fixtures.
+The timed workload used the original unescaped 8 KiB body. The
+[Wasm evaluation timings](#how-long-does-evaluation-take-inside-wasm)
+cover all three fixtures.
 
 ### Reproduce the proxy trial
 
@@ -154,4 +152,79 @@ To inspect the stored aggregates, run
 
 ```sh
 python3 scripts/summarize-rate-sweep.py tests/host/borrowed-strings.json
+```
+
+## How long does evaluation take inside Wasm?
+
+On the original 8 KiB body, borrowing reduced evaluation p95 by a median
+**0.5 µs per direction** across six paired rounds. The native saving of
+8,177 bytes per evaluation had only a small effect on this interval. In
+the separate uninstrumented trial the borrowed build raised client p95
+by a median 1.90 ms against the same-source control. Keep the ordinary
+decoder as the default.
+
+| 8 KiB fixture | Direction | Ordinary evaluation p95 | Borrowed evaluation p95 | Median paired change | Rounds lower / tied / higher |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Original | Request | 15 µs | 14.5 µs | −0.5 µs | 3 / 3 / 0 |
+| Original | Response | 15 µs | 14 µs | −0.5 µs | 3 / 2 / 1 |
+| Escape in value | Request | 17.5 µs | 16 µs | −1.5 µs | 5 / 1 / 0 |
+| Escape in value | Response | 17 µs | 16 µs | −1 µs | 4 / 1 / 1 |
+| Escapes in keys | Request | 17 µs | 16 µs | −1 µs | 5 / 1 / 0 |
+| Escapes in keys | Response | 17 µs | 15.5 µs | −2 µs | 5 / 1 / 0 |
+
+The two p95 columns give the median of each build's six round p95s.
+The change column takes the difference within each round first. Each
+round uses the benchmark's existing p95 convention, rank 243 of 256
+sorted samples. Fractional microseconds arise when taking medians.
+
+![Per-round differences in evaluation p95 for requests and responses. Borrowing lowered response p95 in five rounds with escaped keys, compared with three rounds on the original body.](assets/decoder-timing.svg)
+
+### Measurement boundary
+
+The inspector reads the Envoy host clock immediately before calling
+`Policy::evaluate` and again when it returns a successful edit. The
+interval includes decoding, detector and selector checks, and building
+and validating the output. The host buffer read precedes this interval.
+Writing and verifying the edit, waiting for approval, and emitting the
+decision event follow it. The clock reports elapsed time in whole
+microseconds and includes any time the worker spent descheduled.
+
+The two pinned Wasm builds used the same source, timing hook, wakeup
+mechanism, policy and success-event formatter. Six rounds rotated the
+three fixture pairs across positions, with each decoder running first in
+three rounds per fixture. Each batch used a fresh proxy with two workers
+sharing one CPU and four concurrent clients opening fresh mTLS connections.
+The upstream checked the edited request and each client checked the edited
+response. The runner verified every timing and success record per direction
+and excluded the 16 warmups before summarizing the 256 measured exchanges.
+
+The complete run checked 9,216 timed exchanges and retained 18,432
+evaluation samples in aggregate, equally split across directions. Including
+warmups, 19,584 timing records and 19,584 success events passed validation.
+An earlier attempt stopped in round five when one batch returned 272
+response success events and 271 response timing records. The cause of the
+missing timing record is unknown. All reported measurements come from a
+fresh six-round run with the same binaries and settings.
+
+### Reproduce the evaluation timings
+
+From the repository root with Docker running, build both timing modules in
+a separate checkout of the experiment source.
+
+```sh
+set -e
+study="$PWD/tmp/decoder-timing-replay"
+mkdir -p "$study/source/tmp"
+git archive 41ad495 | tar -x -C "$study/source"
+(cd "$study/source" && bash scripts/build-wasm.sh --wakeup-timing && bash scripts/build-wasm.sh --borrowed-strings-timing)
+.tools/host-tests/bin/python "$study/source/scripts/benchmark-decoder-timing.py" \
+  --owned "$study/source/dist/veilguard-wakeup-timing.wasm" \
+  --borrowed "$study/source/dist/veilguard-borrowed-strings-timing.wasm" >"$study/results.json"
+.tools/host-tests/bin/python "$study/source/scripts/summarize-rate-sweep.py" "$study/results.json"
+```
+
+To summarize the stored per-round aggregates, run
+
+```sh
+python3 scripts/summarize-rate-sweep.py tests/host/decoder-timing.json
 ```
