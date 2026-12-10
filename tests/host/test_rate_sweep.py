@@ -138,10 +138,12 @@ class ResponseRelease(unittest.TestCase):
         wire = script("test-policy-host")
         event = wire.expected_event("response", "fields_removed")
         prefix = b"wasm log fixture: "
-        decision = prefix + json.dumps(event).encode() + b"\n"
+        decision = prefix + json.dumps(event, separators=(",", ":")).encode() + b"\n"
         timing = prefix + b"vg_bench response 10 5 queue\n"
         wire.validate_events(decision, [event], timing_events=False)
         wire.validate_events(decision + timing, [event], timing_events=True)
+        with self.assertRaises(AssertionError):
+            wire.validate_events(decision.replace(b'":"', b'": "'), [event], timing_events=False)
         for enabled, extra in ((False, timing), (True, b""), (True, timing * 2),
                                (True, timing.replace(b"response", b"request")),
                                (True, timing.replace(b"queue", b"queue extra"))):

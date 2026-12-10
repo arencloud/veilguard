@@ -27,6 +27,18 @@ impl DecisionEvent {
     pub fn new(direction: Direction, result: Result<(), BlockReason>) -> Self {
         Self { direction, result }
     }
+
+    /// Borrow the versioned success record for a completed edit.
+    pub const fn fields_removed_json(direction: Direction) -> &'static str {
+        match direction {
+            Direction::Request => {
+                r#"{"schema_version":"v1alpha1","action":"redact","direction":"request","reason":"fields_removed"}"#
+            }
+            Direction::Response => {
+                r#"{"schema_version":"v1alpha1","action":"redact","direction":"response","reason":"fields_removed"}"#
+            }
+        }
+    }
 }
 
 impl fmt::Display for DecisionEvent {
@@ -46,5 +58,20 @@ impl fmt::Display for DecisionEvent {
             f,
             r#"{{"schema_version":"v1alpha1","action":"{action}","direction":"{direction}","reason":"{reason}"}}"#
         )
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn borrowed_success_records_match_the_canonical_formatter_byte_for_byte() {
+        for side in [Direction::Request, Direction::Response] {
+            assert_eq!(
+                DecisionEvent::fields_removed_json(side),
+                DecisionEvent::new(side, Ok(())).to_string()
+            );
+        }
     }
 }

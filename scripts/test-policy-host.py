@@ -148,13 +148,17 @@ def expected_event(direction, reason):
     return dict(schema_version="v1alpha1", action=action, direction=direction, reason=reason)
 
 
-def assert_events(lab, port, expected):
+def event_bytes(event):
+    return json.dumps(event, separators=(",", ":")).encode()
+
+
+def assert_events(lab, port, expected, *, unordered=False):
     logs = subprocess.run(["docker", "logs", lab.proxy_names[port]], check=True,
                           capture_output=True, timeout=15)
-    validate_events(logs.stdout + logs.stderr, expected, timing_events=getattr(lab, "timing_events", False))
+    validate_events(logs.stdout + logs.stderr, expected, timing_events=getattr(lab, "timing_events", False), unordered=unordered)
 
 
-def validate_events(raw, expected, *, timing_events):
+def validate_events(raw, expected, *, timing_events, unordered=False):
     for canary in (b"synthetic-canary", b"spiffe://example.invalid", b"synthetic-header-sentinel",
                    b"demo@example.invalid", b"synthetic-demo-1"):
         assert canary not in raw.lower(), "Private synthetic value entered proxy diagnostics"
@@ -172,10 +176,12 @@ def validate_events(raw, expected, *, timing_events):
             timing[match[1].decode()] += 1
         else:
             assert message.startswith(b"{"), "Unexpected guest diagnostic"
-            records.append(json.loads(message))
+            records.append(message)
     if timing_events:
         assert timing == Counter(e["direction"] for e in expected if e["action"] == "redact"), "Timing count mismatch"
-    assert records == expected, f"Unexpected decision sequence ({len(records)} observed, {len(expected)} expected)"
+    encoded = [event_bytes(e) for e in expected]
+    matches = Counter(records) == Counter(encoded) if unordered else records == encoded
+    assert matches, f"Unexpected decision sequence ({len(records)} observed, {len(expected)} expected)"
 
 
 
@@ -207,7 +213,7 @@ def detection(lab):
                                capture_output=True, input=json.dumps(simulation).encode(), timeout=5)
         expected_record = expected_event("request", "detector_match" if case["block"] else "fields_removed")
         assert event.returncode == expected[0] and not event.stderr
-        assert json.loads(event.stdout) == expected_record
+        assert event.stdout == event_bytes(expected_record) + b"\n"
         expected_requests.append(expected_record)
         before = lab.received()
         result = paired.host.request(port, rule["path"], body=payload.encode(), tls_context=context)
@@ -413,7 +419,7 @@ def approval_rollback(lab, previous):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--image", required=True)
-    parser.add_argument("--variant", choices=("paired", "fast-poll", "wakeup", "queue-timing"), default="paired")
+    parser.add_argument("--variant", choices=("paired", "fast-poll", "wakeup", "queue-timing", "success-event"), default="paired")
     parser.add_argument("--rollback-module", type=Path, help="Verify trial and previous modules across ECDS rollback")
     args = parser.parse_args()
     (paired.host.ROOT / "tmp").mkdir(exist_ok=True)
@@ -429,7 +435,7 @@ if __name__ == "__main__":
         detection(lab)
         event_failures(lab)
         multiplex(lab)
-        if args.variant in ("wakeup", "queue-timing"):
+        if args.variant in ("wakeup", "queue-timing", "success-event"):
             premature_hints(lab)
         if args.rollback_module:
             approval_rollback(lab, args.rollback_module)

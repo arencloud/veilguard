@@ -289,7 +289,16 @@ fn mark_pair_abort(slot: &Slot) {
 }
 
 fn emit_event(response: bool, result: Result<(), BlockReason>) {
-    let event = DecisionEvent::new(policy_direction(response), result);
+    let direction = policy_direction(response);
+    #[cfg(feature = "lab-success-event")]
+    if result.is_ok() {
+        let _ = hostcalls::log(
+            proxy_wasm::types::LogLevel::Info,
+            DecisionEvent::fields_removed_json(direction),
+        );
+        return;
+    }
+    let event = DecisionEvent::new(direction, result);
     let _ = hostcalls::log(proxy_wasm::types::LogLevel::Info, &event.to_string());
 }
 
