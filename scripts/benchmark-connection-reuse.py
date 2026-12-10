@@ -173,34 +173,40 @@ def collect_stream_stats(lab, port, summarize):
     return dict(counters, completion=stats)
 
 
+def verify_split_response(lab, port, proxy, context, *, after_response=None):
+    original, edited = phase2.benchmark_messages(profile.SIZE)
+    conn = http.client.HTTPSConnection("127.0.0.1", port, context=context, timeout=4)
+    try:
+        conn.request("POST", "/bench-edited?8192-split", edited if proxy == "router" else original,
+                     headers={"Content-Type": "application/json"})
+        with ThreadPoolExecutor(max_workers=1) as pool:
+            headers = pool.submit(conn.getresponse)
+            try:
+                lab.wait_ready(lab.fixture_port, "/bench-split-status")
+                if proxy == "router":
+                    assert headers.result(timeout=2).status == 200
+                else:
+                    time.sleep(0.05)
+                    assert not headers.done(), "Downstream response started while final fixture byte was held"
+            finally:
+                release = urllib.request.Request(f"http://127.0.0.1:{lab.fixture_port}/bench-split-release", data=b"")
+                with urllib.request.urlopen(release, timeout=2) as reply:
+                    assert reply.status == 204
+            response = headers.result(timeout=2)
+            assert response.status == 200 and response.read() == (original if proxy == "router" else edited)
+            if after_response is not None:
+                after_response()
+    finally:
+        conn.close()
+
+
 def verify_body_order(lab, module, *, workers=2, cpu_period_us=None, cpu_limit=1):
     """Hold the last fixture byte and independently check both event orders on the wire."""
-    original, edited = phase2.benchmark_messages(profile.SIZE)
     for proxy in ("router", "phase2"):
         port = phase2.start_proxy(lab, module, proxy, profile.SIZE, phase2.removal_policy(),
                                   workers=workers, access_log=completion_logger(body_end=True),
                                   cpu_period_us=cpu_period_us, cpu_limit=cpu_limit)
-        conn = http.client.HTTPSConnection("127.0.0.1", port, context=lab.tls_client("client"), timeout=4)
-        try:
-            conn.request("POST", "/bench-edited?8192-split", edited if proxy == "router" else original,
-                         headers={"Content-Type": "application/json"})
-            with ThreadPoolExecutor(max_workers=1) as pool:
-                headers = pool.submit(conn.getresponse)
-                try:
-                    lab.wait_ready(lab.fixture_port, "/bench-split-status")
-                    if proxy == "router":
-                        assert headers.result(timeout=2).status == 200
-                    else:
-                        time.sleep(0.05)
-                        assert not headers.done(), "Downstream response started while final fixture byte was held"
-                finally:
-                    release = urllib.request.Request(f"http://127.0.0.1:{lab.fixture_port}/bench-split-release", data=b"")
-                    with urllib.request.urlopen(release, timeout=2) as reply:
-                        assert reply.status == 204
-                response = headers.result(timeout=2)
-                assert response.status == 200 and response.read() == (original if proxy == "router" else edited)
-        finally:
-            conn.close()
+        verify_split_response(lab, port, proxy, lab.tls_client("client"))
         stats = collect_completions(lab, port, body_end=True)["completion"]["all"]
         order = "downstream_first" if proxy == "router" else "upstream_complete_first"
         assert stats["streams"] == stats[order] == 1, "Completion order disagrees with split-body preflight"

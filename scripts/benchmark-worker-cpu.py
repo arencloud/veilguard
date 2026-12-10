@@ -3,6 +3,7 @@
 
 import argparse
 from contextlib import nullcontext
+from functools import partial
 import hashlib
 import importlib.util
 import json
@@ -82,7 +83,7 @@ def worker_deltas(before, after, *, scheduler_wait):
 def measure(lab, module, profile, guest_timing, *, collect=None, workers=2, throttling=False,
             cpuset=None, expected_cpuset=None, scheduler_wait=False, observer=None, reuse_connections=False, scheduled_rate=None,
             attribute_delay=False, client_timing="ordinary", access_log=None, decoder_case=None, cpu_period_us=None,
-            response_observer=None, cpu_limit=1):
+            response_observer=None, cpu_limit=1, handshake_mode=None):
     policy = phase2.removal_policy()
     if profile == "marker_only":
         for route in policy["routes"]:
@@ -107,7 +108,14 @@ def measure(lab, module, profile, guest_timing, *, collect=None, workers=2, thro
         original, edited = decoder_messages(decoder_case)
         assert len(original) == control.holder.SIZE
         path = "/bench-edited?" + decoder_case
-    contexts = [lab.tls_client("client") for _ in range(4)]
+    tls_contexts = [lab.tls_client("client") for _ in range(4)]
+    contexts = tls_contexts
+    batch = phase2.benchmark.request_batch
+    if handshake_mode is not None:
+        from handshake_client import HandshakeClient
+        assert not reuse_connections and scheduled_rate is None
+        contexts = [HandshakeClient(ctx, handshake_mode) for ctx in tls_contexts]
+        batch = partial(batch, verify_handshake=True)
     with observer(lab, name) if observer else nullcontext() as probe:
         timed_batch = probe.timed_batch if probe else None
         before = worker_clocks(lab, port, workers, expected_cpuset)
@@ -115,7 +123,7 @@ def measure(lab, module, profile, guest_timing, *, collect=None, workers=2, thro
         benchmark = phase2.benchmark
         assert not (reuse_connections and probe), "The timing observer requires fresh connections"
         with (benchmark.persistent_clients(port, contexts) if reuse_connections else
-              nullcontext(benchmark.request_batch)) as batch_fn:
+              nullcontext(batch)) as batch_fn:
             args = (port, contexts, path, original, original if plain else edited)
             if scheduled_rate is None:
                 sample = benchmark.measure(*args, batch_fn=batch_fn, timed_batch_fn=timed_batch)
@@ -135,15 +143,23 @@ def measure(lab, module, profile, guest_timing, *, collect=None, workers=2, thro
         after = worker_clocks(lab, port, workers, expected_cpuset)
     assert sample["successful_requests"] == control.holder.COUNT
     handshakes = 1 if reuse_connections else (control.holder.COUNT + control.holder.WARMUP) // 4
-    for context in contexts:
+    expected_hits = handshakes - 1 if handshake_mode == "resumed" else 0
+    for context in tls_contexts:
         stats = context.session_stats()
         assert stats["connect_good"] == handshakes
-        assert stats["hits"] == 0
+        assert stats["hits"] == expected_hits
     result = {
         **worker_deltas(before, after, scheduler_wait=scheduler_wait),
         "cgroup_usage_us": end_cpu["usage_usec"] - cpu["usage_usec"],
         "p95_ms": sample["latency_ms"]["p95"],
     }
+    if handshake_mode is not None:
+        assert all(client.completed == handshakes for client in contexts)
+        hits = sum(ctx.session_stats()["hits"] for ctx in tls_contexts)
+        seeds = len(contexts) if handshake_mode == "resumed" else control.holder.WARMUP
+        result["handshakes"] = {"warmup_full": seeds, "warmup_resumed": control.holder.WARMUP - seeds,
+                                "timed_resumed": hits - (control.holder.WARMUP - seeds),
+                                "timed_full": control.holder.COUNT if handshake_mode == "full" else 0}
     if throttling:
         delta = {key: end_cpu[key] - cpu[key] for key in ("nr_periods", "nr_throttled", "throttled_usec")}
         assert 0 <= delta["nr_throttled"] <= delta["nr_periods"] and delta["throttled_usec"] >= 0

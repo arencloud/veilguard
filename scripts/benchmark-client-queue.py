@@ -99,13 +99,15 @@ def phase_cohort(rows):
 
 
 class PostTlsProbe:
-    def __init__(self):
+    def __init__(self, verify_handshake=False):
+        self.verify_handshake = verify_handshake
         self.rows = []
 
     def timed_batch(self, port, context, path, payload, expected, count):
         rows = []
         for _ in range(count):
-            tail.client_exchange(port, context, path, payload, expected, http_boundaries=rows)
+            tail.client_exchange(port, context, path, payload, expected, http_boundaries=rows,
+                                 verify_handshake=self.verify_handshake)
         if any(len(r) != 6 or tuple(sorted(r)) != r for r in rows):
             raise ValueError("Invalid client phase boundaries")
         self.rows.extend(rows)
@@ -200,12 +202,12 @@ def observe_queue(_lab, _name):
 
 
 @contextmanager
-def observe_http(_lab, _name):
-    yield PostTlsProbe()
+def observe_http(_lab, _name, *, verify_handshake=False):
+    yield PostTlsProbe(verify_handshake)
 
 
 def measure_profile(lab, retained, period, profile, *, diagnostic=None, header=None, envoy_spans=False,
-                    fixture_handling=False, cpu_limit=1):
+                    fixture_handling=False, cpu_limit=1, handshake_mode=None):
     joined = profile == "joined"
     observer = observe_queue if joined else None
     collect = reuse.connection_counts
@@ -219,13 +221,13 @@ def measure_profile(lab, retained, period, profile, *, diagnostic=None, header=N
                 collect = probe.collect_fixture
             access_log = reuse.completion_logger(body_end=True, lab_slots=True, upstream_split=fixture_handling)
         else:
-            observer = observe_http
+            observer = partial(observe_http, verify_handshake=handshake_mode is not None)
     module = diagnostic if profile in ("joined", "diagnostic_control") else retained
     stats = reuse.worker.measure(
         lab, module, "router" if profile in ("router", "router_timed") else "retained", False,
         cpu_period_us=period, cpu_limit=cpu_limit, throttling=True, collect=collect, access_log=access_log,
         observer=observer,
-        response_observer=header if joined else None,
+        response_observer=header if joined else None, handshake_mode=handshake_mode,
     )
     assert all(stats[k] == reuse.profile.WARMUP + reuse.profile.COUNT for k in
                ("upstream_connections", "upstream_requests", "downstream_connections", "downstream_requests"))

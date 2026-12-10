@@ -30,13 +30,14 @@ TLS_PHASES = ("tcp", "tls", "http")
 HTTP_PHASES = ("setup_and_write", "wait_for_headers", "read_and_close")
 
 
-def request_batch(port, context, path, payload, expected, count, *, intervals=None, http_boundaries=None, observe_response=None):
+def request_batch(port, context, path, payload, expected, count, *, intervals=None, http_boundaries=None, observe_response=None, verify_handshake=False):
     samples = []
     for _ in range(count):
         marks = [] if http_boundaries is not None else None
         start = time.perf_counter_ns()
         response = host.request(port, path, body=payload, tls_context=context, http_marks=marks,
-                                preserve_headers=observe_response is not None)
+                                preserve_headers=observe_response is not None,
+                                after_response=context.finish if verify_handshake else None)
         end = time.perf_counter_ns()
         samples.append((end - start) / 1_000_000)
         if intervals is not None:

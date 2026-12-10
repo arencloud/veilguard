@@ -262,6 +262,30 @@ class SustainedRelease(unittest.TestCase):
         with self.assertRaises(ValueError):
             report.summarize(record)
 
+    def test_handshake_study_rejects_mixed_sessions_and_scores_the_full_handshake_control(self):
+        previous = json.loads(Path(__file__).with_name("cpu-headroom.json").read_bytes())
+        record = dict(previous, format="veilguard.phase2.handshakes/1", cpu_period_us=100000, cpu_limit_cores=1,
+                      handshake_modes=["full", "resumed"], release_handshake_mode="full", tls_version="TLSv1.3")
+        for block in record["rounds"]:
+            for row in block:
+                resumed = row["cpu_limit_cores"] == 2
+                row["handshake_mode"] = "resumed" if resumed else "full"
+                row["handshakes"] = dict(warmup_full=4 if resumed else 16, warmup_resumed=12 if resumed else 0,
+                                         timed_full=0 if resumed else 256, timed_resumed=256 if resumed else 0)
+                row["p95_ms"] = 5 if row["profile"] == "router" else 6 if resumed else 9
+        summary = report.summarize(record)
+        self.assertEqual(summary["by_handshake"]["full"]["within_target"], 0)
+        self.assertEqual(summary["by_handshake"]["resumed"]["within_target"], 8)
+        self.assertEqual(summary["resumed_minus_full"]["ordinary_p95"]["retained_minus_router"]["median_delta_ms"], -3)
+        row = next(r for r in record["rounds"][0] if r["handshake_mode"] == "resumed")
+        row["handshakes"].update(timed_full=1, timed_resumed=255)
+        with self.assertRaises(ValueError):
+            report.summarize(record)
+        row["handshakes"].update(timed_full=0, timed_resumed=256)
+        row["downstream_connections"] -= 1
+        with self.assertRaises(ValueError):
+            report.summarize(record)
+
     def test_cpu_quota_study_scores_release_and_throttling_against_each_quota_router(self):
         previous = json.loads(Path(__file__).with_name("fixture-workers.json").read_bytes())
         record = dict(previous, format="veilguard.phase2.cpu-headroom/1", cpu_limits_cores=[1, 2],

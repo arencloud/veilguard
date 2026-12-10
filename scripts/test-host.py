@@ -163,6 +163,7 @@ class Lab:
 
     def tls_client(self, name=None):
         context = ssl.create_default_context(cafile=self.tls / "ca.pem")
+        context.keylog_filename = None
         if name:
             context.load_cert_chain(self.tls / (name + ".pem"), self.tls / (name + ".key"))
         return context
@@ -353,11 +354,14 @@ def exchange(connection, path, body, headers=None, chunked=False, *, http_marks=
     return response.status, headers, response.read()
 
 
-def request(port, path="/safe", body=None, headers=None, chunked=False, tls_context=None, *, http_marks=None, preserve_headers=False):
+def request(port, path="/safe", body=None, headers=None, chunked=False, tls_context=None, *, http_marks=None, preserve_headers=False, after_response=None):
     connection = (http.client.HTTPSConnection("127.0.0.1", port, timeout=4, context=tls_context)
                   if tls_context else http.client.HTTPConnection("127.0.0.1", port, timeout=4))
     try:
-        return exchange(connection, path, body, headers, chunked, http_marks=http_marks, preserve_headers=preserve_headers)
+        result = exchange(connection, path, body, headers, chunked, http_marks=http_marks, preserve_headers=preserve_headers)
+        if after_response is not None:
+            after_response()
+        return result
     except (http.client.HTTPException, ConnectionError):
         return 0, {}, b""
     finally:

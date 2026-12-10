@@ -99,7 +99,7 @@ def stages(headers, paired):
     return result
 
 
-def client_exchange(port, context, path, original, expected, *, boundaries=None, http_boundaries=None, lab_slot=None):
+def client_exchange(port, context, path, original, expected, *, boundaries=None, http_boundaries=None, lab_slot=None, verify_handshake=False):
     # HTTPConnection.connect supplies the same TCP setup (including TCP_NODELAY)
     # as HTTPSConnection. Time its verified TLS wrap separately.
     start = time.perf_counter_ns()
@@ -109,7 +109,8 @@ def client_exchange(port, context, path, original, expected, *, boundaries=None,
         connected = time.perf_counter_ns()
         conn.sock = context.wrap_socket(conn.sock, server_hostname=conn.host)
         secured = time.perf_counter_ns()
-        assert not conn.sock.session_reused
+        if not verify_handshake:
+            assert not conn.sock.session_reused
         request_headers = {"Content-Type": "application/json"}
         if lab_slot is not None:
             request_headers["x-veilguard-lab-slot"] = str(lab_slot)
@@ -119,6 +120,8 @@ def client_exchange(port, context, path, original, expected, *, boundaries=None,
         response = conn.getresponse()
         headers_read = time.perf_counter_ns()
         body = response.read()
+        if verify_handshake:
+            context.finish()
     finally:
         conn.close()
     end = time.perf_counter_ns()

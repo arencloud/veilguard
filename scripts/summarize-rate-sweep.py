@@ -447,10 +447,30 @@ def setting_differences(rounds, settings, suffix, metric):
                    "lower_rounds": sum(round(d, 9) < 0 for d in diffs)} for name, diffs in changes.items()}
 
 
+def validate_handshake_study(record, rounds):
+    if (record["release_handshake_mode"] != "full" or record["handshake_modes"] != ["full", "resumed"]
+            or record["cpu_limit_cores"] != 1 or record["cpu_period_us"] != 100000 or record["workers"] != 2
+            or record["clients"] != 4 or record["tls_version"] != "TLSv1.3" or not record["mtls"]
+            or record["connection_mode"] != "fresh" or record["fixture_mode"] != "per_connection"):
+        raise ValueError("Unexpected handshake study configuration")
+    timed, warm, clients = record["timed_per_proxy"], record["warmup_per_proxy"], record["clients"]
+    for block in rounds:
+        for (mode, _), run in block.items():
+            resumed = mode == "resumed"
+            expected = {"warmup_full": clients if resumed else warm, "warmup_resumed": warm - clients if resumed else 0,
+                        "timed_full": 0 if resumed else timed, "timed_resumed": timed if resumed else 0}
+            if run["handshakes"] != expected or any(run[key] != timed + warm for key in
+                    ("upstream_connections", "upstream_requests", "downstream_connections", "downstream_requests")):
+                raise ValueError("Unexpected handshake or fresh-connection counts")
+
+
 def summarize_post_tls(record):
     worker_trial = record["format"] == "veilguard.phase2.fixture-workers/1"
     cpu_trial = record["format"] == "veilguard.phase2.cpu-headroom/1"
-    if cpu_trial:
+    handshake_trial = record["format"] == "veilguard.phase2.handshakes/1"
+    if handshake_trial:
+        settings, setting_key = ("full", "resumed"), "handshake_mode"
+    elif cpu_trial:
         settings, setting_key = (1, 2), "cpu_limit_cores"
         if (record["release_cpu_limit_cores"] != 1 or record["cpu_limits_cores"] != [1, 2]
                 or record["workers"] != 2 or record["cpu_periods_us"] != [100000]
@@ -462,6 +482,8 @@ def summarize_post_tls(record):
         settings, setting_key = (100000, 10000), "cpu_period_us"
     rounds = client_profile_rounds(record, ("router", "retained", "router_timed", "retained_timed"),
                                   settings=settings, setting_key=setting_key)
+    if handshake_trial:
+        validate_handshake_study(record, rounds)
     if (worker_trial or cpu_trial) and any(run["cpu_period_us"] != 100000 for block in rounds for run in block.values()):
         raise ValueError("Expected the release CPU quota period throughout the comparison")
     if cpu_trial and any(run["fixture_mode"] != "per_connection" for block in rounds for run in block.values()):
@@ -505,7 +527,7 @@ def summarize_post_tls(record):
                 if fixture_timed:
                     group_stats["fixture_handling"] = paired_cohort_means(spans, "fixture_handling_ns", n, 1e6)
             stats[group] = group_stats
-        if cpu_trial:
+        if cpu_trial or handshake_trial:
             stats["ordinary_profiles"] = {}
             for profile in ("router", "retained"):
                 runs = [r[setting, profile] for r in rounds]
@@ -518,14 +540,19 @@ def summarize_post_tls(record):
                     median_throttled_ms=median(c["throttled_usec"] for c in counters) / 1000,
                 )
         result[setting] = stats
-    if worker_trial or cpu_trial:
-        changes = {
-            "ordinary_p95": setting_differences(rounds, settings, "", lambda run: run["p95_ms"]),
-            "slow_client_after_send": setting_differences(rounds, settings, "_timed", mean_slow_post_send_ms),
-        }
-        if cpu_trial:
+    if worker_trial or cpu_trial or handshake_trial:
+        changes = {"ordinary_p95": setting_differences(rounds, settings, "", lambda run: run["p95_ms"])}
+        if not handshake_trial:
+            changes["slow_client_after_send"] = setting_differences(rounds, settings, "_timed", mean_slow_post_send_ms)
+        if cpu_trial or handshake_trial:
             changes["ordinary_throttled_time"] = setting_differences(
                 rounds, settings, "", lambda run: run["cpu_throttling"]["throttled_usec"] / 1000)
+            if handshake_trial:
+                def slow_tls(run):
+                    group = run["observation"]["slow_client"]
+                    return group["tls_ns"] / (1e6 * group["exchanges"])
+                changes["slow_client_tls"] = setting_differences(rounds, settings, "_timed", slow_tls)
+                return {"by_handshake": result, "resumed_minus_full": changes}
             return {"by_cpu_limit": result, "two_cpus_minus_one": changes}
         return {"by_fixture": result, "prestarted_minus_per_connection": changes}
     return result
@@ -618,7 +645,7 @@ def summarize_decoder_timing(record):
 def summarize(record):
     if record["format"] in ("veilguard.phase2.post-tls/1", "veilguard.phase2.client-spans/1",
                             "veilguard.phase2.fixture-handling/1", "veilguard.phase2.fixture-workers/1",
-                            "veilguard.phase2.cpu-headroom/1"):
+                            "veilguard.phase2.cpu-headroom/1", "veilguard.phase2.handshakes/1"):
         return summarize_post_tls(record)
     if record["format"] == "veilguard.phase2.client-queue/1":
         return summarize_client_queue(record)
