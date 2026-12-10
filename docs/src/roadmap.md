@@ -250,9 +250,15 @@ Matching those client phases to Envoy on fresh exchanges, the largest
 median increase for slow clients at 100 ms was +1.80 ms from the first
 upstream request byte sent to the first response byte received. The
 ordinary client scored +7.49 ms added p95 and passed once in eight rounds.
-Next, split that upstream interval at the last request byte sent and
-measure the fixture's handling time on the same exchanges.
 [Sustained forwarding measurements](phase2-client-spans.md)
+
+At 100 ms, slow VeilGuard exchanges spent a mean 2.462 ms waiting for
+the first upstream byte after sending the request, compared with 1.201 ms
+on the router. The fixture handler averaged 0.062 ms and 0.168 ms
+respectively. The original client passed in two of eight rounds. Next,
+compare the fixture's thread-per-connection server with prestarted
+workers under the same fresh-connection workload.
+[Upstream send and fixture handling](phase2-client-spans.md#what-happens-after-envoy-sends-the-request)
 
 **Depends on:** proven callback, blocking, and memory semantics.
 

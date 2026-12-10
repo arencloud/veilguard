@@ -54,11 +54,9 @@ record. Before timing, VeilGuard blocked the synthetic forbidden request
 before it reached the upstream and held response headers while the fixture
 withheld the final body byte at both quota periods.
 
-The next comparison should split the upstream interval at the last
-request byte sent and time the fixture's request handling on the same
-synthetic exchanges. That distinguishes a delay while sending the request
-from one while awaiting the first response byte before choosing a Rust
-optimization.
+The follow-up split the upstream interval at the last request byte sent
+and timed the fixture on the same exchanges.
+[Upstream send and fixture handling](#what-happens-after-envoy-sends-the-request)
 
 ## How the two clocks line up
 
@@ -120,5 +118,92 @@ git archive 8b56de5 | tar -x -C "$study/runner"
 (cd "$study/retained" && bash scripts/build-wasm.sh --wakeup)
 .tools/host-tests/bin/python "$study/runner/scripts/benchmark-client-queue.py" \
   --envoy-spans --retained "$study/retained/dist/veilguard-wakeup.wasm" >"$study/results.json"
+python3 "$study/runner/scripts/summarize-rate-sweep.py" "$study/results.json"
+```
+
+## What happens after Envoy sends the request?
+
+At the 100 ms quota period, Envoy waited a mean **2.462 ms** from sending
+the last upstream request byte to receiving the first response byte on
+slow VeilGuard exchanges. The router averaged **1.201 ms**. On the same
+exchanges, the fixture's handler averaged **0.062 ms** with VeilGuard and
+**0.168 ms** on the router.
+
+| Slowest clients at 100 ms | Router mean | VeilGuard mean | Median paired difference | Rounds higher with VeilGuard |
+| --- | ---: | ---: | ---: | ---: |
+| Envoy sends upstream request | 0.0337 ms | 0.0015 ms | −0.0006 ms | 4/8 |
+| Envoy waits for first upstream response byte after sending | 1.2014 ms | 2.4620 ms | +1.4108 ms | 5/8 |
+| Fixture handles request and prepares headers | 0.1681 ms | 0.0620 ms | −0.0101 ms | 2/8 |
+| Client waits for parsed response headers | 6.1893 ms | 10.9691 ms | +5.5763 ms | 7/8 |
+
+Each mean covers the 104 slowest whole-client exchanges per profile
+across eight rounds. On the other 1,944 exchanges per profile, the
+post-send wait averaged 0.636 ms with VeilGuard and 0.629 ms on the
+router. At the 10 ms quota period, the median paired increase in the
+slow group's post-send wait was 0.606 ms, with a higher VeilGuard mean
+in six rounds.
+
+![Within-round differences for three durations at each CPU quota period. The post-send wait varies most, including both positive and negative rounds.](assets/fixture-handling.svg)
+
+### What the fixture timer covers
+
+Envoy splits its upstream interval at the last request byte sent
+(`US_TX_END`). Each stream's send time and subsequent wait sum to its
+upstream total within one microsecond of rounding. Independently, the
+fixture starts a monotonic timer after parsing the headers and selecting
+the synthetic slot. It stops just before flushing its prepared response
+headers. This covers generating the expected bytes, reading and checking
+the body, and preparing the response headers.
+
+The fixture can start reading while Envoy is still sending. Connection
+acceptance, thread startup, header parsing, response transmission and
+Envoy worker scheduling fall outside the fixture timer. Subtracting the
+handler duration from the post-send wait cannot assign time to any one
+of those activities. The next controlled comparison will test whether
+starting a fixture thread per fresh upstream connection contributes to
+the wait by repeating the workload with prestarted workers.
+
+### Release score and measurement controls
+
+| Original client and observation controls | 100 ms quota period | 10 ms quota period |
+| --- | ---: | ---: |
+| Median added client p95, retained filter minus router | +5.34 ms | +1.20 ms |
+| Rounds within +2 ms | 2/8 | 7/8 |
+| Median router p95 change with observation enabled | −0.58 ms | +0.67 ms |
+| Median VeilGuard p95 change with observation enabled | −0.05 ms | −0.15 ms |
+
+**The 100 ms performance gate remains open.** All 16,384 timed exchanges
+passed byte checks at both ends. The preflight verified request denial
+and the final-response-byte hold at both quota periods. Each original
+client used the ordinary request and proxy configuration. The shared
+test fixture checked for the optional timing field and took clock
+readings only for tagged requests.
+
+Each of the 8,192 observed exchanges supplied one client sample, one
+Envoy record and one fixture duration. The fixture kept a fixed array of
+256 durations in memory and cleared it between observed batches. The
+runner rejected missing or repeated slots and excluded the 16 warmups
+per proxy. A separate local control request collected the durations
+after measurement. Timing data stayed out of application responses.
+
+### Reproduce the upstream split
+
+To inspect the stored aggregates, run
+
+```sh
+python3 scripts/summarize-rate-sweep.py tests/host/fixture-handling.json
+```
+
+For a fresh local Docker run from the repository root, use
+
+```sh
+set -e
+study="$PWD/tmp/fixture-handling-replay"
+mkdir -p "$study/retained/tmp" "$study/runner/tmp"
+git archive 557ae48 | tar -x -C "$study/retained"
+git archive 509e934 | tar -x -C "$study/runner"
+(cd "$study/retained" && bash scripts/build-wasm.sh --wakeup)
+.tools/host-tests/bin/python "$study/runner/scripts/benchmark-client-queue.py" \
+  --fixture-handling --retained "$study/retained/dist/veilguard-wakeup.wasm" >"$study/results.json"
 python3 "$study/runner/scripts/summarize-rate-sweep.py" "$study/results.json"
 ```

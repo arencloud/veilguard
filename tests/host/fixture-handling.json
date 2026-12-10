@@ -1,0 +1,2732 @@
+{
+  "format": "veilguard.phase2.fixture-handling/1",
+  "synthetic_only": true,
+  "envoy_image": "envoyproxy/envoy@sha256:8de97e654644827d62afdbf7e1d3dc9fee01a8690d410dd1c63a30dc6b6cecbb",
+  "wasm_sha256": {
+    "retained": "88486bca7b7b7ebbdabc37afc642a6528c05cfd0daf7f2c49a484dd74f9e08e7"
+  },
+  "workers": 2,
+  "clients": 4,
+  "protocol": "HTTP/1.1",
+  "mtls": true,
+  "connection_mode": "fresh",
+  "load": "sustained",
+  "release_period_us": 100000,
+  "cpu_periods_us": [
+    100000,
+    10000
+  ],
+  "cpu_limit_cores": 1,
+  "memory_limit_mib": 128,
+  "input_bytes": 8192,
+  "warmup_per_proxy": 16,
+  "timed_per_proxy": 256,
+  "round_idle_seconds": 20,
+  "target_added_p95_ms": 2,
+  "rounds": [
+    [
+      {
+        "profile": "router",
+        "cpu_period_us": 100000,
+        "workers_total_us": 395029,
+        "cgroup_usage_us": 404764,
+        "p95_ms": 8.829,
+        "cpu_throttling": {
+          "nr_periods": 5,
+          "nr_throttled": 3,
+          "throttled_usec": 28277
+        },
+        "requests_per_second": 665.32,
+        "upstream_connections": 272,
+        "upstream_requests": 272,
+        "downstream_connections": 272,
+        "downstream_requests": 272
+      },
+      {
+        "profile": "retained",
+        "cpu_period_us": 100000,
+        "workers_total_us": 452285,
+        "cgroup_usage_us": 463048,
+        "p95_ms": 12.953,
+        "cpu_throttling": {
+          "nr_periods": 5,
+          "nr_throttled": 4,
+          "throttled_usec": 77283
+        },
+        "requests_per_second": 614.33,
+        "upstream_connections": 272,
+        "upstream_requests": 272,
+        "downstream_connections": 272,
+        "downstream_requests": 272
+      },
+      {
+        "profile": "retained_timed",
+        "cpu_period_us": 10000,
+        "workers_total_us": 457169,
+        "cgroup_usage_us": 468035,
+        "p95_ms": 10.306,
+        "cpu_throttling": {
+          "nr_periods": 51,
+          "nr_throttled": 41,
+          "throttled_usec": 146036
+        },
+        "requests_per_second": 575.71,
+        "observation": {
+          "slow_client": {
+            "exchanges": 13,
+            "total_ns": 157713917,
+            "tcp_ns": 2447251,
+            "tls_ns": 86960789,
+            "request_write_ns": 1380377,
+            "wait_for_headers_ns": 65993959,
+            "read_and_close_ns": 931541
+          },
+          "other_clients": {
+            "exchanges": 243,
+            "total_ns": 1559147369,
+            "tcp_ns": 48411150,
+            "tls_ns": 803065722,
+            "request_write_ns": 17202453,
+            "wait_for_headers_ns": 678935751,
+            "read_and_close_ns": 11532293
+          }
+        },
+        "upstream_connections": 272,
+        "upstream_requests": 272,
+        "downstream_connections": 272,
+        "downstream_requests": 272,
+        "completion": {
+          "slow_client": {
+            "exchanges": 13,
+            "before_forward_us": 16641,
+            "upstream_first_byte_us": 22285,
+            "response_forward_us": 3855,
+            "to_downstream_first_byte_us": 42792,
+            "upstream_receipt_us": 1839,
+            "to_last_upstream_us": 40775,
+            "forward_during_receipt_us": 1839,
+            "forward_after_receipt_us": 2016,
+            "upstream_send_us": 4797,
+            "after_upstream_send_us": 17479,
+            "fixture_handling_ns": 750207
+          },
+          "other_clients": {
+            "exchanges": 243,
+            "before_forward_us": 131186,
+            "upstream_first_byte_us": 150516,
+            "response_forward_us": 68178,
+            "to_downstream_first_byte_us": 350105,
+            "upstream_receipt_us": 21578,
+            "to_last_upstream_us": 303496,
+            "forward_during_receipt_us": 21578,
+            "forward_after_receipt_us": 46600,
+            "upstream_send_us": 398,
+            "after_upstream_send_us": 149989,
+            "fixture_handling_ns": 13540790
+          }
+        }
+      },
+      {
+        "profile": "router_timed",
+        "cpu_period_us": 100000,
+        "workers_total_us": 388906,
+        "cgroup_usage_us": 398762,
+        "p95_ms": 10.007,
+        "cpu_throttling": {
+          "nr_periods": 4,
+          "nr_throttled": 3,
+          "throttled_usec": 57394
+        },
+        "requests_per_second": 685.06,
+        "observation": {
+          "slow_client": {
+            "exchanges": 13,
+            "total_ns": 184974292,
+            "tcp_ns": 2485874,
+            "tls_ns": 91664668,
+            "request_write_ns": 998499,
+            "wait_for_headers_ns": 83325374,
+            "read_and_close_ns": 6499877
+          },
+          "other_clients": {
+            "exchanges": 243,
+            "total_ns": 1259320298,
+            "tcp_ns": 46526710,
+            "tls_ns": 694770789,
+            "request_write_ns": 18134873,
+            "wait_for_headers_ns": 477584425,
+            "read_and_close_ns": 22303501
+          }
+        },
+        "upstream_connections": 272,
+        "upstream_requests": 272,
+        "downstream_connections": 272,
+        "downstream_requests": 272,
+        "completion": {
+          "slow_client": {
+            "exchanges": 13,
+            "before_forward_us": 3072,
+            "upstream_first_byte_us": 38556,
+            "response_forward_us": 202,
+            "to_downstream_first_byte_us": 41843,
+            "upstream_receipt_us": 6534,
+            "to_last_upstream_us": 48175,
+            "forward_during_receipt_us": 202,
+            "forward_after_receipt_us": 0,
+            "upstream_send_us": 141,
+            "after_upstream_send_us": 38408,
+            "fixture_handling_ns": 872831
+          },
+          "other_clients": {
+            "exchanges": 243,
+            "before_forward_us": 55175,
+            "upstream_first_byte_us": 146231,
+            "response_forward_us": 3081,
+            "to_downstream_first_byte_us": 204721,
+            "upstream_receipt_us": 14338,
+            "to_last_upstream_us": 215983,
+            "forward_during_receipt_us": 3081,
+            "forward_after_receipt_us": 0,
+            "upstream_send_us": 3747,
+            "after_upstream_send_us": 142371,
+            "fixture_handling_ns": 15930547
+          }
+        }
+      },
+      {
+        "profile": "router_timed",
+        "cpu_period_us": 10000,
+        "workers_total_us": 390665,
+        "cgroup_usage_us": 400092,
+        "p95_ms": 10.321,
+        "cpu_throttling": {
+          "nr_periods": 45,
+          "nr_throttled": 31,
+          "throttled_usec": 73321
+        },
+        "requests_per_second": 644.98,
+        "observation": {
+          "slow_client": {
+            "exchanges": 13,
+            "total_ns": 166925250,
+            "tcp_ns": 2635084,
+            "tls_ns": 66783125,
+            "request_write_ns": 838041,
+            "wait_for_headers_ns": 89466667,
+            "read_and_close_ns": 7202333
+          },
+          "other_clients": {
+            "exchanges": 243,
+            "total_ns": 1398137955,
+            "tcp_ns": 47809081,
+            "tls_ns": 769758047,
+            "request_write_ns": 16656619,
+            "wait_for_headers_ns": 539906380,
+            "read_and_close_ns": 24007828
+          }
+        },
+        "upstream_connections": 272,
+        "upstream_requests": 272,
+        "downstream_connections": 272,
+        "downstream_requests": 272,
+        "completion": {
+          "slow_client": {
+            "exchanges": 13,
+            "before_forward_us": 2331,
+            "upstream_first_byte_us": 18805,
+            "response_forward_us": 193,
+            "to_downstream_first_byte_us": 21341,
+            "upstream_receipt_us": 1492,
+            "to_last_upstream_us": 22638,
+            "forward_during_receipt_us": 193,
+            "forward_after_receipt_us": 0,
+            "upstream_send_us": 673,
+            "after_upstream_send_us": 18124,
+            "fixture_handling_ns": 967043
+          },
+          "other_clients": {
+            "exchanges": 243,
+            "before_forward_us": 59535,
+            "upstream_first_byte_us": 162660,
+            "response_forward_us": 3110,
+            "to_downstream_first_byte_us": 225532,
+            "upstream_receipt_us": 14607,
+            "to_last_upstream_us": 237030,
+            "forward_during_receipt_us": 3110,
+            "forward_after_receipt_us": 0,
+            "upstream_send_us": 909,
+            "after_upstream_send_us": 161620,
+            "fixture_handling_ns": 13146877
+          }
+        }
+      },
+      {
+        "profile": "retained_timed",
+        "cpu_period_us": 100000,
+        "workers_total_us": 454395,
+        "cgroup_usage_us": 464754,
+        "p95_ms": 19.41,
+        "cpu_throttling": {
+          "nr_periods": 5,
+          "nr_throttled": 4,
+          "throttled_usec": 119107
+        },
+        "requests_per_second": 605.67,
+        "observation": {
+          "slow_client": {
+            "exchanges": 13,
+            "total_ns": 306187583,
+            "tcp_ns": 2550915,
+            "tls_ns": 120805795,
+            "request_write_ns": 1128166,
+            "wait_for_headers_ns": 181029000,
+            "read_and_close_ns": 673707
+          },
+          "other_clients": {
+            "exchanges": 243,
+            "total_ns": 1357201786,
+            "tcp_ns": 47593621,
+            "tls_ns": 715299629,
+            "request_write_ns": 16793209,
+            "wait_for_headers_ns": 565776421,
+            "read_and_close_ns": 11738906
+          }
+        },
+        "upstream_connections": 272,
+        "upstream_requests": 272,
+        "downstream_connections": 272,
+        "downstream_requests": 272,
+        "completion": {
+          "slow_client": {
+            "exchanges": 13,
+            "before_forward_us": 8070,
+            "upstream_first_byte_us": 68221,
+            "response_forward_us": 3161,
+            "to_downstream_first_byte_us": 79466,
+            "upstream_receipt_us": 641,
+            "to_last_upstream_us": 76950,
+            "forward_during_receipt_us": 641,
+            "forward_after_receipt_us": 2520,
+            "upstream_send_us": 20,
+            "after_upstream_send_us": 68196,
+            "fixture_handling_ns": 696084
+          },
+          "other_clients": {
+            "exchanges": 243,
+            "before_forward_us": 98982,
+            "upstream_first_byte_us": 143505,
+            "response_forward_us": 53345,
+            "to_downstream_first_byte_us": 296060,
+            "upstream_receipt_us": 21333,
+            "to_last_upstream_us": 264044,
+            "forward_during_receipt_us": 21333,
+            "forward_after_receipt_us": 32012,
+            "upstream_send_us": 380,
+            "after_upstream_send_us": 143004,
+            "fixture_handling_ns": 13561087
+          }
+        }
+      },
+      {
+        "profile": "retained",
+        "cpu_period_us": 10000,
+        "workers_total_us": 443964,
+        "cgroup_usage_us": 455066,
+        "p95_ms": 11.264,
+        "cpu_throttling": {
+          "nr_periods": 50,
+          "nr_throttled": 39,
+          "throttled_usec": 113923
+        },
+        "requests_per_second": 592.07,
+        "upstream_connections": 272,
+        "upstream_requests": 272,
+        "downstream_connections": 272,
+        "downstream_requests": 272
+      },
+      {
+        "profile": "router",
+        "cpu_period_us": 10000,
+        "workers_total_us": 388528,
+        "cgroup_usage_us": 397697,
+        "p95_ms": 10.723,
+        "cpu_throttling": {
+          "nr_periods": 47,
+          "nr_throttled": 30,
+          "throttled_usec": 74032
+        },
+        "requests_per_second": 581.06,
+        "upstream_connections": 272,
+        "upstream_requests": 272,
+        "downstream_connections": 272,
+        "downstream_requests": 272
+      }
+    ],
+    [
+      {
+        "profile": "retained",
+        "cpu_period_us": 100000,
+        "workers_total_us": 463876,
+        "cgroup_usage_us": 475262,
+        "p95_ms": 19.619,
+        "cpu_throttling": {
+          "nr_periods": 5,
+          "nr_throttled": 4,
+          "throttled_usec": 99156
+        },
+        "requests_per_second": 581.96,
+        "upstream_connections": 272,
+        "upstream_requests": 272,
+        "downstream_connections": 272,
+        "downstream_requests": 272
+      },
+      {
+        "profile": "router_timed",
+        "cpu_period_us": 100000,
+        "workers_total_us": 398871,
+        "cgroup_usage_us": 408980,
+        "p95_ms": 9.31,
+        "cpu_throttling": {
+          "nr_periods": 5,
+          "nr_throttled": 3,
+          "throttled_usec": 30085
+        },
+        "requests_per_second": 716.51,
+        "observation": {
+          "slow_client": {
+            "exchanges": 13,
+            "total_ns": 146303459,
+            "tcp_ns": 3320625,
+            "tls_ns": 71204290,
+            "request_write_ns": 1001126,
+            "wait_for_headers_ns": 68200499,
+            "read_and_close_ns": 2576919
+          },
+          "other_clients": {
+            "exchanges": 243,
+            "total_ns": 1269662834,
+            "tcp_ns": 49332044,
+            "tls_ns": 689128121,
+            "request_write_ns": 18138289,
+            "wait_for_headers_ns": 493620459,
+            "read_and_close_ns": 19443921
+          }
+        },
+        "upstream_connections": 272,
+        "upstream_requests": 272,
+        "downstream_connections": 272,
+        "downstream_requests": 272,
+        "completion": {
+          "slow_client": {
+            "exchanges": 13,
+            "before_forward_us": 5015,
+            "upstream_first_byte_us": 15994,
+            "response_forward_us": 191,
+            "to_downstream_first_byte_us": 21211,
+            "upstream_receipt_us": 1981,
+            "to_last_upstream_us": 23001,
+            "forward_during_receipt_us": 191,
+            "forward_after_receipt_us": 0,
+            "upstream_send_us": 34,
+            "after_upstream_send_us": 15954,
+            "fixture_handling_ns": 6598294
+          },
+          "other_clients": {
+            "exchanges": 243,
+            "before_forward_us": 62101,
+            "upstream_first_byte_us": 152896,
+            "response_forward_us": 3342,
+            "to_downstream_first_byte_us": 218582,
+            "upstream_receipt_us": 14626,
+            "to_last_upstream_us": 229861,
+            "forward_during_receipt_us": 3342,
+            "forward_after_receipt_us": 0,
+            "upstream_send_us": 374,
+            "after_upstream_send_us": 152398,
+            "fixture_handling_ns": 13291796
+          }
+        }
+      },
+      {
+        "profile": "router",
+        "cpu_period_us": 100000,
+        "workers_total_us": 393290,
+        "cgroup_usage_us": 402638,
+        "p95_ms": 9.14,
+        "cpu_throttling": {
+          "nr_periods": 4,
+          "nr_throttled": 3,
+          "throttled_usec": 21542
+        },
+        "requests_per_second": 687.56,
+        "upstream_connections": 272,
+        "upstream_requests": 272,
+        "downstream_connections": 272,
+        "downstream_requests": 272
+      },
+      {
+        "profile": "retained_timed",
+        "cpu_period_us": 100000,
+        "workers_total_us": 460213,
+        "cgroup_usage_us": 470495,
+        "p95_ms": 14.838,
+        "cpu_throttling": {
+          "nr_periods": 5,
+          "nr_throttled": 4,
+          "throttled_usec": 125256
+        },
+        "requests_per_second": 599.89,
+        "observation": {
+          "slow_client": {
+            "exchanges": 13,
+            "total_ns": 292706416,
+            "tcp_ns": 2700669,
+            "tls_ns": 170687083,
+            "request_write_ns": 786373,
+            "wait_for_headers_ns": 117884250,
+            "read_and_close_ns": 648041
+          },
+          "other_clients": {
+            "exchanges": 243,
+            "total_ns": 1400246872,
+            "tcp_ns": 50965081,
+            "tls_ns": 715574287,
+            "request_write_ns": 19107666,
+            "wait_for_headers_ns": 601782719,
+            "read_and_close_ns": 12817119
+          }
+        },
+        "upstream_connections": 272,
+        "upstream_requests": 272,
+        "downstream_connections": 272,
+        "downstream_requests": 272,
+        "completion": {
+          "slow_client": {
+            "exchanges": 13,
+            "before_forward_us": 16860,
+            "upstream_first_byte_us": 8256,
+            "response_forward_us": 3508,
+            "to_downstream_first_byte_us": 28634,
+            "upstream_receipt_us": 1953,
+            "to_last_upstream_us": 27083,
+            "forward_during_receipt_us": 1953,
+            "forward_after_receipt_us": 1555,
+            "upstream_send_us": 17,
+            "after_upstream_send_us": 8233,
+            "fixture_handling_ns": 745625
+          },
+          "other_clients": {
+            "exchanges": 243,
+            "before_forward_us": 113835,
+            "upstream_first_byte_us": 157956,
+            "response_forward_us": 57572,
+            "to_downstream_first_byte_us": 329596,
+            "upstream_receipt_us": 23182,
+            "to_last_upstream_us": 295184,
+            "forward_during_receipt_us": 23182,
+            "forward_after_receipt_us": 34390,
+            "upstream_send_us": 403,
+            "after_upstream_send_us": 157440,
+            "fixture_handling_ns": 13097458
+          }
+        }
+      },
+      {
+        "profile": "retained_timed",
+        "cpu_period_us": 10000,
+        "workers_total_us": 461062,
+        "cgroup_usage_us": 471678,
+        "p95_ms": 10.248,
+        "cpu_throttling": {
+          "nr_periods": 50,
+          "nr_throttled": 39,
+          "throttled_usec": 109091
+        },
+        "requests_per_second": 570.86,
+        "observation": {
+          "slow_client": {
+            "exchanges": 13,
+            "total_ns": 153066625,
+            "tcp_ns": 3688292,
+            "tls_ns": 59018375,
+            "request_write_ns": 1265666,
+            "wait_for_headers_ns": 88332374,
+            "read_and_close_ns": 761918
+          },
+          "other_clients": {
+            "exchanges": 243,
+            "total_ns": 1579363245,
+            "tcp_ns": 48025041,
+            "tls_ns": 795305118,
+            "request_write_ns": 16197965,
+            "wait_for_headers_ns": 706096168,
+            "read_and_close_ns": 13738953
+          }
+        },
+        "upstream_connections": 272,
+        "upstream_requests": 272,
+        "downstream_connections": 272,
+        "downstream_requests": 272,
+        "completion": {
+          "slow_client": {
+            "exchanges": 13,
+            "before_forward_us": 21386,
+            "upstream_first_byte_us": 18533,
+            "response_forward_us": 9911,
+            "to_downstream_first_byte_us": 49844,
+            "upstream_receipt_us": 1692,
+            "to_last_upstream_us": 41626,
+            "forward_during_receipt_us": 1692,
+            "forward_after_receipt_us": 8219,
+            "upstream_send_us": 20,
+            "after_upstream_send_us": 18506,
+            "fixture_handling_ns": 849874
+          },
+          "other_clients": {
+            "exchanges": 243,
+            "before_forward_us": 133956,
+            "upstream_first_byte_us": 164500,
+            "response_forward_us": 63201,
+            "to_downstream_first_byte_us": 361889,
+            "upstream_receipt_us": 26786,
+            "to_last_upstream_us": 325474,
+            "forward_during_receipt_us": 26786,
+            "forward_after_receipt_us": 36415,
+            "upstream_send_us": 398,
+            "after_upstream_send_us": 163986,
+            "fixture_handling_ns": 13815092
+          }
+        }
+      },
+      {
+        "profile": "router",
+        "cpu_period_us": 10000,
+        "workers_total_us": 390715,
+        "cgroup_usage_us": 400060,
+        "p95_ms": 9.012,
+        "cpu_throttling": {
+          "nr_periods": 44,
+          "nr_throttled": 32,
+          "throttled_usec": 74929
+        },
+        "requests_per_second": 666.16,
+        "upstream_connections": 272,
+        "upstream_requests": 272,
+        "downstream_connections": 272,
+        "downstream_requests": 272
+      },
+      {
+        "profile": "router_timed",
+        "cpu_period_us": 10000,
+        "workers_total_us": 386843,
+        "cgroup_usage_us": 396551,
+        "p95_ms": 8.926,
+        "cpu_throttling": {
+          "nr_periods": 45,
+          "nr_throttled": 25,
+          "throttled_usec": 59220
+        },
+        "requests_per_second": 668.18,
+        "observation": {
+          "slow_client": {
+            "exchanges": 13,
+            "total_ns": 127344584,
+            "tcp_ns": 2418000,
+            "tls_ns": 55175292,
+            "request_write_ns": 874750,
+            "wait_for_headers_ns": 65724833,
+            "read_and_close_ns": 3151709
+          },
+          "other_clients": {
+            "exchanges": 243,
+            "total_ns": 1384871998,
+            "tcp_ns": 49032374,
+            "tls_ns": 769036796,
+            "request_write_ns": 17820041,
+            "wait_for_headers_ns": 531700200,
+            "read_and_close_ns": 17282587
+          }
+        },
+        "upstream_connections": 272,
+        "upstream_requests": 272,
+        "downstream_connections": 272,
+        "downstream_requests": 272,
+        "completion": {
+          "slow_client": {
+            "exchanges": 13,
+            "before_forward_us": 5067,
+            "upstream_first_byte_us": 12334,
+            "response_forward_us": 163,
+            "to_downstream_first_byte_us": 17577,
+            "upstream_receipt_us": 2037,
+            "to_last_upstream_us": 19450,
+            "forward_during_receipt_us": 163,
+            "forward_after_receipt_us": 0,
+            "upstream_send_us": 14,
+            "after_upstream_send_us": 12315,
+            "fixture_handling_ns": 949374
+          },
+          "other_clients": {
+            "exchanges": 243,
+            "before_forward_us": 71971,
+            "upstream_first_byte_us": 160756,
+            "response_forward_us": 3194,
+            "to_downstream_first_byte_us": 236167,
+            "upstream_receipt_us": 12442,
+            "to_last_upstream_us": 245398,
+            "forward_during_receipt_us": 3194,
+            "forward_after_receipt_us": 0,
+            "upstream_send_us": 2700,
+            "after_upstream_send_us": 157928,
+            "fixture_handling_ns": 14073425
+          }
+        }
+      },
+      {
+        "profile": "retained",
+        "cpu_period_us": 10000,
+        "workers_total_us": 453328,
+        "cgroup_usage_us": 463531,
+        "p95_ms": 10.403,
+        "cpu_throttling": {
+          "nr_periods": 48,
+          "nr_throttled": 41,
+          "throttled_usec": 129593
+        },
+        "requests_per_second": 586.16,
+        "upstream_connections": 272,
+        "upstream_requests": 272,
+        "downstream_connections": 272,
+        "downstream_requests": 272
+      }
+    ],
+    [
+      {
+        "profile": "router_timed",
+        "cpu_period_us": 100000,
+        "workers_total_us": 405727,
+        "cgroup_usage_us": 415783,
+        "p95_ms": 8.949,
+        "cpu_throttling": {
+          "nr_periods": 4,
+          "nr_throttled": 2,
+          "throttled_usec": 28490
+        },
+        "requests_per_second": 674.89,
+        "observation": {
+          "slow_client": {
+            "exchanges": 13,
+            "total_ns": 166398501,
+            "tcp_ns": 3006043,
+            "tls_ns": 99147957,
+            "request_write_ns": 895002,
+            "wait_for_headers_ns": 61887749,
+            "read_and_close_ns": 1461750
+          },
+          "other_clients": {
+            "exchanges": 243,
+            "total_ns": 1335260787,
+            "tcp_ns": 52670033,
+            "tls_ns": 732314594,
+            "request_write_ns": 18522071,
+            "wait_for_headers_ns": 506396756,
+            "read_and_close_ns": 25357333
+          }
+        },
+        "upstream_connections": 272,
+        "upstream_requests": 272,
+        "downstream_connections": 272,
+        "downstream_requests": 272,
+        "completion": {
+          "slow_client": {
+            "exchanges": 13,
+            "before_forward_us": 3900,
+            "upstream_first_byte_us": 10565,
+            "response_forward_us": 190,
+            "to_downstream_first_byte_us": 14669,
+            "upstream_receipt_us": 1089,
+            "to_last_upstream_us": 15566,
+            "forward_during_receipt_us": 190,
+            "forward_after_receipt_us": 0,
+            "upstream_send_us": 14,
+            "after_upstream_send_us": 10543,
+            "fixture_handling_ns": 731251
+          },
+          "other_clients": {
+            "exchanges": 243,
+            "before_forward_us": 67130,
+            "upstream_first_byte_us": 164733,
+            "response_forward_us": 3441,
+            "to_downstream_first_byte_us": 235528,
+            "upstream_receipt_us": 17216,
+            "to_last_upstream_us": 249305,
+            "forward_during_receipt_us": 3441,
+            "forward_after_receipt_us": 0,
+            "upstream_send_us": 5871,
+            "after_upstream_send_us": 158738,
+            "fixture_handling_ns": 17485588
+          }
+        }
+      },
+      {
+        "profile": "retained_timed",
+        "cpu_period_us": 100000,
+        "workers_total_us": 476266,
+        "cgroup_usage_us": 487156,
+        "p95_ms": 11.829,
+        "cpu_throttling": {
+          "nr_periods": 5,
+          "nr_throttled": 4,
+          "throttled_usec": 86711
+        },
+        "requests_per_second": 587.35,
+        "observation": {
+          "slow_client": {
+            "exchanges": 13,
+            "total_ns": 281562541,
+            "tcp_ns": 2033832,
+            "tls_ns": 136120668,
+            "request_write_ns": 1053000,
+            "wait_for_headers_ns": 141470457,
+            "read_and_close_ns": 884584
+          },
+          "other_clients": {
+            "exchanges": 243,
+            "total_ns": 1433628240,
+            "tcp_ns": 53366710,
+            "tls_ns": 739321910,
+            "request_write_ns": 17084674,
+            "wait_for_headers_ns": 610284588,
+            "read_and_close_ns": 13570358
+          }
+        },
+        "upstream_connections": 272,
+        "upstream_requests": 272,
+        "downstream_connections": 272,
+        "downstream_requests": 272,
+        "completion": {
+          "slow_client": {
+            "exchanges": 13,
+            "before_forward_us": 8070,
+            "upstream_first_byte_us": 31133,
+            "response_forward_us": 23233,
+            "to_downstream_first_byte_us": 62448,
+            "upstream_receipt_us": 1217,
+            "to_last_upstream_us": 40433,
+            "forward_during_receipt_us": 1217,
+            "forward_after_receipt_us": 22016,
+            "upstream_send_us": 22,
+            "after_upstream_send_us": 31107,
+            "fixture_handling_ns": 659667
+          },
+          "other_clients": {
+            "exchanges": 243,
+            "before_forward_us": 113817,
+            "upstream_first_byte_us": 155318,
+            "response_forward_us": 58879,
+            "to_downstream_first_byte_us": 328261,
+            "upstream_receipt_us": 26254,
+            "to_last_upstream_us": 295621,
+            "forward_during_receipt_us": 26254,
+            "forward_after_receipt_us": 32625,
+            "upstream_send_us": 351,
+            "after_upstream_send_us": 154853,
+            "fixture_handling_ns": 14321622
+          }
+        }
+      },
+      {
+        "profile": "retained",
+        "cpu_period_us": 100000,
+        "workers_total_us": 471642,
+        "cgroup_usage_us": 482524,
+        "p95_ms": 17.741,
+        "cpu_throttling": {
+          "nr_periods": 5,
+          "nr_throttled": 4,
+          "throttled_usec": 111654
+        },
+        "requests_per_second": 577.55,
+        "upstream_connections": 272,
+        "upstream_requests": 272,
+        "downstream_connections": 272,
+        "downstream_requests": 272
+      },
+      {
+        "profile": "router",
+        "cpu_period_us": 10000,
+        "workers_total_us": 396171,
+        "cgroup_usage_us": 406240,
+        "p95_ms": 10.015,
+        "cpu_throttling": {
+          "nr_periods": 46,
+          "nr_throttled": 26,
+          "throttled_usec": 45935
+        },
+        "requests_per_second": 652.45,
+        "upstream_connections": 272,
+        "upstream_requests": 272,
+        "downstream_connections": 272,
+        "downstream_requests": 272
+      },
+      {
+        "profile": "router",
+        "cpu_period_us": 100000,
+        "workers_total_us": 399628,
+        "cgroup_usage_us": 409348,
+        "p95_ms": 12.02,
+        "cpu_throttling": {
+          "nr_periods": 5,
+          "nr_throttled": 3,
+          "throttled_usec": 38146
+        },
+        "requests_per_second": 654.91,
+        "upstream_connections": 272,
+        "upstream_requests": 272,
+        "downstream_connections": 272,
+        "downstream_requests": 272
+      },
+      {
+        "profile": "retained",
+        "cpu_period_us": 10000,
+        "workers_total_us": 454571,
+        "cgroup_usage_us": 465453,
+        "p95_ms": 10.527,
+        "cpu_throttling": {
+          "nr_periods": 50,
+          "nr_throttled": 37,
+          "throttled_usec": 115363
+        },
+        "requests_per_second": 583.65,
+        "upstream_connections": 272,
+        "upstream_requests": 272,
+        "downstream_connections": 272,
+        "downstream_requests": 272
+      },
+      {
+        "profile": "retained_timed",
+        "cpu_period_us": 10000,
+        "workers_total_us": 461078,
+        "cgroup_usage_us": 471929,
+        "p95_ms": 10.383,
+        "cpu_throttling": {
+          "nr_periods": 50,
+          "nr_throttled": 43,
+          "throttled_usec": 137610
+        },
+        "requests_per_second": 573.77,
+        "observation": {
+          "slow_client": {
+            "exchanges": 13,
+            "total_ns": 159323539,
+            "tcp_ns": 2976584,
+            "tls_ns": 81463329,
+            "request_write_ns": 1194543,
+            "wait_for_headers_ns": 72869958,
+            "read_and_close_ns": 819125
+          },
+          "other_clients": {
+            "exchanges": 243,
+            "total_ns": 1600748621,
+            "tcp_ns": 52339997,
+            "tls_ns": 795090874,
+            "request_write_ns": 18830335,
+            "wait_for_headers_ns": 721042417,
+            "read_and_close_ns": 13444998
+          }
+        },
+        "upstream_connections": 272,
+        "upstream_requests": 272,
+        "downstream_connections": 272,
+        "downstream_requests": 272,
+        "completion": {
+          "slow_client": {
+            "exchanges": 13,
+            "before_forward_us": 21058,
+            "upstream_first_byte_us": 19101,
+            "response_forward_us": 5479,
+            "to_downstream_first_byte_us": 45648,
+            "upstream_receipt_us": 944,
+            "to_last_upstream_us": 41113,
+            "forward_during_receipt_us": 944,
+            "forward_after_receipt_us": 4535,
+            "upstream_send_us": 26,
+            "after_upstream_send_us": 19069,
+            "fixture_handling_ns": 746416
+          },
+          "other_clients": {
+            "exchanges": 243,
+            "before_forward_us": 145999,
+            "upstream_first_byte_us": 174421,
+            "response_forward_us": 66076,
+            "to_downstream_first_byte_us": 386709,
+            "upstream_receipt_us": 23025,
+            "to_last_upstream_us": 343655,
+            "forward_during_receipt_us": 23025,
+            "forward_after_receipt_us": 43051,
+            "upstream_send_us": 380,
+            "after_upstream_send_us": 173925,
+            "fixture_handling_ns": 13594083
+          }
+        }
+      },
+      {
+        "profile": "router_timed",
+        "cpu_period_us": 10000,
+        "workers_total_us": 391428,
+        "cgroup_usage_us": 401366,
+        "p95_ms": 11.186,
+        "cpu_throttling": {
+          "nr_periods": 49,
+          "nr_throttled": 28,
+          "throttled_usec": 54662
+        },
+        "requests_per_second": 602.36,
+        "observation": {
+          "slow_client": {
+            "exchanges": 13,
+            "total_ns": 251166791,
+            "tcp_ns": 2887876,
+            "tls_ns": 106830374,
+            "request_write_ns": 926875,
+            "wait_for_headers_ns": 139897749,
+            "read_and_close_ns": 623917
+          },
+          "other_clients": {
+            "exchanges": 243,
+            "total_ns": 1411910416,
+            "tcp_ns": 48721792,
+            "tls_ns": 766715625,
+            "request_write_ns": 17750383,
+            "wait_for_headers_ns": 557320029,
+            "read_and_close_ns": 21402587
+          }
+        },
+        "upstream_connections": 272,
+        "upstream_requests": 272,
+        "downstream_connections": 272,
+        "downstream_requests": 272,
+        "completion": {
+          "slow_client": {
+            "exchanges": 13,
+            "before_forward_us": 2337,
+            "upstream_first_byte_us": 9591,
+            "response_forward_us": 196,
+            "to_downstream_first_byte_us": 12132,
+            "upstream_receipt_us": 408,
+            "to_last_upstream_us": 12346,
+            "forward_during_receipt_us": 196,
+            "forward_after_receipt_us": 0,
+            "upstream_send_us": 74,
+            "after_upstream_send_us": 9508,
+            "fixture_handling_ns": 746835
+          },
+          "other_clients": {
+            "exchanges": 243,
+            "before_forward_us": 67252,
+            "upstream_first_byte_us": 162628,
+            "response_forward_us": 3373,
+            "to_downstream_first_byte_us": 233494,
+            "upstream_receipt_us": 15031,
+            "to_last_upstream_us": 245151,
+            "forward_during_receipt_us": 3373,
+            "forward_after_receipt_us": 0,
+            "upstream_send_us": 1196,
+            "after_upstream_send_us": 161315,
+            "fixture_handling_ns": 12332082
+          }
+        }
+      }
+    ],
+    [
+      {
+        "profile": "retained_timed",
+        "cpu_period_us": 100000,
+        "workers_total_us": 488123,
+        "cgroup_usage_us": 500030,
+        "p95_ms": 16.018,
+        "cpu_throttling": {
+          "nr_periods": 5,
+          "nr_throttled": 4,
+          "throttled_usec": 83380
+        },
+        "requests_per_second": 569.31,
+        "observation": {
+          "slow_client": {
+            "exchanges": 13,
+            "total_ns": 264176834,
+            "tcp_ns": 4342960,
+            "tls_ns": 147992248,
+            "request_write_ns": 914627,
+            "wait_for_headers_ns": 109285332,
+            "read_and_close_ns": 1641667
+          },
+          "other_clients": {
+            "exchanges": 243,
+            "total_ns": 1512080126,
+            "tcp_ns": 53930338,
+            "tls_ns": 761279794,
+            "request_write_ns": 20044285,
+            "wait_for_headers_ns": 663594495,
+            "read_and_close_ns": 13231214
+          }
+        },
+        "upstream_connections": 272,
+        "upstream_requests": 272,
+        "downstream_connections": 272,
+        "downstream_requests": 272,
+        "completion": {
+          "slow_client": {
+            "exchanges": 13,
+            "before_forward_us": 4581,
+            "upstream_first_byte_us": 24686,
+            "response_forward_us": 13692,
+            "to_downstream_first_byte_us": 42972,
+            "upstream_receipt_us": 1073,
+            "to_last_upstream_us": 30354,
+            "forward_during_receipt_us": 1073,
+            "forward_after_receipt_us": 12619,
+            "upstream_send_us": 19,
+            "after_upstream_send_us": 24662,
+            "fixture_handling_ns": 814708
+          },
+          "other_clients": {
+            "exchanges": 243,
+            "before_forward_us": 116261,
+            "upstream_first_byte_us": 167686,
+            "response_forward_us": 61842,
+            "to_downstream_first_byte_us": 346020,
+            "upstream_receipt_us": 23831,
+            "to_last_upstream_us": 308012,
+            "forward_during_receipt_us": 23831,
+            "forward_after_receipt_us": 38011,
+            "upstream_send_us": 379,
+            "after_upstream_send_us": 167181,
+            "fixture_handling_ns": 14756138
+          }
+        }
+      },
+      {
+        "profile": "router",
+        "cpu_period_us": 10000,
+        "workers_total_us": 388579,
+        "cgroup_usage_us": 398554,
+        "p95_ms": 9.167,
+        "cpu_throttling": {
+          "nr_periods": 44,
+          "nr_throttled": 34,
+          "throttled_usec": 62981
+        },
+        "requests_per_second": 678.47,
+        "upstream_connections": 272,
+        "upstream_requests": 272,
+        "downstream_connections": 272,
+        "downstream_requests": 272
+      },
+      {
+        "profile": "router_timed",
+        "cpu_period_us": 100000,
+        "workers_total_us": 401487,
+        "cgroup_usage_us": 411383,
+        "p95_ms": 11.658,
+        "cpu_throttling": {
+          "nr_periods": 4,
+          "nr_throttled": 2,
+          "throttled_usec": 41535
+        },
+        "requests_per_second": 654.46,
+        "observation": {
+          "slow_client": {
+            "exchanges": 13,
+            "total_ns": 225402042,
+            "tcp_ns": 2352334,
+            "tls_ns": 100978207,
+            "request_write_ns": 977292,
+            "wait_for_headers_ns": 108099540,
+            "read_and_close_ns": 12994669
+          },
+          "other_clients": {
+            "exchanges": 243,
+            "total_ns": 1310999582,
+            "tcp_ns": 45817699,
+            "tls_ns": 718234923,
+            "request_write_ns": 17429952,
+            "wait_for_headers_ns": 502703788,
+            "read_and_close_ns": 26813220
+          }
+        },
+        "upstream_connections": 272,
+        "upstream_requests": 272,
+        "downstream_connections": 272,
+        "downstream_requests": 272,
+        "completion": {
+          "slow_client": {
+            "exchanges": 13,
+            "before_forward_us": 17091,
+            "upstream_first_byte_us": 8857,
+            "response_forward_us": 165,
+            "to_downstream_first_byte_us": 26123,
+            "upstream_receipt_us": 1561,
+            "to_last_upstream_us": 27521,
+            "forward_during_receipt_us": 165,
+            "forward_after_receipt_us": 0,
+            "upstream_send_us": 306,
+            "after_upstream_send_us": 8545,
+            "fixture_handling_ns": 681252
+          },
+          "other_clients": {
+            "exchanges": 243,
+            "before_forward_us": 64230,
+            "upstream_first_byte_us": 152368,
+            "response_forward_us": 3376,
+            "to_downstream_first_byte_us": 220198,
+            "upstream_receipt_us": 16226,
+            "to_last_upstream_us": 233043,
+            "forward_during_receipt_us": 3376,
+            "forward_after_receipt_us": 0,
+            "upstream_send_us": 864,
+            "after_upstream_send_us": 151388,
+            "fixture_handling_ns": 12827125
+          }
+        }
+      },
+      {
+        "profile": "retained",
+        "cpu_period_us": 10000,
+        "workers_total_us": 449653,
+        "cgroup_usage_us": 460978,
+        "p95_ms": 10.312,
+        "cpu_throttling": {
+          "nr_periods": 50,
+          "nr_throttled": 38,
+          "throttled_usec": 133161
+        },
+        "requests_per_second": 589.71,
+        "upstream_connections": 272,
+        "upstream_requests": 272,
+        "downstream_connections": 272,
+        "downstream_requests": 272
+      },
+      {
+        "profile": "retained",
+        "cpu_period_us": 100000,
+        "workers_total_us": 475511,
+        "cgroup_usage_us": 486185,
+        "p95_ms": 18.611,
+        "cpu_throttling": {
+          "nr_periods": 5,
+          "nr_throttled": 3,
+          "throttled_usec": 97832
+        },
+        "requests_per_second": 580.78,
+        "upstream_connections": 272,
+        "upstream_requests": 272,
+        "downstream_connections": 272,
+        "downstream_requests": 272
+      },
+      {
+        "profile": "router_timed",
+        "cpu_period_us": 10000,
+        "workers_total_us": 403404,
+        "cgroup_usage_us": 413376,
+        "p95_ms": 12.5,
+        "cpu_throttling": {
+          "nr_periods": 50,
+          "nr_throttled": 27,
+          "throttled_usec": 68375
+        },
+        "requests_per_second": 589.8,
+        "observation": {
+          "slow_client": {
+            "exchanges": 13,
+            "total_ns": 215093750,
+            "tcp_ns": 3121624,
+            "tls_ns": 124530168,
+            "request_write_ns": 1649625,
+            "wait_for_headers_ns": 81280626,
+            "read_and_close_ns": 4511707
+          },
+          "other_clients": {
+            "exchanges": 243,
+            "total_ns": 1446567370,
+            "tcp_ns": 50319744,
+            "tls_ns": 800360830,
+            "request_write_ns": 19285303,
+            "wait_for_headers_ns": 552987996,
+            "read_and_close_ns": 23613497
+          }
+        },
+        "upstream_connections": 272,
+        "upstream_requests": 272,
+        "downstream_connections": 272,
+        "downstream_requests": 272,
+        "completion": {
+          "slow_client": {
+            "exchanges": 13,
+            "before_forward_us": 3882,
+            "upstream_first_byte_us": 10966,
+            "response_forward_us": 241,
+            "to_downstream_first_byte_us": 15098,
+            "upstream_receipt_us": 1524,
+            "to_last_upstream_us": 16382,
+            "forward_during_receipt_us": 241,
+            "forward_after_receipt_us": 0,
+            "upstream_send_us": 19,
+            "after_upstream_send_us": 10936,
+            "fixture_handling_ns": 1288791
+          },
+          "other_clients": {
+            "exchanges": 243,
+            "before_forward_us": 63039,
+            "upstream_first_byte_us": 164439,
+            "response_forward_us": 3375,
+            "to_downstream_first_byte_us": 231083,
+            "upstream_receipt_us": 18049,
+            "to_last_upstream_us": 245772,
+            "forward_during_receipt_us": 3375,
+            "forward_after_receipt_us": 0,
+            "upstream_send_us": 1058,
+            "after_upstream_send_us": 163256,
+            "fixture_handling_ns": 12713583
+          }
+        }
+      },
+      {
+        "profile": "router",
+        "cpu_period_us": 100000,
+        "workers_total_us": 396742,
+        "cgroup_usage_us": 406778,
+        "p95_ms": 10.121,
+        "cpu_throttling": {
+          "nr_periods": 5,
+          "nr_throttled": 3,
+          "throttled_usec": 34611
+        },
+        "requests_per_second": 684.01,
+        "upstream_connections": 272,
+        "upstream_requests": 272,
+        "downstream_connections": 272,
+        "downstream_requests": 272
+      },
+      {
+        "profile": "retained_timed",
+        "cpu_period_us": 10000,
+        "workers_total_us": 488293,
+        "cgroup_usage_us": 499869,
+        "p95_ms": 12.635,
+        "cpu_throttling": {
+          "nr_periods": 55,
+          "nr_throttled": 42,
+          "throttled_usec": 137806
+        },
+        "requests_per_second": 531.97,
+        "observation": {
+          "slow_client": {
+            "exchanges": 13,
+            "total_ns": 186036540,
+            "tcp_ns": 3254290,
+            "tls_ns": 87379832,
+            "request_write_ns": 1780462,
+            "wait_for_headers_ns": 92842000,
+            "read_and_close_ns": 779956
+          },
+          "other_clients": {
+            "exchanges": 243,
+            "total_ns": 1712910631,
+            "tcp_ns": 58932586,
+            "tls_ns": 842067046,
+            "request_write_ns": 19361375,
+            "wait_for_headers_ns": 776728120,
+            "read_and_close_ns": 15821504
+          }
+        },
+        "upstream_connections": 272,
+        "upstream_requests": 272,
+        "downstream_connections": 272,
+        "downstream_requests": 272,
+        "completion": {
+          "slow_client": {
+            "exchanges": 13,
+            "before_forward_us": 12481,
+            "upstream_first_byte_us": 39056,
+            "response_forward_us": 16390,
+            "to_downstream_first_byte_us": 67940,
+            "upstream_receipt_us": 7093,
+            "to_last_upstream_us": 58642,
+            "forward_during_receipt_us": 7093,
+            "forward_after_receipt_us": 9297,
+            "upstream_send_us": 23,
+            "after_upstream_send_us": 39027,
+            "fixture_handling_ns": 750207
+          },
+          "other_clients": {
+            "exchanges": 243,
+            "before_forward_us": 152814,
+            "upstream_first_byte_us": 202265,
+            "response_forward_us": 60006,
+            "to_downstream_first_byte_us": 415309,
+            "upstream_receipt_us": 24155,
+            "to_last_upstream_us": 379456,
+            "forward_during_receipt_us": 24155,
+            "forward_after_receipt_us": 35851,
+            "upstream_send_us": 523,
+            "after_upstream_send_us": 201614,
+            "fixture_handling_ns": 14025583
+          }
+        }
+      }
+    ],
+    [
+      {
+        "profile": "router",
+        "cpu_period_us": 10000,
+        "workers_total_us": 380622,
+        "cgroup_usage_us": 390239,
+        "p95_ms": 8.968,
+        "cpu_throttling": {
+          "nr_periods": 43,
+          "nr_throttled": 30,
+          "throttled_usec": 75215
+        },
+        "requests_per_second": 683.43,
+        "upstream_connections": 272,
+        "upstream_requests": 272,
+        "downstream_connections": 272,
+        "downstream_requests": 272
+      },
+      {
+        "profile": "retained",
+        "cpu_period_us": 10000,
+        "workers_total_us": 446127,
+        "cgroup_usage_us": 457005,
+        "p95_ms": 11.555,
+        "cpu_throttling": {
+          "nr_periods": 50,
+          "nr_throttled": 39,
+          "throttled_usec": 134472
+        },
+        "requests_per_second": 584.33,
+        "upstream_connections": 272,
+        "upstream_requests": 272,
+        "downstream_connections": 272,
+        "downstream_requests": 272
+      },
+      {
+        "profile": "retained_timed",
+        "cpu_period_us": 100000,
+        "workers_total_us": 453936,
+        "cgroup_usage_us": 464578,
+        "p95_ms": 20.003,
+        "cpu_throttling": {
+          "nr_periods": 5,
+          "nr_throttled": 4,
+          "throttled_usec": 135764
+        },
+        "requests_per_second": 591.48,
+        "observation": {
+          "slow_client": {
+            "exchanges": 13,
+            "total_ns": 310803458,
+            "tcp_ns": 2571501,
+            "tls_ns": 254423626,
+            "request_write_ns": 935458,
+            "wait_for_headers_ns": 51808832,
+            "read_and_close_ns": 1064041
+          },
+          "other_clients": {
+            "exchanges": 243,
+            "total_ns": 1379316590,
+            "tcp_ns": 48072975,
+            "tls_ns": 695865824,
+            "request_write_ns": 17045045,
+            "wait_for_headers_ns": 606266918,
+            "read_and_close_ns": 12065828
+          }
+        },
+        "upstream_connections": 272,
+        "upstream_requests": 272,
+        "downstream_connections": 272,
+        "downstream_requests": 272,
+        "completion": {
+          "slow_client": {
+            "exchanges": 13,
+            "before_forward_us": 6417,
+            "upstream_first_byte_us": 9381,
+            "response_forward_us": 3930,
+            "to_downstream_first_byte_us": 19740,
+            "upstream_receipt_us": 2511,
+            "to_last_upstream_us": 18320,
+            "forward_during_receipt_us": 2511,
+            "forward_after_receipt_us": 1419,
+            "upstream_send_us": 14,
+            "after_upstream_send_us": 9356,
+            "fixture_handling_ns": 1436249
+          },
+          "other_clients": {
+            "exchanges": 243,
+            "before_forward_us": 110641,
+            "upstream_first_byte_us": 171398,
+            "response_forward_us": 53795,
+            "to_downstream_first_byte_us": 336066,
+            "upstream_receipt_us": 21570,
+            "to_last_upstream_us": 303836,
+            "forward_during_receipt_us": 21570,
+            "forward_after_receipt_us": 32225,
+            "upstream_send_us": 376,
+            "after_upstream_send_us": 170900,
+            "fixture_handling_ns": 13245740
+          }
+        }
+      },
+      {
+        "profile": "router_timed",
+        "cpu_period_us": 10000,
+        "workers_total_us": 380983,
+        "cgroup_usage_us": 390795,
+        "p95_ms": 9.131,
+        "cpu_throttling": {
+          "nr_periods": 44,
+          "nr_throttled": 32,
+          "throttled_usec": 80263
+        },
+        "requests_per_second": 664.85,
+        "observation": {
+          "slow_client": {
+            "exchanges": 13,
+            "total_ns": 137203332,
+            "tcp_ns": 2911876,
+            "tls_ns": 73910124,
+            "request_write_ns": 805416,
+            "wait_for_headers_ns": 58878377,
+            "read_and_close_ns": 697539
+          },
+          "other_clients": {
+            "exchanges": 243,
+            "total_ns": 1351380118,
+            "tcp_ns": 46583957,
+            "tls_ns": 730172742,
+            "request_write_ns": 16118168,
+            "wait_for_headers_ns": 537857459,
+            "read_and_close_ns": 20647792
+          }
+        },
+        "upstream_connections": 272,
+        "upstream_requests": 272,
+        "downstream_connections": 272,
+        "downstream_requests": 272,
+        "completion": {
+          "slow_client": {
+            "exchanges": 13,
+            "before_forward_us": 9218,
+            "upstream_first_byte_us": 9146,
+            "response_forward_us": 205,
+            "to_downstream_first_byte_us": 18585,
+            "upstream_receipt_us": 545,
+            "to_last_upstream_us": 18921,
+            "forward_during_receipt_us": 205,
+            "forward_after_receipt_us": 0,
+            "upstream_send_us": 29,
+            "after_upstream_send_us": 9112,
+            "fixture_handling_ns": 693623
+          },
+          "other_clients": {
+            "exchanges": 243,
+            "before_forward_us": 67918,
+            "upstream_first_byte_us": 168637,
+            "response_forward_us": 3136,
+            "to_downstream_first_byte_us": 239919,
+            "upstream_receipt_us": 14894,
+            "to_last_upstream_us": 251681,
+            "forward_during_receipt_us": 3136,
+            "forward_after_receipt_us": 0,
+            "upstream_send_us": 1296,
+            "after_upstream_send_us": 167222,
+            "fixture_handling_ns": 12435793
+          }
+        }
+      },
+      {
+        "profile": "router_timed",
+        "cpu_period_us": 100000,
+        "workers_total_us": 385907,
+        "cgroup_usage_us": 395312,
+        "p95_ms": 8.157,
+        "cpu_throttling": {
+          "nr_periods": 5,
+          "nr_throttled": 2,
+          "throttled_usec": 11465
+        },
+        "requests_per_second": 727.77,
+        "observation": {
+          "slow_client": {
+            "exchanges": 13,
+            "total_ns": 140068374,
+            "tcp_ns": 2269207,
+            "tls_ns": 72654750,
+            "request_write_ns": 798459,
+            "wait_for_headers_ns": 63441208,
+            "read_and_close_ns": 904750
+          },
+          "other_clients": {
+            "exchanges": 243,
+            "total_ns": 1253216211,
+            "tcp_ns": 47057036,
+            "tls_ns": 684774130,
+            "request_write_ns": 16489330,
+            "wait_for_headers_ns": 485180466,
+            "read_and_close_ns": 19715249
+          }
+        },
+        "upstream_connections": 272,
+        "upstream_requests": 272,
+        "downstream_connections": 272,
+        "downstream_requests": 272,
+        "completion": {
+          "slow_client": {
+            "exchanges": 13,
+            "before_forward_us": 6965,
+            "upstream_first_byte_us": 16407,
+            "response_forward_us": 169,
+            "to_downstream_first_byte_us": 23555,
+            "upstream_receipt_us": 528,
+            "to_last_upstream_us": 23914,
+            "forward_during_receipt_us": 169,
+            "forward_after_receipt_us": 0,
+            "upstream_send_us": 13,
+            "after_upstream_send_us": 16387,
+            "fixture_handling_ns": 573416
+          },
+          "other_clients": {
+            "exchanges": 243,
+            "before_forward_us": 55390,
+            "upstream_first_byte_us": 154964,
+            "response_forward_us": 3115,
+            "to_downstream_first_byte_us": 213693,
+            "upstream_receipt_us": 17114,
+            "to_last_upstream_us": 227707,
+            "forward_during_receipt_us": 3115,
+            "forward_after_receipt_us": 0,
+            "upstream_send_us": 2933,
+            "after_upstream_send_us": 151909,
+            "fixture_handling_ns": 13567209
+          }
+        }
+      },
+      {
+        "profile": "retained_timed",
+        "cpu_period_us": 10000,
+        "workers_total_us": 444245,
+        "cgroup_usage_us": 454840,
+        "p95_ms": 9.851,
+        "cpu_throttling": {
+          "nr_periods": 49,
+          "nr_throttled": 39,
+          "throttled_usec": 113299
+        },
+        "requests_per_second": 608.96,
+        "observation": {
+          "slow_client": {
+            "exchanges": 13,
+            "total_ns": 145122043,
+            "tcp_ns": 2540750,
+            "tls_ns": 75994376,
+            "request_write_ns": 1008249,
+            "wait_for_headers_ns": 64794042,
+            "read_and_close_ns": 784626
+          },
+          "other_clients": {
+            "exchanges": 243,
+            "total_ns": 1505356038,
+            "tcp_ns": 44624996,
+            "tls_ns": 752802003,
+            "request_write_ns": 17282086,
+            "wait_for_headers_ns": 678458669,
+            "read_and_close_ns": 12188284
+          }
+        },
+        "upstream_connections": 272,
+        "upstream_requests": 272,
+        "downstream_connections": 272,
+        "downstream_requests": 272,
+        "completion": {
+          "slow_client": {
+            "exchanges": 13,
+            "before_forward_us": 13814,
+            "upstream_first_byte_us": 22847,
+            "response_forward_us": 7502,
+            "to_downstream_first_byte_us": 44177,
+            "upstream_receipt_us": 1778,
+            "to_last_upstream_us": 38454,
+            "forward_during_receipt_us": 1778,
+            "forward_after_receipt_us": 5724,
+            "upstream_send_us": 19,
+            "after_upstream_send_us": 22821,
+            "fixture_handling_ns": 1270580
+          },
+          "other_clients": {
+            "exchanges": 243,
+            "before_forward_us": 125741,
+            "upstream_first_byte_us": 170799,
+            "response_forward_us": 68379,
+            "to_downstream_first_byte_us": 365160,
+            "upstream_receipt_us": 24614,
+            "to_last_upstream_us": 321379,
+            "forward_during_receipt_us": 24614,
+            "forward_after_receipt_us": 43765,
+            "upstream_send_us": 357,
+            "after_upstream_send_us": 170326,
+            "fixture_handling_ns": 12314674
+          }
+        }
+      },
+      {
+        "profile": "retained",
+        "cpu_period_us": 100000,
+        "workers_total_us": 452229,
+        "cgroup_usage_us": 462590,
+        "p95_ms": 15.463,
+        "cpu_throttling": {
+          "nr_periods": 5,
+          "nr_throttled": 3,
+          "throttled_usec": 78210
+        },
+        "requests_per_second": 587.81,
+        "upstream_connections": 272,
+        "upstream_requests": 272,
+        "downstream_connections": 272,
+        "downstream_requests": 272
+      },
+      {
+        "profile": "router",
+        "cpu_period_us": 100000,
+        "workers_total_us": 389954,
+        "cgroup_usage_us": 400439,
+        "p95_ms": 10.495,
+        "cpu_throttling": {
+          "nr_periods": 4,
+          "nr_throttled": 2,
+          "throttled_usec": 18332
+        },
+        "requests_per_second": 661.89,
+        "upstream_connections": 272,
+        "upstream_requests": 272,
+        "downstream_connections": 272,
+        "downstream_requests": 272
+      }
+    ],
+    [
+      {
+        "profile": "retained",
+        "cpu_period_us": 10000,
+        "workers_total_us": 463473,
+        "cgroup_usage_us": 474479,
+        "p95_ms": 11.822,
+        "cpu_throttling": {
+          "nr_periods": 52,
+          "nr_throttled": 39,
+          "throttled_usec": 142647
+        },
+        "requests_per_second": 562.13,
+        "upstream_connections": 272,
+        "upstream_requests": 272,
+        "downstream_connections": 272,
+        "downstream_requests": 272
+      },
+      {
+        "profile": "router_timed",
+        "cpu_period_us": 10000,
+        "workers_total_us": 394327,
+        "cgroup_usage_us": 403904,
+        "p95_ms": 9.032,
+        "cpu_throttling": {
+          "nr_periods": 45,
+          "nr_throttled": 27,
+          "throttled_usec": 64552
+        },
+        "requests_per_second": 654.3,
+        "observation": {
+          "slow_client": {
+            "exchanges": 13,
+            "total_ns": 150014084,
+            "tcp_ns": 2335208,
+            "tls_ns": 76873791,
+            "request_write_ns": 954376,
+            "wait_for_headers_ns": 67765542,
+            "read_and_close_ns": 2085167
+          },
+          "other_clients": {
+            "exchanges": 243,
+            "total_ns": 1397819251,
+            "tcp_ns": 51251049,
+            "tls_ns": 759705122,
+            "request_write_ns": 18285540,
+            "wait_for_headers_ns": 533666955,
+            "read_and_close_ns": 34910585
+          }
+        },
+        "upstream_connections": 272,
+        "upstream_requests": 272,
+        "downstream_connections": 272,
+        "downstream_requests": 272,
+        "completion": {
+          "slow_client": {
+            "exchanges": 13,
+            "before_forward_us": 3401,
+            "upstream_first_byte_us": 17344,
+            "response_forward_us": 181,
+            "to_downstream_first_byte_us": 20937,
+            "upstream_receipt_us": 1659,
+            "to_last_upstream_us": 22413,
+            "forward_during_receipt_us": 181,
+            "forward_after_receipt_us": 0,
+            "upstream_send_us": 280,
+            "after_upstream_send_us": 17061,
+            "fixture_handling_ns": 600375
+          },
+          "other_clients": {
+            "exchanges": 243,
+            "before_forward_us": 65438,
+            "upstream_first_byte_us": 164126,
+            "response_forward_us": 3325,
+            "to_downstream_first_byte_us": 233117,
+            "upstream_receipt_us": 24003,
+            "to_last_upstream_us": 253788,
+            "forward_during_receipt_us": 3325,
+            "forward_after_receipt_us": 0,
+            "upstream_send_us": 1321,
+            "after_upstream_send_us": 162669,
+            "fixture_handling_ns": 13352157
+          }
+        }
+      },
+      {
+        "profile": "router",
+        "cpu_period_us": 10000,
+        "workers_total_us": 406403,
+        "cgroup_usage_us": 416245,
+        "p95_ms": 10.559,
+        "cpu_throttling": {
+          "nr_periods": 46,
+          "nr_throttled": 28,
+          "throttled_usec": 50221
+        },
+        "requests_per_second": 632.84,
+        "upstream_connections": 272,
+        "upstream_requests": 272,
+        "downstream_connections": 272,
+        "downstream_requests": 272
+      },
+      {
+        "profile": "retained_timed",
+        "cpu_period_us": 10000,
+        "workers_total_us": 453743,
+        "cgroup_usage_us": 464896,
+        "p95_ms": 10.855,
+        "cpu_throttling": {
+          "nr_periods": 50,
+          "nr_throttled": 43,
+          "throttled_usec": 114277
+        },
+        "requests_per_second": 588.21,
+        "observation": {
+          "slow_client": {
+            "exchanges": 13,
+            "total_ns": 157473163,
+            "tcp_ns": 2778372,
+            "tls_ns": 86770083,
+            "request_write_ns": 982335,
+            "wait_for_headers_ns": 66122248,
+            "read_and_close_ns": 820125
+          },
+          "other_clients": {
+            "exchanges": 243,
+            "total_ns": 1566872380,
+            "tcp_ns": 49652002,
+            "tls_ns": 794919121,
+            "request_write_ns": 16834464,
+            "wait_for_headers_ns": 692987906,
+            "read_and_close_ns": 12478887
+          }
+        },
+        "upstream_connections": 272,
+        "upstream_requests": 272,
+        "downstream_connections": 272,
+        "downstream_requests": 272,
+        "completion": {
+          "slow_client": {
+            "exchanges": 13,
+            "before_forward_us": 15780,
+            "upstream_first_byte_us": 21652,
+            "response_forward_us": 4727,
+            "to_downstream_first_byte_us": 42172,
+            "upstream_receipt_us": 2756,
+            "to_last_upstream_us": 40200,
+            "forward_during_receipt_us": 2756,
+            "forward_after_receipt_us": 1971,
+            "upstream_send_us": 21,
+            "after_upstream_send_us": 21623,
+            "fixture_handling_ns": 725874
+          },
+          "other_clients": {
+            "exchanges": 243,
+            "before_forward_us": 127289,
+            "upstream_first_byte_us": 164819,
+            "response_forward_us": 67615,
+            "to_downstream_first_byte_us": 359962,
+            "upstream_receipt_us": 24904,
+            "to_last_upstream_us": 317246,
+            "forward_during_receipt_us": 24904,
+            "forward_after_receipt_us": 42711,
+            "upstream_send_us": 399,
+            "after_upstream_send_us": 164297,
+            "fixture_handling_ns": 12809789
+          }
+        }
+      },
+      {
+        "profile": "retained_timed",
+        "cpu_period_us": 100000,
+        "workers_total_us": 454415,
+        "cgroup_usage_us": 464784,
+        "p95_ms": 11.234,
+        "cpu_throttling": {
+          "nr_periods": 5,
+          "nr_throttled": 4,
+          "throttled_usec": 85460
+        },
+        "requests_per_second": 605.7,
+        "observation": {
+          "slow_client": {
+            "exchanges": 13,
+            "total_ns": 267724042,
+            "tcp_ns": 2463416,
+            "tls_ns": 96441124,
+            "request_write_ns": 997378,
+            "wait_for_headers_ns": 167049039,
+            "read_and_close_ns": 773085
+          },
+          "other_clients": {
+            "exchanges": 243,
+            "total_ns": 1378623300,
+            "tcp_ns": 49286872,
+            "tls_ns": 693346220,
+            "request_write_ns": 17637745,
+            "wait_for_headers_ns": 605427367,
+            "read_and_close_ns": 12925096
+          }
+        },
+        "upstream_connections": 272,
+        "upstream_requests": 272,
+        "downstream_connections": 272,
+        "downstream_requests": 272,
+        "completion": {
+          "slow_client": {
+            "exchanges": 13,
+            "before_forward_us": 44521,
+            "upstream_first_byte_us": 47143,
+            "response_forward_us": 17113,
+            "to_downstream_first_byte_us": 108788,
+            "upstream_receipt_us": 1211,
+            "to_last_upstream_us": 92884,
+            "forward_during_receipt_us": 1211,
+            "forward_after_receipt_us": 15902,
+            "upstream_send_us": 24,
+            "after_upstream_send_us": 47114,
+            "fixture_handling_ns": 705416
+          },
+          "other_clients": {
+            "exchanges": 243,
+            "before_forward_us": 103574,
+            "upstream_first_byte_us": 152352,
+            "response_forward_us": 61460,
+            "to_downstream_first_byte_us": 317615,
+            "upstream_receipt_us": 24823,
+            "to_last_upstream_us": 280984,
+            "forward_during_receipt_us": 24823,
+            "forward_after_receipt_us": 36637,
+            "upstream_send_us": 369,
+            "after_upstream_send_us": 151872,
+            "fixture_handling_ns": 13208954
+          }
+        }
+      },
+      {
+        "profile": "router",
+        "cpu_period_us": 100000,
+        "workers_total_us": 415100,
+        "cgroup_usage_us": 424714,
+        "p95_ms": 10.07,
+        "cpu_throttling": {
+          "nr_periods": 4,
+          "nr_throttled": 3,
+          "throttled_usec": 47260
+        },
+        "requests_per_second": 674.36,
+        "upstream_connections": 272,
+        "upstream_requests": 272,
+        "downstream_connections": 272,
+        "downstream_requests": 272
+      },
+      {
+        "profile": "router_timed",
+        "cpu_period_us": 100000,
+        "workers_total_us": 399540,
+        "cgroup_usage_us": 409516,
+        "p95_ms": 8.735,
+        "cpu_throttling": {
+          "nr_periods": 5,
+          "nr_throttled": 3,
+          "throttled_usec": 20260
+        },
+        "requests_per_second": 691.2,
+        "observation": {
+          "slow_client": {
+            "exchanges": 13,
+            "total_ns": 138006459,
+            "tcp_ns": 2731834,
+            "tls_ns": 58769582,
+            "request_write_ns": 985874,
+            "wait_for_headers_ns": 73233750,
+            "read_and_close_ns": 2285419
+          },
+          "other_clients": {
+            "exchanges": 243,
+            "total_ns": 1319147748,
+            "tcp_ns": 47043494,
+            "tls_ns": 722254541,
+            "request_write_ns": 18675543,
+            "wait_for_headers_ns": 506411536,
+            "read_and_close_ns": 24762634
+          }
+        },
+        "upstream_connections": 272,
+        "upstream_requests": 272,
+        "downstream_connections": 272,
+        "downstream_requests": 272,
+        "completion": {
+          "slow_client": {
+            "exchanges": 13,
+            "before_forward_us": 10137,
+            "upstream_first_byte_us": 19494,
+            "response_forward_us": 244,
+            "to_downstream_first_byte_us": 29888,
+            "upstream_receipt_us": 1094,
+            "to_last_upstream_us": 30737,
+            "forward_during_receipt_us": 244,
+            "forward_after_receipt_us": 0,
+            "upstream_send_us": 2970,
+            "after_upstream_send_us": 16517,
+            "fixture_handling_ns": 6253292
+          },
+          "other_clients": {
+            "exchanges": 243,
+            "before_forward_us": 59966,
+            "upstream_first_byte_us": 158456,
+            "response_forward_us": 3412,
+            "to_downstream_first_byte_us": 222070,
+            "upstream_receipt_us": 17014,
+            "to_last_upstream_us": 235669,
+            "forward_during_receipt_us": 3412,
+            "forward_after_receipt_us": 0,
+            "upstream_send_us": 1463,
+            "after_upstream_send_us": 156880,
+            "fixture_handling_ns": 16114535
+          }
+        }
+      },
+      {
+        "profile": "retained",
+        "cpu_period_us": 100000,
+        "workers_total_us": 463603,
+        "cgroup_usage_us": 475449,
+        "p95_ms": 18.365,
+        "cpu_throttling": {
+          "nr_periods": 5,
+          "nr_throttled": 4,
+          "throttled_usec": 129994
+        },
+        "requests_per_second": 587.65,
+        "upstream_connections": 272,
+        "upstream_requests": 272,
+        "downstream_connections": 272,
+        "downstream_requests": 272
+      }
+    ],
+    [
+      {
+        "profile": "router_timed",
+        "cpu_period_us": 10000,
+        "workers_total_us": 441412,
+        "cgroup_usage_us": 451176,
+        "p95_ms": 14.037,
+        "cpu_throttling": {
+          "nr_periods": 53,
+          "nr_throttled": 28,
+          "throttled_usec": 72567
+        },
+        "requests_per_second": 542.44,
+        "observation": {
+          "slow_client": {
+            "exchanges": 13,
+            "total_ns": 295540792,
+            "tcp_ns": 2736126,
+            "tls_ns": 122937790,
+            "request_write_ns": 831001,
+            "wait_for_headers_ns": 165829668,
+            "read_and_close_ns": 3206207
+          },
+          "other_clients": {
+            "exchanges": 243,
+            "total_ns": 1548739629,
+            "tcp_ns": 50263417,
+            "tls_ns": 818014292,
+            "request_write_ns": 18330827,
+            "wait_for_headers_ns": 633343836,
+            "read_and_close_ns": 28787257
+          }
+        },
+        "upstream_connections": 272,
+        "upstream_requests": 272,
+        "downstream_connections": 272,
+        "downstream_requests": 272,
+        "completion": {
+          "slow_client": {
+            "exchanges": 13,
+            "before_forward_us": 9048,
+            "upstream_first_byte_us": 24200,
+            "response_forward_us": 219,
+            "to_downstream_first_byte_us": 33482,
+            "upstream_receipt_us": 394,
+            "to_last_upstream_us": 33658,
+            "forward_during_receipt_us": 219,
+            "forward_after_receipt_us": 0,
+            "upstream_send_us": 12,
+            "after_upstream_send_us": 24183,
+            "fixture_handling_ns": 613915
+          },
+          "other_clients": {
+            "exchanges": 243,
+            "before_forward_us": 78355,
+            "upstream_first_byte_us": 191131,
+            "response_forward_us": 3464,
+            "to_downstream_first_byte_us": 273177,
+            "upstream_receipt_us": 23654,
+            "to_last_upstream_us": 293371,
+            "forward_during_receipt_us": 3464,
+            "forward_after_receipt_us": 0,
+            "upstream_send_us": 3124,
+            "after_upstream_send_us": 187886,
+            "fixture_handling_ns": 14843916
+          }
+        }
+      },
+      {
+        "profile": "retained_timed",
+        "cpu_period_us": 10000,
+        "workers_total_us": 443139,
+        "cgroup_usage_us": 454208,
+        "p95_ms": 10.446,
+        "cpu_throttling": {
+          "nr_periods": 49,
+          "nr_throttled": 35,
+          "throttled_usec": 92839
+        },
+        "requests_per_second": 603.14,
+        "observation": {
+          "slow_client": {
+            "exchanges": 13,
+            "total_ns": 159632374,
+            "tcp_ns": 2354002,
+            "tls_ns": 59015082,
+            "request_write_ns": 963584,
+            "wait_for_headers_ns": 96664498,
+            "read_and_close_ns": 635208
+          },
+          "other_clients": {
+            "exchanges": 243,
+            "total_ns": 1512107793,
+            "tcp_ns": 48536789,
+            "tls_ns": 783549220,
+            "request_write_ns": 17061576,
+            "wait_for_headers_ns": 651004119,
+            "read_and_close_ns": 11956089
+          }
+        },
+        "upstream_connections": 272,
+        "upstream_requests": 272,
+        "downstream_connections": 272,
+        "downstream_requests": 272,
+        "completion": {
+          "slow_client": {
+            "exchanges": 13,
+            "before_forward_us": 12039,
+            "upstream_first_byte_us": 36691,
+            "response_forward_us": 3850,
+            "to_downstream_first_byte_us": 52593,
+            "upstream_receipt_us": 1007,
+            "to_last_upstream_us": 49749,
+            "forward_during_receipt_us": 1007,
+            "forward_after_receipt_us": 2843,
+            "upstream_send_us": 26,
+            "after_upstream_send_us": 36659,
+            "fixture_handling_ns": 800332
+          },
+          "other_clients": {
+            "exchanges": 243,
+            "before_forward_us": 119167,
+            "upstream_first_byte_us": 166435,
+            "response_forward_us": 56717,
+            "to_downstream_first_byte_us": 342541,
+            "upstream_receipt_us": 22300,
+            "to_last_upstream_us": 308130,
+            "forward_during_receipt_us": 22300,
+            "forward_after_receipt_us": 34417,
+            "upstream_send_us": 378,
+            "after_upstream_send_us": 165931,
+            "fixture_handling_ns": 12596533
+          }
+        }
+      },
+      {
+        "profile": "retained",
+        "cpu_period_us": 10000,
+        "workers_total_us": 445652,
+        "cgroup_usage_us": 456831,
+        "p95_ms": 9.777,
+        "cpu_throttling": {
+          "nr_periods": 49,
+          "nr_throttled": 40,
+          "throttled_usec": 147665
+        },
+        "requests_per_second": 596.85,
+        "upstream_connections": 272,
+        "upstream_requests": 272,
+        "downstream_connections": 272,
+        "downstream_requests": 272
+      },
+      {
+        "profile": "router",
+        "cpu_period_us": 100000,
+        "workers_total_us": 388204,
+        "cgroup_usage_us": 398129,
+        "p95_ms": 10.157,
+        "cpu_throttling": {
+          "nr_periods": 4,
+          "nr_throttled": 3,
+          "throttled_usec": 36132
+        },
+        "requests_per_second": 700.33,
+        "upstream_connections": 272,
+        "upstream_requests": 272,
+        "downstream_connections": 272,
+        "downstream_requests": 272
+      },
+      {
+        "profile": "router",
+        "cpu_period_us": 10000,
+        "workers_total_us": 384906,
+        "cgroup_usage_us": 394780,
+        "p95_ms": 9.062,
+        "cpu_throttling": {
+          "nr_periods": 44,
+          "nr_throttled": 31,
+          "throttled_usec": 61759
+        },
+        "requests_per_second": 674.2,
+        "upstream_connections": 272,
+        "upstream_requests": 272,
+        "downstream_connections": 272,
+        "downstream_requests": 272
+      },
+      {
+        "profile": "retained",
+        "cpu_period_us": 100000,
+        "workers_total_us": 459864,
+        "cgroup_usage_us": 470360,
+        "p95_ms": 11.694,
+        "cpu_throttling": {
+          "nr_periods": 5,
+          "nr_throttled": 4,
+          "throttled_usec": 91760
+        },
+        "requests_per_second": 599.33,
+        "upstream_connections": 272,
+        "upstream_requests": 272,
+        "downstream_connections": 272,
+        "downstream_requests": 272
+      },
+      {
+        "profile": "retained_timed",
+        "cpu_period_us": 100000,
+        "workers_total_us": 450985,
+        "cgroup_usage_us": 461415,
+        "p95_ms": 17.401,
+        "cpu_throttling": {
+          "nr_periods": 5,
+          "nr_throttled": 4,
+          "throttled_usec": 130424
+        },
+        "requests_per_second": 611.7,
+        "observation": {
+          "slow_client": {
+            "exchanges": 13,
+            "total_ns": 293611417,
+            "tcp_ns": 2581043,
+            "tls_ns": 65302874,
+            "request_write_ns": 705166,
+            "wait_for_headers_ns": 224451417,
+            "read_and_close_ns": 570917
+          },
+          "other_clients": {
+            "exchanges": 243,
+            "total_ns": 1365451956,
+            "tcp_ns": 46856164,
+            "tls_ns": 702960131,
+            "request_write_ns": 16097785,
+            "wait_for_headers_ns": 586599253,
+            "read_and_close_ns": 12938623
+          }
+        },
+        "upstream_connections": 272,
+        "upstream_requests": 272,
+        "downstream_connections": 272,
+        "downstream_requests": 272,
+        "completion": {
+          "slow_client": {
+            "exchanges": 13,
+            "before_forward_us": 28821,
+            "upstream_first_byte_us": 59403,
+            "response_forward_us": 16599,
+            "to_downstream_first_byte_us": 104835,
+            "upstream_receipt_us": 1107,
+            "to_last_upstream_us": 89343,
+            "forward_during_receipt_us": 1107,
+            "forward_after_receipt_us": 15492,
+            "upstream_send_us": 23,
+            "after_upstream_send_us": 59373,
+            "fixture_handling_ns": 670417
+          },
+          "other_clients": {
+            "exchanges": 243,
+            "before_forward_us": 118909,
+            "upstream_first_byte_us": 135387,
+            "response_forward_us": 58423,
+            "to_downstream_first_byte_us": 312948,
+            "upstream_receipt_us": 27186,
+            "to_last_upstream_us": 281729,
+            "forward_during_receipt_us": 27186,
+            "forward_after_receipt_us": 31237,
+            "upstream_send_us": 406,
+            "after_upstream_send_us": 134850,
+            "fixture_handling_ns": 12967082
+          }
+        }
+      },
+      {
+        "profile": "router_timed",
+        "cpu_period_us": 100000,
+        "workers_total_us": 388369,
+        "cgroup_usage_us": 398381,
+        "p95_ms": 13.98,
+        "cpu_throttling": {
+          "nr_periods": 4,
+          "nr_throttled": 2,
+          "throttled_usec": 21422
+        },
+        "requests_per_second": 668.55,
+        "observation": {
+          "slow_client": {
+            "exchanges": 13,
+            "total_ns": 253696084,
+            "tcp_ns": 3137959,
+            "tls_ns": 146056957,
+            "request_write_ns": 872249,
+            "wait_for_headers_ns": 103089208,
+            "read_and_close_ns": 539711
+          },
+          "other_clients": {
+            "exchanges": 243,
+            "total_ns": 1263692820,
+            "tcp_ns": 44929446,
+            "tls_ns": 701587127,
+            "request_write_ns": 17834632,
+            "wait_for_headers_ns": 477189988,
+            "read_and_close_ns": 22151627
+          }
+        },
+        "upstream_connections": 272,
+        "upstream_requests": 272,
+        "downstream_connections": 272,
+        "downstream_requests": 272,
+        "completion": {
+          "slow_client": {
+            "exchanges": 13,
+            "before_forward_us": 15213,
+            "upstream_first_byte_us": 8118,
+            "response_forward_us": 186,
+            "to_downstream_first_byte_us": 23532,
+            "upstream_receipt_us": 347,
+            "to_last_upstream_us": 23690,
+            "forward_during_receipt_us": 186,
+            "forward_after_receipt_us": 0,
+            "upstream_send_us": 12,
+            "after_upstream_send_us": 8095,
+            "fixture_handling_ns": 755250
+          },
+          "other_clients": {
+            "exchanges": 243,
+            "before_forward_us": 53823,
+            "upstream_first_byte_us": 143454,
+            "response_forward_us": 3243,
+            "to_downstream_first_byte_us": 200748,
+            "upstream_receipt_us": 14962,
+            "to_last_upstream_us": 212482,
+            "forward_during_receipt_us": 3243,
+            "forward_after_receipt_us": 0,
+            "upstream_send_us": 399,
+            "after_upstream_send_us": 142947,
+            "fixture_handling_ns": 13013672
+          }
+        }
+      }
+    ],
+    [
+      {
+        "profile": "retained_timed",
+        "cpu_period_us": 10000,
+        "workers_total_us": 502253,
+        "cgroup_usage_us": 514288,
+        "p95_ms": 11.796,
+        "cpu_throttling": {
+          "nr_periods": 55,
+          "nr_throttled": 46,
+          "throttled_usec": 141509
+        },
+        "requests_per_second": 530.03,
+        "observation": {
+          "slow_client": {
+            "exchanges": 13,
+            "total_ns": 172799206,
+            "tcp_ns": 4680457,
+            "tls_ns": 82999666,
+            "request_write_ns": 1915501,
+            "wait_for_headers_ns": 82284373,
+            "read_and_close_ns": 919209
+          },
+          "other_clients": {
+            "exchanges": 243,
+            "total_ns": 1735804045,
+            "tcp_ns": 56732294,
+            "tls_ns": 879059870,
+            "request_write_ns": 18708716,
+            "wait_for_headers_ns": 765621670,
+            "read_and_close_ns": 15681495
+          }
+        },
+        "upstream_connections": 272,
+        "upstream_requests": 272,
+        "downstream_connections": 272,
+        "downstream_requests": 272,
+        "completion": {
+          "slow_client": {
+            "exchanges": 13,
+            "before_forward_us": 23742,
+            "upstream_first_byte_us": 12130,
+            "response_forward_us": 4638,
+            "to_downstream_first_byte_us": 40524,
+            "upstream_receipt_us": 2370,
+            "to_last_upstream_us": 38256,
+            "forward_during_receipt_us": 2370,
+            "forward_after_receipt_us": 2268,
+            "upstream_send_us": 23,
+            "after_upstream_send_us": 12104,
+            "fixture_handling_ns": 840665
+          },
+          "other_clients": {
+            "exchanges": 243,
+            "before_forward_us": 138486,
+            "upstream_first_byte_us": 196961,
+            "response_forward_us": 65384,
+            "to_downstream_first_byte_us": 401080,
+            "upstream_receipt_us": 24956,
+            "to_last_upstream_us": 360647,
+            "forward_during_receipt_us": 24956,
+            "forward_after_receipt_us": 40428,
+            "upstream_send_us": 420,
+            "after_upstream_send_us": 196428,
+            "fixture_handling_ns": 14814871
+          }
+        }
+      },
+      {
+        "profile": "router",
+        "cpu_period_us": 100000,
+        "workers_total_us": 490643,
+        "cgroup_usage_us": 501732,
+        "p95_ms": 14.331,
+        "cpu_throttling": {
+          "nr_periods": 6,
+          "nr_throttled": 0,
+          "throttled_usec": 0
+        },
+        "requests_per_second": 511.96,
+        "upstream_connections": 272,
+        "upstream_requests": 272,
+        "downstream_connections": 272,
+        "downstream_requests": 272
+      },
+      {
+        "profile": "router_timed",
+        "cpu_period_us": 10000,
+        "workers_total_us": 478821,
+        "cgroup_usage_us": 490207,
+        "p95_ms": 15.359,
+        "cpu_throttling": {
+          "nr_periods": 59,
+          "nr_throttled": 19,
+          "throttled_usec": 34853
+        },
+        "requests_per_second": 503.83,
+        "observation": {
+          "slow_client": {
+            "exchanges": 13,
+            "total_ns": 226882836,
+            "tcp_ns": 3718001,
+            "tls_ns": 110766708,
+            "request_write_ns": 1525709,
+            "wait_for_headers_ns": 109719832,
+            "read_and_close_ns": 1152586
+          },
+          "other_clients": {
+            "exchanges": 243,
+            "total_ns": 1776500838,
+            "tcp_ns": 54821087,
+            "tls_ns": 914698487,
+            "request_write_ns": 19421634,
+            "wait_for_headers_ns": 754658826,
+            "read_and_close_ns": 32900804
+          }
+        },
+        "upstream_connections": 272,
+        "upstream_requests": 272,
+        "downstream_connections": 272,
+        "downstream_requests": 272,
+        "completion": {
+          "slow_client": {
+            "exchanges": 13,
+            "before_forward_us": 5557,
+            "upstream_first_byte_us": 23530,
+            "response_forward_us": 313,
+            "to_downstream_first_byte_us": 29417,
+            "upstream_receipt_us": 1276,
+            "to_last_upstream_us": 30382,
+            "forward_during_receipt_us": 313,
+            "forward_after_receipt_us": 0,
+            "upstream_send_us": 20,
+            "after_upstream_send_us": 23505,
+            "fixture_handling_ns": 1010790
+          },
+          "other_clients": {
+            "exchanges": 243,
+            "before_forward_us": 77763,
+            "upstream_first_byte_us": 235343,
+            "response_forward_us": 5325,
+            "to_downstream_first_byte_us": 318664,
+            "upstream_receipt_us": 29044,
+            "to_last_upstream_us": 342378,
+            "forward_during_receipt_us": 5325,
+            "forward_after_receipt_us": 0,
+            "upstream_send_us": 2565,
+            "after_upstream_send_us": 232648,
+            "fixture_handling_ns": 17617425
+          }
+        }
+      },
+      {
+        "profile": "retained",
+        "cpu_period_us": 100000,
+        "workers_total_us": 491989,
+        "cgroup_usage_us": 502776,
+        "p95_ms": 12.683,
+        "cpu_throttling": {
+          "nr_periods": 5,
+          "nr_throttled": 4,
+          "throttled_usec": 74377
+        },
+        "requests_per_second": 566.22,
+        "upstream_connections": 272,
+        "upstream_requests": 272,
+        "downstream_connections": 272,
+        "downstream_requests": 272
+      },
+      {
+        "profile": "retained",
+        "cpu_period_us": 10000,
+        "workers_total_us": 467273,
+        "cgroup_usage_us": 478155,
+        "p95_ms": 10.421,
+        "cpu_throttling": {
+          "nr_periods": 50,
+          "nr_throttled": 43,
+          "throttled_usec": 146848
+        },
+        "requests_per_second": 575.76,
+        "upstream_connections": 272,
+        "upstream_requests": 272,
+        "downstream_connections": 272,
+        "downstream_requests": 272
+      },
+      {
+        "profile": "router_timed",
+        "cpu_period_us": 100000,
+        "workers_total_us": 415031,
+        "cgroup_usage_us": 425693,
+        "p95_ms": 9.694,
+        "cpu_throttling": {
+          "nr_periods": 4,
+          "nr_throttled": 3,
+          "throttled_usec": 39974
+        },
+        "requests_per_second": 685.43,
+        "observation": {
+          "slow_client": {
+            "exchanges": 13,
+            "total_ns": 153102667,
+            "tcp_ns": 2478418,
+            "tls_ns": 66693293,
+            "request_write_ns": 905874,
+            "wait_for_headers_ns": 82409166,
+            "read_and_close_ns": 615916
+          },
+          "other_clients": {
+            "exchanges": 243,
+            "total_ns": 1334912779,
+            "tcp_ns": 46233401,
+            "tls_ns": 716928963,
+            "request_write_ns": 17977370,
+            "wait_for_headers_ns": 529164963,
+            "read_and_close_ns": 24608082
+          }
+        },
+        "upstream_connections": 272,
+        "upstream_requests": 272,
+        "downstream_connections": 272,
+        "downstream_requests": 272,
+        "completion": {
+          "slow_client": {
+            "exchanges": 13,
+            "before_forward_us": 19561,
+            "upstream_first_byte_us": 10516,
+            "response_forward_us": 190,
+            "to_downstream_first_byte_us": 30280,
+            "upstream_receipt_us": 617,
+            "to_last_upstream_us": 30708,
+            "forward_during_receipt_us": 190,
+            "forward_after_receipt_us": 0,
+            "upstream_send_us": 14,
+            "after_upstream_send_us": 10499,
+            "fixture_handling_ns": 1013169
+          },
+          "other_clients": {
+            "exchanges": 243,
+            "before_forward_us": 65617,
+            "upstream_first_byte_us": 166860,
+            "response_forward_us": 3468,
+            "to_downstream_first_byte_us": 236188,
+            "upstream_receipt_us": 19082,
+            "to_last_upstream_us": 251792,
+            "forward_during_receipt_us": 3468,
+            "forward_after_receipt_us": 0,
+            "upstream_send_us": 714,
+            "after_upstream_send_us": 166016,
+            "fixture_handling_ns": 14870511
+          }
+        }
+      },
+      {
+        "profile": "router",
+        "cpu_period_us": 10000,
+        "workers_total_us": 389642,
+        "cgroup_usage_us": 400131,
+        "p95_ms": 8.983,
+        "cpu_throttling": {
+          "nr_periods": 44,
+          "nr_throttled": 28,
+          "throttled_usec": 62707
+        },
+        "requests_per_second": 670.44,
+        "upstream_connections": 272,
+        "upstream_requests": 272,
+        "downstream_connections": 272,
+        "downstream_requests": 272
+      },
+      {
+        "profile": "retained_timed",
+        "cpu_period_us": 100000,
+        "workers_total_us": 461600,
+        "cgroup_usage_us": 472310,
+        "p95_ms": 15.185,
+        "cpu_throttling": {
+          "nr_periods": 5,
+          "nr_throttled": 4,
+          "throttled_usec": 118120
+        },
+        "requests_per_second": 585.81,
+        "observation": {
+          "slow_client": {
+            "exchanges": 13,
+            "total_ns": 286165001,
+            "tcp_ns": 2418168,
+            "tls_ns": 134192208,
+            "request_write_ns": 1052168,
+            "wait_for_headers_ns": 147809415,
+            "read_and_close_ns": 693042
+          },
+          "other_clients": {
+            "exchanges": 243,
+            "total_ns": 1435573342,
+            "tcp_ns": 51248209,
+            "tls_ns": 753918160,
+            "request_write_ns": 17562333,
+            "wait_for_headers_ns": 598732095,
+            "read_and_close_ns": 14112545
+          }
+        },
+        "upstream_connections": 272,
+        "upstream_requests": 272,
+        "downstream_connections": 272,
+        "downstream_requests": 272,
+        "completion": {
+          "slow_client": {
+            "exchanges": 13,
+            "before_forward_us": 69416,
+            "upstream_first_byte_us": 8030,
+            "response_forward_us": 3729,
+            "to_downstream_first_byte_us": 81187,
+            "upstream_receipt_us": 1716,
+            "to_last_upstream_us": 79176,
+            "forward_during_receipt_us": 1716,
+            "forward_after_receipt_us": 2013,
+            "upstream_send_us": 22,
+            "after_upstream_send_us": 8004,
+            "fixture_handling_ns": 720624
+          },
+          "other_clients": {
+            "exchanges": 243,
+            "before_forward_us": 101295,
+            "upstream_first_byte_us": 157051,
+            "response_forward_us": 62952,
+            "to_downstream_first_byte_us": 321539,
+            "upstream_receipt_us": 28518,
+            "to_last_upstream_us": 287110,
+            "forward_during_receipt_us": 28518,
+            "forward_after_receipt_us": 34434,
+            "upstream_send_us": 428,
+            "after_upstream_send_us": 156507,
+            "fixture_handling_ns": 15649085
+          }
+        }
+      }
+    ]
+  ]
+}

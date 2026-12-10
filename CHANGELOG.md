@@ -4,6 +4,13 @@ Release history and development changes. Dates use ISO 8601.
 
 ## Unreleased · Phase 2
 
+- Split upstream request transmission from the wait for the first
+  response byte and matched both to the local fixture's handling time.
+  At the 100 ms release setting, the median paired increase for slow
+  clients was 1.41 ms after request transmission. The original client
+  met the +2 ms added-p95 target in two of eight rounds.
+  [Measurements and reproduction](docs/src/phase2-client-spans.md#what-happens-after-envoy-sends-the-request)
+
 - Matched client header waits to Envoy forwarding times on 8,192
   synthetic exchanges. At the 100 ms release setting, the largest median
   increase for slow clients was +1.80 ms from upstream request start
