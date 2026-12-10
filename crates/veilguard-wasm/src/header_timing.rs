@@ -8,6 +8,17 @@ thread_local! {
     static WIDTH: Cell<Option<(usize, usize, u64)>> = const { Cell::new(None) };
 }
 
+#[cfg(feature = "lab-request-map-timing")]
+thread_local! {
+    static READS: Cell<Batch<2>> = Cell::default();
+}
+
+#[cfg(feature = "lab-request-map-timing")]
+pub(super) fn read_map<T>(read: impl FnOnce() -> T) -> T {
+    call_timing::measure(&READS, 0, || black_box(()));
+    call_timing::measure(&READS, 1, || black_box(read()))
+}
+
 fn snapshot(width: usize) {
     WIDTH.with(|cell| {
         let (min, max, sum) = cell.get().unwrap_or((width, width, 0));
@@ -41,6 +52,8 @@ pub(super) fn inspect_request(
 }
 
 pub(super) fn flush() {
+    #[cfg(feature = "lab-request-map-timing")]
+    call_timing::flush(&READS, "vg_request_map");
     if let Some((min, max, sum)) = WIDTH.with(Cell::take) {
         call_timing::flush(&TIMES, &format!("vg_headers {min} {max} {sum}"));
     }

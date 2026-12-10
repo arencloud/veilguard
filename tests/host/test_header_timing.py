@@ -1,4 +1,5 @@
 """Check the evidence needed to compare two short guest intervals with one."""
+from itertools import permutations
 import unittest
 from test_rate_sweep import report, script
 
@@ -25,6 +26,20 @@ def record():
         rounds.append(block)
     return {"format": "veilguard.phase2.header-timing/1", "extra_field_counts": [0, 8, 32],
             "warmup_per_proxy": 16, "timed_per_proxy": 256, "rounds": rounds}
+
+
+def map_record():
+    data = record()
+    data["format"] = "veilguard.phase2.request-map-timing/1"
+    for index, order in enumerate(permutations(bench.WIDTHS)):
+        rows = {r["extra_fields"]: r for r in data["rounds"][index] if r["build"] == "two_pass"}
+        data["rounds"][index] = [rows[n] for n in order]
+        for n, row in rows.items():
+            row.update(build="request_map", map_operations={
+                "clock_pair": {"calls": 544, "elapsed_ns": 10 * 544},
+                "map_read": {"calls": 544, "elapsed_ns": (8 + 4 * n) * 544},
+            })
+    return data
 
 
 class HeaderTiming(unittest.TestCase):
@@ -58,3 +73,33 @@ class HeaderTiming(unittest.TestCase):
         for invalid in (fields + b" unexpected", fields[:-1] + b"1", fields.replace(b" 28 ", b" 27 ")):
             with self.assertRaises(ValueError):
                 bench.parse_logs(prefix + invalid)
+
+    def test_map_timer_and_scan_have_separate_calibration(self):
+        summary = report.summarize(map_record())
+        base = summary["by_extra_fields"][0]
+        self.assertEqual(base["map_adjusted_ns"], -2)
+        self.assertEqual(base["paired_map_minus_scan_ns"], 1)
+        self.assertEqual(summary["paired_map_growth_32_vs_0_ns"], 128)
+        self.assertEqual(summary["map_grew_rounds"], 6)
+
+    def test_rejects_missing_map_read_or_repeated_order(self):
+        for op in ("clock_pair", "map_read"):
+            data = map_record()
+            data["rounds"][0][0]["map_operations"][op]["calls"] -= 1
+            with self.subTest(op=op), self.assertRaises(ValueError):
+                report.summarize(data)
+        data = map_record()
+        data["rounds"][-1] = data["rounds"][0]
+        with self.assertRaises(ValueError):
+            report.summarize(data)
+
+    def test_aggregates_only_complete_numeric_map_read_records(self):
+        prefix = b"[info] wasm log lab: vg_request_map "
+        line = prefix + b"2 10 2 110 0"
+        totals, ordinary = bench.parse_map_logs(b"other\n" + line + b"\n" + line)
+        self.assertEqual(totals, {"clock_pair": {"calls": 4, "elapsed_ns": 20},
+                                  "map_read": {"calls": 4, "elapsed_ns": 220}})
+        self.assertEqual(ordinary, b"other")
+        for invalid in (b"2 10 2 110 1", b"2 10 1 110 0", b"2 10 2 110 0 field", b"0 0 0 0 0"):
+            with self.assertRaises(ValueError):
+                bench.parse_map_logs(prefix + invalid)

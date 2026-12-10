@@ -4,6 +4,7 @@ import argparse
 from functools import partial
 import hashlib
 import importlib.util
+from itertools import permutations
 import json
 from pathlib import Path
 import re
@@ -28,6 +29,8 @@ BUILDS = ("two_pass", "single_pass")
 OPS = ("clock_pair", "scope", "representation", "combined")
 PINS = {"two_pass": "c0f727720fa1f1ec1a15d7b02f9c2aa002a1daf3a0437a6ff231a831fb6c6342",
         "single_pass": "e1e7dd644bdb863e4a55d8924bc8b68b98c61d12d5b80ce1777c20a5f34ed121"}
+
+MAP_PIN = "bc8e13813d6b621ad7ee0445c053e14f22a5b62b18619dbedd25550c108d2c72"
 
 
 def round_order(index):
@@ -65,18 +68,44 @@ def parse_logs(raw):
     return totals, width, b"\n".join(ordinary)
 
 
+def parse_map_logs(raw):
+    totals = {op: {"calls": 0, "elapsed_ns": 0} for op in ("clock_pair", "map_read")}
+    other = []
+    for line in raw.splitlines():
+        message = line.partition(b"wasm log ")[2].partition(b": ")[2]
+        if not message.startswith(b"vg_request_map"):
+            other.append(line)
+            continue
+        if not re.fullmatch(rb"vg_request_map(?: [0-9]{1,20}){5}", message):
+            raise ValueError("Malformed request-map timing record")
+        clocks, clock_ns, reads, read_ns, invalid = map(int, message.split()[1:])
+        if invalid or clocks != reads or not reads:
+            raise ValueError("Invalid request-map timing counts")
+        for op, elapsed in (("clock_pair", clock_ns), ("map_read", read_ns)):
+            totals[op]["calls"] += reads
+            totals[op]["elapsed_ns"] += elapsed
+    return totals, b"\n".join(other)
+
+
 def collect(lab, port, *, build):
     n = 2 * EXCHANGES
-    wanted = (2 * n, n, n, 0) if build == "two_pass" else (n, 0, 0, n)
+    wanted = (2 * n, n, n, 0) if build != "single_pass" else (n, 0, 0, n)
     expected_events = [wire.expected_event(side, "fields_removed") for side in ("request", "response")] * EXCHANGES
     deadline = time.monotonic() + 5
     while time.monotonic() < deadline:
         time.sleep(0.05)
         logs = subprocess.run(["docker", "logs", lab.proxy_names[port]], capture_output=True, check=True, timeout=10)
-        totals, width, ordinary = parse_logs(logs.stdout + logs.stderr)
+        raw = logs.stdout + logs.stderr
+        extra = {}
+        if build == "request_map":
+            reads, raw = parse_map_logs(raw)
+            if reads["map_read"]["calls"] != n:
+                continue
+            extra["map_operations"] = reads
+        totals, width, ordinary = parse_logs(raw)
         if tuple(totals[op]["calls"] for op in OPS) == wanted:
             wire.validate_events(ordinary, expected_events, timing_events=False, unordered=True)
-            return dict(reuse.connection_counts(lab, port), operations=totals, observed_fields=width)
+            return dict(reuse.connection_counts(lab, port), operations=totals, observed_fields=width, **extra)
     raise ValueError("Incomplete header timings")
 
 
@@ -110,7 +139,8 @@ def run(modules):
     if not __debug__:
         raise ValueError("Enable assertions for timing and enforcement checks")
     digests = {name: hashlib.sha256(path.read_bytes()).hexdigest() for name, path in modules.items()}
-    if digests != PINS:
+    map_study = set(modules) == {"request_map"}
+    if digests != ({"request_map": MAP_PIN} if map_study else PINS):
         raise ValueError("Unexpected header timing module")
     root = reuse.host.ROOT
     image = json.loads((root / "tests/host/single-pass.json").read_bytes())["envoy_image"]
@@ -126,10 +156,12 @@ def run(modules):
             if index < 0:
                 for module in modules.values():
                     preflight(lab, module)
-                print("Both builds passed all field widths and final-byte holds.", file=sys.stderr, flush=True)
+                print("Preflight passed all field widths and final-byte holds.", file=sys.stderr, flush=True)
                 continue
             block = []
-            for n, build in round_order(index):
+            order = ([(n, "request_map") for n in list(permutations(WIDTHS))[index]]
+                     if map_study else round_order(index))
+            for n, build in order:
                 if block:
                     lab.start_fixture(bench_handling=True)
                 print(f"Round {index + 1}, {build}, {n} additional fields", file=sys.stderr, flush=True)
@@ -140,6 +172,8 @@ def run(modules):
                 block.append(dict(build=build, extra_fields=n, operations=stats["operations"],
                                   observed_fields=stats["observed_fields"], handshakes=stats["handshakes"],
                                   success_events={"request": EXCHANGES, "response": EXCHANGES}))
+                if map_study:
+                    block[-1]["map_operations"] = stats["map_operations"]
             check_widths(block)
             rounds.append(block)
         except Exception:
@@ -147,7 +181,8 @@ def run(modules):
             raise SystemExit("Header timing study failed. Diagnostics retained locally.") from None
         finally:
             lab.close()
-    return {"format": "veilguard.phase2.header-timing/1", "synthetic_only": True, "envoy_image": image,
+    schema = "veilguard.phase2.request-map-timing/1" if map_study else "veilguard.phase2.header-timing/1"
+    return {"format": schema, "synthetic_only": True, "envoy_image": image,
             "wasm_sha256": digests, "extra_field_counts": WIDTHS, "workers": 2, "clients": 4,
             "protocol": "HTTP/1.1", "tls_version": "TLSv1.3", "mtls": True, "handshake_mode": "full",
             "connection_mode": "fresh", "cpu_quota_us": 100000, "cpu_period_us": 100000,
@@ -157,6 +192,10 @@ def run(modules):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--two-pass", type=Path, required=True)
-    parser.add_argument("--single-pass", type=Path, required=True)
-    print(json.dumps(run(vars(parser.parse_args())), indent=2))
+    parser.add_argument("--two-pass", type=Path)
+    parser.add_argument("--single-pass", type=Path)
+    parser.add_argument("--request-map", type=Path)
+    modules = {name: path for name, path in vars(parser.parse_args()).items() if path is not None}
+    if set(modules) != set(BUILDS) and set(modules) != {"request_map"}:
+        parser.error("Supply --request-map or both --two-pass and --single-pass")
+    print(json.dumps(run(modules), indent=2))

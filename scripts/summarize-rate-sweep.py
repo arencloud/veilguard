@@ -744,19 +744,23 @@ def summarize_decoder_timing(record):
     return result
 
 
-def header_scan_sample(row, snapshots):
-    operations = row["operations"]
-    expected = ({"scope": snapshots, "representation": snapshots, "combined": 0}
-                if row["build"] == "two_pass" else {"scope": 0, "representation": 0, "combined": snapshots})
-    expected["clock_pair"] = sum(expected.values())
+def validate_header_operations(operations, expected):
     if set(operations) != set(expected):
         raise ValueError("Incomplete header operations")
     for op, calls in expected.items():
         sample = operations[op]
         elapsed = sample["elapsed_ns"]
-        if (sample["calls"] != calls or type(elapsed) is not int or elapsed < 0
+        if (type(sample["calls"]) is not int or sample["calls"] != calls or type(elapsed) is not int or elapsed < 0
                 or (calls == 0 and elapsed != 0)):
             raise ValueError("Invalid header operation counts or times")
+
+
+def header_scan_sample(row, snapshots):
+    operations = row["operations"]
+    expected = ({"scope": snapshots, "representation": snapshots, "combined": 0}
+                if row["build"] != "single_pass" else {"scope": 0, "representation": 0, "combined": snapshots})
+    expected["clock_pair"] = sum(expected.values())
+    validate_header_operations(operations, expected)
     blank = operations["clock_pair"]["elapsed_ns"]
     clock = blank / expected["clock_pair"]
     total = sum(operations[k]["elapsed_ns"] for k in ("scope", "representation", "combined"))
@@ -765,9 +769,8 @@ def header_scan_sample(row, snapshots):
                for op in ("scope", "representation", "combined") if expected[op]}}
 
 
-def summarize_header_timing(record):
+def header_samples(record, builds):
     widths = [0, 8, 32]
-    builds = ("two_pass", "single_pass")
     expected = {(n, build) for n in widths for build in builds}
     warmup, timed = record["warmup_per_proxy"], record["timed_per_proxy"]
     exchanges = warmup + timed
@@ -778,10 +781,10 @@ def summarize_header_timing(record):
     orders, samples = [], []
     for block in rounds:
         order = [(r["extra_fields"], r["build"]) for r in block]
-        if len(order) != 6 or set(order) != expected:
+        if len(order) != len(expected) or set(order) != expected:
             raise ValueError("Incomplete header comparison")
         orders.append(order)
-        base = block[order.index((0, "two_pass"))]["observed_fields"]
+        base = block[order.index((0, builds[0]))]["observed_fields"]
         if not (0 < base["min"] <= base["max"] and base["min"] * snapshots <= base["sum"] <= base["max"] * snapshots):
             raise ValueError("Invalid baseline width")
         sample = {}
@@ -795,7 +798,39 @@ def summarize_header_timing(record):
                                              "warmup_resumed": 0, "timed_resumed": 0}):
                 raise ValueError("Incomplete exchanges")
             sample[key] = header_scan_sample(row, snapshots)
+            if row["build"] == "request_map":
+                ops = row["map_operations"]
+                validate_header_operations(ops, {"clock_pair": snapshots, "map_read": snapshots})
+                sample[key]["map_raw_ns"] = ops["map_read"]["elapsed_ns"] / snapshots
+                sample[key]["map_clock_ns"] = ops["clock_pair"]["elapsed_ns"] / snapshots
+                sample[key]["map_adjusted_ns"] = (ops["map_read"]["elapsed_ns"] - ops["clock_pair"]["elapsed_ns"]) / snapshots
         samples.append(sample)
+    return orders, samples
+
+
+def summarize_request_map(record):
+    orders, samples = header_samples(record, ("request_map",))
+    # Three distinct widths have exactly six permutations.
+    if len(set(tuple(order) for order in orders)) != 6:
+        raise ValueError("Repeated request-map run order")
+    widths = record["extra_field_counts"]
+    result = {}
+    for n in widths:
+        rows = [r[n, "request_map"] for r in samples]
+        result[n] = {k: round(median(row[k] for row in rows), 2)
+                     for k in ("map_raw_ns", "map_clock_ns", "map_adjusted_ns", "adjusted_ns")}
+        gaps = [r["map_adjusted_ns"] - r["adjusted_ns"] for r in rows]
+        result[n].update(paired_map_minus_scan_ns=round(median(gaps), 2), map_slower_rounds=sum(v > 0 for v in gaps))
+    growth = [r[32, "request_map"]["map_adjusted_ns"] - r[0, "request_map"]["map_adjusted_ns"] for r in samples]
+    return {"by_extra_fields": result, "paired_map_growth_32_vs_0_ns": round(median(growth), 2),
+            "map_grew_rounds": sum(v > 0 for v in growth)}
+
+
+def summarize_header_timing(record):
+    widths = record["extra_field_counts"]
+    builds = ("two_pass", "single_pass")
+    expected = {(n, build) for n in widths for build in builds}
+    orders, samples = header_samples(record, builds)
     transitions = Counter(pair for order in orders for pair in zip(order, order[1:]))
     if (any(set(position) != expected for position in zip(*orders)) or len(transitions) != 30
             or max(transitions.values()) != 1):
@@ -814,6 +849,8 @@ def summarize_header_timing(record):
 
 
 def summarize(record):
+    if record["format"] == "veilguard.phase2.request-map-timing/1":
+        return summarize_request_map(record)
     if record["format"] == "veilguard.phase2.header-timing/1":
         return summarize_header_timing(record)
     if record["format"] in ("veilguard.phase2.post-tls/1", "veilguard.phase2.client-spans/1",

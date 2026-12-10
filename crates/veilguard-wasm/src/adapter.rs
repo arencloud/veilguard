@@ -814,7 +814,12 @@ impl HttpContext for Http {
         }
         #[cfg(feature = "lab-scope-snapshot")]
         let snapshot = if config.mode == Mode::JsonRemoval && self.protected(false) {
-            let Ok(fields) = hostcalls::get_map_bytes(MapType::HttpRequestHeaders) else {
+            let read = || hostcalls::get_map_bytes(MapType::HttpRequestHeaders);
+            #[cfg(feature = "lab-request-map-timing")]
+            let result = crate::header_timing::read_map(read);
+            #[cfg(not(feature = "lab-request-map-timing"))]
+            let result = read();
+            let Ok(fields) = result else {
                 return self.deny(false, "headers");
             };
             Some(fields)
