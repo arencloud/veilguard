@@ -225,11 +225,16 @@ from the same source passed in four. Keep the trial opt-in.
 
 Inside Wasm, borrowing reduced evaluation p95 by a median 0.5 µs in
 each direction on the original fixture and 1–2 µs on the escaped cases.
-Next, compare response queue delivery at 100 ms and 10 ms CPU quota
-periods with two workers sharing one CPU. Score the release target at the
-original 100 ms period.
 [Wasm evaluation timings](phase2-policy-allocations.md#how-long-does-evaluation-take-inside-wasm)
 [Prior quota-period comparison](phase2-latency.md#does-the-cpu-quota-period-affect-sustained-latency)
+
+With two workers sharing one CPU, the retained filter met the 2 ms
+added-p95 target in one of six rounds at the 100 ms release setting and
+five of six at 10 ms. Mean queue delivery on slow responses increased
+from 514.8 to 762.8 µs at the shorter period. Next, measure queue delivery
+on the same exchanges used to identify the slow client requests at each
+period, with uninstrumented router and filter controls.
+[Queue delivery and quota periods](phase2-sustained-release.md#does-a-shorter-cpu-quota-period-change-response-queue-delivery)
 
 **Depends on:** proven callback, blocking, and memory semantics.
 

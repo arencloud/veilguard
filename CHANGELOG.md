@@ -4,6 +4,12 @@ Release history and development changes. Dates use ISO 8601.
 
 ## Unreleased · Phase 2
 
+- Compared response queue delivery at two CPU quota periods under sustained
+  local mTLS traffic. The 100 ms release profile added a median 5.321 ms at
+  client p95 and met the 2 ms target in one of six rounds. At 10 ms, added
+  p95 fell to 0.295 ms while mean queue delivery on slow responses rose from
+  514.8 to 762.8 µs. [Results and reproduction](docs/src/phase2-sustained-release.md#does-a-shorter-cpu-quota-period-change-response-queue-delivery)
+
 - Timed policy evaluation inside Wasm on three 8 KiB fixtures. Borrowing
   strings lowered the median paired evaluation p95 by 0.5 µs in each
   direction on the original body and by 1–2 µs on the escaped bodies.

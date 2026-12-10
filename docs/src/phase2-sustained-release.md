@@ -204,3 +204,96 @@ To inspect the stored aggregates, run
 ```sh
 python3 scripts/summarize-rate-sweep.py tests/host/success-events.json
 ```
+
+## Does a shorter CPU quota period change response queue delivery?
+
+**The 10 ms quota period reduced added client latency, while slow responses
+spent longer waiting for their queue callbacks.** At the 100 ms release
+setting, the retained filter added a median **5.321 ms** at client p95
+and met the 2 ms target in **one of six rounds**. The Phase 2 latency
+gate remains open.
+
+The [earlier quota experiment](phase2-latency.md#does-the-cpu-quota-period-affect-sustained-latency)
+found that replenishing CPU time more frequently reduced client p95 on
+this host. This experiment measures the interval from a successful enqueue
+to entry into the holder's queue callback. Two workers share one CPU under
+both settings. The 100 ms period is the release configuration.
+
+### How the comparison works
+
+Each round starts six fresh proxies. Each quota period gets a plain router,
+the retained Wasm filter and a diagnostic filter with queue timing enabled.
+The runner reads the cgroup quota and period before traffic. Every condition
+occupies each of the six positions once and immediately follows each other
+condition once across the six rounds.
+
+Four clients send the next 8 KiB exchange as soon as the previous one
+completes, using a fresh mutually authenticated connection each time.
+Throughput can differ between settings. For each period, subtract the
+ordinary router's client p95 from the retained filter's p95 in the same
+round. Only the original 100 ms comparison scores the release criterion.
+
+On the separate diagnostic proxy, Envoy and Wasm record durations for the
+same response. The slow group starts at the batch's p95 for time from the
+last upstream byte to the first downstream byte. Within that group, compare
+the mean enqueue-to-callback interval for responses released by the queue.
+Watchdog releases have their own count. Diagnostic summaries cover all 272
+responses per batch, including 16 warmups. The client score uses the 256
+timed exchanges. Each diagnostic proxy is stopped before its timing file is read, and
+only aggregates are retained in the report.
+
+### What changed across the six rounds?
+
+| Measurement | 100 ms period | 10 ms period |
+| --- | ---: | ---: |
+| Median added client p95 over same-period router | +5.321 ms | +0.295 ms |
+| Rounds within +2 ms | 1 of 6 | 5 of 6 |
+| Retained throughput, median requests/s | 601.5 | 598.2 |
+| All diagnostic releases, queue / watchdog | 1,574 / 58 | 1,558 / 74 |
+| Mean queue delivery, all queue releases | 84.5 µs | 100.5 µs |
+| Slow diagnostic releases, queue / watchdog | 84 / 6 | 84 / 6 |
+| Mean queue delivery, slow queue releases | 514.8 µs | 762.8 µs |
+| Mean callback entry to pre-resume timestamp, slow queue releases | 7.1 µs | 46.7 µs |
+
+![Added client p95 and mean queue delivery for each round. At 10 ms the client difference fell in five rounds, while slow queue delivery rose in five.](assets/queue-quota.svg)
+
+The table weights delivery means by the number of queue-released streams.
+Pairing measurements within each round gives a median change at 10 ms of
+**−4.970 ms** in added client p95 and **+238.9 µs** in mean slow-response
+queue delivery. Across all queue releases, the round mean increased in all
+six rounds. Each queue release's enqueue, delivery and callback intervals
+summed to its measured approval wait.
+
+All 9,216 timed exchanges passed byte checks at both ends. The diagnostic
+runs accounted for all 3,264 responses, including warmups. The client
+clock covers fresh TLS and the complete exchange. Envoy selects slow
+responses using only the interval after the last upstream byte. These
+measurements came from separate proxies, so the two groups can contain
+different exchanges. To locate the difference, the next diagnostic will
+measure client latency and response queue delivery on the same exchanges.
+
+### Reproduce the quota-period queue comparison
+
+Use the local Docker and Python setup above. Build the two Wasm modules
+at their recorded revisions, then run the comparison from the repository root.
+
+```sh
+set -e
+study="$PWD/tmp/queue-quota-replay"
+mkdir -p "$study/retained/tmp" "$study/diagnostic/tmp" "$study/runner/tmp"
+git archive 557ae48 | tar -x -C "$study/retained"
+git archive 063304a | tar -x -C "$study/diagnostic"
+git archive 5be9b5e | tar -x -C "$study/runner"
+(cd "$study/retained" && bash scripts/build-wasm.sh --wakeup)
+(cd "$study/diagnostic" && bash scripts/build-wasm.sh --queue-timing)
+.tools/host-tests/bin/python "$study/runner/scripts/benchmark-sustained-release.py" \
+  --quota-comparison --retained "$study/retained/dist/veilguard-wakeup.wasm" \
+  --diagnostic "$study/diagnostic/dist/veilguard-queue-timing.wasm" >"$study/results.json"
+python3 "$study/runner/scripts/summarize-rate-sweep.py" "$study/results.json"
+```
+
+To inspect the stored aggregates, run
+
+```sh
+python3 scripts/summarize-rate-sweep.py tests/host/queue-quota.json
+```
