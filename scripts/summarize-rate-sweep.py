@@ -346,6 +346,63 @@ def summarize_sustained_release(record):
     return result
 
 
+def client_queue_cohort(groups, count):
+    for g in groups:
+        if (g["exchanges"] != count or g["queue_releases"] + g["watchdog_releases"] != count
+                or not 0 <= g["slow_queue_releases"] <= g["queue_releases"] <= count
+                or min(g["tls_ns"], g["tcp_ns"], g["other_ns"], g["delivery_us"]) < 0
+                or g["total_ns"] != g["tcp_ns"] + g["tls_ns"] + g["other_ns"] + 1000 * g["delivery_us"]):
+            raise ValueError("Incomplete client and response timing cohort")
+    sums = {field: sum(g[field] for g in groups) for field in groups[0]}
+    n = sums["exchanges"]
+    queue = sums["queue_releases"]
+    return {
+        "exchanges": n, "queue_releases": queue, "watchdog_releases": sums["watchdog_releases"],
+        "slow_queue_releases": sums["slow_queue_releases"],
+        "mean_us": {**{k: round(sums[k + "_ns"] / (1000 * n), 3) for k in ("total", "tcp", "tls", "other")},
+                    "queue_delivery": round(sums["delivery_us"] / n, 3)},
+        "mean_delivery_per_queue_release_us": round(sums["delivery_us"] / queue, 3) if queue else None,
+    }
+
+
+def summarize_client_queue(record):
+    periods = (100000, 10000)
+    profiles = ("router", "retained", "diagnostic_control", "joined")
+    expected = {(period, profile) for period in periods for profile in profiles}
+    rounds = []
+    for block in record["rounds"]:
+        runs = {(run["cpu_period_us"], run["profile"]): run for run in block}
+        if len(block) != len(expected) or runs.keys() != expected:
+            raise ValueError("Incomplete client queue comparison")
+        rounds.append(runs)
+    if len(rounds) != 8:
+        raise ValueError("Expected eight client queue rounds")
+    timed = record["timed_per_proxy"]
+    split = timed * 95 // 100
+    result = {}
+    for period in periods:
+        def deltas(left, right):
+            return [round(r[period, left]["p95_ms"] - r[period, right]["p95_ms"], 3) for r in rounds]
+
+        added = deltas("retained", "router")
+        observers = [r[period, "joined"]["observation"] for r in rounds]
+        # Compare rates among queue releases so watchdog frequency cannot create an overlap.
+        eligible = [(o["slow_client"], o["other_clients"]) for o in observers
+                    if o["slow_client"]["queue_releases"] and o["other_clients"]["queue_releases"]]
+        more_overlap = sum(s["slow_queue_releases"] * rest["queue_releases"]
+                           > rest["slow_queue_releases"] * s["queue_releases"] for s, rest in eligible)
+        result[period] = {
+            "added_p95_ms": added, "median_added_p95_ms": median(added),
+            "within_target": sum(d <= record["target_added_p95_ms"] for d in added),
+            "median_joined_minus_diagnostic_control_p95_ms": median(deltas("joined", "diagnostic_control")),
+            "median_diagnostic_control_minus_retained_p95_ms": median(deltas("diagnostic_control", "retained")),
+            "rounds_with_queue_in_both_groups": len(eligible), "rounds_with_more_slow_queue_overlap": more_overlap,
+            "slow_client": client_queue_cohort([o["slow_client"] for o in observers], timed - split),
+            "other_clients": client_queue_cohort([o["other_clients"] for o in observers], split),
+        }
+    return result
+
+
 def summarize_queue_quota(record):
     periods = (100000, 10000)
     profiles = ("router", "retained", "diagnostic")
@@ -431,6 +488,8 @@ def summarize_decoder_timing(record):
 
 
 def summarize(record):
+    if record["format"] == "veilguard.phase2.client-queue/1":
+        return summarize_client_queue(record)
     if record["format"] == "veilguard.phase2.queue-quota/1":
         return summarize_queue_quota(record)
     if record["format"] == "veilguard.phase2.decoder-timing/1":

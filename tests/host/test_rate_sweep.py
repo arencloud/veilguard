@@ -2,6 +2,7 @@
 
 import importlib.util
 import json
+from email.message import Message
 from itertools import permutations
 from pathlib import Path
 import unittest
@@ -185,6 +186,49 @@ class ResponseRelease(unittest.TestCase):
 
 
 class SustainedRelease(unittest.TestCase):
+    def test_client_queue_header_requires_one_reconciled_sample(self):
+        bench = script("benchmark-client-queue")
+        for fields, expected in [(["8 15 queue 2 10 3"], 10), (["8 20 tick"], None)]:
+            headers = Message()
+            headers["x-veilguard-lab-response"] = fields[0]
+            self.assertEqual(bench.delivery_time(headers), expected)
+        for fields in ([], ["8 15 queue 2 11 3"], ["8 20 tick", "8 20 tick"]):
+            headers = Message()
+            for value in fields:
+                headers["x-veilguard-lab-response"] = value
+            with self.assertRaises(ValueError):
+                bench.delivery_time(headers)
+
+    def test_client_queue_ranks_clients_before_selecting_queue_releases(self):
+        bench = script("benchmark-client-queue")
+        probe = bench.ClientQueueProbe()
+        for i in reversed(range(256)):
+            delivery = 1
+            if i < 10 or i >= 253:
+                delivery = 100
+            elif i == 10:
+                delivery = 2
+            elif i == 252:
+                delivery = None
+            probe.rows.append(bench.Exchange(1000000 + i * 1000, 100000, 300000, delivery))
+        observed = probe.summarize({"latency_ms": {"p95": 1.242}}, 0)
+        self.assertEqual(observed["queue_p95_us"], 2)
+        slow = observed["slow_client"]
+        self.assertEqual((slow["exchanges"], slow["watchdog_releases"], slow["slow_queue_releases"]), (13, 1, 3))
+        self.assertEqual(observed["other_clients"]["slow_queue_releases"], 11)
+        orders = [bench.round_order(i) for i in range(8)]
+        for column in zip(*orders):
+            self.assertEqual(len(set(column)), 8)
+        self.assertEqual({pair for order in orders for pair in zip(order, order[1:])}, set(permutations(orders[0], 2)))
+        blocks = [[dict(cpu_period_us=p, profile=k, p95_ms=(3 if k == "retained" else 1),
+                        observation=observed) for p, k in order] for order in orders]
+        result = report.summarize({"format": "veilguard.phase2.client-queue/1", "rounds": blocks,
+                                   "target_added_p95_ms": 2, "timed_per_proxy": 256})
+        self.assertEqual(result[100000]["within_target"], 8)
+        self.assertEqual(result[10000]["slow_client"]["slow_queue_releases"], 24)
+        with self.assertRaises(ValueError):
+            report.client_queue_cohort([dict(slow, other_ns=slow["other_ns"] + 1)], 13)
+
     def test_quota_score_uses_same_period_router_and_paired_queue_means(self):
         bench = script("benchmark-sustained-release")
         orders = [bench.quota_order(i) for i in range(6)]

@@ -42,6 +42,10 @@ def observer(paired):
             fields[direction] = (
                 f"%FILTER_STATE(wasm.veilguard.bench.{direction}_sample:PLAIN)%"
             )
+    return header_observer(fields)
+
+
+def header_observer(fields):
     mutations = [
         {
             "append": {
