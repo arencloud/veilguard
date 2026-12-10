@@ -196,9 +196,15 @@ took 6.2 µs from entry to its pre-resume timestamp.
 At 550 scheduled requests/s, mean queue delivery in the post-receipt tail
 was shorter with two workers in 15 of 16 rounds. No round had both worker
 counts on schedule. In the repeat, the tail averaged 814.1 µs with one
-worker and 527.4 µs with two. Next, compare the worker counts at 450
-requests/s with the same start-delay and throughput checks.
+worker and 527.4 µs with two.
 [Worker-count measurements](phase2-queue-workers.md)
+
+At 450 scheduled requests/s, six of eight diagnostic worker-count pairs
+qualified. On slow queue-released responses in those pairs, mean delivery
+was 495.7 µs with one worker and 338.7 µs with two. Next, score the
+uninstrumented retained build against the plain router on the sustained
+two-worker profile and collect queue timings in a separate diagnostic run.
+[Matched 450 requests/s results](phase2-queue-workers.md#results-at-450-requestss)
 
 **Depends on:** proven callback, blocking, and memory semantics.
 

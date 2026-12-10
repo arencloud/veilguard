@@ -1,0 +1,2587 @@
+{
+  "format": "veilguard.phase2.queue-workers/1",
+  "synthetic_only": true,
+  "envoy_image": "envoyproxy/envoy@sha256:8de97e654644827d62afdbf7e1d3dc9fee01a8690d410dd1c63a30dc6b6cecbb",
+  "wasm_sha256": {
+    "retained": "88486bca7b7b7ebbdabc37afc642a6528c05cfd0daf7f2c49a484dd74f9e08e7",
+    "diagnostic": "03b09074c9167daa741a8e15bf57709711b8b1b546751f2e485fabe799c9795d"
+  },
+  "workers": [
+    1,
+    2
+  ],
+  "clients": 4,
+  "protocol": "HTTP/1.1",
+  "mtls": true,
+  "connection_mode": "fresh",
+  "scheduled_requests_per_second": 450,
+  "cpu_quota_us": 100000,
+  "cpu_period_us": 100000,
+  "memory_limit_mib": 128,
+  "input_bytes": 8192,
+  "warmup_per_proxy": 16,
+  "timed_per_proxy": 256,
+  "round_idle_seconds": 20,
+  "rounds": [
+    [
+      {
+        "build": "retained",
+        "observation": "off",
+        "workers_total_us": 439183,
+        "cgroup_usage_us": 450140,
+        "p95_ms": 8.228,
+        "cpu_throttling": {
+          "nr_periods": 7,
+          "nr_throttled": 0,
+          "throttled_usec": 0
+        },
+        "requests_per_second": 445.37,
+        "schedule": {
+          "starts_per_second": 447.77,
+          "start_lag_p95_ms": 1.643,
+          "start_lag_max_ms": 3.231,
+          "late_by_slot": 3,
+          "scheduled_to_end_p95_ms": 9.029,
+          "start_delay": {
+            "all": {
+              "requests": 256,
+              "overlaps_previous": 15,
+              "delay_ns": 176641227,
+              "before_previous_ns": 0,
+              "in_flight_ns": 19444130,
+              "after_previous_ns": 157197097
+            },
+            "late_by_slot": {
+              "requests": 3,
+              "overlaps_previous": 2,
+              "delay_ns": 9477362,
+              "before_previous_ns": 0,
+              "in_flight_ns": 6237792,
+              "after_previous_ns": 3239570
+            }
+          }
+        },
+        "upstream_connections": 272,
+        "upstream_requests": 272,
+        "downstream_connections": 272,
+        "downstream_requests": 272,
+        "workers": 1
+      },
+      {
+        "build": "retained",
+        "observation": "off",
+        "workers_total_us": 455760,
+        "cgroup_usage_us": 467215,
+        "p95_ms": 6.097,
+        "cpu_throttling": {
+          "nr_periods": 7,
+          "nr_throttled": 0,
+          "throttled_usec": 0
+        },
+        "requests_per_second": 448.05,
+        "schedule": {
+          "starts_per_second": 451.84,
+          "start_lag_p95_ms": 1.549,
+          "start_lag_max_ms": 4.019,
+          "late_by_slot": 1,
+          "scheduled_to_end_p95_ms": 6.988,
+          "start_delay": {
+            "all": {
+              "requests": 256,
+              "overlaps_previous": 8,
+              "delay_ns": 165721313,
+              "before_previous_ns": 0,
+              "in_flight_ns": 10869757,
+              "after_previous_ns": 154851556
+            },
+            "late_by_slot": {
+              "requests": 1,
+              "overlaps_previous": 1,
+              "delay_ns": 4018779,
+              "before_previous_ns": 0,
+              "in_flight_ns": 4013987,
+              "after_previous_ns": 4792
+            }
+          }
+        },
+        "upstream_connections": 272,
+        "upstream_requests": 272,
+        "downstream_connections": 272,
+        "downstream_requests": 272,
+        "workers": 2
+      },
+      {
+        "build": "diagnostic",
+        "observation": "joined",
+        "workers_total_us": 526963,
+        "cgroup_usage_us": 538984,
+        "p95_ms": 9.52,
+        "cpu_throttling": {
+          "nr_periods": 7,
+          "nr_throttled": 0,
+          "throttled_usec": 0
+        },
+        "requests_per_second": 447.58,
+        "schedule": {
+          "starts_per_second": 449.51,
+          "start_lag_p95_ms": 9.303,
+          "start_lag_max_ms": 17.415,
+          "late_by_slot": 39,
+          "scheduled_to_end_p95_ms": 18.185,
+          "start_delay": {
+            "all": {
+              "requests": 256,
+              "overlaps_previous": 53,
+              "delay_ns": 425798100,
+              "before_previous_ns": 43900806,
+              "in_flight_ns": 288756293,
+              "after_previous_ns": 93141001
+            },
+            "late_by_slot": {
+              "requests": 39,
+              "overlaps_previous": 39,
+              "delay_ns": 321091018,
+              "before_previous_ns": 43900806,
+              "in_flight_ns": 276915545,
+              "after_previous_ns": 274667
+            }
+          }
+        },
+        "upstream_connections": 272,
+        "upstream_requests": 272,
+        "downstream_connections": 272,
+        "downstream_requests": 272,
+        "completion": {
+          "post_receipt_p95_us": 359,
+          "all": {
+            "streams": 272,
+            "upstream_complete_first": 272,
+            "release_source": {
+              "tick": 6,
+              "queue": 266
+            },
+            "by_source": {
+              "queue": {
+                "streams": 266,
+                "approval_wait_us": 22819,
+                "post_receipt_us": 40992,
+                "through_enqueue_us": 1647,
+                "delivery_us": 19233,
+                "callback_us": 1939
+              },
+              "tick": {
+                "streams": 6,
+                "approval_wait_us": 642,
+                "post_receipt_us": 1000
+              }
+            },
+            "post_receipt": {
+              "sum_us": 41992,
+              "p95_us": 359
+            },
+            "response_evaluate": {
+              "sum_us": 3958,
+              "p95_us": 20
+            },
+            "approval_wait": {
+              "sum_us": 23461,
+              "p95_us": 186
+            }
+          },
+          "at_or_above_post_receipt_p95": {
+            "streams": 15,
+            "upstream_complete_first": 15,
+            "release_source": {
+              "tick": 1,
+              "queue": 14
+            },
+            "by_source": {
+              "queue": {
+                "streams": 14,
+                "approval_wait_us": 5567,
+                "post_receipt_us": 8038,
+                "through_enqueue_us": 302,
+                "delivery_us": 5016,
+                "callback_us": 249
+              },
+              "tick": {
+                "streams": 1,
+                "approval_wait_us": 399,
+                "post_receipt_us": 458
+              }
+            },
+            "post_receipt": {
+              "sum_us": 8496,
+              "p95_us": 999
+            },
+            "response_evaluate": {
+              "sum_us": 639,
+              "p95_us": 57
+            },
+            "approval_wait": {
+              "sum_us": 5966,
+              "p95_us": 907
+            }
+          }
+        },
+        "workers": 2
+      },
+      {
+        "build": "diagnostic",
+        "observation": "joined",
+        "workers_total_us": 475051,
+        "cgroup_usage_us": 488175,
+        "p95_ms": 9.117,
+        "cpu_throttling": {
+          "nr_periods": 7,
+          "nr_throttled": 0,
+          "throttled_usec": 0
+        },
+        "requests_per_second": 447.97,
+        "schedule": {
+          "starts_per_second": 450.16,
+          "start_lag_p95_ms": 3.336,
+          "start_lag_max_ms": 7.646,
+          "late_by_slot": 20,
+          "scheduled_to_end_p95_ms": 12.209,
+          "start_delay": {
+            "all": {
+              "requests": 256,
+              "overlaps_previous": 30,
+              "delay_ns": 195067812,
+              "before_previous_ns": 0,
+              "in_flight_ns": 94959864,
+              "after_previous_ns": 100107948
+            },
+            "late_by_slot": {
+              "requests": 20,
+              "overlaps_previous": 19,
+              "delay_ns": 83018244,
+              "before_previous_ns": 0,
+              "in_flight_ns": 79975259,
+              "after_previous_ns": 3042985
+            }
+          }
+        },
+        "upstream_connections": 272,
+        "upstream_requests": 272,
+        "downstream_connections": 272,
+        "downstream_requests": 272,
+        "completion": {
+          "post_receipt_p95_us": 367,
+          "all": {
+            "streams": 272,
+            "upstream_complete_first": 272,
+            "release_source": {
+              "tick": 12,
+              "queue": 260
+            },
+            "by_source": {
+              "queue": {
+                "streams": 260,
+                "approval_wait_us": 28408,
+                "post_receipt_us": 45173,
+                "through_enqueue_us": 1350,
+                "delivery_us": 25412,
+                "callback_us": 1646
+              },
+              "tick": {
+                "streams": 12,
+                "approval_wait_us": 800,
+                "post_receipt_us": 1425
+              }
+            },
+            "post_receipt": {
+              "sum_us": 46598,
+              "p95_us": 367
+            },
+            "response_evaluate": {
+              "sum_us": 3506,
+              "p95_us": 20
+            },
+            "approval_wait": {
+              "sum_us": 29208,
+              "p95_us": 305
+            }
+          },
+          "at_or_above_post_receipt_p95": {
+            "streams": 15,
+            "upstream_complete_first": 15,
+            "release_source": {
+              "tick": 0,
+              "queue": 15
+            },
+            "by_source": {
+              "queue": {
+                "streams": 15,
+                "approval_wait_us": 9518,
+                "post_receipt_us": 10430,
+                "through_enqueue_us": 72,
+                "delivery_us": 9361,
+                "callback_us": 85
+              },
+              "tick": {
+                "streams": 0,
+                "approval_wait_us": 0,
+                "post_receipt_us": 0
+              }
+            },
+            "post_receipt": {
+              "sum_us": 10430,
+              "p95_us": 1718
+            },
+            "response_evaluate": {
+              "sum_us": 188,
+              "p95_us": 15
+            },
+            "approval_wait": {
+              "sum_us": 9518,
+              "p95_us": 1672
+            }
+          }
+        },
+        "workers": 1
+      }
+    ],
+    [
+      {
+        "build": "retained",
+        "observation": "off",
+        "workers_total_us": 493763,
+        "cgroup_usage_us": 505289,
+        "p95_ms": 6.889,
+        "cpu_throttling": {
+          "nr_periods": 7,
+          "nr_throttled": 1,
+          "throttled_usec": 1227
+        },
+        "requests_per_second": 447.7,
+        "schedule": {
+          "starts_per_second": 449.96,
+          "start_lag_p95_ms": 17.304,
+          "start_lag_max_ms": 27.986,
+          "late_by_slot": 35,
+          "scheduled_to_end_p95_ms": 26.189,
+          "start_delay": {
+            "all": {
+              "requests": 256,
+              "overlaps_previous": 40,
+              "delay_ns": 597808563,
+              "before_previous_ns": 229815695,
+              "in_flight_ns": 261585490,
+              "after_previous_ns": 106407378
+            },
+            "late_by_slot": {
+              "requests": 35,
+              "overlaps_previous": 34,
+              "delay_ns": 492747281,
+              "before_previous_ns": 229815695,
+              "in_flight_ns": 258681709,
+              "after_previous_ns": 4249877
+            }
+          }
+        },
+        "upstream_connections": 272,
+        "upstream_requests": 272,
+        "downstream_connections": 272,
+        "downstream_requests": 272,
+        "workers": 2
+      },
+      {
+        "build": "diagnostic",
+        "observation": "joined",
+        "workers_total_us": 458268,
+        "cgroup_usage_us": 470033,
+        "p95_ms": 9.67,
+        "cpu_throttling": {
+          "nr_periods": 7,
+          "nr_throttled": 0,
+          "throttled_usec": 0
+        },
+        "requests_per_second": 447.81,
+        "schedule": {
+          "starts_per_second": 449.97,
+          "start_lag_p95_ms": 2.21,
+          "start_lag_max_ms": 5.104,
+          "late_by_slot": 13,
+          "scheduled_to_end_p95_ms": 11.026,
+          "start_delay": {
+            "all": {
+              "requests": 256,
+              "overlaps_previous": 30,
+              "delay_ns": 170367595,
+              "before_previous_ns": 0,
+              "in_flight_ns": 57851411,
+              "after_previous_ns": 112516184
+            },
+            "late_by_slot": {
+              "requests": 13,
+              "overlaps_previous": 12,
+              "delay_ns": 43821538,
+              "before_previous_ns": 0,
+              "in_flight_ns": 40005620,
+              "after_previous_ns": 3815918
+            }
+          }
+        },
+        "upstream_connections": 272,
+        "upstream_requests": 272,
+        "downstream_connections": 272,
+        "downstream_requests": 272,
+        "completion": {
+          "post_receipt_p95_us": 311,
+          "all": {
+            "streams": 272,
+            "upstream_complete_first": 272,
+            "release_source": {
+              "tick": 10,
+              "queue": 262
+            },
+            "by_source": {
+              "queue": {
+                "streams": 262,
+                "approval_wait_us": 20576,
+                "post_receipt_us": 34587,
+                "through_enqueue_us": 1132,
+                "delivery_us": 17943,
+                "callback_us": 1501
+              },
+              "tick": {
+                "streams": 10,
+                "approval_wait_us": 1583,
+                "post_receipt_us": 2056
+              }
+            },
+            "post_receipt": {
+              "sum_us": 36643,
+              "p95_us": 311
+            },
+            "response_evaluate": {
+              "sum_us": 2796,
+              "p95_us": 14
+            },
+            "approval_wait": {
+              "sum_us": 22159,
+              "p95_us": 251
+            }
+          },
+          "at_or_above_post_receipt_p95": {
+            "streams": 15,
+            "upstream_complete_first": 15,
+            "release_source": {
+              "tick": 1,
+              "queue": 14
+            },
+            "by_source": {
+              "queue": {
+                "streams": 14,
+                "approval_wait_us": 4820,
+                "post_receipt_us": 5661,
+                "through_enqueue_us": 61,
+                "delivery_us": 4675,
+                "callback_us": 84
+              },
+              "tick": {
+                "streams": 1,
+                "approval_wait_us": 390,
+                "post_receipt_us": 429
+              }
+            },
+            "post_receipt": {
+              "sum_us": 6090,
+              "p95_us": 450
+            },
+            "response_evaluate": {
+              "sum_us": 166,
+              "p95_us": 16
+            },
+            "approval_wait": {
+              "sum_us": 5210,
+              "p95_us": 390
+            }
+          }
+        },
+        "workers": 1
+      },
+      {
+        "build": "retained",
+        "observation": "off",
+        "workers_total_us": 471285,
+        "cgroup_usage_us": 483418,
+        "p95_ms": 13.804,
+        "cpu_throttling": {
+          "nr_periods": 7,
+          "nr_throttled": 0,
+          "throttled_usec": 0
+        },
+        "requests_per_second": 447.96,
+        "schedule": {
+          "starts_per_second": 450.95,
+          "start_lag_p95_ms": 34.216,
+          "start_lag_max_ms": 38.036,
+          "late_by_slot": 179,
+          "scheduled_to_end_p95_ms": 43.102,
+          "start_delay": {
+            "all": {
+              "requests": 256,
+              "overlaps_previous": 193,
+              "delay_ns": 3607669385,
+              "before_previous_ns": 2081520757,
+              "in_flight_ns": 1499023485,
+              "after_previous_ns": 27125143
+            },
+            "late_by_slot": {
+              "requests": 179,
+              "overlaps_previous": 178,
+              "delay_ns": 3567083563,
+              "before_previous_ns": 2081520757,
+              "in_flight_ns": 1481402260,
+              "after_previous_ns": 4160546
+            }
+          }
+        },
+        "upstream_connections": 272,
+        "upstream_requests": 272,
+        "downstream_connections": 272,
+        "downstream_requests": 272,
+        "workers": 1
+      },
+      {
+        "build": "diagnostic",
+        "observation": "joined",
+        "workers_total_us": 476180,
+        "cgroup_usage_us": 487563,
+        "p95_ms": 7.761,
+        "cpu_throttling": {
+          "nr_periods": 7,
+          "nr_throttled": 0,
+          "throttled_usec": 0
+        },
+        "requests_per_second": 447.99,
+        "schedule": {
+          "starts_per_second": 449.85,
+          "start_lag_p95_ms": 0.981,
+          "start_lag_max_ms": 2.682,
+          "late_by_slot": 3,
+          "scheduled_to_end_p95_ms": 8.339,
+          "start_delay": {
+            "all": {
+              "requests": 256,
+              "overlaps_previous": 9,
+              "delay_ns": 127653935,
+              "before_previous_ns": 0,
+              "in_flight_ns": 10822572,
+              "after_previous_ns": 116831363
+            },
+            "late_by_slot": {
+              "requests": 3,
+              "overlaps_previous": 2,
+              "delay_ns": 7557363,
+              "before_previous_ns": 0,
+              "in_flight_ns": 5217418,
+              "after_previous_ns": 2339945
+            }
+          }
+        },
+        "upstream_connections": 272,
+        "upstream_requests": 272,
+        "downstream_connections": 272,
+        "downstream_requests": 272,
+        "completion": {
+          "post_receipt_p95_us": 172,
+          "all": {
+            "streams": 272,
+            "upstream_complete_first": 272,
+            "release_source": {
+              "tick": 8,
+              "queue": 264
+            },
+            "by_source": {
+              "queue": {
+                "streams": 264,
+                "approval_wait_us": 18259,
+                "post_receipt_us": 32807,
+                "through_enqueue_us": 1208,
+                "delivery_us": 15358,
+                "callback_us": 1693
+              },
+              "tick": {
+                "streams": 8,
+                "approval_wait_us": 614,
+                "post_receipt_us": 986
+              }
+            },
+            "post_receipt": {
+              "sum_us": 33793,
+              "p95_us": 172
+            },
+            "response_evaluate": {
+              "sum_us": 2908,
+              "p95_us": 15
+            },
+            "approval_wait": {
+              "sum_us": 18873,
+              "p95_us": 95
+            }
+          },
+          "at_or_above_post_receipt_p95": {
+            "streams": 15,
+            "upstream_complete_first": 15,
+            "release_source": {
+              "tick": 1,
+              "queue": 14
+            },
+            "by_source": {
+              "queue": {
+                "streams": 14,
+                "approval_wait_us": 4311,
+                "post_receipt_us": 5470,
+                "through_enqueue_us": 72,
+                "delivery_us": 4133,
+                "callback_us": 106
+              },
+              "tick": {
+                "streams": 1,
+                "approval_wait_us": 326,
+                "post_receipt_us": 382
+              }
+            },
+            "post_receipt": {
+              "sum_us": 5852,
+              "p95_us": 970
+            },
+            "response_evaluate": {
+              "sum_us": 188,
+              "p95_us": 18
+            },
+            "approval_wait": {
+              "sum_us": 4637,
+              "p95_us": 917
+            }
+          }
+        },
+        "workers": 2
+      }
+    ],
+    [
+      {
+        "build": "diagnostic",
+        "observation": "joined",
+        "workers_total_us": 451749,
+        "cgroup_usage_us": 462618,
+        "p95_ms": 8.332,
+        "cpu_throttling": {
+          "nr_periods": 7,
+          "nr_throttled": 0,
+          "throttled_usec": 0
+        },
+        "requests_per_second": 448.19,
+        "schedule": {
+          "starts_per_second": 449.93,
+          "start_lag_p95_ms": 1.227,
+          "start_lag_max_ms": 4.065,
+          "late_by_slot": 4,
+          "scheduled_to_end_p95_ms": 9.356,
+          "start_delay": {
+            "all": {
+              "requests": 256,
+              "overlaps_previous": 16,
+              "delay_ns": 139853517,
+              "before_previous_ns": 0,
+              "in_flight_ns": 23153514,
+              "after_previous_ns": 116700003
+            },
+            "late_by_slot": {
+              "requests": 4,
+              "overlaps_previous": 4,
+              "delay_ns": 11238030,
+              "before_previous_ns": 0,
+              "in_flight_ns": 11208697,
+              "after_previous_ns": 29333
+            }
+          }
+        },
+        "upstream_connections": 272,
+        "upstream_requests": 272,
+        "downstream_connections": 272,
+        "downstream_requests": 272,
+        "completion": {
+          "post_receipt_p95_us": 369,
+          "all": {
+            "streams": 272,
+            "upstream_complete_first": 272,
+            "release_source": {
+              "tick": 14,
+              "queue": 258
+            },
+            "by_source": {
+              "queue": {
+                "streams": 258,
+                "approval_wait_us": 25313,
+                "post_receipt_us": 40414,
+                "through_enqueue_us": 1242,
+                "delivery_us": 22596,
+                "callback_us": 1475
+              },
+              "tick": {
+                "streams": 14,
+                "approval_wait_us": 1708,
+                "post_receipt_us": 2468
+              }
+            },
+            "post_receipt": {
+              "sum_us": 42882,
+              "p95_us": 369
+            },
+            "response_evaluate": {
+              "sum_us": 3121,
+              "p95_us": 16
+            },
+            "approval_wait": {
+              "sum_us": 27021,
+              "p95_us": 308
+            }
+          },
+          "at_or_above_post_receipt_p95": {
+            "streams": 15,
+            "upstream_complete_first": 15,
+            "release_source": {
+              "tick": 1,
+              "queue": 14
+            },
+            "by_source": {
+              "queue": {
+                "streams": 14,
+                "approval_wait_us": 6934,
+                "post_receipt_us": 7851,
+                "through_enqueue_us": 73,
+                "delivery_us": 6771,
+                "callback_us": 90
+              },
+              "tick": {
+                "streams": 1,
+                "approval_wait_us": 372,
+                "post_receipt_us": 408
+              }
+            },
+            "post_receipt": {
+              "sum_us": 8259,
+              "p95_us": 979
+            },
+            "response_evaluate": {
+              "sum_us": 178,
+              "p95_us": 15
+            },
+            "approval_wait": {
+              "sum_us": 7306,
+              "p95_us": 880
+            }
+          }
+        },
+        "workers": 1
+      },
+      {
+        "build": "diagnostic",
+        "observation": "joined",
+        "workers_total_us": 474316,
+        "cgroup_usage_us": 485657,
+        "p95_ms": 8.041,
+        "cpu_throttling": {
+          "nr_periods": 7,
+          "nr_throttled": 0,
+          "throttled_usec": 0
+        },
+        "requests_per_second": 447.61,
+        "schedule": {
+          "starts_per_second": 449.7,
+          "start_lag_p95_ms": 1.064,
+          "start_lag_max_ms": 5.324,
+          "late_by_slot": 3,
+          "scheduled_to_end_p95_ms": 8.854,
+          "start_delay": {
+            "all": {
+              "requests": 256,
+              "overlaps_previous": 14,
+              "delay_ns": 140799017,
+              "before_previous_ns": 0,
+              "in_flight_ns": 19448091,
+              "after_previous_ns": 121350926
+            },
+            "late_by_slot": {
+              "requests": 3,
+              "overlaps_previous": 3,
+              "delay_ns": 11357891,
+              "before_previous_ns": 0,
+              "in_flight_ns": 11333182,
+              "after_previous_ns": 24709
+            }
+          }
+        },
+        "upstream_connections": 272,
+        "upstream_requests": 272,
+        "downstream_connections": 272,
+        "downstream_requests": 272,
+        "completion": {
+          "post_receipt_p95_us": 247,
+          "all": {
+            "streams": 272,
+            "upstream_complete_first": 272,
+            "release_source": {
+              "tick": 16,
+              "queue": 256
+            },
+            "by_source": {
+              "queue": {
+                "streams": 256,
+                "approval_wait_us": 19904,
+                "post_receipt_us": 33941,
+                "through_enqueue_us": 1232,
+                "delivery_us": 17136,
+                "callback_us": 1536
+              },
+              "tick": {
+                "streams": 16,
+                "approval_wait_us": 1315,
+                "post_receipt_us": 2315
+              }
+            },
+            "post_receipt": {
+              "sum_us": 36256,
+              "p95_us": 247
+            },
+            "response_evaluate": {
+              "sum_us": 2832,
+              "p95_us": 14
+            },
+            "approval_wait": {
+              "sum_us": 21219,
+              "p95_us": 163
+            }
+          },
+          "at_or_above_post_receipt_p95": {
+            "streams": 15,
+            "upstream_complete_first": 15,
+            "release_source": {
+              "tick": 2,
+              "queue": 13
+            },
+            "by_source": {
+              "queue": {
+                "streams": 13,
+                "approval_wait_us": 5459,
+                "post_receipt_us": 6153,
+                "through_enqueue_us": 57,
+                "delivery_us": 5291,
+                "callback_us": 111
+              },
+              "tick": {
+                "streams": 2,
+                "approval_wait_us": 532,
+                "post_receipt_us": 764
+              }
+            },
+            "post_receipt": {
+              "sum_us": 6917,
+              "p95_us": 941
+            },
+            "response_evaluate": {
+              "sum_us": 142,
+              "p95_us": 12
+            },
+            "approval_wait": {
+              "sum_us": 5991,
+              "p95_us": 881
+            }
+          }
+        },
+        "workers": 2
+      },
+      {
+        "build": "retained",
+        "observation": "off",
+        "workers_total_us": 461373,
+        "cgroup_usage_us": 472325,
+        "p95_ms": 7.277,
+        "cpu_throttling": {
+          "nr_periods": 7,
+          "nr_throttled": 0,
+          "throttled_usec": 0
+        },
+        "requests_per_second": 448.11,
+        "schedule": {
+          "starts_per_second": 449.82,
+          "start_lag_p95_ms": 1.079,
+          "start_lag_max_ms": 4.001,
+          "late_by_slot": 3,
+          "scheduled_to_end_p95_ms": 8.262,
+          "start_delay": {
+            "all": {
+              "requests": 256,
+              "overlaps_previous": 11,
+              "delay_ns": 139078434,
+              "before_previous_ns": 0,
+              "in_flight_ns": 17005125,
+              "after_previous_ns": 122073309
+            },
+            "late_by_slot": {
+              "requests": 3,
+              "overlaps_previous": 1,
+              "delay_ns": 9992722,
+              "before_previous_ns": 0,
+              "in_flight_ns": 3995153,
+              "after_previous_ns": 5997569
+            }
+          }
+        },
+        "upstream_connections": 272,
+        "upstream_requests": 272,
+        "downstream_connections": 272,
+        "downstream_requests": 272,
+        "workers": 2
+      },
+      {
+        "build": "retained",
+        "observation": "off",
+        "workers_total_us": 442890,
+        "cgroup_usage_us": 453995,
+        "p95_ms": 8.404,
+        "cpu_throttling": {
+          "nr_periods": 7,
+          "nr_throttled": 0,
+          "throttled_usec": 0
+        },
+        "requests_per_second": 448.25,
+        "schedule": {
+          "starts_per_second": 450.51,
+          "start_lag_p95_ms": 5.789,
+          "start_lag_max_ms": 9.955,
+          "late_by_slot": 30,
+          "scheduled_to_end_p95_ms": 14.27,
+          "start_delay": {
+            "all": {
+              "requests": 256,
+              "overlaps_previous": 36,
+              "delay_ns": 270650182,
+              "before_previous_ns": 1123402,
+              "in_flight_ns": 139996629,
+              "after_previous_ns": 129530151
+            },
+            "late_by_slot": {
+              "requests": 30,
+              "overlaps_previous": 24,
+              "delay_ns": 163878014,
+              "before_previous_ns": 1123402,
+              "in_flight_ns": 129025447,
+              "after_previous_ns": 33729165
+            }
+          }
+        },
+        "upstream_connections": 272,
+        "upstream_requests": 272,
+        "downstream_connections": 272,
+        "downstream_requests": 272,
+        "workers": 1
+      }
+    ],
+    [
+      {
+        "build": "diagnostic",
+        "observation": "joined",
+        "workers_total_us": 483644,
+        "cgroup_usage_us": 494723,
+        "p95_ms": 7.437,
+        "cpu_throttling": {
+          "nr_periods": 7,
+          "nr_throttled": 0,
+          "throttled_usec": 0
+        },
+        "requests_per_second": 448.39,
+        "schedule": {
+          "starts_per_second": 450.2,
+          "start_lag_p95_ms": 13.488,
+          "start_lag_max_ms": 19.037,
+          "late_by_slot": 28,
+          "scheduled_to_end_p95_ms": 22.372,
+          "start_delay": {
+            "all": {
+              "requests": 256,
+              "overlaps_previous": 30,
+              "delay_ns": 460862345,
+              "before_previous_ns": 120672600,
+              "in_flight_ns": 222811029,
+              "after_previous_ns": 117378716
+            },
+            "late_by_slot": {
+              "requests": 28,
+              "overlaps_previous": 27,
+              "delay_ns": 344471989,
+              "before_previous_ns": 120672600,
+              "in_flight_ns": 217493362,
+              "after_previous_ns": 6306027
+            }
+          }
+        },
+        "upstream_connections": 272,
+        "upstream_requests": 272,
+        "downstream_connections": 272,
+        "downstream_requests": 272,
+        "completion": {
+          "post_receipt_p95_us": 162,
+          "all": {
+            "streams": 272,
+            "upstream_complete_first": 272,
+            "release_source": {
+              "tick": 8,
+              "queue": 264
+            },
+            "by_source": {
+              "queue": {
+                "streams": 264,
+                "approval_wait_us": 16901,
+                "post_receipt_us": 31201,
+                "through_enqueue_us": 1176,
+                "delivery_us": 14225,
+                "callback_us": 1500
+              },
+              "tick": {
+                "streams": 8,
+                "approval_wait_us": 442,
+                "post_receipt_us": 904
+              }
+            },
+            "post_receipt": {
+              "sum_us": 32105,
+              "p95_us": 162
+            },
+            "response_evaluate": {
+              "sum_us": 2965,
+              "p95_us": 17
+            },
+            "approval_wait": {
+              "sum_us": 17343,
+              "p95_us": 96
+            }
+          },
+          "at_or_above_post_receipt_p95": {
+            "streams": 15,
+            "upstream_complete_first": 15,
+            "release_source": {
+              "tick": 1,
+              "queue": 14
+            },
+            "by_source": {
+              "queue": {
+                "streams": 14,
+                "approval_wait_us": 3150,
+                "post_receipt_us": 4449,
+                "through_enqueue_us": 74,
+                "delivery_us": 2975,
+                "callback_us": 101
+              },
+              "tick": {
+                "streams": 1,
+                "approval_wait_us": 98,
+                "post_receipt_us": 246
+              }
+            },
+            "post_receipt": {
+              "sum_us": 4695,
+              "p95_us": 919
+            },
+            "response_evaluate": {
+              "sum_us": 219,
+              "p95_us": 20
+            },
+            "approval_wait": {
+              "sum_us": 3248,
+              "p95_us": 867
+            }
+          }
+        },
+        "workers": 2
+      },
+      {
+        "build": "retained",
+        "observation": "off",
+        "workers_total_us": 448392,
+        "cgroup_usage_us": 459762,
+        "p95_ms": 7.208,
+        "cpu_throttling": {
+          "nr_periods": 7,
+          "nr_throttled": 0,
+          "throttled_usec": 0
+        },
+        "requests_per_second": 447.72,
+        "schedule": {
+          "starts_per_second": 449.78,
+          "start_lag_p95_ms": 0.931,
+          "start_lag_max_ms": 2.351,
+          "late_by_slot": 2,
+          "scheduled_to_end_p95_ms": 7.825,
+          "start_delay": {
+            "all": {
+              "requests": 256,
+              "overlaps_previous": 9,
+              "delay_ns": 116040636,
+              "before_previous_ns": 0,
+              "in_flight_ns": 10063627,
+              "after_previous_ns": 105977009
+            },
+            "late_by_slot": {
+              "requests": 2,
+              "overlaps_previous": 2,
+              "delay_ns": 4700959,
+              "before_previous_ns": 0,
+              "in_flight_ns": 4688209,
+              "after_previous_ns": 12750
+            }
+          }
+        },
+        "upstream_connections": 272,
+        "upstream_requests": 272,
+        "downstream_connections": 272,
+        "downstream_requests": 272,
+        "workers": 1
+      },
+      {
+        "build": "diagnostic",
+        "observation": "joined",
+        "workers_total_us": 456620,
+        "cgroup_usage_us": 468046,
+        "p95_ms": 9.278,
+        "cpu_throttling": {
+          "nr_periods": 7,
+          "nr_throttled": 0,
+          "throttled_usec": 0
+        },
+        "requests_per_second": 447.79,
+        "schedule": {
+          "starts_per_second": 450.27,
+          "start_lag_p95_ms": 1.655,
+          "start_lag_max_ms": 3.199,
+          "late_by_slot": 9,
+          "scheduled_to_end_p95_ms": 9.985,
+          "start_delay": {
+            "all": {
+              "requests": 256,
+              "overlaps_previous": 29,
+              "delay_ns": 151553189,
+              "before_previous_ns": 0,
+              "in_flight_ns": 38451290,
+              "after_previous_ns": 113101899
+            },
+            "late_by_slot": {
+              "requests": 9,
+              "overlaps_previous": 6,
+              "delay_ns": 23701406,
+              "before_previous_ns": 0,
+              "in_flight_ns": 15997474,
+              "after_previous_ns": 7703932
+            }
+          }
+        },
+        "upstream_connections": 272,
+        "upstream_requests": 272,
+        "downstream_connections": 272,
+        "downstream_requests": 272,
+        "completion": {
+          "post_receipt_p95_us": 345,
+          "all": {
+            "streams": 272,
+            "upstream_complete_first": 272,
+            "release_source": {
+              "tick": 14,
+              "queue": 258
+            },
+            "by_source": {
+              "queue": {
+                "streams": 258,
+                "approval_wait_us": 26292,
+                "post_receipt_us": 40381,
+                "through_enqueue_us": 1196,
+                "delivery_us": 23587,
+                "callback_us": 1509
+              },
+              "tick": {
+                "streams": 14,
+                "approval_wait_us": 1039,
+                "post_receipt_us": 1751
+              }
+            },
+            "post_receipt": {
+              "sum_us": 42132,
+              "p95_us": 345
+            },
+            "response_evaluate": {
+              "sum_us": 3110,
+              "p95_us": 15
+            },
+            "approval_wait": {
+              "sum_us": 27331,
+              "p95_us": 275
+            }
+          },
+          "at_or_above_post_receipt_p95": {
+            "streams": 15,
+            "upstream_complete_first": 15,
+            "release_source": {
+              "tick": 1,
+              "queue": 14
+            },
+            "by_source": {
+              "queue": {
+                "streams": 14,
+                "approval_wait_us": 9985,
+                "post_receipt_us": 11033,
+                "through_enqueue_us": 70,
+                "delivery_us": 9793,
+                "callback_us": 122
+              },
+              "tick": {
+                "streams": 1,
+                "approval_wait_us": 352,
+                "post_receipt_us": 415
+              }
+            },
+            "post_receipt": {
+              "sum_us": 11448,
+              "p95_us": 1181
+            },
+            "response_evaluate": {
+              "sum_us": 381,
+              "p95_us": 28
+            },
+            "approval_wait": {
+              "sum_us": 10337,
+              "p95_us": 1118
+            }
+          }
+        },
+        "workers": 1
+      },
+      {
+        "build": "retained",
+        "observation": "off",
+        "workers_total_us": 468793,
+        "cgroup_usage_us": 480295,
+        "p95_ms": 6.164,
+        "cpu_throttling": {
+          "nr_periods": 7,
+          "nr_throttled": 0,
+          "throttled_usec": 0
+        },
+        "requests_per_second": 447.74,
+        "schedule": {
+          "starts_per_second": 450.31,
+          "start_lag_p95_ms": 0.956,
+          "start_lag_max_ms": 1.928,
+          "late_by_slot": 0,
+          "scheduled_to_end_p95_ms": 6.883,
+          "start_delay": {
+            "all": {
+              "requests": 256,
+              "overlaps_previous": 5,
+              "delay_ns": 119190298,
+              "before_previous_ns": 0,
+              "in_flight_ns": 5197334,
+              "after_previous_ns": 113992964
+            },
+            "late_by_slot": {
+              "requests": 0,
+              "overlaps_previous": 0,
+              "delay_ns": 0,
+              "before_previous_ns": 0,
+              "in_flight_ns": 0,
+              "after_previous_ns": 0
+            }
+          }
+        },
+        "upstream_connections": 272,
+        "upstream_requests": 272,
+        "downstream_connections": 272,
+        "downstream_requests": 272,
+        "workers": 2
+      }
+    ],
+    [
+      {
+        "build": "retained",
+        "observation": "off",
+        "workers_total_us": 445020,
+        "cgroup_usage_us": 456590,
+        "p95_ms": 7.564,
+        "cpu_throttling": {
+          "nr_periods": 7,
+          "nr_throttled": 0,
+          "throttled_usec": 0
+        },
+        "requests_per_second": 447.56,
+        "schedule": {
+          "starts_per_second": 449.74,
+          "start_lag_p95_ms": 0.935,
+          "start_lag_max_ms": 2.237,
+          "late_by_slot": 1,
+          "scheduled_to_end_p95_ms": 8.373,
+          "start_delay": {
+            "all": {
+              "requests": 256,
+              "overlaps_previous": 11,
+              "delay_ns": 123904051,
+              "before_previous_ns": 0,
+              "in_flight_ns": 8986878,
+              "after_previous_ns": 114917173
+            },
+            "late_by_slot": {
+              "requests": 1,
+              "overlaps_previous": 0,
+              "delay_ns": 2237222,
+              "before_previous_ns": 0,
+              "in_flight_ns": 0,
+              "after_previous_ns": 2237222
+            }
+          }
+        },
+        "upstream_connections": 272,
+        "upstream_requests": 272,
+        "downstream_connections": 272,
+        "downstream_requests": 272,
+        "workers": 1
+      },
+      {
+        "build": "retained",
+        "observation": "off",
+        "workers_total_us": 465850,
+        "cgroup_usage_us": 477024,
+        "p95_ms": 7.355,
+        "cpu_throttling": {
+          "nr_periods": 7,
+          "nr_throttled": 0,
+          "throttled_usec": 0
+        },
+        "requests_per_second": 446.2,
+        "schedule": {
+          "starts_per_second": 449.97,
+          "start_lag_p95_ms": 1.095,
+          "start_lag_max_ms": 2.883,
+          "late_by_slot": 1,
+          "scheduled_to_end_p95_ms": 8.115,
+          "start_delay": {
+            "all": {
+              "requests": 256,
+              "overlaps_previous": 9,
+              "delay_ns": 132133144,
+              "before_previous_ns": 0,
+              "in_flight_ns": 11513432,
+              "after_previous_ns": 120619712
+            },
+            "late_by_slot": {
+              "requests": 1,
+              "overlaps_previous": 1,
+              "delay_ns": 2883389,
+              "before_previous_ns": 0,
+              "in_flight_ns": 2877264,
+              "after_previous_ns": 6125
+            }
+          }
+        },
+        "upstream_connections": 272,
+        "upstream_requests": 272,
+        "downstream_connections": 272,
+        "downstream_requests": 272,
+        "workers": 2
+      },
+      {
+        "build": "diagnostic",
+        "observation": "joined",
+        "workers_total_us": 466957,
+        "cgroup_usage_us": 478047,
+        "p95_ms": 7.608,
+        "cpu_throttling": {
+          "nr_periods": 7,
+          "nr_throttled": 0,
+          "throttled_usec": 0
+        },
+        "requests_per_second": 447.78,
+        "schedule": {
+          "starts_per_second": 450.15,
+          "start_lag_p95_ms": 1.223,
+          "start_lag_max_ms": 3.475,
+          "late_by_slot": 3,
+          "scheduled_to_end_p95_ms": 8.492,
+          "start_delay": {
+            "all": {
+              "requests": 256,
+              "overlaps_previous": 9,
+              "delay_ns": 133835927,
+              "before_previous_ns": 0,
+              "in_flight_ns": 15205181,
+              "after_previous_ns": 118630746
+            },
+            "late_by_slot": {
+              "requests": 3,
+              "overlaps_previous": 2,
+              "delay_ns": 8414111,
+              "before_previous_ns": 0,
+              "in_flight_ns": 4917555,
+              "after_previous_ns": 3496556
+            }
+          }
+        },
+        "upstream_connections": 272,
+        "upstream_requests": 272,
+        "downstream_connections": 272,
+        "downstream_requests": 272,
+        "completion": {
+          "post_receipt_p95_us": 219,
+          "all": {
+            "streams": 272,
+            "upstream_complete_first": 272,
+            "release_source": {
+              "tick": 8,
+              "queue": 264
+            },
+            "by_source": {
+              "queue": {
+                "streams": 264,
+                "approval_wait_us": 20795,
+                "post_receipt_us": 34696,
+                "through_enqueue_us": 1190,
+                "delivery_us": 18123,
+                "callback_us": 1482
+              },
+              "tick": {
+                "streams": 8,
+                "approval_wait_us": 915,
+                "post_receipt_us": 1346
+              }
+            },
+            "post_receipt": {
+              "sum_us": 36042,
+              "p95_us": 219
+            },
+            "response_evaluate": {
+              "sum_us": 2949,
+              "p95_us": 15
+            },
+            "approval_wait": {
+              "sum_us": 21710,
+              "p95_us": 148
+            }
+          },
+          "at_or_above_post_receipt_p95": {
+            "streams": 15,
+            "upstream_complete_first": 15,
+            "release_source": {
+              "tick": 2,
+              "queue": 13
+            },
+            "by_source": {
+              "queue": {
+                "streams": 13,
+                "approval_wait_us": 6402,
+                "post_receipt_us": 7254,
+                "through_enqueue_us": 84,
+                "delivery_us": 6238,
+                "callback_us": 80
+              },
+              "tick": {
+                "streams": 2,
+                "approval_wait_us": 632,
+                "post_receipt_us": 773
+              }
+            },
+            "post_receipt": {
+              "sum_us": 8027,
+              "p95_us": 937
+            },
+            "response_evaluate": {
+              "sum_us": 230,
+              "p95_us": 27
+            },
+            "approval_wait": {
+              "sum_us": 7034,
+              "p95_us": 877
+            }
+          }
+        },
+        "workers": 2
+      },
+      {
+        "build": "diagnostic",
+        "observation": "joined",
+        "workers_total_us": 446386,
+        "cgroup_usage_us": 457563,
+        "p95_ms": 9.064,
+        "cpu_throttling": {
+          "nr_periods": 7,
+          "nr_throttled": 0,
+          "throttled_usec": 0
+        },
+        "requests_per_second": 448.05,
+        "schedule": {
+          "starts_per_second": 450.12,
+          "start_lag_p95_ms": 1.71,
+          "start_lag_max_ms": 3.632,
+          "late_by_slot": 6,
+          "scheduled_to_end_p95_ms": 10.25,
+          "start_delay": {
+            "all": {
+              "requests": 256,
+              "overlaps_previous": 27,
+              "delay_ns": 145225560,
+              "before_previous_ns": 0,
+              "in_flight_ns": 38666173,
+              "after_previous_ns": 106559387
+            },
+            "late_by_slot": {
+              "requests": 6,
+              "overlaps_previous": 5,
+              "delay_ns": 18682129,
+              "before_previous_ns": 0,
+              "in_flight_ns": 16214921,
+              "after_previous_ns": 2467208
+            }
+          }
+        },
+        "upstream_connections": 272,
+        "upstream_requests": 272,
+        "downstream_connections": 272,
+        "downstream_requests": 272,
+        "completion": {
+          "post_receipt_p95_us": 354,
+          "all": {
+            "streams": 272,
+            "upstream_complete_first": 272,
+            "release_source": {
+              "tick": 11,
+              "queue": 261
+            },
+            "by_source": {
+              "queue": {
+                "streams": 261,
+                "approval_wait_us": 24806,
+                "post_receipt_us": 38905,
+                "through_enqueue_us": 1181,
+                "delivery_us": 22184,
+                "callback_us": 1441
+              },
+              "tick": {
+                "streams": 11,
+                "approval_wait_us": 894,
+                "post_receipt_us": 1566
+              }
+            },
+            "post_receipt": {
+              "sum_us": 40471,
+              "p95_us": 354
+            },
+            "response_evaluate": {
+              "sum_us": 2847,
+              "p95_us": 14
+            },
+            "approval_wait": {
+              "sum_us": 25700,
+              "p95_us": 296
+            }
+          },
+          "at_or_above_post_receipt_p95": {
+            "streams": 15,
+            "upstream_complete_first": 15,
+            "release_source": {
+              "tick": 1,
+              "queue": 14
+            },
+            "by_source": {
+              "queue": {
+                "streams": 14,
+                "approval_wait_us": 6823,
+                "post_receipt_us": 7827,
+                "through_enqueue_us": 86,
+                "delivery_us": 6661,
+                "callback_us": 76
+              },
+              "tick": {
+                "streams": 1,
+                "approval_wait_us": 314,
+                "post_receipt_us": 354
+              }
+            },
+            "post_receipt": {
+              "sum_us": 8181,
+              "p95_us": 983
+            },
+            "response_evaluate": {
+              "sum_us": 179,
+              "p95_us": 14
+            },
+            "approval_wait": {
+              "sum_us": 7137,
+              "p95_us": 926
+            }
+          }
+        },
+        "workers": 1
+      }
+    ],
+    [
+      {
+        "build": "retained",
+        "observation": "off",
+        "workers_total_us": 525328,
+        "cgroup_usage_us": 537414,
+        "p95_ms": 10.353,
+        "cpu_throttling": {
+          "nr_periods": 7,
+          "nr_throttled": 1,
+          "throttled_usec": 1203
+        },
+        "requests_per_second": 447.85,
+        "schedule": {
+          "starts_per_second": 450.69,
+          "start_lag_p95_ms": 11.617,
+          "start_lag_max_ms": 18.477,
+          "late_by_slot": 76,
+          "scheduled_to_end_p95_ms": 20.502,
+          "start_delay": {
+            "all": {
+              "requests": 256,
+              "overlaps_previous": 89,
+              "delay_ns": 732619929,
+              "before_previous_ns": 108973933,
+              "in_flight_ns": 507773005,
+              "after_previous_ns": 115872991
+            },
+            "late_by_slot": {
+              "requests": 76,
+              "overlaps_previous": 72,
+              "delay_ns": 615210997,
+              "before_previous_ns": 108973933,
+              "in_flight_ns": 488154267,
+              "after_previous_ns": 18082797
+            }
+          }
+        },
+        "upstream_connections": 272,
+        "upstream_requests": 272,
+        "downstream_connections": 272,
+        "downstream_requests": 272,
+        "workers": 2
+      },
+      {
+        "build": "diagnostic",
+        "observation": "joined",
+        "workers_total_us": 430088,
+        "cgroup_usage_us": 441284,
+        "p95_ms": 6.818,
+        "cpu_throttling": {
+          "nr_periods": 7,
+          "nr_throttled": 0,
+          "throttled_usec": 0
+        },
+        "requests_per_second": 447.56,
+        "schedule": {
+          "starts_per_second": 454.5,
+          "start_lag_p95_ms": 1.744,
+          "start_lag_max_ms": 6.611,
+          "late_by_slot": 7,
+          "scheduled_to_end_p95_ms": 7.862,
+          "start_delay": {
+            "all": {
+              "requests": 256,
+              "overlaps_previous": 11,
+              "delay_ns": 186786017,
+              "before_previous_ns": 1159585,
+              "in_flight_ns": 29715753,
+              "after_previous_ns": 155910679
+            },
+            "late_by_slot": {
+              "requests": 7,
+              "overlaps_previous": 7,
+              "delay_ns": 29403976,
+              "before_previous_ns": 1159585,
+              "in_flight_ns": 28209224,
+              "after_previous_ns": 35167
+            }
+          }
+        },
+        "upstream_connections": 272,
+        "upstream_requests": 272,
+        "downstream_connections": 272,
+        "downstream_requests": 272,
+        "completion": {
+          "post_receipt_p95_us": 292,
+          "all": {
+            "streams": 272,
+            "upstream_complete_first": 272,
+            "release_source": {
+              "tick": 12,
+              "queue": 260
+            },
+            "by_source": {
+              "queue": {
+                "streams": 260,
+                "approval_wait_us": 20717,
+                "post_receipt_us": 33822,
+                "through_enqueue_us": 1077,
+                "delivery_us": 18237,
+                "callback_us": 1403
+              },
+              "tick": {
+                "streams": 12,
+                "approval_wait_us": 735,
+                "post_receipt_us": 1375
+              }
+            },
+            "post_receipt": {
+              "sum_us": 35197,
+              "p95_us": 292
+            },
+            "response_evaluate": {
+              "sum_us": 2784,
+              "p95_us": 14
+            },
+            "approval_wait": {
+              "sum_us": 21452,
+              "p95_us": 242
+            }
+          },
+          "at_or_above_post_receipt_p95": {
+            "streams": 15,
+            "upstream_complete_first": 15,
+            "release_source": {
+              "tick": 0,
+              "queue": 15
+            },
+            "by_source": {
+              "queue": {
+                "streams": 15,
+                "approval_wait_us": 6454,
+                "post_receipt_us": 7374,
+                "through_enqueue_us": 73,
+                "delivery_us": 6288,
+                "callback_us": 93
+              },
+              "tick": {
+                "streams": 0,
+                "approval_wait_us": 0,
+                "post_receipt_us": 0
+              }
+            },
+            "post_receipt": {
+              "sum_us": 7374,
+              "p95_us": 928
+            },
+            "response_evaluate": {
+              "sum_us": 175,
+              "p95_us": 15
+            },
+            "approval_wait": {
+              "sum_us": 6454,
+              "p95_us": 881
+            }
+          }
+        },
+        "workers": 1
+      },
+      {
+        "build": "retained",
+        "observation": "off",
+        "workers_total_us": 429303,
+        "cgroup_usage_us": 440768,
+        "p95_ms": 8.023,
+        "cpu_throttling": {
+          "nr_periods": 7,
+          "nr_throttled": 0,
+          "throttled_usec": 0
+        },
+        "requests_per_second": 447.67,
+        "schedule": {
+          "starts_per_second": 449.76,
+          "start_lag_p95_ms": 1.772,
+          "start_lag_max_ms": 4.179,
+          "late_by_slot": 4,
+          "scheduled_to_end_p95_ms": 9.135,
+          "start_delay": {
+            "all": {
+              "requests": 256,
+              "overlaps_previous": 18,
+              "delay_ns": 178674563,
+              "before_previous_ns": 0,
+              "in_flight_ns": 18939584,
+              "after_previous_ns": 159734979
+            },
+            "late_by_slot": {
+              "requests": 4,
+              "overlaps_previous": 2,
+              "delay_ns": 11845463,
+              "before_previous_ns": 0,
+              "in_flight_ns": 6945752,
+              "after_previous_ns": 4899711
+            }
+          }
+        },
+        "upstream_connections": 272,
+        "upstream_requests": 272,
+        "downstream_connections": 272,
+        "downstream_requests": 272,
+        "workers": 1
+      },
+      {
+        "build": "diagnostic",
+        "observation": "joined",
+        "workers_total_us": 452159,
+        "cgroup_usage_us": 462926,
+        "p95_ms": 6.8,
+        "cpu_throttling": {
+          "nr_periods": 7,
+          "nr_throttled": 0,
+          "throttled_usec": 0
+        },
+        "requests_per_second": 447.98,
+        "schedule": {
+          "starts_per_second": 449.84,
+          "start_lag_p95_ms": 1.636,
+          "start_lag_max_ms": 3.27,
+          "late_by_slot": 1,
+          "scheduled_to_end_p95_ms": 7.748,
+          "start_delay": {
+            "all": {
+              "requests": 256,
+              "overlaps_previous": 5,
+              "delay_ns": 173536438,
+              "before_previous_ns": 0,
+              "in_flight_ns": 4382769,
+              "after_previous_ns": 169153669
+            },
+            "late_by_slot": {
+              "requests": 1,
+              "overlaps_previous": 0,
+              "delay_ns": 3270362,
+              "before_previous_ns": 0,
+              "in_flight_ns": 0,
+              "after_previous_ns": 3270362
+            }
+          }
+        },
+        "upstream_connections": 272,
+        "upstream_requests": 272,
+        "downstream_connections": 272,
+        "downstream_requests": 272,
+        "completion": {
+          "post_receipt_p95_us": 166,
+          "all": {
+            "streams": 272,
+            "upstream_complete_first": 272,
+            "release_source": {
+              "tick": 8,
+              "queue": 264
+            },
+            "by_source": {
+              "queue": {
+                "streams": 264,
+                "approval_wait_us": 17440,
+                "post_receipt_us": 31098,
+                "through_enqueue_us": 1115,
+                "delivery_us": 14847,
+                "callback_us": 1478
+              },
+              "tick": {
+                "streams": 8,
+                "approval_wait_us": 363,
+                "post_receipt_us": 779
+              }
+            },
+            "post_receipt": {
+              "sum_us": 31877,
+              "p95_us": 166
+            },
+            "response_evaluate": {
+              "sum_us": 2809,
+              "p95_us": 14
+            },
+            "approval_wait": {
+              "sum_us": 17803,
+              "p95_us": 105
+            }
+          },
+          "at_or_above_post_receipt_p95": {
+            "streams": 15,
+            "upstream_complete_first": 15,
+            "release_source": {
+              "tick": 0,
+              "queue": 15
+            },
+            "by_source": {
+              "queue": {
+                "streams": 15,
+                "approval_wait_us": 4467,
+                "post_receipt_us": 5722,
+                "through_enqueue_us": 78,
+                "delivery_us": 4301,
+                "callback_us": 88
+              },
+              "tick": {
+                "streams": 0,
+                "approval_wait_us": 0,
+                "post_receipt_us": 0
+              }
+            },
+            "post_receipt": {
+              "sum_us": 5722,
+              "p95_us": 915
+            },
+            "response_evaluate": {
+              "sum_us": 216,
+              "p95_us": 14
+            },
+            "approval_wait": {
+              "sum_us": 4467,
+              "p95_us": 859
+            }
+          }
+        },
+        "workers": 2
+      }
+    ],
+    [
+      {
+        "build": "diagnostic",
+        "observation": "joined",
+        "workers_total_us": 429338,
+        "cgroup_usage_us": 440512,
+        "p95_ms": 7.593,
+        "cpu_throttling": {
+          "nr_periods": 7,
+          "nr_throttled": 0,
+          "throttled_usec": 0
+        },
+        "requests_per_second": 448.11,
+        "schedule": {
+          "starts_per_second": 450.01,
+          "start_lag_p95_ms": 1.77,
+          "start_lag_max_ms": 2.851,
+          "late_by_slot": 1,
+          "scheduled_to_end_p95_ms": 8.734,
+          "start_delay": {
+            "all": {
+              "requests": 256,
+              "overlaps_previous": 13,
+              "delay_ns": 181167148,
+              "before_previous_ns": 0,
+              "in_flight_ns": 11833769,
+              "after_previous_ns": 169333379
+            },
+            "late_by_slot": {
+              "requests": 1,
+              "overlaps_previous": 1,
+              "delay_ns": 2851389,
+              "before_previous_ns": 0,
+              "in_flight_ns": 2836806,
+              "after_previous_ns": 14583
+            }
+          }
+        },
+        "upstream_connections": 272,
+        "upstream_requests": 272,
+        "downstream_connections": 272,
+        "downstream_requests": 272,
+        "completion": {
+          "post_receipt_p95_us": 344,
+          "all": {
+            "streams": 272,
+            "upstream_complete_first": 272,
+            "release_source": {
+              "tick": 12,
+              "queue": 260
+            },
+            "by_source": {
+              "queue": {
+                "streams": 260,
+                "approval_wait_us": 24698,
+                "post_receipt_us": 37758,
+                "through_enqueue_us": 1068,
+                "delivery_us": 22270,
+                "callback_us": 1360
+              },
+              "tick": {
+                "streams": 12,
+                "approval_wait_us": 927,
+                "post_receipt_us": 1480
+              }
+            },
+            "post_receipt": {
+              "sum_us": 39238,
+              "p95_us": 344
+            },
+            "response_evaluate": {
+              "sum_us": 2674,
+              "p95_us": 14
+            },
+            "approval_wait": {
+              "sum_us": 25625,
+              "p95_us": 287
+            }
+          },
+          "at_or_above_post_receipt_p95": {
+            "streams": 15,
+            "upstream_complete_first": 15,
+            "release_source": {
+              "tick": 0,
+              "queue": 15
+            },
+            "by_source": {
+              "queue": {
+                "streams": 15,
+                "approval_wait_us": 8568,
+                "post_receipt_us": 9419,
+                "through_enqueue_us": 66,
+                "delivery_us": 8403,
+                "callback_us": 99
+              },
+              "tick": {
+                "streams": 0,
+                "approval_wait_us": 0,
+                "post_receipt_us": 0
+              }
+            },
+            "post_receipt": {
+              "sum_us": 9419,
+              "p95_us": 936
+            },
+            "response_evaluate": {
+              "sum_us": 166,
+              "p95_us": 14
+            },
+            "approval_wait": {
+              "sum_us": 8568,
+              "p95_us": 859
+            }
+          }
+        },
+        "workers": 1
+      },
+      {
+        "build": "diagnostic",
+        "observation": "joined",
+        "workers_total_us": 457377,
+        "cgroup_usage_us": 468068,
+        "p95_ms": 7.294,
+        "cpu_throttling": {
+          "nr_periods": 7,
+          "nr_throttled": 0,
+          "throttled_usec": 0
+        },
+        "requests_per_second": 444.51,
+        "schedule": {
+          "starts_per_second": 448.21,
+          "start_lag_p95_ms": 1.76,
+          "start_lag_max_ms": 2.801,
+          "late_by_slot": 3,
+          "scheduled_to_end_p95_ms": 8.37,
+          "start_delay": {
+            "all": {
+              "requests": 256,
+              "overlaps_previous": 9,
+              "delay_ns": 174847180,
+              "before_previous_ns": 0,
+              "in_flight_ns": 9093631,
+              "after_previous_ns": 165753549
+            },
+            "late_by_slot": {
+              "requests": 3,
+              "overlaps_previous": 1,
+              "delay_ns": 7647086,
+              "before_previous_ns": 0,
+              "in_flight_ns": 2590945,
+              "after_previous_ns": 5056141
+            }
+          }
+        },
+        "upstream_connections": 272,
+        "upstream_requests": 272,
+        "downstream_connections": 272,
+        "downstream_requests": 272,
+        "completion": {
+          "post_receipt_p95_us": 183,
+          "all": {
+            "streams": 272,
+            "upstream_complete_first": 272,
+            "release_source": {
+              "tick": 8,
+              "queue": 264
+            },
+            "by_source": {
+              "queue": {
+                "streams": 264,
+                "approval_wait_us": 17020,
+                "post_receipt_us": 30608,
+                "through_enqueue_us": 1135,
+                "delivery_us": 14456,
+                "callback_us": 1429
+              },
+              "tick": {
+                "streams": 8,
+                "approval_wait_us": 398,
+                "post_receipt_us": 838
+              }
+            },
+            "post_receipt": {
+              "sum_us": 31446,
+              "p95_us": 183
+            },
+            "response_evaluate": {
+              "sum_us": 2712,
+              "p95_us": 14
+            },
+            "approval_wait": {
+              "sum_us": 17418,
+              "p95_us": 115
+            }
+          },
+          "at_or_above_post_receipt_p95": {
+            "streams": 15,
+            "upstream_complete_first": 15,
+            "release_source": {
+              "tick": 0,
+              "queue": 15
+            },
+            "by_source": {
+              "queue": {
+                "streams": 15,
+                "approval_wait_us": 3538,
+                "post_receipt_us": 4492,
+                "through_enqueue_us": 70,
+                "delivery_us": 3364,
+                "callback_us": 104
+              },
+              "tick": {
+                "streams": 0,
+                "approval_wait_us": 0,
+                "post_receipt_us": 0
+              }
+            },
+            "post_receipt": {
+              "sum_us": 4492,
+              "p95_us": 379
+            },
+            "response_evaluate": {
+              "sum_us": 164,
+              "p95_us": 17
+            },
+            "approval_wait": {
+              "sum_us": 3538,
+              "p95_us": 319
+            }
+          }
+        },
+        "workers": 2
+      },
+      {
+        "build": "retained",
+        "observation": "off",
+        "workers_total_us": 438025,
+        "cgroup_usage_us": 448685,
+        "p95_ms": 6.996,
+        "cpu_throttling": {
+          "nr_periods": 7,
+          "nr_throttled": 0,
+          "throttled_usec": 0
+        },
+        "requests_per_second": 447.88,
+        "schedule": {
+          "starts_per_second": 449.61,
+          "start_lag_p95_ms": 1.894,
+          "start_lag_max_ms": 3.033,
+          "late_by_slot": 3,
+          "scheduled_to_end_p95_ms": 8.038,
+          "start_delay": {
+            "all": {
+              "requests": 256,
+              "overlaps_previous": 8,
+              "delay_ns": 176065730,
+              "before_previous_ns": 0,
+              "in_flight_ns": 11880810,
+              "after_previous_ns": 164184920
+            },
+            "late_by_slot": {
+              "requests": 3,
+              "overlaps_previous": 3,
+              "delay_ns": 8445446,
+              "before_previous_ns": 0,
+              "in_flight_ns": 8422321,
+              "after_previous_ns": 23125
+            }
+          }
+        },
+        "upstream_connections": 272,
+        "upstream_requests": 272,
+        "downstream_connections": 272,
+        "downstream_requests": 272,
+        "workers": 2
+      },
+      {
+        "build": "retained",
+        "observation": "off",
+        "workers_total_us": 430602,
+        "cgroup_usage_us": 441772,
+        "p95_ms": 6.87,
+        "cpu_throttling": {
+          "nr_periods": 7,
+          "nr_throttled": 0,
+          "throttled_usec": 0
+        },
+        "requests_per_second": 445.9,
+        "schedule": {
+          "starts_per_second": 450.35,
+          "start_lag_p95_ms": 1.563,
+          "start_lag_max_ms": 2.655,
+          "late_by_slot": 1,
+          "scheduled_to_end_p95_ms": 7.738,
+          "start_delay": {
+            "all": {
+              "requests": 256,
+              "overlaps_previous": 5,
+              "delay_ns": 179044559,
+              "before_previous_ns": 0,
+              "in_flight_ns": 7531503,
+              "after_previous_ns": 171513056
+            },
+            "late_by_slot": {
+              "requests": 1,
+              "overlaps_previous": 1,
+              "delay_ns": 2654945,
+              "before_previous_ns": 0,
+              "in_flight_ns": 2648778,
+              "after_previous_ns": 6167
+            }
+          }
+        },
+        "upstream_connections": 272,
+        "upstream_requests": 272,
+        "downstream_connections": 272,
+        "downstream_requests": 272,
+        "workers": 1
+      }
+    ],
+    [
+      {
+        "build": "diagnostic",
+        "observation": "joined",
+        "workers_total_us": 453162,
+        "cgroup_usage_us": 463743,
+        "p95_ms": 7.335,
+        "cpu_throttling": {
+          "nr_periods": 7,
+          "nr_throttled": 0,
+          "throttled_usec": 0
+        },
+        "requests_per_second": 448.33,
+        "schedule": {
+          "starts_per_second": 450.31,
+          "start_lag_p95_ms": 1.844,
+          "start_lag_max_ms": 3.071,
+          "late_by_slot": 4,
+          "scheduled_to_end_p95_ms": 8.282,
+          "start_delay": {
+            "all": {
+              "requests": 256,
+              "overlaps_previous": 7,
+              "delay_ns": 174331142,
+              "before_previous_ns": 0,
+              "in_flight_ns": 10139003,
+              "after_previous_ns": 164192139
+            },
+            "late_by_slot": {
+              "requests": 4,
+              "overlaps_previous": 1,
+              "delay_ns": 10411655,
+              "before_previous_ns": 0,
+              "in_flight_ns": 2741695,
+              "after_previous_ns": 7669960
+            }
+          }
+        },
+        "upstream_connections": 272,
+        "upstream_requests": 272,
+        "downstream_connections": 272,
+        "downstream_requests": 272,
+        "completion": {
+          "post_receipt_p95_us": 192,
+          "all": {
+            "streams": 272,
+            "upstream_complete_first": 272,
+            "release_source": {
+              "tick": 9,
+              "queue": 263
+            },
+            "by_source": {
+              "queue": {
+                "streams": 263,
+                "approval_wait_us": 18418,
+                "post_receipt_us": 31772,
+                "through_enqueue_us": 1184,
+                "delivery_us": 15806,
+                "callback_us": 1428
+              },
+              "tick": {
+                "streams": 9,
+                "approval_wait_us": 864,
+                "post_receipt_us": 1302
+              }
+            },
+            "post_receipt": {
+              "sum_us": 33074,
+              "p95_us": 192
+            },
+            "response_evaluate": {
+              "sum_us": 2800,
+              "p95_us": 15
+            },
+            "approval_wait": {
+              "sum_us": 19282,
+              "p95_us": 129
+            }
+          },
+          "at_or_above_post_receipt_p95": {
+            "streams": 15,
+            "upstream_complete_first": 15,
+            "release_source": {
+              "tick": 1,
+              "queue": 14
+            },
+            "by_source": {
+              "queue": {
+                "streams": 14,
+                "approval_wait_us": 5355,
+                "post_receipt_us": 6167,
+                "through_enqueue_us": 112,
+                "delivery_us": 5120,
+                "callback_us": 123
+              },
+              "tick": {
+                "streams": 1,
+                "approval_wait_us": 501,
+                "post_receipt_us": 551
+              }
+            },
+            "post_receipt": {
+              "sum_us": 6718,
+              "p95_us": 925
+            },
+            "response_evaluate": {
+              "sum_us": 163,
+              "p95_us": 15
+            },
+            "approval_wait": {
+              "sum_us": 5856,
+              "p95_us": 880
+            }
+          }
+        },
+        "workers": 2
+      },
+      {
+        "build": "retained",
+        "observation": "off",
+        "workers_total_us": 456201,
+        "cgroup_usage_us": 467423,
+        "p95_ms": 8.806,
+        "cpu_throttling": {
+          "nr_periods": 7,
+          "nr_throttled": 0,
+          "throttled_usec": 0
+        },
+        "requests_per_second": 447.64,
+        "schedule": {
+          "starts_per_second": 472.64,
+          "start_lag_p95_ms": 21.709,
+          "start_lag_max_ms": 27.726,
+          "late_by_slot": 67,
+          "scheduled_to_end_p95_ms": 29.678,
+          "start_delay": {
+            "all": {
+              "requests": 256,
+              "overlaps_previous": 82,
+              "delay_ns": 1027569977,
+              "before_previous_ns": 469500746,
+              "in_flight_ns": 442404750,
+              "after_previous_ns": 115664481
+            },
+            "late_by_slot": {
+              "requests": 67,
+              "overlaps_previous": 66,
+              "delay_ns": 905810477,
+              "before_previous_ns": 469500746,
+              "in_flight_ns": 428515033,
+              "after_previous_ns": 7794698
+            }
+          }
+        },
+        "upstream_connections": 272,
+        "upstream_requests": 272,
+        "downstream_connections": 272,
+        "downstream_requests": 272,
+        "workers": 1
+      },
+      {
+        "build": "diagnostic",
+        "observation": "joined",
+        "workers_total_us": 436865,
+        "cgroup_usage_us": 447951,
+        "p95_ms": 8.375,
+        "cpu_throttling": {
+          "nr_periods": 7,
+          "nr_throttled": 0,
+          "throttled_usec": 0
+        },
+        "requests_per_second": 448.19,
+        "schedule": {
+          "starts_per_second": 449.77,
+          "start_lag_p95_ms": 1.58,
+          "start_lag_max_ms": 4.627,
+          "late_by_slot": 7,
+          "scheduled_to_end_p95_ms": 9.932,
+          "start_delay": {
+            "all": {
+              "requests": 256,
+              "overlaps_previous": 21,
+              "delay_ns": 184157301,
+              "before_previous_ns": 0,
+              "in_flight_ns": 36606531,
+              "after_previous_ns": 147550770
+            },
+            "late_by_slot": {
+              "requests": 7,
+              "overlaps_previous": 7,
+              "delay_ns": 23513737,
+              "before_previous_ns": 0,
+              "in_flight_ns": 23470321,
+              "after_previous_ns": 43416
+            }
+          }
+        },
+        "upstream_connections": 272,
+        "upstream_requests": 272,
+        "downstream_connections": 272,
+        "downstream_requests": 272,
+        "completion": {
+          "post_receipt_p95_us": 368,
+          "all": {
+            "streams": 272,
+            "upstream_complete_first": 272,
+            "release_source": {
+              "tick": 8,
+              "queue": 264
+            },
+            "by_source": {
+              "queue": {
+                "streams": 264,
+                "approval_wait_us": 26373,
+                "post_receipt_us": 40094,
+                "through_enqueue_us": 1139,
+                "delivery_us": 23807,
+                "callback_us": 1427
+              },
+              "tick": {
+                "streams": 8,
+                "approval_wait_us": 341,
+                "post_receipt_us": 706
+              }
+            },
+            "post_receipt": {
+              "sum_us": 40800,
+              "p95_us": 368
+            },
+            "response_evaluate": {
+              "sum_us": 2849,
+              "p95_us": 15
+            },
+            "approval_wait": {
+              "sum_us": 26714,
+              "p95_us": 308
+            }
+          },
+          "at_or_above_post_receipt_p95": {
+            "streams": 15,
+            "upstream_complete_first": 15,
+            "release_source": {
+              "tick": 0,
+              "queue": 15
+            },
+            "by_source": {
+              "queue": {
+                "streams": 15,
+                "approval_wait_us": 10491,
+                "post_receipt_us": 11529,
+                "through_enqueue_us": 66,
+                "delivery_us": 10332,
+                "callback_us": 93
+              },
+              "tick": {
+                "streams": 0,
+                "approval_wait_us": 0,
+                "post_receipt_us": 0
+              }
+            },
+            "post_receipt": {
+              "sum_us": 11529,
+              "p95_us": 1054
+            },
+            "response_evaluate": {
+              "sum_us": 175,
+              "p95_us": 15
+            },
+            "approval_wait": {
+              "sum_us": 10491,
+              "p95_us": 967
+            }
+          }
+        },
+        "workers": 1
+      },
+      {
+        "build": "retained",
+        "observation": "off",
+        "workers_total_us": 469402,
+        "cgroup_usage_us": 480811,
+        "p95_ms": 8.015,
+        "cpu_throttling": {
+          "nr_periods": 7,
+          "nr_throttled": 0,
+          "throttled_usec": 0
+        },
+        "requests_per_second": 447.2,
+        "schedule": {
+          "starts_per_second": 449.68,
+          "start_lag_p95_ms": 2.09,
+          "start_lag_max_ms": 4.727,
+          "late_by_slot": 11,
+          "scheduled_to_end_p95_ms": 9.414,
+          "start_delay": {
+            "all": {
+              "requests": 256,
+              "overlaps_previous": 17,
+              "delay_ns": 203311466,
+              "before_previous_ns": 0,
+              "in_flight_ns": 24098869,
+              "after_previous_ns": 179212597
+            },
+            "late_by_slot": {
+              "requests": 11,
+              "overlaps_previous": 4,
+              "delay_ns": 35783950,
+              "before_previous_ns": 0,
+              "in_flight_ns": 14160488,
+              "after_previous_ns": 21623462
+            }
+          }
+        },
+        "upstream_connections": 272,
+        "upstream_requests": 272,
+        "downstream_connections": 272,
+        "downstream_requests": 272,
+        "workers": 2
+      }
+    ]
+  ]
+}

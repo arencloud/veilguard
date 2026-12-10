@@ -4,6 +4,13 @@ Release history and development changes. Dates use ISO 8601.
 
 ## Unreleased · Phase 2
 
+- Measured queue delivery at 450 requests/s. Both worker counts sustained
+  the schedule in six of eight diagnostic rounds. Mean delivery on slow
+  queue-released responses was 495.7 µs with one worker and 338.7 µs with
+  two. All 8,192 timed exchanges passed. The local TLS fixtures now tolerate
+  five minutes of clock skew within their 24-hour validity window.
+  [Matched worker comparison](docs/src/phase2-queue-workers.md#results-at-450-requestss)
+
 - Compared queue delivery with one and two Envoy workers under the same
   one-CPU quota. Two workers had shorter mean delivery in the post-receipt
   tail in 15 of 16 rounds. No worker-count pair met the 550 requests/s
