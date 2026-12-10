@@ -4,6 +4,12 @@ Release history and development changes. Dates use ISO 8601.
 
 ## Unreleased · Phase 2
 
+- Added an opt-in single-pass request-header check. On local Envoy, overlapping
+  failures preserved the scope, peer-policy and representation denial order.
+  The trial saved 11.843 ms of worker CPU per batch against the paired control
+  mean and met the +2 ms p95 target in one of eight rounds.
+  [Results and reproduction](docs/src/phase2-single-pass.md)
+
 - Added an opt-in trial that reads the request method and path from the
   existing header snapshot. Both builds passed all 21 route admission cases.
   Header and identity reads fell from 12 to 8 per protected exchange.

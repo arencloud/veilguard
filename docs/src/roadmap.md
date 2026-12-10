@@ -292,8 +292,14 @@ Reusing the request-header map for method and path reduced header and identity
 reads from 12 to 8 per exchange. The trial added 3.741 ms at p95, meeting
 the +2 ms target in 2/8 rounds. Worker CPU increased by 6.346 ms per batch
 against the paired control mean. Keep snapshot admission experimental.
-Next, trial a single pass over scope and representation fields and verify
-the existing denial order. [Snapshot admission results](phase2-scope-snapshot.md)
+[Snapshot admission results](phase2-scope-snapshot.md)
+
+Checking scope and representation in one pass preserved the wire denial
+order. It saved a median 11.843 ms of worker CPU per batch against the
+two-pass control mean. The median absolute gap between those controls was
+17.216 ms. Single pass met the +2 ms target in 1/8 rounds. Keep the trial
+experimental. Next, time the guest header checks at several field counts.
+[Single-pass admission results](phase2-single-pass.md)
 
 **Depends on:** proven callback, blocking, and memory semantics.
 

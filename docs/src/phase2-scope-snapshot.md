@@ -29,10 +29,9 @@ bytes and full mutual-TLS handshakes. Each enforcing profile emitted 2,176
 success events per direction including warmups.
 
 The trial visits the captured fields once for scope and again for
-representation checks. A follow-up can combine those two passes, preserve
-the existing denial order, and measure worker CPU and p95 against this
-two-pass implementation. The whole-worker timings here cannot assign the
-extra CPU to a particular loop.
+representation checks. The follow-up combined those visits and measured
+worker CPU and p95 against the two-pass build.
+[Checking request headers in one pass](phase2-single-pass.md)
 
 ## Which requests use the snapshot?
 
