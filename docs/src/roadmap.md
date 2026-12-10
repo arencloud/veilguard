@@ -285,10 +285,15 @@ rounds. Both missed in the other nine. The median absolute paired gap was
 [Retained-build repeatability](phase2-repeatability.md)
 
 Fat LTO added +5.609 ms at client p95 and met the target in 1/8 rounds.
-Each repeated thin control also passed once. Keep thin LTO. Next, trial
-reading method and path from the existing request-header snapshot on
-protected requests and verify scope and denial parity.
+Each repeated thin control also passed once. Keep thin LTO.
 [Thin and fat Rust link-time optimization](phase2-lto.md)
+
+Reusing the request-header map for method and path reduced header and identity
+reads from 12 to 8 per exchange. The trial added 3.741 ms at p95, meeting
+the +2 ms target in 2/8 rounds. Worker CPU increased by 6.346 ms per batch
+against the paired control mean. Keep snapshot admission experimental.
+Next, trial a single pass over scope and representation fields and verify
+the existing denial order. [Snapshot admission results](phase2-scope-snapshot.md)
 
 **Depends on:** proven callback, blocking, and memory semantics.
 

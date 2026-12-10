@@ -27,11 +27,9 @@ All **8,192 timed exchanges** passed the byte checks and completed a full
 TLS 1.3 handshake. Including warmup, each enforcing profile produced
 exactly **2,176 success events per direction**.
 
-The next trial will use the existing request-header snapshot to read the
-method and path when the filter already needs that snapshot for representation
-checks. Verify route admission, request-only and response-only policies, and
-denials before comparing host calls and end-to-end latency.
-[Earlier header-read measurements](phase2-hostcalls.md)
+The follow-up reused the request-header snapshot for method and path checks.
+It measured host calls and compared latency with two ordinary controls.
+[Route admission from a header snapshot](phase2-scope-snapshot.md)
 
 ## What changed in the module?
 

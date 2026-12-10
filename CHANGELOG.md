@@ -4,6 +4,12 @@ Release history and development changes. Dates use ISO 8601.
 
 ## Unreleased · Phase 2
 
+- Added an opt-in trial that reads the request method and path from the
+  existing header snapshot. Both builds passed all 21 route admission cases.
+  Header and identity reads fell from 12 to 8 per protected exchange.
+  The trial met the +2 ms p95 target in two of eight rounds.
+  [Results and reproduction](docs/src/phase2-scope-snapshot.md)
+
 - Compared thin and fat link-time optimization on the retained Rust/Wasm
   filter. Both builds passed the wire checks. Fat added 5.609 ms at p95 over
   the router and met the +2 ms target in one of eight rounds, as did each thin
