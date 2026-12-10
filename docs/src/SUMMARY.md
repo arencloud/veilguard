@@ -47,6 +47,7 @@
   - [Route admission from a header snapshot](phase2-scope-snapshot.md)
   - [Checking request headers in one pass](phase2-single-pass.md)
   - [Timing request-header scans at three widths](phase2-header-timing.md)
+  - [Reading the request-header map from Envoy](phase2-request-map-timing.md)
   - [Allocations when decoding JSON strings](phase2-policy-allocations.md)
   - [CPU cost of two minimal Wasm filters](phase2-dispatch.md)
   - [Calls from Wasm into Envoy](phase2-hostcalls.md)

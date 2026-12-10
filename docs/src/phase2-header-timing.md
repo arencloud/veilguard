@@ -26,10 +26,10 @@ not sum to the median total.
 That difference is large enough to change the apparent ranking.
 
 The Phase 2 client p95 gate remains open. This experiment measured the Rust
-loops after the SDK had produced an owned map. The next measurement will
-time the request-header map read itself at the same three widths, including
-the SDK's decoding and allocation. The [previous trial](phase2-single-pass.md)
-contains the end-to-end measurements for the uninstrumented builds.
+loops after the SDK had produced an owned map. A follow-up measured the cost
+of obtaining that map at the same widths, alongside both scans.
+[Request-map read timings](phase2-request-map-timing.md) ·
+[End-to-end measurements for the uninstrumented builds](phase2-single-pass.md)
 
 ## What did the timer include?
 

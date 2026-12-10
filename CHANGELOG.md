@@ -4,6 +4,11 @@ Release history and development changes. Dates use ISO 8601.
 
 ## Unreleased · Phase 2
 
+- Timed the SDK request-header map read alongside both admission scans in
+  local Envoy. The read rose from 2.794 µs at 8–9 fields to 5.329 µs at
+  40–41 fields and exceeded the combined scans in all 18 runs.
+  [Results and reproduction](docs/src/phase2-request-map-timing.md)
+
 - Measured the Rust request-header checks across three map widths in local
   Envoy. With 40–41 fields, two passes took 0.792 µs per snapshot and one
   pass took 0.799 µs after clock correction. Single pass stays experimental.

@@ -302,9 +302,13 @@ experimental. [Single-pass admission results](phase2-single-pass.md)
 
 At 40–41 fields the guest scans took 0.792 µs for two passes and 0.799 µs
 for a single pass after clock correction. Single pass was faster in 2/6
-paired rounds. Next, measure the request-header map read, including SDK
-decoding and allocation, at the same three widths.
-[Header scan timing and clock calibration](phase2-header-timing.md)
+paired rounds. [Header scan timing and clock calibration](phase2-header-timing.md)
+
+The SDK request-map read took 2.794 µs at 8–9 fields and 5.329 µs at
+40–41 fields. It took longer than both Rust scans combined in all 18 runs.
+Next, hold field count fixed and vary synthetic value length to measure the
+cost of carrying more bytes. The client p95 gate remains open.
+[Request-map read timings](phase2-request-map-timing.md)
 
 **Depends on:** proven callback, blocking, and memory semantics.
 
