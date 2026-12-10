@@ -365,18 +365,22 @@ def client_queue_cohort(groups, count):
     }
 
 
-def summarize_client_queue(record):
-    periods = (100000, 10000)
-    profiles = ("router", "retained", "diagnostic_control", "joined")
-    expected = {(period, profile) for period in periods for profile in profiles}
+def client_profile_rounds(record, profiles):
+    expected = {(period, profile) for period in (100000, 10000) for profile in profiles}
     rounds = []
     for block in record["rounds"]:
         runs = {(run["cpu_period_us"], run["profile"]): run for run in block}
         if len(block) != len(expected) or runs.keys() != expected:
-            raise ValueError("Incomplete client queue comparison")
+            raise ValueError("Incomplete client timing comparison")
         rounds.append(runs)
     if len(rounds) != 8:
-        raise ValueError("Expected eight client queue rounds")
+        raise ValueError("Expected eight client timing rounds")
+    return rounds
+
+
+def summarize_client_queue(record):
+    periods = (100000, 10000)
+    rounds = client_profile_rounds(record, ("router", "retained", "diagnostic_control", "joined"))
     timed = record["timed_per_proxy"]
     split = timed * 95 // 100
     result = {}
@@ -400,6 +404,45 @@ def summarize_client_queue(record):
             "slow_client": client_queue_cohort([o["slow_client"] for o in observers], timed - split),
             "other_clients": client_queue_cohort([o["other_clients"] for o in observers], split),
         }
+    return result
+
+
+def summarize_post_tls(record):
+    rounds = client_profile_rounds(record, ("router", "retained", "router_timed", "retained_timed"))
+    timed = record["timed_per_proxy"]
+    split = timed * 95 // 100
+    fields = ("tcp", "tls", "request_write", "wait_for_headers", "read_and_close")
+    result = {}
+    for period in (100000, 10000):
+        def deltas(left, right):
+            return [round(r[period, left]["p95_ms"] - r[period, right]["p95_ms"], 3) for r in rounds]
+
+        added = deltas("retained", "router")
+        stats = {"added_p95_ms": added, "median_added_p95_ms": median(added),
+                 "within_target": sum(d <= record["target_added_p95_ms"] for d in added),
+                 "median_probe_p95_delta_ms": {p: median(deltas(p + "_timed", p)) for p in ("router", "retained")}}
+        for group, n in (("slow_client", timed - split), ("other_clients", split)):
+            by_profile = {}
+            for profile in ("router", "retained"):
+                samples = [r[period, profile + "_timed"]["observation"][group] for r in rounds]
+                for row in samples:
+                    values = [row[f + "_ns"] for f in fields]
+                    if row["exchanges"] != n or min(values) < 0 or sum(values) != row["total_ns"]:
+                        raise ValueError("Client phase durations or counts do not reconcile")
+                by_profile[profile] = samples
+            group_stats = {}
+            for f in (*fields, "total"):
+                key = f + "_ns"
+                diffs = [(b[key] - a[key]) / (n * 1e6)
+                         for a, b in zip(by_profile["router"], by_profile["retained"])]
+                group_stats[f] = {
+                    profile + "_mean_ms": round(sum(r[key] for r in rows) / (n * len(rows) * 1e6), 4)
+                    for profile, rows in by_profile.items()
+                }
+                group_stats[f].update(median_paired_mean_delta_ms=round(median(diffs), 4),
+                                      higher_on_retained=sum(d > 0 for d in diffs))
+            stats[group] = group_stats
+        result[period] = stats
     return result
 
 
@@ -488,6 +531,8 @@ def summarize_decoder_timing(record):
 
 
 def summarize(record):
+    if record["format"] == "veilguard.phase2.post-tls/1":
+        return summarize_post_tls(record)
     if record["format"] == "veilguard.phase2.client-queue/1":
         return summarize_client_queue(record)
     if record["format"] == "veilguard.phase2.queue-quota/1":

@@ -186,6 +186,32 @@ class ResponseRelease(unittest.TestCase):
 
 
 class SustainedRelease(unittest.TestCase):
+    def test_post_tls_phases_partition_whole_client_cohorts(self):
+        bench = script("benchmark-client-queue")
+        probe = bench.PostTlsProbe()
+        for i in reversed(range(256)):
+            # The slowest exchanges have long TLS and a *shorter* header wait.
+            secured = 100000 if i < 243 else 200000
+            written = secured + 1000
+            headers = written + (3000 if i < 243 else 2000)
+            probe.rows.append((0, 1000, secured, written, headers, headers + 1000))
+        observed = probe.summarize({"latency_ms": {"p95": 0.105}}, 0)
+        self.assertEqual(observed["slow_client"]["wait_for_headers_ns"], 13 * 2000)
+        self.assertEqual(observed["other_clients"]["tls_ns"], 243 * 99000)
+        profiles = ("router", "retained", "router_timed", "retained_timed")
+        p95 = dict(zip(profiles, (3, 5, 6, 11)))
+        blocks = [[dict(profile=k, cpu_period_us=p, p95_ms=p95[k], observation=observed)
+                   for p, k in bench.round_order(i, profiles)] for i in range(8)]
+        record = {"format": "veilguard.phase2.post-tls/1", "rounds": blocks,
+                  "target_added_p95_ms": 2, "timed_per_proxy": 256}
+        summary = report.summarize(record)[100000]
+        self.assertEqual(summary["within_target"], 8)
+        self.assertEqual(summary["median_probe_p95_delta_ms"], {"router": 3, "retained": 6})
+        self.assertEqual(summary["slow_client"]["wait_for_headers"]["router_mean_ms"], .002)
+        observed["slow_client"]["request_write_ns"] += 1
+        with self.assertRaises(ValueError):
+            report.summarize(record)
+
     def test_client_queue_header_requires_one_reconciled_sample(self):
         bench = script("benchmark-client-queue")
         for fields, expected in [(["8 15 queue 2 10 3"], 10), (["8 20 tick"], None)]:

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Measure fresh client TLS and response queue delivery on the same synthetic exchange."""
+"""Measure fresh client TLS with response queue delivery or client-side HTTP phases."""
 import argparse
 from contextlib import contextmanager
 import hashlib
@@ -20,8 +20,8 @@ PERIODS = (100000, 10000)
 PROFILES = ("router", "retained", "diagnostic_control", "joined")
 
 
-def round_order(index):
-    lanes = [(period, profile) for period in PERIODS for profile in PROFILES]
+def round_order(index, profiles=PROFILES):
+    lanes = [(period, profile) for period in PERIODS for profile in profiles]
     return [lanes[(index + shift) % 8] for shift in (0, 1, 7, 2, 6, 3, 5, 4)]
 
 
@@ -71,30 +71,71 @@ class ClientQueueProbe:
         return [r.total_ns / 1e6 for r in rows]
 
     def summarize(self, sample, _throttled_us):
-        ordered = sorted(self.rows, key=lambda row: row.total_ns)
-        split = len(ordered) * 95 // 100
-        assert len(ordered) == reuse.profile.COUNT
-        assert round(ordered[split - 1].total_ns / 1e6, 3) == sample["latency_ms"]["p95"]
-        queued = sorted(r.delivery_us for r in ordered if r.delivery_us is not None)
+        slow, other = client_groups(self.rows, lambda r: r.total_ns, sample)
+        queued = sorted(r.delivery_us for r in self.rows if r.delivery_us is not None)
         threshold = queued[max(1, len(queued) * 95 // 100) - 1] if queued else None
-        return {"queue_p95_us": threshold, "slow_client": cohort(ordered[split:], threshold),
-                "other_clients": cohort(ordered[:split], threshold)}
+        return {"queue_p95_us": threshold, "slow_client": cohort(slow, threshold),
+                "other_clients": cohort(other, threshold)}
+
+
+PHASES = ("tcp", "tls", "request_write", "wait_for_headers", "read_and_close")
+
+
+def client_groups(rows, duration, sample):
+    ordered = sorted(rows, key=duration)
+    assert len(ordered) == reuse.profile.COUNT
+    split = len(ordered) * 95 // 100
+    assert round(duration(ordered[split - 1]) / 1e6, 3) == sample["latency_ms"]["p95"]
+    return ordered[split:], ordered[:split]
+
+
+def phase_cohort(rows):
+    sums = {field + "_ns": sum(r[i + 1] - r[i] for r in rows) for i, field in enumerate(PHASES)}
+    return {"exchanges": len(rows), "total_ns": sum(r[-1] - r[0] for r in rows), **sums}
+
+
+class PostTlsProbe:
+    def __init__(self):
+        self.rows = []
+
+    def timed_batch(self, port, context, path, payload, expected, count):
+        rows = []
+        for _ in range(count):
+            tail.client_exchange(port, context, path, payload, expected, http_boundaries=rows)
+        if any(len(r) != 6 or tuple(sorted(r)) != r for r in rows):
+            raise ValueError("Invalid client phase boundaries")
+        self.rows.extend(rows)
+        return [(r[-1] - r[0]) / 1e6 for r in rows]
+
+    def summarize(self, sample, _throttled_us):
+        slow, other = client_groups(self.rows, lambda r: r[-1] - r[0], sample)
+        return {"slow_client": phase_cohort(slow), "other_clients": phase_cohort(other)}
 
 
 @contextmanager
-def observe(_lab, _name):
+def observe_queue(_lab, _name):
     yield ClientQueueProbe()
 
 
-def run(retained, diagnostic):
+@contextmanager
+def observe_http(_lab, _name):
+    yield PostTlsProbe()
+
+
+def run(retained, diagnostic=None, *, post_tls=False):
     if not __debug__:
         raise ValueError("Enable assertions for timing and enforcement checks")
+    if post_tls != (diagnostic is None):
+        raise ValueError("Select either a queue timing module or the post-TLS study")
     root = reuse.host.ROOT
     previous = json.loads((root / "tests/host/queue-quota.json").read_bytes())
-    modules = {"retained": retained, "diagnostic": diagnostic}
+    modules = {"retained": retained}
+    if not post_tls:
+        modules["diagnostic"] = diagnostic
     digests = {name: hashlib.sha256(path.read_bytes()).hexdigest() for name, path in modules.items()}
-    if digests != previous["wasm_sha256"]:
+    if digests != {name: previous["wasm_sha256"][name] for name in modules}:
         raise ValueError("Unexpected Wasm digest")
+    profiles = ("router", "retained", "router_timed", "retained_timed") if post_tls else PROFILES
     header = tail.header_observer({"response": "%FILTER_STATE(wasm.veilguard.bench.response_sample:PLAIN)%"})
     (root / "tmp").mkdir(exist_ok=True)
     rounds = []
@@ -110,17 +151,21 @@ def run(retained, diagnostic):
                     for period in PERIODS:
                         reuse.verify(lab, module, cpu_period_us=period)
                         reuse.verify_body_order(lab, module, cpu_period_us=period)
-                print("Both modules passed enforcement and final-byte checks.", file=sys.stderr, flush=True)
+                print("Enforcement and final-byte checks passed at both periods.", file=sys.stderr, flush=True)
                 continue
             block = []
-            for period, profile in round_order(index):
+            for period, profile in round_order(index, profiles):
                 joined = profile == "joined"
+                observer = observe_queue if joined else None
+                if profile in ("router_timed", "retained_timed"):
+                    observer = observe_http
                 module = diagnostic if profile in ("joined", "diagnostic_control") else retained
                 print(f"Round {index + 1}, {period // 1000} ms, {profile}", file=sys.stderr, flush=True)
                 stats = reuse.worker.measure(
-                    lab, module, "router" if profile == "router" else "retained", False,
+                    lab, module, "router" if profile in ("router", "router_timed") else "retained", False,
                     cpu_period_us=period, throttling=True, collect=reuse.connection_counts,
-                    observer=observe if joined else None, response_observer=header if joined else None,
+                    observer=observer,
+                    response_observer=header if joined else None,
                 )
                 assert all(stats[k] == reuse.profile.WARMUP + reuse.profile.COUNT for k in
                            ("upstream_connections", "upstream_requests", "downstream_connections", "downstream_requests"))
@@ -132,7 +177,8 @@ def run(retained, diagnostic):
         finally:
             lab.close()
     return {
-        "format": "veilguard.phase2.client-queue/1", "synthetic_only": True, "envoy_image": previous["envoy_image"],
+        "format": "veilguard.phase2.post-tls/1" if post_tls else "veilguard.phase2.client-queue/1",
+        "synthetic_only": True, "envoy_image": previous["envoy_image"],
         "wasm_sha256": digests, "workers": 2, "clients": 4, "protocol": "HTTP/1.1", "mtls": True,
         "connection_mode": "fresh", "load": "sustained", "release_period_us": 100000,
         "cpu_periods_us": list(PERIODS), "cpu_limit_cores": 1, "memory_limit_mib": 128,
@@ -144,6 +190,8 @@ def run(retained, diagnostic):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--retained", type=Path, required=True)
-    parser.add_argument("--diagnostic", type=Path, required=True)
+    study = parser.add_mutually_exclusive_group(required=True)
+    study.add_argument("--diagnostic", type=Path)
+    study.add_argument("--post-tls", action="store_true", help="Time HTTP phases on ordinary proxies using only client clocks")
     args = parser.parse_args()
-    print(json.dumps(run(args.retained, args.diagnostic), indent=2))
+    print(json.dumps(run(args.retained, args.diagnostic, post_tls=args.post_tls), indent=2))
