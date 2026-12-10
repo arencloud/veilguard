@@ -224,6 +224,44 @@ class SustainedRelease(unittest.TestCase):
         with self.assertRaises(ValueError):
             report.summarize(record)
 
+    def test_fixture_worker_comparison_pairs_independent_release_controls_within_round(self):
+        bench = script("benchmark-fixture-workers")
+        # Carry over valid measured cohort partitions and give the ordinary controls
+        # asymmetric round effects so subtracting medians gives the wrong answer.
+        previous = json.loads(Path(__file__).with_name("fixture-handling.json").read_bytes())
+        blocks = []
+        old_scores = [1] * 5 + [10] * 3
+        new_scores = [3] * 3 + [12] * 5
+        for i, block in enumerate(previous["rounds"]):
+            sources = {(x["cpu_period_us"], x["profile"]): x for x in block}
+            runs = []
+            for mode, profile in bench.bench.round_order(i, bench.PROFILES, bench.MODES):
+                source = sources[100000 if mode == "per_connection" else 10000, profile]
+                run = dict(source, fixture_mode=mode, cpu_period_us=100000)
+                baseline = 10 if mode == "per_connection" else 9
+                if profile == "router":
+                    run["p95_ms"] = baseline
+                elif profile == "retained":
+                    run["p95_ms"] = baseline + (old_scores if mode == "per_connection" else new_scores)[i]
+                runs.append(run)
+            blocks.append(runs)
+        record = dict(previous, format="veilguard.phase2.fixture-workers/1", rounds=blocks)
+        result = report.summarize(record)
+        by_fixture = result["by_fixture"]
+        self.assertEqual(by_fixture["per_connection"]["within_target"], 5)
+        self.assertEqual(by_fixture["prestarted"]["within_target"], 0)
+        effect = result["prestarted_minus_per_connection"]["ordinary_p95"]
+        self.assertEqual(effect["router"]["median_delta_ms"], -1)
+        self.assertEqual(effect["retained_minus_router"]["delta_ms"], [2, 2, 2, 11, 11, 2, 2, 2])
+        self.assertEqual(effect["retained_minus_router"]["median_delta_ms"], 2)
+        self.assertEqual(effect["retained_minus_router"]["lower_rounds"], 0)
+        blocks[0][0]["cpu_period_us"] = 10000
+        with self.assertRaises(ValueError):
+            report.summarize(record)
+        blocks[0][0] = blocks[0][1]
+        with self.assertRaises(ValueError):
+            report.summarize(record)
+
     def test_fixture_handling_matches_slots_and_splits_the_upstream_span(self):
         bench = script("benchmark-client-queue")
         probe = bench.ClientSpanProbe()

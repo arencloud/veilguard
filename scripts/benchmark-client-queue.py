@@ -24,8 +24,8 @@ PERIODS = (100000, 10000)
 PROFILES = ("router", "retained", "diagnostic_control", "joined")
 
 
-def round_order(index, profiles=PROFILES):
-    lanes = [(period, profile) for period in PERIODS for profile in profiles]
+def round_order(index, profiles=PROFILES, settings=PERIODS):
+    lanes = [(setting, profile) for setting in settings for profile in profiles]
     return [lanes[(index + shift) % 8] for shift in (0, 1, 7, 2, 6, 3, 5, 4)]
 
 
@@ -204,6 +204,33 @@ def observe_http(_lab, _name):
     yield PostTlsProbe()
 
 
+def measure_profile(lab, retained, period, profile, *, diagnostic=None, header=None, envoy_spans=False, fixture_handling=False):
+    joined = profile == "joined"
+    observer = observe_queue if joined else None
+    collect = reuse.connection_counts
+    access_log = None
+    if profile.endswith("_timed"):
+        if envoy_spans or fixture_handling:
+            probe = ClientSpanProbe()
+            observer = lambda _lab, _name: nullcontext(probe)
+            collect = partial(reuse.collect_stream_stats, summarize=probe.join)
+            if fixture_handling:
+                collect = probe.collect_fixture
+            access_log = reuse.completion_logger(body_end=True, lab_slots=True, upstream_split=fixture_handling)
+        else:
+            observer = observe_http
+    module = diagnostic if profile in ("joined", "diagnostic_control") else retained
+    stats = reuse.worker.measure(
+        lab, module, "router" if profile in ("router", "router_timed") else "retained", False,
+        cpu_period_us=period, throttling=True, collect=collect, access_log=access_log,
+        observer=observer,
+        response_observer=header if joined else None,
+    )
+    assert all(stats[k] == reuse.profile.WARMUP + reuse.profile.COUNT for k in
+               ("upstream_connections", "upstream_requests", "downstream_connections", "downstream_requests"))
+    return stats
+
+
 def run(retained, diagnostic=None, *, post_tls=False, envoy_spans=False, fixture_handling=False):
     if not __debug__:
         raise ValueError("Enable assertions for timing and enforcement checks")
@@ -237,30 +264,9 @@ def run(retained, diagnostic=None, *, post_tls=False, envoy_spans=False, fixture
                 continue
             block = []
             for period, profile in round_order(index, profiles):
-                joined = profile == "joined"
-                observer = observe_queue if joined else None
-                collect = reuse.connection_counts
-                access_log = None
-                if profile.endswith("_timed"):
-                    if envoy_spans or fixture_handling:
-                        probe = ClientSpanProbe()
-                        observer = lambda _lab, _name: nullcontext(probe)
-                        collect = partial(reuse.collect_stream_stats, summarize=probe.join)
-                        if fixture_handling:
-                            collect = probe.collect_fixture
-                        access_log = reuse.completion_logger(body_end=True, lab_slots=True, upstream_split=fixture_handling)
-                    else:
-                        observer = observe_http
-                module = diagnostic if profile in ("joined", "diagnostic_control") else retained
                 print(f"Round {index + 1}, {period // 1000} ms, {profile}", file=sys.stderr, flush=True)
-                stats = reuse.worker.measure(
-                    lab, module, "router" if profile in ("router", "router_timed") else "retained", False,
-                    cpu_period_us=period, throttling=True, collect=collect, access_log=access_log,
-                    observer=observer,
-                    response_observer=header if joined else None,
-                )
-                assert all(stats[k] == reuse.profile.WARMUP + reuse.profile.COUNT for k in
-                           ("upstream_connections", "upstream_requests", "downstream_connections", "downstream_requests"))
+                stats = measure_profile(lab, retained, period, profile, diagnostic=diagnostic, header=header,
+                                        envoy_spans=envoy_spans, fixture_handling=fixture_handling)
                 block.append(dict(profile=profile, cpu_period_us=period, **stats))
             rounds.append(block)
         except Exception:

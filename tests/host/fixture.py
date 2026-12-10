@@ -4,6 +4,7 @@ Only fixed laboratory data is returned. Request values and server errors are not
 logged. This Python standard-library tool is not part of the Rust application.
 """
 import argparse
+from concurrent.futures import ThreadPoolExecutor
 import json
 import re
 import socket
@@ -306,6 +307,31 @@ class Server(ThreadingHTTPServer):
         pass
 
 
+class PrestartedServer(Server):
+    """Serve the four-client experiment with four workers ready before the first accept."""
+
+    worker_count = 4
+
+    def __init__(self, address, handler):
+        self.pool = ThreadPoolExecutor(max_workers=self.worker_count)
+        super().__init__(address, handler)
+        ready = threading.Barrier(self.worker_count + 1, timeout=10)
+        try:
+            for _ in range(self.worker_count):
+                self.pool.submit(ready.wait)
+            ready.wait()
+        except BaseException:
+            self.server_close()
+            raise
+
+    def process_request(self, request, client_address):
+        self.pool.submit(self.process_request_thread, request, client_address)
+
+    def server_close(self):
+        super().server_close()
+        self.pool.shutdown(wait=True)
+
+
 class DualStackServer(Server):
     """Opt-in IPv6 listener, also accepting IPv4 loopback diagnostic requests."""
     address_family = socket.AF_INET6
@@ -317,10 +343,14 @@ class DualStackServer(Server):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--ipv6", action="store_true", help="listen on IPv6 and IPv4")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--prestarted", action="store_true", help="use four prestarted benchmark workers")
+    mode.add_argument("--ipv6", action="store_true", help="listen on IPv6 and IPv4")
     parser.add_argument("--bench-handling", action="store_true", help="time tagged synthetic benchmark requests")
     args = parser.parse_args()
     server, address = (DualStackServer, "::") if args.ipv6 else (Server, "0.0.0.0")
+    if args.prestarted:
+        server = PrestartedServer
     instance = server((address, 8080), TimedBenchmarkHandler if args.bench_handling else Handler)
     if args.bench_handling:
         instance.handling_ns = [None] * 256

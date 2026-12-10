@@ -83,9 +83,15 @@ class Lab:
             raise RuntimeError("Docker operation failed; inspect the private local host-test log.")
         return result.stdout.decode().strip()
 
-    def start(self, artifact=None, *, bench_handling=False):
+    def start(self, artifact=None, *, bench_handling=False, prestarted=False):
         self.docker("network", "create", self.name)
+        self.start_fixture(artifact, bench_handling=bench_handling, prestarted=prestarted)
+
+    def start_fixture(self, artifact=None, *, bench_handling=False, prestarted=False):
         name = self.name + "-fixture"
+        if name in self.containers:
+            self.docker("rm", "-f", name)
+            self.containers.remove(name)
         self.containers.append(name)
         artifact_mount = (["-v", str(artifact.resolve()) + ":/module.wasm:ro"]
                           if artifact is not None else [])
@@ -93,7 +99,8 @@ class Lab:
                     "-p", "127.0.0.1::8080", "-v", str(ROOT / "tests/host/fixture.py") + ":/fixture.py:ro",
                     *artifact_mount,
                     FIXTURE_IMAGE,
-                    "python", "/fixture.py", *(["--bench-handling"] if bench_handling else []))
+                    "python", "/fixture.py", *(["--bench-handling"] if bench_handling else []),
+                    *(["--prestarted"] if prestarted else []))
         self.fixture_port = self.port(name, 8080)
         self.wait_ready(self.fixture_port, "/stats")
 
