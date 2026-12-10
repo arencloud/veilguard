@@ -4,6 +4,11 @@ Release history and development changes. Dates use ISO 8601.
 
 ## Unreleased · Phase 2
 
+- Rechecked the sustained two-worker release profile. The retained build
+  met the 2 ms added-p95 target in one of eight rounds, with a median of
+  +5.49 ms. All 8,192 timed exchanges passed their byte checks.
+  [Per-round scores and independent queue timings](docs/src/phase2-sustained-release.md)
+
 - Measured queue delivery at 450 requests/s. Both worker counts sustained
   the schedule in six of eight diagnostic rounds. Mean delivery on slow
   queue-released responses was 495.7 µs with one worker and 338.7 µs with

@@ -150,12 +150,9 @@ timed exchanges returned the expected edited bytes. The 4,352 diagnostic
 stream records, including warmup, all placed downstream transmission
 after complete upstream receipt.
 
-The 450 requests/s result supports keeping two workers for the next
-release-profile measurement. Run the uninstrumented retained build and
-plain router under sustained fresh connections to score the 2 ms added-p95
-gate, and measure queue delivery on a separate diagnostic run under the
-same workload. This scheduled worker comparison measures a different
-latency difference and leaves the release gate open.
+The [sustained release comparison](phase2-sustained-release.md) uses two
+workers and measures the retained filter against a plain router. It also
+records queue delivery on a separate diagnostic proxy.
 
 ### Certificate timing during the local run
 

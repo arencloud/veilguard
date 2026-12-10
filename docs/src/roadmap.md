@@ -201,10 +201,16 @@ worker and 527.4 µs with two.
 
 At 450 scheduled requests/s, six of eight diagnostic worker-count pairs
 qualified. On slow queue-released responses in those pairs, mean delivery
-was 495.7 µs with one worker and 338.7 µs with two. Next, score the
-uninstrumented retained build against the plain router on the sustained
-two-worker profile and collect queue timings in a separate diagnostic run.
+was 495.7 µs with one worker and 338.7 µs with two.
 [Matched 450 requests/s results](phase2-queue-workers.md#results-at-450-requestss)
+
+On the sustained two-worker profile, the retained build met the 2 ms
+target in one of eight rounds. Median added client p95 was +5.49 ms.
+The separate diagnostic measured 644.6 µs of queue delivery on 114
+slow queue-released responses. Next, trial allocation-free emission
+of the fixed success event and verify wire and event parity before
+repeating the ordinary router comparison.
+[Sustained release score](phase2-sustained-release.md#release-result)
 
 **Depends on:** proven callback, blocking, and memory semantics.
 
