@@ -4,6 +4,12 @@ Release history and development changes. Dates use ISO 8601.
 
 ## Unreleased · Phase 2
 
+- Compared full and resumed TLS 1.3 handshakes on fresh sockets at one
+  CPU. All 8,192 intended timed resumptions were verified. The full
+  release profile added +3.29 ms at client p95 and met the +2 ms target
+  in three of eight rounds. Resumption scored +0.58 ms and met it in
+  seven rounds. [Results and reproduction](docs/src/phase2-handshakes.md)
+
 - Compared one and two CPUs of proxy quota at the 100 ms period. Median
   added client p95 fell from +7.55 ms to +0.75 ms. The one-CPU release
   setting missed the +2 ms target in all eight rounds. The two-CPU

@@ -266,9 +266,15 @@ and both fixture modes passed twice. Keep the original release reference.
 At one CPU, the ordinary client scored +7.55 ms added p95 and missed the
 target in all eight rounds. At two CPUs the proxy recorded zero throttling
 in the ordinary batches, and scored +0.75 ms with six rounds within target.
-The post-send wait gap narrowed in four rounds. Next, compare full and
-resumed mTLS handshakes on fresh sockets at the one-CPU release setting.
+The post-send wait gap narrowed in four rounds.
 [Proxy CPU quota and sustained latency](phase2-cpu-headroom.md)
+
+At one CPU, full TLS 1.3 handshakes scored +3.29 ms added p95 (3/8
+within target), versus +0.58 ms with verified resumption (7/8).
+VeilGuard used about 66 ms more worker CPU per batch than its router
+in either mode. Next, trial reusing admission-time rule selection in the
+Rust body evaluator, verify parity, and score full-handshake p95.
+[Full and resumed mTLS handshakes](phase2-handshakes.md)
 
 **Depends on:** proven callback, blocking, and memory semantics.
 

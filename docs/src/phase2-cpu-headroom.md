@@ -37,10 +37,9 @@ in ordinary client p95.
 
 Among the slow clients at one CPU, the TLS handshake averaged 10.390 ms
 with VeilGuard and 6.459 ms on the router. At two CPUs those means were
-5.913 ms and 6.108 ms. The next comparison will return to one CPU and
-test full versus resumed mTLS sessions on fresh sockets, verifying peer
-identity and enforcement in both cases. This tests how much the full
-handshake contributes to quota pressure.
+5.913 ms and 6.108 ms. The follow-up compared full and resumed TLS 1.3
+handshakes on fresh sockets at one CPU and verified enforcement on both.
+[Handshake comparison](phase2-handshakes.md)
 
 All **16,384 timed exchanges** passed request and response byte checks.
 All **8,192 observed exchanges** matched a client sample, an Envoy record
