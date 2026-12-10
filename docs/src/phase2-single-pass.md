@@ -29,10 +29,10 @@ All **8,192 timed exchanges** completed with the expected request and
 response bytes and a full mTLS handshake. Each enforcing profile emitted
 exactly 2,176 success events per direction including warmups.
 
-The worker totals include TLS, Envoy and all other filter work. The next
-measurement will time the Rust header checks inside Wasm for small and
-larger synthetic header maps, with the body and policy held constant. That
-will show whether the cost of the second pass grows with the field count.
+The worker totals include TLS, Envoy and all other filter work. We isolated
+the Rust checks in a follow-up that varied the number of fields and measured
+the clock overhead for each scan.
+[Timing request-header scans at three widths](phase2-header-timing.md)
 
 ## How can one pass preserve denial order?
 

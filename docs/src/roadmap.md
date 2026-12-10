@@ -298,8 +298,13 @@ Checking scope and representation in one pass preserved the wire denial
 order. It saved a median 11.843 ms of worker CPU per batch against the
 two-pass control mean. The median absolute gap between those controls was
 17.216 ms. Single pass met the +2 ms target in 1/8 rounds. Keep the trial
-experimental. Next, time the guest header checks at several field counts.
-[Single-pass admission results](phase2-single-pass.md)
+experimental. [Single-pass admission results](phase2-single-pass.md)
+
+At 40–41 fields the guest scans took 0.792 µs for two passes and 0.799 µs
+for a single pass after clock correction. Single pass was faster in 2/6
+paired rounds. Next, measure the request-header map read, including SDK
+decoding and allocation, at the same three widths.
+[Header scan timing and clock calibration](phase2-header-timing.md)
 
 **Depends on:** proven callback, blocking, and memory semantics.
 

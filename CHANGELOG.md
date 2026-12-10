@@ -4,6 +4,11 @@ Release history and development changes. Dates use ISO 8601.
 
 ## Unreleased · Phase 2
 
+- Measured the Rust request-header checks across three map widths in local
+  Envoy. With 40–41 fields, two passes took 0.792 µs per snapshot and one
+  pass took 0.799 µs after clock correction. Single pass stays experimental.
+  [Measurements and reproduction](docs/src/phase2-header-timing.md)
+
 - Added an opt-in single-pass request-header check. On local Envoy, overlapping
   failures preserved the scope, peer-policy and representation denial order.
   The trial saved 11.843 ms of worker CPU per batch against the paired control
