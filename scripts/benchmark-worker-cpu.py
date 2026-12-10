@@ -81,7 +81,7 @@ def worker_deltas(before, after, *, scheduler_wait):
 
 def measure(lab, module, profile, guest_timing, *, collect=None, workers=2, throttling=False,
             cpuset=None, expected_cpuset=None, scheduler_wait=False, observer=None, reuse_connections=False, scheduled_rate=None,
-            attribute_delay=False, client_timing="ordinary", access_log=None):
+            attribute_delay=False, client_timing="ordinary", access_log=None, decoder_case=None):
     policy = phase2.removal_policy()
     if profile == "marker_only":
         for route in policy["routes"]:
@@ -96,7 +96,15 @@ def measure(lab, module, profile, guest_timing, *, collect=None, workers=2, thro
     )
     name = lab.proxy_names[port]
     assert lab.docker("exec", name, "cat", "/sys/fs/cgroup/cpu.max") == "100000 100000"
-    original, edited = phase2.benchmark_messages(control.holder.SIZE)
+    if decoder_case is None:
+        original, edited = phase2.benchmark_messages(control.holder.SIZE)
+        path = "/bench-plain?8192" if plain else "/bench-edited?8192"
+    else:
+        from fixture import decoder_messages
+        assert not plain and guest_timing
+        original, edited = decoder_messages(decoder_case)
+        assert len(original) == control.holder.SIZE
+        path = "/bench-edited?" + decoder_case
     contexts = [lab.tls_client("client") for _ in range(4)]
     with observer(lab, name) if observer else nullcontext() as probe:
         timed_batch = probe.timed_batch if probe else None
@@ -106,8 +114,7 @@ def measure(lab, module, profile, guest_timing, *, collect=None, workers=2, thro
         assert not (reuse_connections and probe), "The timing observer requires fresh connections"
         with (benchmark.persistent_clients(port, contexts) if reuse_connections else
               nullcontext(benchmark.request_batch)) as batch_fn:
-            args = (port, contexts, "/bench-plain?8192" if plain else "/bench-edited?8192",
-                    original, original if plain else edited)
+            args = (port, contexts, path, original, original if plain else edited)
             if scheduled_rate is None:
                 sample = benchmark.measure(*args, batch_fn=batch_fn, timed_batch_fn=timed_batch)
             else:

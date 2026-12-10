@@ -185,6 +185,35 @@ class ResponseRelease(unittest.TestCase):
 
 
 class SustainedRelease(unittest.TestCase):
+    def test_decoder_timing_pairs_fixture_direction_and_round(self):
+        bench = script("benchmark-decoder-timing")
+        blocks = []
+        positions = {}
+        for index in range(6):
+            block = []
+            for position, (case, decoder) in enumerate(bench.round_order(index)):
+                positions.setdefault((case, decoder), []).append(position)
+                # The difference of the two marginal medians disagrees with the paired median.
+                value = 10 + index * 10
+                if decoder == "borrowed":
+                    value += (-2, -2, 25, 25, -2, -2)[index]
+                block.append(dict(fixture=case, decoder=decoder, success_events={"request": 272, "response": 272},
+                                  evaluation_us={"request": {"median": value, "p95": value + 5},
+                                                 "response": {"median": 7, "p95": 9}}))
+            blocks.append(block)
+        for slots in positions.values():
+            self.assertEqual(sorted(slots), list(range(6)))
+        record = {"format": "veilguard.phase2.decoder-timing/1", "warmup_per_proxy": 16,
+                  "timed_per_proxy": 256, "rounds": blocks}
+        summary = report.summarize(record)
+        for case in bench.CASES:
+            self.assertEqual(summary[case]["request"]["p95"]["median_paired_delta_us"], -2)
+            self.assertEqual(summary[case]["request"]["p95"]["lower_rounds"], 4)
+            self.assertEqual(summary[case]["response"]["median"]["tied_rounds"], 6)
+        blocks[0].pop()
+        with self.assertRaises(ValueError):
+            report.summarize(record)
+
     def test_scored_pair_stays_adjacent_and_order_is_balanced(self):
         bench = script("benchmark-sustained-release")
         orders = [bench.round_order(i) for i in range(8)]

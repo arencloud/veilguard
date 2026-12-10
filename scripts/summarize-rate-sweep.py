@@ -346,7 +346,46 @@ def summarize_sustained_release(record):
     return result
 
 
+def summarize_decoder_timing(record):
+    cases = ("sustained", "escaped_value", "escaped_keys")
+    decoders = ("owned", "borrowed")
+    sides = ("request", "response")
+    expected = {(case, decoder) for case in cases for decoder in decoders}
+    counts = dict.fromkeys(sides, record["warmup_per_proxy"] + record["timed_per_proxy"])
+    rounds = []
+    for block in record["rounds"]:
+        runs = {(run["fixture"], run["decoder"]): run for run in block}
+        if len(block) != len(expected) or runs.keys() != expected:
+            raise ValueError("Incomplete decoder comparison")
+        if any(run["success_events"] != counts for run in block):
+            raise ValueError("Incomplete decision counts")
+        rounds.append(runs)
+    if len(rounds) != 6:
+        raise ValueError("Expected six paired rounds")
+
+    result = {}
+    for case in cases:
+        result[case] = {}
+        for side in sides:
+            stats = {}
+            for field in ("median", "p95"):
+                owned, borrowed = (
+                    [r[case, decoder]["evaluation_us"][side][field] for r in rounds]
+                    for decoder in decoders
+                )
+                deltas = [b - a for a, b in zip(owned, borrowed, strict=True)]
+                stats[field] = {
+                    "owned_us": median(owned), "borrowed_us": median(borrowed),
+                    "median_paired_delta_us": median(deltas),
+                    "lower_rounds": sum(d < 0 for d in deltas), "tied_rounds": deltas.count(0),
+                }
+            result[case][side] = stats
+    return result
+
+
 def summarize(record):
+    if record["format"] == "veilguard.phase2.decoder-timing/1":
+        return summarize_decoder_timing(record)
     if record["format"] in ("veilguard.phase2.success-events/1", "veilguard.phase2.borrowed-strings/1"):
         return summarize_sustained_trial(record)
     if record["format"] == "veilguard.phase2.sustained-release/1":
