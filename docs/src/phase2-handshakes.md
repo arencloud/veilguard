@@ -40,9 +40,9 @@ additional worker cost of enforcing the policy persisted in both modes.
 These are whole-worker counters and cannot attribute that cost to a
 particular Rust function.
 
-The next trial will reuse the policy rule selected at request admission
-during body inspection. Verify identical decisions and edited bytes
-before measuring worker CPU and p95 on the full-handshake reference.
+The follow-up trial measured whether reusing the rule selected at admission
+reduces worker CPU and client p95 on this full-handshake profile.
+[Admission-time rule reuse](phase2-rule-reuse.md)
 
 All **16,384 timed exchanges** passed byte checks at both ends. The
 runner verified **8,192 full and 8,192 resumed timed handshakes**. The

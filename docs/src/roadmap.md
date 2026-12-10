@@ -272,9 +272,14 @@ The post-send wait gap narrowed in four rounds.
 At one CPU, full TLS 1.3 handshakes scored +3.29 ms added p95 (3/8
 within target), versus +0.58 ms with verified resumption (7/8).
 VeilGuard used about 66 ms more worker CPU per batch than its router
-in either mode. Next, trial reusing admission-time rule selection in the
-Rust body evaluator, verify parity, and score full-handshake p95.
-[Full and resumed mTLS handshakes](phase2-handshakes.md)
+in either mode. [Full and resumed mTLS handshakes](phase2-handshakes.md)
+
+Reusing the admission-time rule passed native and Wasm enforcement checks,
+including in-flight reload and rollback. It added +4.61 ms at client p95
+(1/8 within target). The same-source ordinary build added +3.63 ms (3/8).
+Keep rule reuse experimental. Next, run the retained binary twice per round
+with the same router control to measure run-to-run variation at one CPU.
+[Admission-time rule reuse](phase2-rule-reuse.md)
 
 **Depends on:** proven callback, blocking, and memory semantics.
 

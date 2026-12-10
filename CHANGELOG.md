@@ -4,6 +4,11 @@ Release history and development changes. Dates use ISO 8601.
 
 ## Unreleased · Phase 2
 
+- Added an opt-in Rust trial that keeps each stream's selected rule and policy
+  limits through a configuration reload. Native and Wasm parity checks passed.
+  The trial added 4.61 ms at p95 over the router and met the +2 ms target in
+  one of eight full-handshake rounds. [Results and reproduction](docs/src/phase2-rule-reuse.md)
+
 - Compared full and resumed TLS 1.3 handshakes on fresh sockets at one
   CPU. All 8,192 intended timed resumptions were verified. The full
   release profile added +3.29 ms at client p95 and met the +2 ms target
