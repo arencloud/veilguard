@@ -147,3 +147,36 @@ class ResponseRelease(unittest.TestCase):
                                (True, timing.replace(b"queue", b"queue extra"))):
             with self.assertRaises(AssertionError):
                 wire.validate_events(decision + extra, [event], timing_events=enabled)
+
+    def test_worker_count_pairs_match_within_round_and_exclude_missing_queue_releases(self):
+        def batch(n, build, delay, *, late=0, tick=False):
+            run = {"build": build, "workers": n, "observation": "off" if build == "retained" else "joined",
+                   "requests_per_second": 550, "p95_ms": 3 + n, "schedule": {"late_by_slot": late, "starts_per_second": 550},
+                   "cpu_throttling": {"nr_throttled": n - 1, "nr_periods": 5, "throttled_usec": (n - 1) * 100}}
+            if build == "diagnostic":
+                sample = b"1 5 tick" if tick else f"1 {delay + 2} queue 1 {delay} 1".encode()
+                run["completion"] = self.release.stream_stats(b"1 2 15 18 2 5 " + sample, 1, joined=True, queue_timing=True)
+            return run
+
+        def block(late=0, tick=False):
+            return [batch(2, "diagnostic", 20), batch(1, "retained", 0), batch(2, "retained", 0),
+                    batch(1, "diagnostic", 5, late=late, tick=tick)]
+
+        record = {"format": "veilguard.phase2.queue-workers/1", "rounds": [block(), block(late=14, tick=True)],
+                  "scheduled_requests_per_second": 550, "timed_per_proxy": 256}
+        stats = report.summarize(record)["diagnostic"]
+        all_pairs, qualified = stats["all_pairs"], stats["on_schedule_pairs"]
+        self.assertEqual((all_pairs["pairs"], qualified["pairs"]), (2, 1))
+        self.assertEqual(all_pairs["one_worker"]["on_schedule"], 1)
+        self.assertEqual(all_pairs["two_workers"]["nr_throttled"], 2)
+        self.assertEqual(all_pairs["one_worker"]["all"]["tick"]["streams"], 1)
+        self.assertEqual(qualified["median_client_p95_delta_ms_one_minus_two"], -1)
+        self.assertEqual(all_pairs["all_queue_difference"], {"pairs": 1, "lower_with_one_worker": 1,
+                                                             "median_mean_delivery_delta_us_one_minus_two": -15})
+        record["rounds"] = [block(late=14, tick=True)]
+        empty = report.summarize(record)["diagnostic"]["on_schedule_pairs"]
+        self.assertEqual(empty["pairs"], 0)
+        self.assertNotIn("median_client_p95_delta_ms_one_minus_two", empty)
+        record["rounds"][0][-1] = record["rounds"][0][0]
+        with self.assertRaises(ValueError):
+            report.summarize(record)

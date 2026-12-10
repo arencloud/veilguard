@@ -151,6 +151,19 @@ def summarize_delay_phases(record, timed_client, phase_names, *, lane_field="cli
     return result
 
 
+def release_source_means(groups):
+    by_source = {}
+    for source in ("queue", "tick"):
+        rows = [g["by_source"][source] for g in groups]
+        streams = sum(row["streams"] for row in rows)
+        stats = {"streams": streams}
+        if streams:
+            stats.update({key.removesuffix("_us") + "_mean_us": round(sum(row[key] for row in rows) / streams, 3)
+                          for key in rows[0] if key != "streams"})
+        by_source[source] = stats
+    return by_source
+
+
 def summarize_response_release(record):
     lanes = (("retained", "off"), ("retained", "spans"), ("diagnostic", "spans"), ("diagnostic", "joined"))
     queue_timing = record["format"] == "veilguard.phase2.queue-callback/1"
@@ -178,16 +191,7 @@ def summarize_response_release(record):
                 fields.extend(["response_evaluate", "approval_wait"])
                 summary["release_source"] = {s: sum(g["release_source"][s] for g in groups) for s in ("queue", "tick")}
                 if queue_timing:
-                    by_source = {}
-                    for source in ("queue", "tick"):
-                        rows = [g["by_source"][source] for g in groups]
-                        streams = sum(row["streams"] for row in rows)
-                        stats = {"streams": streams}
-                        if streams:
-                            stats.update({key.removesuffix("_us") + "_mean_us": round(sum(row[key] for row in rows) / streams, 3)
-                                          for key in rows[0] if key != "streams"})
-                        by_source[source] = stats
-                    summary["by_source"] = by_source
+                    summary["by_source"] = release_source_means(groups)
             for field in fields:
                 summary[field + "_mean_us"] = round(sum(g[field]["sum_us"] for g in groups) / count, 3)
             data[cohort] = summary
@@ -209,7 +213,68 @@ def summarize_response_release(record):
     return result
 
 
+def worker_run_summary(runs, observed, rate, timed):
+    data = {"runs": len(runs)}
+    if not runs:
+        return data
+    data.update(on_schedule=sum(on_schedule(r, rate, timed) for r in runs),
+                median_completed_rps=median(r["requests_per_second"] for r in runs),
+                median_client_p95_ms=median(r["p95_ms"] for r in runs),
+                late_starts=sum(r["schedule"]["late_by_slot"] for r in runs),
+                throttled_runs=sum(r["cpu_throttling"]["nr_throttled"] > 0 for r in runs))
+    for key in ("nr_periods", "nr_throttled", "throttled_usec"):
+        data[key] = sum(r["cpu_throttling"][key] for r in runs)
+    if observed:
+        for cohort in ("all", "at_or_above_post_receipt_p95"):
+            data[cohort] = release_source_means([r["completion"][cohort] for r in runs])
+    return data
+
+
+def summarize_queue_workers(record):
+    rate, timed = record["scheduled_requests_per_second"], record["timed_per_proxy"]
+    builds = {"retained": "off", "diagnostic": "joined"}
+    expected = {(build, mode, n) for build, mode in builds.items() for n in (1, 2)}
+    rounds = []
+    for block in record["rounds"]:
+        runs = {(r["build"], r["observation"], r["workers"]): r for r in block}
+        if len(block) != len(expected) or runs.keys() != expected:
+            raise ValueError("Incomplete or duplicate worker comparison")
+        rounds.append(runs)
+    if not rounds:
+        raise ValueError("Empty worker comparison")
+
+    result = {}
+    for build, mode in builds.items():
+        pairs = [(r[build, mode, 1], r[build, mode, 2]) for r in rounds]
+        comparable = [pair for pair in pairs if all(on_schedule(p, rate, timed) for p in pair)]
+        data = {}
+        for label, subset in (("all_pairs", pairs), ("on_schedule_pairs", comparable)):
+            stats = {"pairs": len(subset)}
+            for index, name in enumerate(("one_worker", "two_workers")):
+                stats[name] = worker_run_summary([p[index] for p in subset], mode == "joined", rate, timed)
+            if subset:
+                stats["median_client_p95_delta_ms_one_minus_two"] = round(median(
+                    one["p95_ms"] - two["p95_ms"] for one, two in subset), 4)
+            if mode == "joined":
+                for cohort in ("all", "at_or_above_post_receipt_p95"):
+                    deltas = []
+                    for one, two in subset:
+                        q1, q2 = (p["completion"][cohort]["by_source"]["queue"] for p in (one, two))
+                        if q1["streams"] and q2["streams"]:
+                            deltas.append(q1["delivery_us"] / q1["streams"] - q2["delivery_us"] / q2["streams"])
+                    stats[cohort + "_queue_difference"] = {"pairs": len(deltas)}
+                    if deltas:
+                        stats[cohort + "_queue_difference"].update(
+                            median_mean_delivery_delta_us_one_minus_two=round(median(deltas), 3),
+                            lower_with_one_worker=sum(d < 0 for d in deltas))
+            data[label] = stats
+        result[build] = data
+    return result
+
+
 def summarize(record):
+    if record["format"] == "veilguard.phase2.queue-workers/1":
+        return summarize_queue_workers(record)
     if record["format"] in ("veilguard.phase2.response-release/1", "veilguard.phase2.queue-callback/1"):
         return summarize_response_release(record)
     if record["format"] == "veilguard.phase2.body-end/1":

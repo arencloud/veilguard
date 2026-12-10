@@ -37,10 +37,10 @@ def connection_counts(lab, port):
     return counters
 
 
-def verify(lab, module):
+def verify(lab, module, *, workers=2):
     path = "/bench-edited?8192"
     original, edited = phase2.benchmark_messages(profile.SIZE)
-    port = phase2.start_proxy(lab, module, "phase2", profile.SIZE, phase2.removal_policy())
+    port = phase2.start_proxy(lab, module, "phase2", profile.SIZE, phase2.removal_policy(), workers=workers)
     ctx = lab.tls_client("client")
     conn = http.client.HTTPSConnection("127.0.0.1", port, context=ctx, timeout=4)
     try:
@@ -165,12 +165,12 @@ def collect_stream_stats(lab, port, summarize):
     return dict(counters, completion=stats)
 
 
-def verify_body_order(lab, module):
+def verify_body_order(lab, module, *, workers=2):
     """Hold the last fixture byte and independently check both event orders on the wire."""
     original, edited = phase2.benchmark_messages(profile.SIZE)
     for proxy in ("router", "phase2"):
         port = phase2.start_proxy(lab, module, proxy, profile.SIZE, phase2.removal_policy(),
-                                  access_log=completion_logger(body_end=True))
+                                  workers=workers, access_log=completion_logger(body_end=True))
         conn = http.client.HTTPSConnection("127.0.0.1", port, context=lab.tls_client("client"), timeout=4)
         try:
             conn.request("POST", "/bench-edited?8192-split", edited if proxy == "router" else original,

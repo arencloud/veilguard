@@ -99,7 +99,7 @@ def stream_stats(data, expected, *, joined, queue_timing=False):
     return result
 
 
-def run(retained, diagnostic, queue_control=None):
+def run(retained, diagnostic, queue_control=None, *, worker_comparison=False):
     if not __debug__:
         raise ValueError("Enable assertions for timing and enforcement checks")
     evidence = reuse.host.ROOT / "tests/host"
@@ -113,6 +113,15 @@ def run(retained, diagnostic, queue_control=None):
         pins.update(QUEUE_PINS)
         lanes = QUEUE_LANES
         study = "queue-callback"
+    configurations = [(build, mode, 2) for build, mode in lanes]
+    counts = [2]
+    if worker_comparison:
+        if queue_control is not None:
+            raise ValueError("Select one comparison")
+        pins["diagnostic"] = QUEUE_PINS["diagnostic"]
+        study = "queue-workers"
+        counts = [1, 2]
+        configurations = [(build, mode, n) for build, mode in (("retained", "off"), ("diagnostic", "joined")) for n in counts]
     digests = {name: hashlib.sha256(path.read_bytes()).hexdigest() for name, path in modules.items()}
     assert digests == pins, "Unexpected Wasm digest"
     rounds = []
@@ -125,23 +134,26 @@ def run(retained, diagnostic, queue_control=None):
             lab.certificates()
             if index < 0:
                 for module in modules.values():
-                    reuse.verify(lab, module)
-                    reuse.verify_body_order(lab, module)
+                    for n in counts:
+                        reuse.verify(lab, module, workers=n)
+                        reuse.verify_body_order(lab, module, workers=n)
                 print("All builds passed enforcement and final-byte preflights.", file=sys.stderr, flush=True)
                 continue
             block = []
             for shift in (0, 1, 3, 2):
-                build, mode = lanes[(index + shift) % len(lanes)]
-                print(f"Round {index + 1}, {build}, {mode}", file=sys.stderr, flush=True)
+                build, mode, workers = configurations[(index + shift) % len(configurations)]
+                print(f"Round {index + 1}, {build}, {mode}, {workers} worker(s)", file=sys.stderr, flush=True)
                 observed = mode != "off"
                 joined = mode == "joined"
-                summarize = partial(stream_stats, joined=joined, queue_timing=queue_control is not None)
+                summarize = partial(stream_stats, joined=joined, queue_timing=queue_control is not None or worker_comparison)
                 collect = partial(reuse.collect_stream_stats, summarize=summarize) if observed else reuse.connection_counts
                 result = reuse.worker.measure(lab, modules[build], "retained", False, collect=collect,
                                               access_log=logger(joined) if observed else None, throttling=True,
-                                              scheduled_rate=550, attribute_delay=True)
+                                              scheduled_rate=550, attribute_delay=True, workers=workers)
                 assert all(result[key] == reuse.profile.WARMUP + reuse.profile.COUNT for key in
                            ("upstream_connections", "upstream_requests", "downstream_connections", "downstream_requests"))
+                if worker_comparison:
+                    result["workers"] = workers
                 block.append(dict(build=build, observation=mode, **result))
             rounds.append(block)
         except Exception:
@@ -150,7 +162,7 @@ def run(retained, diagnostic, queue_control=None):
         finally:
             lab.close()
     return {"format": f"veilguard.phase2.{study}/1", "synthetic_only": True, "envoy_image": pin["envoy_image"],
-            "wasm_sha256": digests, "workers": 2, "clients": 4, "protocol": "HTTP/1.1", "mtls": True,
+            "wasm_sha256": digests, "workers": counts if worker_comparison else 2, "clients": 4, "protocol": "HTTP/1.1", "mtls": True,
             "connection_mode": "fresh", "scheduled_requests_per_second": 550,
             "cpu_quota_us": 100000, "cpu_period_us": 100000, "memory_limit_mib": 128,
             "input_bytes": reuse.profile.SIZE, "warmup_per_proxy": reuse.profile.WARMUP,
@@ -161,6 +173,8 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--retained", type=Path, required=True)
     parser.add_argument("--diagnostic", type=Path, required=True)
-    parser.add_argument("--queue-control", type=Path, help="Run the callback study with a source-matched uninstrumented control")
+    study = parser.add_mutually_exclusive_group()
+    study.add_argument("--worker-comparison", action="store_true", help="Compare one and two workers on the same one-CPU quota")
+    study.add_argument("--queue-control", type=Path, help="Run the callback study with a source-matched uninstrumented control")
     args = parser.parse_args()
-    print(json.dumps(run(args.retained, args.diagnostic, args.queue_control), indent=2))
+    print(json.dumps(run(args.retained, args.diagnostic, args.queue_control, worker_comparison=args.worker_comparison), indent=2))
