@@ -272,8 +272,7 @@ def summarize_queue_workers(record):
     return result
 
 
-def summarize_sustained_release(record):
-    lanes = ("router", "retained", "reference_router", "diagnostic")
+def sustained_rounds(record, lanes):
     rounds = []
     for block in record["rounds"]:
         runs = {run["profile"]: run for run in block}
@@ -282,6 +281,50 @@ def summarize_sustained_release(record):
         rounds.append(runs)
     if not rounds:
         raise ValueError("Empty sustained comparison")
+
+    return rounds
+
+
+def sustained_profile(runs):
+    return {
+        "median_client_p95_ms": median(r["p95_ms"] for r in runs),
+        "median_requests_per_second": median(r["requests_per_second"] for r in runs),
+        "median_worker_cpu_ms": median(r["workers_total_us"] for r in runs) / 1000,
+        "nr_throttled": sum(r["cpu_throttling"]["nr_throttled"] for r in runs),
+        "nr_periods": sum(r["cpu_throttling"]["nr_periods"] for r in runs),
+    }
+
+
+def summarize_success_events(record):
+    lanes = ("router", "retained", "source_control", "trial")
+    rounds = sustained_rounds(record, lanes)
+    exchanges = record["warmup_per_proxy"] + record["timed_per_proxy"]
+    target = record["target_added_p95_ms"]
+    result = {"rounds": len(rounds), "target_added_p95_ms": target, "profiles": {}}
+    for lane in lanes:
+        runs = [r[lane] for r in rounds]
+        n = 0 if lane == "router" else exchanges
+        if any(run["success_events"] != {"request": n, "response": n} for run in runs):
+            raise ValueError("Incomplete event parity evidence")
+        stats = sustained_profile(runs)
+        stats["events_per_direction"] = n * len(runs)
+        if lane != "router":
+            added = [round(r[lane]["p95_ms"] - r["router"]["p95_ms"], 3) for r in rounds]
+            stats.update(added_p95_ms=added, median_added_p95_ms=median(added), within_target=sum(d <= target for d in added))
+        result["profiles"][lane] = stats
+    for control in ("source_control", "retained"):
+        latency = [round(r["trial"]["p95_ms"] - r[control]["p95_ms"], 3) for r in rounds]
+        cpu = [r["trial"]["workers_total_us"] - r[control]["workers_total_us"] for r in rounds]
+        result["trial_minus_" + control] = {
+            "p95_delta_ms": latency, "median_p95_delta_ms": median(latency), "lower_p95_rounds": sum(d < 0 for d in latency),
+            "cpu_delta_us": cpu, "median_cpu_delta_ms": median(cpu) / 1000, "lower_cpu_rounds": sum(d < 0 for d in cpu),
+        }
+    return result
+
+
+def summarize_sustained_release(record):
+    lanes = ("router", "retained", "reference_router", "diagnostic")
+    rounds = sustained_rounds(record, lanes)
 
     def p95_deltas(lane):
         # The runner records client p95 to the nearest microsecond.
@@ -296,13 +339,7 @@ def summarize_sustained_release(record):
               "max_absolute_router_difference_ms": max(map(abs, reference)), "profiles": {}}
     for lane in lanes:
         runs = [r[lane] for r in rounds]
-        result["profiles"][lane] = {
-            "median_client_p95_ms": median(r["p95_ms"] for r in runs),
-            "median_requests_per_second": median(r["requests_per_second"] for r in runs),
-            "median_worker_cpu_ms": median(r["workers_total_us"] for r in runs) / 1000,
-            "nr_throttled": sum(r["cpu_throttling"]["nr_throttled"] for r in runs),
-            "nr_periods": sum(r["cpu_throttling"]["nr_periods"] for r in runs),
-        }
+        result["profiles"][lane] = sustained_profile(runs)
     for cohort in ("all", "at_or_above_post_receipt_p95"):
         result["profiles"]["diagnostic"][cohort] = release_source_means(
             [r["diagnostic"]["completion"][cohort] for r in rounds])
@@ -310,6 +347,8 @@ def summarize_sustained_release(record):
 
 
 def summarize(record):
+    if record["format"] == "veilguard.phase2.success-events/1":
+        return summarize_success_events(record)
     if record["format"] == "veilguard.phase2.sustained-release/1":
         return summarize_sustained_release(record)
     if record["format"] == "veilguard.phase2.queue-workers/1":
