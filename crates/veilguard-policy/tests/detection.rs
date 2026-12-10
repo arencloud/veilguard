@@ -1,7 +1,7 @@
 //! Shared synthetic corpus and compatibility gates for block-before-removal.
 use serde::Deserialize;
 use serde_json::{Value, json};
-use veilguard_policy::{Direction, Policy};
+use veilguard_policy::{BlockReason, Direction, Policy};
 
 const POLICY: &[u8] = include_bytes!("../../../examples/phase2/block-policy.json");
 const LEGACY: &[u8] = include_bytes!("../../../examples/phase2/policy.json");
@@ -59,6 +59,34 @@ fn email_after_long_padding_still_blocks_a_removed_field() {
             input.as_bytes()
         ),
         Err(veilguard_policy::BlockReason::DetectorMatch)
+    );
+}
+
+#[test]
+fn mixed_string_representations_preserve_denial_reasons_and_retained_spelling() {
+    let policy = Policy::compile(POLICY).unwrap();
+    let evaluate = |body: &str| {
+        policy.evaluate(
+            "/demo",
+            Direction::Response,
+            "application/json",
+            body.as_bytes(),
+        )
+    };
+    // Both insertion orders must detect the same decoded key in a removed subtree.
+    for body in [
+        r#"{"customer":{"email":{"é":1,"\u00e9":2}}}"#,
+        r#"{"customer":{"email":{"\u00e9":1,"é":2}}}"#,
+    ] {
+        assert_eq!(evaluate(body), Err(BlockReason::InspectionRejected));
+    }
+    assert_eq!(
+        evaluate(r#"{"customer":{"em\u0061il":{"sample\u0040example.invalid":true}}}"#),
+        Err(BlockReason::DetectorMatch),
+    );
+    assert_eq!(
+        evaluate(r#"{"cust\u006fmer":{"em\u0061il":0,"note":"é\u00e9"}}"#).unwrap(),
+        r#"{"cust\u006fmer":{"note":"é\u00e9"}}"#.as_bytes(),
     );
 }
 

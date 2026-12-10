@@ -213,9 +213,14 @@ slow queue-released responses.
 Borrowing the fixed success event preserved all 13,056 event records in
 the follow-up. The trial met the 2 ms target in three of eight rounds
 and lowered p95 against the same-source control in four. It stays opt-in.
-Next, measure allocations during policy evaluation of the 8 KiB fixture
-to determine the cost of decoding JSON strings.
 [Success-event comparison](phase2-sustained-release.md#does-borrowing-the-success-event-improve-sustained-latency)
+
+Borrowing unescaped JSON strings saved three native allocations and 8,177
+bytes per evaluation of the 8 KiB fixture. An escaped padding value reduced
+the saving to 14 bytes. Next, verify wire and rollback behavior on local
+Envoy and score the isolated decoder change against the same-source
+control and plain router.
+[Native allocation measurements](phase2-policy-allocations.md)
 
 **Depends on:** proven callback, blocking, and memory semantics.
 

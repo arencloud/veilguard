@@ -1,0 +1,94 @@
+{
+  "format": "veilguard.phase2.policy-allocations/1",
+  "input_bytes": 8192,
+  "profiles": {
+    "owned": {
+      "sustained": {
+        "request": {
+          "allocated_bytes_per_evaluation": 16665,
+          "allocations_per_evaluation": 6,
+          "evaluations": 256,
+          "reallocations_per_evaluation": 0
+        },
+        "response": {
+          "allocated_bytes_per_evaluation": 16665,
+          "allocations_per_evaluation": 6,
+          "evaluations": 256,
+          "reallocations_per_evaluation": 0
+        }
+      },
+      "escaped_value": {
+        "request": {
+          "allocated_bytes_per_evaluation": 24818,
+          "allocations_per_evaluation": 7,
+          "evaluations": 256,
+          "reallocations_per_evaluation": 1
+        },
+        "response": {
+          "allocated_bytes_per_evaluation": 24818,
+          "allocations_per_evaluation": 7,
+          "evaluations": 256,
+          "reallocations_per_evaluation": 1
+        }
+      },
+      "escaped_keys": {
+        "request": {
+          "allocated_bytes_per_evaluation": 16671,
+          "allocations_per_evaluation": 8,
+          "evaluations": 256,
+          "reallocations_per_evaluation": 0
+        },
+        "response": {
+          "allocated_bytes_per_evaluation": 16671,
+          "allocations_per_evaluation": 8,
+          "evaluations": 256,
+          "reallocations_per_evaluation": 0
+        }
+      }
+    },
+    "borrowed": {
+      "sustained": {
+        "request": {
+          "allocated_bytes_per_evaluation": 8488,
+          "allocations_per_evaluation": 3,
+          "evaluations": 256,
+          "reallocations_per_evaluation": 0
+        },
+        "response": {
+          "allocated_bytes_per_evaluation": 8488,
+          "allocations_per_evaluation": 3,
+          "evaluations": 256,
+          "reallocations_per_evaluation": 0
+        }
+      },
+      "escaped_value": {
+        "request": {
+          "allocated_bytes_per_evaluation": 24804,
+          "allocations_per_evaluation": 5,
+          "evaluations": 256,
+          "reallocations_per_evaluation": 1
+        },
+        "response": {
+          "allocated_bytes_per_evaluation": 24804,
+          "allocations_per_evaluation": 5,
+          "evaluations": 256,
+          "reallocations_per_evaluation": 1
+        }
+      },
+      "escaped_keys": {
+        "request": {
+          "allocated_bytes_per_evaluation": 8518,
+          "allocations_per_evaluation": 7,
+          "evaluations": 256,
+          "reallocations_per_evaluation": 0
+        },
+        "response": {
+          "allocated_bytes_per_evaluation": 8518,
+          "allocations_per_evaluation": 7,
+          "evaluations": 256,
+          "reallocations_per_evaluation": 0
+        }
+      }
+    }
+  }
+}

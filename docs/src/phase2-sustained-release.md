@@ -173,10 +173,9 @@ success records per direction. All 13,056 records matched the expected
 bytes. The router emitted zero guest events.
 
 The local trial preserves the event contract, but its latency improvement
-varies by round and the release target remains open. Next, measure
-allocation counts and bytes during policy evaluation of the same 8 KiB
-fixture, starting with decoded JSON strings. That measurement can identify
-whether borrowing unescaped strings merits another proxy trial.
+varies by round and the release target remains open. The
+[allocation study](phase2-policy-allocations.md) measures the cost of
+decoding JSON strings on the same 8 KiB fixture.
 
 ### Reproduce the success-event trial
 

@@ -8,6 +8,18 @@ use std::collections::BTreeSet;
 const MAX_NODES: usize = 4096;
 const SELECTOR_WORK: usize = 131_072;
 
+#[cfg(not(feature = "lab-borrowed-strings"))]
+type DecodedText<'a> = String;
+#[cfg(feature = "lab-borrowed-strings")]
+type DecodedText<'a> = std::borrow::Cow<'a, str>;
+
+// Serde can borrow an unescaped string from the input slice. Escapes still
+// require owned, decoded text for detectors, selectors and duplicate checks.
+#[cfg(feature = "lab-borrowed-strings")]
+#[derive(Deserialize)]
+#[serde(transparent)]
+struct BorrowedText<'a>(#[serde(borrow)] std::borrow::Cow<'a, str>);
+
 /// A closed decision. No body, member name, path or parser diagnostic escapes.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct Rejected;
@@ -100,8 +112,11 @@ impl<'a> Parser<'a, '_> {
         Ok((raw, value))
     }
 
-    fn checked_string(&mut self) -> Result<(&'a [u8], String), BlockReason> {
+    fn checked_string(&mut self) -> Result<(&'a [u8], DecodedText<'a>), BlockReason> {
+        #[cfg(not(feature = "lab-borrowed-strings"))]
         let (raw, decoded) = self.token::<String>()?;
+        #[cfg(feature = "lab-borrowed-strings")]
+        let (raw, BorrowedText(decoded)) = self.token()?;
         if self
             .detectors
             .iter()

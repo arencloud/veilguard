@@ -4,6 +4,11 @@ Release history and development changes. Dates use ISO 8601.
 
 ## Unreleased · Phase 2
 
+- Added an opt-in policy decoder that borrows unescaped JSON strings.
+  On the sustained 8 KiB fixture it reduced native allocation from 16,665
+  to 8,488 bytes per body. An escape in the long value reduced the saving
+  to 14 bytes. [Measurements and reproduction](docs/src/phase2-policy-allocations.md)
+
 - Added an opt-in Wasm build that borrows the fixed success-event bytes.
   All 13,056 event records matched in the local sustained comparison.
   The trial met the 2 ms added-p95 target in three of eight rounds
