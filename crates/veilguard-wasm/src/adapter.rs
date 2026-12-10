@@ -214,7 +214,10 @@ impl RootContext for Root {
             slot,
             slots: self.slots.clone(),
             registered,
+            #[cfg(any(not(feature = "lab-rule-reuse"), feature = "lab-fixed-body"))]
             path: String::new(),
+            #[cfg(feature = "lab-rule-reuse")]
+            selected: [None, None],
             request: Stream::new(body_limit),
             response: Stream::new(body_limit),
         }))
@@ -263,7 +266,10 @@ struct Http {
     slot: Rc<Slot>,
     slots: Slots,
     registered: bool,
+    #[cfg(any(not(feature = "lab-rule-reuse"), feature = "lab-fixed-body"))]
     path: String,
+    #[cfg(feature = "lab-rule-reuse")]
+    selected: [Option<veilguard_policy::SelectedRule>; 2],
     request: Stream,
     response: Stream,
 }
@@ -674,17 +680,25 @@ impl Http {
                 Some(output)
             }
             Mode::JsonRemoval => {
+                #[cfg(not(feature = "lab-rule-reuse"))]
                 let Some(policy) = &config.policy else {
                     return self.deny(response, "incomplete");
                 };
                 #[cfg(feature = "lab-timing")]
                 let started = crate::timing::now_us();
-                edited = match policy.evaluate(
+                #[cfg(not(feature = "lab-rule-reuse"))]
+                let result = policy.evaluate(
                     &self.path,
                     policy_direction(response),
                     "application/json",
                     &bytes,
-                ) {
+                );
+                #[cfg(feature = "lab-rule-reuse")]
+                let result = self.selected[usize::from(response)]
+                    .as_ref()
+                    .ok_or(BlockReason::InspectionRejected)
+                    .and_then(|rule| rule.evaluate(&bytes));
+                edited = match result {
                     Ok(body) => body,
                     Err(category) => return self.deny_with(response, "json-rejected", category),
                 };
@@ -812,6 +826,7 @@ impl HttpContext for Http {
             if config.early_headers() && path != crate::fixed_body::PATH {
                 return self.deny(false, "scope");
             }
+            #[cfg(not(feature = "lab-rule-reuse"))]
             if !config.policy.as_ref().is_some_and(|p| {
                 [false, true].into_iter().all(|response| {
                     !self.protected(response)
@@ -821,7 +836,26 @@ impl HttpContext for Http {
             }) {
                 return self.deny(false, "scope");
             }
-            self.path = path.to_owned();
+            #[cfg(feature = "lab-rule-reuse")]
+            {
+                let Some(policy) = &config.policy else {
+                    return self.deny(false, "scope");
+                };
+                for response in [false, true] {
+                    if self.protected(response) {
+                        let Some(rule) =
+                            policy.select(path, policy_direction(response), "application/json")
+                        else {
+                            return self.deny(false, "scope");
+                        };
+                        self.selected[usize::from(response)] = Some(rule);
+                    }
+                }
+            }
+            #[cfg(any(not(feature = "lab-rule-reuse"), feature = "lab-fixed-body"))]
+            {
+                self.path = path.to_owned();
+            }
         }
         // Establish the pair contract even when only responses are protected.
         // Otherwise a back instance configured response-only could skip the

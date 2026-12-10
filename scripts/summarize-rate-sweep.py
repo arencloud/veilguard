@@ -306,6 +306,11 @@ def summarize_sustained_trial(record):
         n = 0 if lane == "router" else exchanges
         if any(run["success_events"] != {"request": n, "response": n} for run in runs):
             raise ValueError("Incomplete event parity evidence")
+        if record["format"] == "veilguard.phase2.rule-reuse/1":
+            full = {"warmup_full": record["warmup_per_proxy"], "warmup_resumed": 0,
+                    "timed_full": record["timed_per_proxy"], "timed_resumed": 0}
+            if any(run["handshakes"] != full for run in runs):
+                raise ValueError("Incomplete full-handshake evidence")
         stats = sustained_profile(runs)
         stats["events_per_direction"] = n * len(runs)
         if lane != "router":
@@ -653,7 +658,8 @@ def summarize(record):
         return summarize_queue_quota(record)
     if record["format"] == "veilguard.phase2.decoder-timing/1":
         return summarize_decoder_timing(record)
-    if record["format"] in ("veilguard.phase2.success-events/1", "veilguard.phase2.borrowed-strings/1"):
+    if record["format"] in ("veilguard.phase2.success-events/1", "veilguard.phase2.borrowed-strings/1",
+                            "veilguard.phase2.rule-reuse/1"):
         return summarize_sustained_trial(record)
     if record["format"] == "veilguard.phase2.sustained-release/1":
         return summarize_sustained_release(record)

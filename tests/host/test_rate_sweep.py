@@ -541,6 +541,14 @@ class SustainedRelease(unittest.TestCase):
         self.assertEqual(stats["profiles"]["trial"]["within_target"], 1)
         self.assertEqual(stats["trial_minus_source_control"]["median_p95_delta_ms"], -2)
         self.assertEqual(stats["trial_minus_source_control"]["median_cpu_delta_ms"], -15)
+        record["format"] = "veilguard.phase2.rule-reuse/1"
+        for run in block:
+            run["handshakes"] = {"warmup_full": 16, "warmup_resumed": 0, "timed_full": 256, "timed_resumed": 0}
+        self.assertEqual(report.summarize(record), stats)
+        block[-1]["handshakes"].update(timed_full=255, timed_resumed=1)
+        with self.assertRaises(ValueError):
+            report.summarize(record)
+        block[-1]["handshakes"].update(timed_full=256, timed_resumed=0)
         block[-1]["success_events"] = {"request": 273, "response": 271}
         with self.assertRaises(ValueError):
             report.summarize(record)

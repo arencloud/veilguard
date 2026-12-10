@@ -398,7 +398,10 @@ def approval_rollback(lab, previous):
                 raise AssertionError("Partial request did not reach the listener")
 
             skewed = copy.deepcopy(config)
-            skewed["policy"]["routes"][0]["block_on"] = ["ascii_email"]
+            # Re-evaluating the held body against either new rule would reject it
+            # because the required member is absent. Keep the revision unchanged.
+            for route in skewed["policy"]["routes"]:
+                route["remove_json_pointers"] = ["/absent_after_reload"]
             lab.update_extension(port, skewed, "3", module_path="/ecds/trial.wasm")
             lab.wait_extension_version(port, "3")
             rejected = exchange()
@@ -419,7 +422,7 @@ def approval_rollback(lab, previous):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--image", required=True)
-    parser.add_argument("--variant", choices=("paired", "fast-poll", "wakeup", "queue-timing", "success-event", "borrowed-strings"), default="paired")
+    parser.add_argument("--variant", choices=("paired", "fast-poll", "wakeup", "queue-timing", "success-event", "borrowed-strings", "rule-reuse"), default="paired")
     parser.add_argument("--rollback-module", type=Path, help="Verify trial and previous modules across ECDS rollback")
     args = parser.parse_args()
     (paired.host.ROOT / "tmp").mkdir(exist_ok=True)
@@ -435,7 +438,7 @@ if __name__ == "__main__":
         detection(lab)
         event_failures(lab)
         multiplex(lab)
-        if args.variant in ("wakeup", "queue-timing", "success-event", "borrowed-strings"):
+        if args.variant in ("wakeup", "queue-timing", "success-event", "borrowed-strings", "rule-reuse"):
             premature_hints(lab)
         if args.rollback_module:
             approval_rollback(lab, args.rollback_module)

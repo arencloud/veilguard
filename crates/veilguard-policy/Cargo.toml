@@ -10,6 +10,7 @@ publish.workspace = true
 [features]
 # Local experiment comparing string ownership under identical policy checks.
 lab-borrowed-strings = []
+lab-rule-reuse = []
 
 [dependencies]
 serde = { version = "=1.0.229", features = ["derive"] }

@@ -16,6 +16,12 @@ struct Case {
 #[test]
 fn original_values_and_names_decide_release() {
     let policy = Policy::compile(POLICY).unwrap();
+    #[cfg(feature = "lab-rule-reuse")]
+    let policy = std::rc::Rc::new(policy);
+    #[cfg(feature = "lab-rule-reuse")]
+    let selected = policy
+        .select("/demo", Direction::Response, "application/json")
+        .unwrap();
     let cases: Vec<Case> =
         serde_json::from_slice(include_bytes!("../../../tests/host/detector-cases.json")).unwrap();
     for case in cases {
@@ -29,12 +35,14 @@ fn original_values_and_names_decide_release() {
         } else {
             case.body
         };
-        let out = policy.redact(
+        let out = policy.evaluate(
             "/demo",
             Direction::Response,
             "application/json",
             body.as_bytes(),
         );
+        #[cfg(feature = "lab-rule-reuse")]
+        assert_eq!(selected.evaluate(body.as_bytes()), out);
         if case.block {
             assert!(out.is_err());
         } else {
@@ -159,5 +167,68 @@ fn detector_selection_is_local_to_the_matched_route() {
             .redact("/demo", Direction::Request, "application/json", body)
             .unwrap(),
         br#"{"customer":{}}"#
+    );
+}
+
+#[cfg(feature = "lab-rule-reuse")]
+#[test]
+fn selected_rule_keeps_edits_detectors_and_limits_from_admission() {
+    use std::rc::Rc;
+    let previous = Rc::new(Policy::compile(POLICY).unwrap());
+    for (path, direction, media) in [
+        ("/other", Direction::Response, "application/json"),
+        ("/demo", Direction::Request, "application/json"),
+        ("/demo", Direction::Response, "text/plain"),
+    ] {
+        assert!(previous.select(path, direction, media).is_none());
+    }
+    let admitted = previous
+        .select("/demo?q", Direction::Response, "APPLICATION/JSON")
+        .unwrap();
+    let mut document: Value = serde_json::from_slice(POLICY).unwrap();
+    document["routes"][0]["remove_json_pointers"] = json!(["/id"]);
+    document["routes"][0]["block_on"] = json!([]);
+    document["limits"]["max_body_bytes"] = json!(64);
+    let next = Rc::new(Policy::compile(&serde_json::to_vec(&document).unwrap()).unwrap());
+    let fresh = next
+        .select("/demo", Direction::Response, "application/json")
+        .unwrap();
+    let original = br#"{"id":-0,"customer":{"email":1}}"#;
+    let prohibited = br#"{"id":-0,"customer":{"email":"sample@example.invalid"}}"#;
+    let oversized = format!(r#"{{"id":0,"customer":{{"email":"{}"}}}}"#, "x".repeat(64));
+    let ambiguous = br#"{"id":0,"id":1,"customer":{"email":0}}"#;
+    for input in [
+        original.as_slice(),
+        prohibited,
+        oversized.as_bytes(),
+        ambiguous,
+    ] {
+        assert_eq!(
+            admitted.evaluate(input),
+            previous.evaluate("/demo", Direction::Response, "application/json", input)
+        );
+        assert_eq!(
+            fresh.evaluate(input),
+            next.evaluate("/demo", Direction::Response, "application/json", input)
+        );
+    }
+    drop((previous, next));
+    assert_eq!(
+        admitted.evaluate(original).unwrap(),
+        br#"{"id":-0,"customer":{}}"#
+    );
+    assert_eq!(
+        fresh.evaluate(original).unwrap(),
+        br#"{"customer":{"email":1}}"#
+    );
+    assert_eq!(
+        admitted.evaluate(prohibited),
+        Err(BlockReason::DetectorMatch)
+    );
+    assert!(fresh.evaluate(prohibited).is_ok());
+    assert!(admitted.evaluate(oversized.as_bytes()).is_ok());
+    assert_eq!(
+        fresh.evaluate(oversized.as_bytes()),
+        Err(BlockReason::InspectionRejected)
     );
 }

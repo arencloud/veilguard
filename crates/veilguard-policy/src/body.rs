@@ -48,6 +48,10 @@ impl Policy {
         let rule = self
             .rule(target, direction, media_type)
             .ok_or(InspectionRejected)?;
+        self.evaluate_rule(rule, input)
+    }
+
+    fn evaluate_rule(&self, rule: &crate::Rule, input: &[u8]) -> Result<Vec<u8>, BlockReason> {
         let edits = &rule.removals;
         if input.len() > self.limits.max_body_bytes || edits.len() > self.limits.max_findings {
             return Err(InspectionRejected);
@@ -72,6 +76,15 @@ impl Policy {
         // Verify the exact bytes that will be installed in the host buffer.
         serde_json::from_slice::<&RawValue>(&parser.output).map_err(|_| InspectionRejected)?;
         Ok(parser.output)
+    }
+}
+
+#[cfg(feature = "lab-rule-reuse")]
+impl crate::SelectedRule {
+    /// Evaluate with the direction, edits, detectors and limits selected at admission.
+    pub fn evaluate(&self, input: &[u8]) -> Result<Vec<u8>, BlockReason> {
+        self.policy
+            .evaluate_rule(&self.policy.rules[self.index], input)
     }
 }
 

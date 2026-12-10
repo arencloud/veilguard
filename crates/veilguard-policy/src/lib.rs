@@ -82,6 +82,13 @@ struct Rule {
     block_on: Vec<Detector>,
 }
 
+/// A rule selected at admission, tied to the immutable policy that owns it.
+#[cfg(feature = "lab-rule-reuse")]
+pub struct SelectedRule {
+    policy: std::rc::Rc<Policy>,
+    index: usize,
+}
+
 /// Immutable compiled rules. The fingerprint is safe for pair comparison.
 pub struct Policy {
     rules: Vec<Rule>,
@@ -232,13 +239,33 @@ impl Policy {
     }
 
     fn rule(&self, target: &str, direction: Direction, media_type: &str) -> Option<&Rule> {
+        self.rule_index(target, direction, media_type)
+            .map(|index| &self.rules[index])
+    }
+
+    /// Keep a matched rule and its limits alive for this exchange.
+    #[cfg(feature = "lab-rule-reuse")]
+    pub fn select(
+        self: &std::rc::Rc<Self>,
+        target: &str,
+        direction: Direction,
+        media_type: &str,
+    ) -> Option<SelectedRule> {
+        self.rule_index(target, direction, media_type)
+            .map(|index| SelectedRule {
+                policy: std::rc::Rc::clone(self),
+                index,
+            })
+    }
+
+    fn rule_index(&self, target: &str, direction: Direction, media_type: &str) -> Option<usize> {
         let path = target.split_once('?').map_or(target, |(path, _)| path);
         if !media_type.eq_ignore_ascii_case("application/json") {
             return None;
         }
         self.rules
             .iter()
-            .find(|r| r.path == path && r.direction == direction)
+            .position(|r| r.path == path && r.direction == direction)
     }
 
     /// Whether this policy configures removal rules for the given half of the exchange.
