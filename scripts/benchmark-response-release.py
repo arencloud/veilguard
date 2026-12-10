@@ -99,9 +99,11 @@ def stream_stats(data, expected, *, joined, queue_timing=False):
     return result
 
 
-def run(retained, diagnostic, queue_control=None, *, worker_comparison=False):
+def run(retained, diagnostic, queue_control=None, *, worker_comparison=False, scheduled_rate=550):
     if not __debug__:
         raise ValueError("Enable assertions for timing and enforcement checks")
+    if scheduled_rate < 1:
+        raise ValueError("Scheduled rate must be a positive number of requests per second")
     evidence = reuse.host.ROOT / "tests/host"
     pin = json.loads((evidence / "throttle-phases.json").read_bytes())
     modules = {"retained": retained, "diagnostic": diagnostic}
@@ -149,7 +151,7 @@ def run(retained, diagnostic, queue_control=None, *, worker_comparison=False):
                 collect = partial(reuse.collect_stream_stats, summarize=summarize) if observed else reuse.connection_counts
                 result = reuse.worker.measure(lab, modules[build], "retained", False, collect=collect,
                                               access_log=logger(joined) if observed else None, throttling=True,
-                                              scheduled_rate=550, attribute_delay=True, workers=workers)
+                                              scheduled_rate=scheduled_rate, attribute_delay=True, workers=workers)
                 assert all(result[key] == reuse.profile.WARMUP + reuse.profile.COUNT for key in
                            ("upstream_connections", "upstream_requests", "downstream_connections", "downstream_requests"))
                 if worker_comparison:
@@ -163,7 +165,7 @@ def run(retained, diagnostic, queue_control=None, *, worker_comparison=False):
             lab.close()
     return {"format": f"veilguard.phase2.{study}/1", "synthetic_only": True, "envoy_image": pin["envoy_image"],
             "wasm_sha256": digests, "workers": counts if worker_comparison else 2, "clients": 4, "protocol": "HTTP/1.1", "mtls": True,
-            "connection_mode": "fresh", "scheduled_requests_per_second": 550,
+            "connection_mode": "fresh", "scheduled_requests_per_second": scheduled_rate,
             "cpu_quota_us": 100000, "cpu_period_us": 100000, "memory_limit_mib": 128,
             "input_bytes": reuse.profile.SIZE, "warmup_per_proxy": reuse.profile.WARMUP,
             "timed_per_proxy": reuse.profile.COUNT, "round_idle_seconds": 20, "rounds": rounds}
@@ -173,8 +175,10 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--retained", type=Path, required=True)
     parser.add_argument("--diagnostic", type=Path, required=True)
+    parser.add_argument("--rate", type=int, default=550, help="Scheduled requests per second across all clients (default: 550)")
     study = parser.add_mutually_exclusive_group()
     study.add_argument("--worker-comparison", action="store_true", help="Compare one and two workers on the same one-CPU quota")
     study.add_argument("--queue-control", type=Path, help="Run the callback study with a source-matched uninstrumented control")
     args = parser.parse_args()
-    print(json.dumps(run(args.retained, args.diagnostic, args.queue_control, worker_comparison=args.worker_comparison), indent=2))
+    print(json.dumps(run(args.retained, args.diagnostic, args.queue_control, worker_comparison=args.worker_comparison,
+                         scheduled_rate=args.rate), indent=2))
