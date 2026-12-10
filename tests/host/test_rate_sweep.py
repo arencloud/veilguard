@@ -186,6 +186,44 @@ class ResponseRelease(unittest.TestCase):
 
 
 class SustainedRelease(unittest.TestCase):
+    def test_client_spans_join_by_slot_and_keep_warmups_out_of_client_groups(self):
+        bench = script("benchmark-client-queue")
+        probe = bench.ClientSpanProbe()
+        probe.marks = {s: (0, 1000, 2000, 3000, 4000 + s * 1000, 5000 + s * 1000) for s in range(256)}
+        observed = probe.summarize({"latency_ms": {"p95": .247}}, 0)
+
+        def line(slot, before):
+            return f"{slot} {before} 1 4 {before + 5} 2 {before + 3}".encode()
+
+        lines = [line("-", 10000)] * 16 + [line(s, s) for s in reversed(range(256))]
+        def join(rows):
+            return probe.join(b"\n".join(rows), 272)
+
+        joined = join(lines)
+        slow = joined["slow_client"]
+        self.assertEqual(slow["before_forward_us"], sum(range(243, 256)))
+        self.assertEqual(joined["other_clients"]["before_forward_us"], sum(range(243)))
+        self.assertEqual(slow["forward_after_receipt_us"], 13 * 2)
+        for invalid in [lines[:-1], lines[1:], [*lines, lines[0]], [*lines[:-1], lines[-2]],
+                        [*lines[:-1], line(256, 1)], [*lines[:-1], line("00", 1)],
+                        [*lines[:-1], b"0 1 1 4 200 2 4"]]:
+            with self.assertRaises(ValueError):
+                join(invalid)
+
+        profiles = ("router", "retained", "router_timed", "retained_timed")
+        p95 = dict(zip(profiles, (2, 5, 6, 4)))
+        blocks = [[dict(profile=k, cpu_period_us=p, p95_ms=p95[k], observation=observed, completion=joined)
+                   for p, k in bench.round_order(i, profiles)] for i in range(8)]
+        record = {"format": "veilguard.phase2.client-spans/1", "rounds": blocks,
+                  "target_added_p95_ms": 2, "timed_per_proxy": 256}
+        stats = report.summarize(record)[100000]
+        self.assertEqual(stats["within_target"], 0)
+        self.assertEqual(stats["median_probe_p95_delta_ms"], {"router": 4, "retained": -1})
+        self.assertEqual(stats["slow_client"]["before_forward"]["retained_mean_ms"], .249)
+        slow["forward_after_receipt_us"] += 1
+        with self.assertRaises(ValueError):
+            report.summarize(record)
+
     def test_post_tls_phases_partition_whole_client_cohorts(self):
         bench = script("benchmark-client-queue")
         probe = bench.PostTlsProbe()

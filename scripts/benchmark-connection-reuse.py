@@ -99,9 +99,11 @@ COMPLETION_SPANS = {
 BODY_SPANS = {"upstream_receipt": ("US_RX_BEG", "US_RX_END"), "to_last_upstream": ("DS_RX_BEG", "US_RX_END")}
 
 
-def completion_logger(body_end=False):
+def completion_logger(body_end=False, *, lab_slots=False):
     spans = COMPLETION_SPANS | BODY_SPANS if body_end else COMPLETION_SPANS
     fields = [f"%COMMON_DURATION({begin}:{end}:us)%" for begin, end in spans.values()]
+    if lab_slots:
+        fields.insert(0, "%REQ(X-VEILGUARD-LAB-SLOT)%")
     return {"name": "envoy.access_loggers.file", "typed_config": {
         "@type": "type.googleapis.com/envoy.extensions.access_loggers.file.v3.FileAccessLog",
         "path": COMPLETION_FILE, "log_format": {"text_format_source": {"inline_string": " ".join(fields) + "\n"}},

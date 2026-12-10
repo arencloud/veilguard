@@ -407,6 +407,29 @@ def summarize_client_queue(record):
     return result
 
 
+ENVOY_SPANS = ("before_forward", "upstream_first_byte", "response_forward", "to_downstream_first_byte",
+               "upstream_receipt", "to_last_upstream", "forward_during_receipt", "forward_after_receipt")
+
+
+def validate_client_spans(row, n):
+    before, upstream, forward, total, receipt, last, during, after = (row[f + "_us"] for f in ENVOY_SPANS)
+    if (row["exchanges"] != n or any(type(v) is not int or v < 0 for v in row.values())
+            or not 0 <= total - (before + upstream + forward) <= 2 * n
+            or not 0 <= last - (before + upstream + receipt) <= 2 * n
+            or during + after != forward or during > receipt):
+        raise ValueError("Envoy cohort durations or counts do not reconcile")
+
+
+def paired_cohort_means(by_profile, field, n, units_per_ms):
+    scale = n * units_per_ms
+    pairs = zip(by_profile["router"], by_profile["retained"])
+    diffs = [(b[field] - a[field]) / scale for a, b in pairs]
+    stats = {profile + "_mean_ms": round(sum(row[field] for row in rows) / (len(rows) * scale), 4)
+             for profile, rows in by_profile.items()}
+    stats.update(median_paired_mean_delta_ms=round(median(diffs), 4), higher_on_retained=sum(d > 0 for d in diffs))
+    return stats
+
+
 def summarize_post_tls(record):
     rounds = client_profile_rounds(record, ("router", "retained", "router_timed", "retained_timed"))
     timed = record["timed_per_proxy"]
@@ -430,17 +453,15 @@ def summarize_post_tls(record):
                     if row["exchanges"] != n or min(values) < 0 or sum(values) != row["total_ns"]:
                         raise ValueError("Client phase durations or counts do not reconcile")
                 by_profile[profile] = samples
-            group_stats = {}
-            for f in (*fields, "total"):
-                key = f + "_ns"
-                diffs = [(b[key] - a[key]) / (n * 1e6)
-                         for a, b in zip(by_profile["router"], by_profile["retained"])]
-                group_stats[f] = {
-                    profile + "_mean_ms": round(sum(r[key] for r in rows) / (n * len(rows) * 1e6), 4)
-                    for profile, rows in by_profile.items()
-                }
-                group_stats[f].update(median_paired_mean_delta_ms=round(median(diffs), 4),
-                                      higher_on_retained=sum(d > 0 for d in diffs))
+            group_stats = {f: paired_cohort_means(by_profile, f + "_ns", n, 1e6) for f in (*fields, "total")}
+            if record["format"] == "veilguard.phase2.client-spans/1":
+                spans = {}
+                for profile in by_profile:
+                    rows = [r[period, profile + "_timed"]["completion"][group] for r in rounds]
+                    for row in rows:
+                        validate_client_spans(row, n)
+                    spans[profile] = rows
+                group_stats.update({f: paired_cohort_means(spans, f + "_us", n, 1000) for f in ENVOY_SPANS})
             stats[group] = group_stats
         result[period] = stats
     return result
@@ -531,7 +552,7 @@ def summarize_decoder_timing(record):
 
 
 def summarize(record):
-    if record["format"] == "veilguard.phase2.post-tls/1":
+    if record["format"] in ("veilguard.phase2.post-tls/1", "veilguard.phase2.client-spans/1"):
         return summarize_post_tls(record)
     if record["format"] == "veilguard.phase2.client-queue/1":
         return summarize_client_queue(record)
