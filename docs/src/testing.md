@@ -12,7 +12,9 @@ bash scripts/build-wasm.sh
 python3 scripts/inspect-wasm.py
 cargo test --workspace --all-features --locked
 cargo build -p veilguard-cli --locked
-python3 -m unittest discover -s tests/host -p 'test_*.py'
+python3 -m venv .tools/host-tests
+.tools/host-tests/bin/python -m pip install --require-hashes --only-binary=:all: -r tests/host/requirements.txt
+.tools/host-tests/bin/python -m unittest discover -s tests/host -p 'test_*.py'
 python3 -m unittest discover -s tests/mesh -p 'test_*.py'
 .tools/bin/mdbook build
 bash scripts/check-repository.sh
