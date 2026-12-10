@@ -2,6 +2,7 @@
 """Summarize paired rate-sweep observations without pooling requests across runs."""
 
 import argparse
+from collections import Counter
 import json
 from pathlib import Path
 from statistics import median
@@ -293,6 +294,49 @@ def sustained_profile(runs):
         "nr_throttled": sum(r["cpu_throttling"]["nr_throttled"] for r in runs),
         "nr_periods": sum(r["cpu_throttling"]["nr_periods"] for r in runs),
     }
+
+
+def summarize_repeatability(record):
+    lanes = ("retained_a", "retained_b")
+    pins = record["wasm_sha256"]
+    if set(pins) != set(lanes) or pins[lanes[0]] != pins[lanes[1]]:
+        raise ValueError("Both runs must use the same retained module")
+    rounds = sustained_rounds(record, ("router", *lanes))
+    orders = Counter(tuple(row) for row in rounds)
+    if len(orders) != 6 or set(orders.values()) != {2}:
+        raise ValueError("Expected two complete rotations through all six run orders")
+    warmup, timed = record["warmup_per_proxy"], record["timed_per_proxy"]
+    exchanges = warmup + timed
+    full = {"warmup_full": warmup, "timed_full": timed, "warmup_resumed": 0, "timed_resumed": 0}
+    p95_changes, cpu_changes = [], []
+    verdicts = {"both_pass": 0, "split": 0, "both_miss": 0}
+    added = {lane: [] for lane in lanes}
+    target = record["target_added_p95_ms"]
+    for row in rounds:
+        for lane, run in row.items():
+            n = 0 if lane == "router" else exchanges
+            if run["success_events"] != {"request": n, "response": n} or run["handshakes"] != full:
+                raise ValueError("Incomplete decision or handshake evidence")
+            if any(run[key] != exchanges for key in ("upstream_connections", "upstream_requests",
+                                                      "downstream_connections", "downstream_requests")):
+                raise ValueError("Incomplete fresh connections or requests")
+        for lane in lanes:
+            added[lane].append(round(row[lane]["p95_ms"] - row["router"]["p95_ms"], 3))
+        passes = sum(added[lane][-1] <= target for lane in lanes)
+        verdicts[("both_miss", "split", "both_pass")[passes]] += 1
+        a, b = (row[lane] for lane in lanes)
+        p95_changes.append(round(b["p95_ms"] - a["p95_ms"], 3))
+        cpu_changes.append((b["workers_total_us"] - a["workers_total_us"]) / 1000)
+
+    def variation(changes):
+        absolute = [abs(delta) for delta in changes]
+        return {"b_minus_a_ms": changes, "median_signed_ms": round(median(changes), 4),
+                "median_absolute_ms": round(median(absolute), 4), "max_absolute_ms": max(absolute)}
+
+    return {"rounds": len(rounds), "target_added_p95_ms": target, "verdicts": verdicts,
+            "added_p95_ms": added, "within_target": {lane: sum(v <= target for v in values)
+                                                     for lane, values in added.items()},
+            "client_p95": variation(p95_changes), "worker_cpu": variation(cpu_changes)}
 
 
 def summarize_sustained_trial(record):
@@ -661,6 +705,8 @@ def summarize(record):
     if record["format"] in ("veilguard.phase2.success-events/1", "veilguard.phase2.borrowed-strings/1",
                             "veilguard.phase2.rule-reuse/1"):
         return summarize_sustained_trial(record)
+    if record["format"] == "veilguard.phase2.repeatability/1":
+        return summarize_repeatability(record)
     if record["format"] == "veilguard.phase2.sustained-release/1":
         return summarize_sustained_release(record)
     if record["format"] == "veilguard.phase2.queue-workers/1":

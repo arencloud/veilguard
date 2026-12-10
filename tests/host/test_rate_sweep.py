@@ -552,3 +552,36 @@ class SustainedRelease(unittest.TestCase):
         block[-1]["success_events"] = {"request": 273, "response": 271}
         with self.assertRaises(ValueError):
             report.summarize(record)
+
+    def test_repeatability_checks_identical_modules_and_scores_the_shared_router(self):
+        runner = script("benchmark-sustained-release")
+        a, b = "retained_a", "retained_b"
+        orders = [runner.repeat_order(i) for i in range(12)]
+        self.assertCountEqual(orders, list(permutations(("router", a, b))) * 2)
+        record = {"format": "veilguard.phase2.repeatability/1", "rounds": [],
+                  "wasm_sha256": {a: "a" * 64, b: "a" * 64},
+                  "warmup_per_proxy": 16, "timed_per_proxy": 256, "target_added_p95_ms": 2}
+        for index, order in enumerate(orders):
+            group = []
+            for lane in order:
+                n = 0 if lane == "router" else 272
+                delta = {"router": 0, a: 2, b: (2.001, 1.999)[index % 2]}[lane]
+                group.append(dict(profile=lane, p95_ms=10 + index + delta,
+                                  workers_total_us=300000 + (500 if lane == b else 0),
+                                  success_events={"request": n, "response": n},
+                                  handshakes=dict(warmup_full=16, timed_full=256, warmup_resumed=0, timed_resumed=0),
+                                  upstream_connections=272, upstream_requests=272,
+                                  downstream_connections=272, downstream_requests=272))
+            record["rounds"].append(group)
+        result = report.summarize(record)
+        self.assertEqual(result["verdicts"], {"both_pass": 6, "split": 6, "both_miss": 0})
+        self.assertEqual(result["client_p95"]["median_signed_ms"], 0)
+        self.assertEqual(result["client_p95"]["median_absolute_ms"], 0.001)
+        self.assertEqual(result["worker_cpu"]["median_absolute_ms"], 0.5)
+        record["wasm_sha256"][b] = "b" * 64
+        with self.assertRaises(ValueError):
+            report.summarize(record)
+        record["wasm_sha256"][b] = record["wasm_sha256"][a]
+        record["rounds"][0][0]["handshakes"]["timed_resumed"] = 1
+        with self.assertRaises(ValueError):
+            report.summarize(record)

@@ -29,6 +29,14 @@ def trial_order(index):
     return tuple(lanes[(index + shift) % 4] for shift in (0, 1, 3, 2))
 
 
+def repeat_order(index):
+    # All six permutations, with adjacent rounds in reverse execution order.
+    lanes = ("router", "retained_a", "retained_b")
+    rotation = index // 2 % 3
+    order = lanes[rotation:] + lanes[:rotation]
+    return order[::-1] if index % 2 else order
+
+
 def quota_order(index):
     # Each condition occupies each position once and
     # immediately follows every other condition once across the six rounds.
@@ -94,7 +102,8 @@ def run(retained, diagnostic=None, *, trial=None, source_control=None, study="su
         raise ValueError("Quota comparison requires the retained and diagnostic modules")
     pin = json.loads((reuse.host.ROOT / "tests/host/queue-workers-450.json").read_bytes())
     exchanges = reuse.profile.WARMUP + reuse.profile.COUNT
-    if trial is None:
+    repeat = study == "repeatability"
+    if trial is None and not repeat:
         modules = {"retained": retained, "diagnostic": diagnostic}
         pins = pin["wasm_sha256"]
         study = "queue-quota" if quota_comparison else "sustained-release"
@@ -102,9 +111,14 @@ def run(retained, diagnostic=None, *, trial=None, source_control=None, study="su
         summarize = partial(release.stream_stats, joined=True, queue_timing=True)
         collectors = {"diagnostic": partial(reuse.collect_stream_stats, summarize=summarize)}
     else:
-        modules = {"retained": retained, "source_control": source_control, "trial": trial}
-        pins = {"retained": pin["wasm_sha256"]["retained"], **TRIAL_PINS[study]}
-        order = trial_order
+        if repeat:
+            order = repeat_order
+            modules = {"retained_a": retained, "retained_b": retained}
+            pins = {lane: pin["wasm_sha256"]["retained"] for lane in modules}
+        else:
+            order = trial_order
+            modules = {"retained": retained, "source_control": source_control, "trial": trial}
+            pins = {"retained": pin["wasm_sha256"]["retained"], **TRIAL_PINS[study]}
         spec = importlib.util.spec_from_file_location("wire", Path(__file__).with_name("test-policy-host.py"))
         wire = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(wire)
@@ -112,10 +126,11 @@ def run(retained, diagnostic=None, *, trial=None, source_control=None, study="su
                       for lane in order(0)}
     digests = {name: hashlib.sha256(path.read_bytes()).hexdigest() for name, path in modules.items()}
     assert digests == pins, "Unexpected Wasm digest"
-    full_handshake = study == "rule-reuse"
+    full_handshake = repeat or study == "rule-reuse"
     rounds = []
     (reuse.host.ROOT / "tmp").mkdir(exist_ok=True)
-    for index in range(-1, 6 if quota_comparison else 8):
+    round_count = 12 if repeat else (6 if quota_comparison else 8)
+    for index in range(-1, round_count):
         if index >= 0:
             time.sleep(20)
         lab = reuse.host.Lab(pin["envoy_image"])
@@ -123,11 +138,11 @@ def run(retained, diagnostic=None, *, trial=None, source_control=None, study="su
             lab.start(bench_handling=full_handshake)
             lab.certificates()
             if index < 0:
-                for module in modules.values():
+                for module in dict.fromkeys(modules.values()):
                     for period in ((100000, 10000) if quota_comparison else (None,)):
                         reuse.verify(lab, module, cpu_period_us=period)
                         reuse.verify_body_order(lab, module, cpu_period_us=period)
-                    if study in ("borrowed-strings", "rule-reuse"):
+                    if full_handshake or study == "borrowed-strings":
                         verify_decoder(lab, module, wire)
                 print("Filter builds passed enforcement and final-byte preflights.", file=sys.stderr, flush=True)
                 continue
@@ -175,6 +190,7 @@ if __name__ == "__main__":
     experiment.add_argument("--event-trial", type=Path)
     experiment.add_argument("--decoder-trial", type=Path)
     experiment.add_argument("--rule-trial", type=Path)
+    experiment.add_argument("--repeat-retained", action="store_true", help="Run the same retained module twice per router")
     parser.add_argument("--quota-comparison", action="store_true", help="Compare queue delivery at 100 and 10 ms quota periods")
     parser.add_argument("--source-control", type=Path, help="Ordinary module built at the trial revision")
     args = parser.parse_args()
@@ -186,5 +202,7 @@ if __name__ == "__main__":
     study = "borrowed-strings" if args.decoder_trial else "success-events"
     if args.rule_trial:
         study = "rule-reuse"
+    elif args.repeat_retained:
+        study = "repeatability"
     print(json.dumps(run(args.retained, args.diagnostic, trial=trial, source_control=args.source_control,
                          study=study, quota_comparison=args.quota_comparison), indent=2))
