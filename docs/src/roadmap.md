@@ -281,9 +281,14 @@ Keep rule reuse experimental. [Admission-time rule reuse](phase2-rule-reuse.md)
 
 Two runs of the identical retained filter split the +2 ms verdict in 3/12
 rounds. Both missed in the other nine. The median absolute paired gap was
-2.282 ms at client p95 and 7.464 ms of worker CPU per batch. Next, compare
-thin and fat Rust link-time optimization with a repeated ordinary control.
+2.282 ms at client p95 and 7.464 ms of worker CPU per batch.
 [Retained-build repeatability](phase2-repeatability.md)
+
+Fat LTO added +5.609 ms at client p95 and met the target in 1/8 rounds.
+Each repeated thin control also passed once. Keep thin LTO. Next, trial
+reading method and path from the existing request-header snapshot on
+protected requests and verify scope and denial parity.
+[Thin and fat Rust link-time optimization](phase2-lto.md)
 
 **Depends on:** proven callback, blocking, and memory semantics.
 

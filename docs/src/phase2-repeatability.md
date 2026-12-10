@@ -25,10 +25,9 @@ median signed differences were +1.319 ms and +2.921 ms respectively. The
 direction and size of the rule-reuse effect remain uncertain on this fixture.
 Rule reuse stays experimental. [Rule-reuse trial](phase2-rule-reuse.md)
 
-A useful next trial is to change only the Rust release build's link-time
-optimization from thin to fat. Compare the resulting Wasm bytes first. If
-they differ, verify identical edits and denials, then score the candidate
-alongside a repeated ordinary build and a shared router under full mTLS.
+The follow-up compared thin and fat link-time optimization with two runs
+of the retained thin build and one shared router in each round.
+[Thin and fat Rust link-time optimization](phase2-lto.md)
 
 ## How the control works
 

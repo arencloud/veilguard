@@ -4,6 +4,11 @@ Release history and development changes. Dates use ISO 8601.
 
 ## Unreleased · Phase 2
 
+- Compared thin and fat link-time optimization on the retained Rust/Wasm
+  filter. Both builds passed the wire checks. Fat added 5.609 ms at p95 over
+  the router and met the +2 ms target in one of eight rounds, as did each thin
+  control. Thin LTO remains the release setting. [Results and reproduction](docs/src/phase2-lto.md)
+
 - Measured the same retained Wasm binary twice per router on the one-CPU
   full-mTLS profile. Identical runs split the release verdict in 3 of 12
   rounds. The median absolute p95 difference was 2.282 ms.
