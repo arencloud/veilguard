@@ -99,8 +99,13 @@ COMPLETION_SPANS = {
 BODY_SPANS = {"upstream_receipt": ("US_RX_BEG", "US_RX_END"), "to_last_upstream": ("DS_RX_BEG", "US_RX_END")}
 
 
-def completion_logger(body_end=False, *, lab_slots=False):
+UPSTREAM_SPANS = {"upstream_send": ("US_TX_BEG", "US_TX_END"), "after_upstream_send": ("US_TX_END", "US_RX_BEG")}
+
+
+def completion_logger(body_end=False, *, lab_slots=False, upstream_split=False):
     spans = COMPLETION_SPANS | BODY_SPANS if body_end else COMPLETION_SPANS
+    if upstream_split:
+        spans = spans | UPSTREAM_SPANS
     fields = [f"%COMMON_DURATION({begin}:{end}:us)%" for begin, end in spans.values()]
     if lab_slots:
         fields.insert(0, "%REQ(X-VEILGUARD-LAB-SLOT)%")

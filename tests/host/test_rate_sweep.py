@@ -224,6 +224,44 @@ class SustainedRelease(unittest.TestCase):
         with self.assertRaises(ValueError):
             report.summarize(record)
 
+    def test_fixture_handling_matches_slots_and_splits_the_upstream_span(self):
+        bench = script("benchmark-client-queue")
+        probe = bench.ClientSpanProbe()
+        probe.marks = {s: (0, 1000, 2000, 3000, 4000, 5000 + s * 1000) for s in range(256)}
+        observed = probe.summarize({"latency_ms": {"p95": .247}}, 0)
+
+        def line(slot, send):
+            return f"{slot} 0 300 1 301 1 301 {send} {299 - send}".encode()
+
+        lines = [line("-", 1)] * 16 + [line(s, s) for s in reversed(range(256))]
+        data = b"\n".join(lines)
+        durations = [1000 * s for s in range(256)]
+        joined = probe.join(data, 272, fixture_ns=durations)
+        slow = joined["slow_client"]
+        self.assertEqual(slow["fixture_handling_ns"], 1000 * sum(range(243, 256)))
+        self.assertEqual(slow["upstream_send_us"], sum(range(243, 256)))
+        self.assertEqual(slow["after_upstream_send_us"], sum(299 - i for i in range(243, 256)))
+        for invalid in [durations[:-1], [None, *durations[1:]], [-1, *durations[1:]], [False, *durations[1:]]]:
+            with self.assertRaises(ValueError):
+                probe.join(data, 272, fixture_ns=invalid)
+        for ending in [b"- 299", b"1 301", b"0 298", b"1"]:
+            with self.assertRaises(ValueError):
+                probe.join(data.rsplit(b" ", 2)[0] + b" " + ending, 272, fixture_ns=durations)
+
+        profiles = ("router", "retained", "router_timed", "retained_timed")
+        p95 = dict(zip(profiles, (3, 6, 8, 2)))
+        rounds = [[dict(profile=k, cpu_period_us=p, p95_ms=p95[k], observation=observed, completion=joined)
+                   for p, k in bench.round_order(i, profiles)] for i in range(8)]
+        record = {"format": "veilguard.phase2.fixture-handling/1", "rounds": rounds,
+                  "timed_per_proxy": 256, "target_added_p95_ms": 2}
+        stats = report.summarize(record)[100000]
+        self.assertEqual(stats["within_target"], 0)
+        self.assertEqual(stats["slow_client"]["fixture_handling"]["retained_mean_ms"], .249)
+        self.assertEqual(stats["slow_client"]["upstream_send"]["router_mean_ms"], .249)
+        slow["after_upstream_send_us"] -= 1
+        with self.assertRaises(ValueError):
+            report.summarize(record)
+
     def test_post_tls_phases_partition_whole_client_cohorts(self):
         bench = script("benchmark-client-queue")
         probe = bench.PostTlsProbe()

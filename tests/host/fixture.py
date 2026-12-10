@@ -5,6 +5,7 @@ logged. This Python standard-library tool is not part of the Rust application.
 """
 import argparse
 import json
+import re
 import socket
 import threading
 import time
@@ -262,6 +263,44 @@ class Handler(BaseHTTPRequestHandler):
         self.close_connection = True
 
 
+class TimedBenchmarkHandler(Handler):
+    """Local opt-in fixture. Publish only bounded slot durations on a separate control request."""
+
+    def do_POST(self):
+        if self.path == "/bench-take-handling":
+            with lock:
+                samples = self.server.handling_ns
+                self.server.handling_ns = [None] * 256
+            body = json.dumps(samples).encode("ascii")
+            self.send_response(200)
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+            return
+        slots = self.headers.get_all("x-veilguard-lab-slot")
+        if slots:
+            if (self.path not in ("/bench-plain?8192", "/bench-edited?8192") or len(slots) != 1
+                    or not re.fullmatch(r"0|[1-9][0-9]{0,2}", slots[0]) or int(slots[0]) >= 256):
+                self.send_error(400)
+                return
+            self.handling_slot = int(slots[0])
+            self.handling_start = time.perf_counter_ns()
+        super().do_POST()
+
+    def end_headers(self):
+        slot = getattr(self, "handling_slot", None)
+        if slot is None:
+            super().end_headers()
+            return
+        elapsed = time.perf_counter_ns() - self.handling_start
+        super().end_headers()
+        # The response headers have been written and the body has yet to be sent.
+        with lock:
+            samples = self.server.handling_ns
+            samples[slot] = elapsed if samples[slot] is None else -1
+        self.handling_slot = None
+
+
 class Server(ThreadingHTTPServer):
     def handle_error(self, *_):
         pass
@@ -279,6 +318,10 @@ class DualStackServer(Server):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--ipv6", action="store_true", help="listen on IPv6 and IPv4")
+    parser.add_argument("--bench-handling", action="store_true", help="time tagged synthetic benchmark requests")
     args = parser.parse_args()
     server, address = (DualStackServer, "::") if args.ipv6 else (Server, "0.0.0.0")
-    server((address, 8080), Handler).serve_forever()
+    instance = server((address, 8080), TimedBenchmarkHandler if args.bench_handling else Handler)
+    if args.bench_handling:
+        instance.handling_ns = [None] * 256
+    instance.serve_forever()

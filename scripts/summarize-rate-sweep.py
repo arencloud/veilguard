@@ -435,6 +435,8 @@ def summarize_post_tls(record):
     timed = record["timed_per_proxy"]
     split = timed * 95 // 100
     fields = ("tcp", "tls", "request_write", "wait_for_headers", "read_and_close")
+    fixture_timed = record["format"] == "veilguard.phase2.fixture-handling/1"
+    span_fields = ENVOY_SPANS + (("upstream_send", "after_upstream_send") if fixture_timed else ())
     result = {}
     for period in (100000, 10000):
         def deltas(left, right):
@@ -454,14 +456,20 @@ def summarize_post_tls(record):
                         raise ValueError("Client phase durations or counts do not reconcile")
                 by_profile[profile] = samples
             group_stats = {f: paired_cohort_means(by_profile, f + "_ns", n, 1e6) for f in (*fields, "total")}
-            if record["format"] == "veilguard.phase2.client-spans/1":
+            if fixture_timed or record["format"] == "veilguard.phase2.client-spans/1":
                 spans = {}
                 for profile in by_profile:
                     rows = [r[period, profile + "_timed"]["completion"][group] for r in rounds]
                     for row in rows:
                         validate_client_spans(row, n)
+                        if fixture_timed:
+                            remainder = row["upstream_first_byte_us"] - row["upstream_send_us"] - row["after_upstream_send_us"]
+                            if not 0 <= remainder <= n:
+                                raise ValueError("Upstream cohort durations do not reconcile")
                     spans[profile] = rows
-                group_stats.update({f: paired_cohort_means(spans, f + "_us", n, 1000) for f in ENVOY_SPANS})
+                group_stats.update({f: paired_cohort_means(spans, f + "_us", n, 1000) for f in span_fields})
+                if fixture_timed:
+                    group_stats["fixture_handling"] = paired_cohort_means(spans, "fixture_handling_ns", n, 1e6)
             stats[group] = group_stats
         result[period] = stats
     return result
@@ -552,7 +560,7 @@ def summarize_decoder_timing(record):
 
 
 def summarize(record):
-    if record["format"] in ("veilguard.phase2.post-tls/1", "veilguard.phase2.client-spans/1"):
+    if record["format"] in ("veilguard.phase2.post-tls/1", "veilguard.phase2.client-spans/1", "veilguard.phase2.fixture-handling/1"):
         return summarize_post_tls(record)
     if record["format"] == "veilguard.phase2.client-queue/1":
         return summarize_client_queue(record)

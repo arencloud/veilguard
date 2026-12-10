@@ -13,6 +13,7 @@ from threading import Lock
 import time
 import traceback
 from typing import NamedTuple
+import urllib.request
 
 spec = importlib.util.spec_from_file_location("release", Path(__file__).with_name("benchmark-response-release.py"))
 release = importlib.util.module_from_spec(spec)
@@ -141,15 +142,38 @@ class ClientSpanProbe:
         self.groups = {"slow_client": slow, "other_clients": other}
         return {name: phase_cohort([self.marks[s] for s in slots]) for name, slots in self.groups.items()}
 
-    def join(self, data, expected):
+    def collect_fixture(self, lab, port):
+        request = urllib.request.Request(f"http://127.0.0.1:{lab.fixture_port}/bench-take-handling", data=b"")
+        with urllib.request.urlopen(request, timeout=3) as response:
+            fixture_ns = json.load(response)
+        return reuse.collect_stream_stats(lab, port, partial(self.join, fixture_ns=fixture_ns))
+
+    def join(self, data, expected, *, fixture_ns=None):
         timed, warmups = reuse.profile.COUNT, reuse.profile.WARMUP
         if expected != timed + warmups or set(self.marks) != set(range(timed)) or not self.groups:
             raise ValueError("Incomplete client sample")
+        fields = (*reuse.COMPLETION_SPANS, *reuse.BODY_SPANS, "forward_during_receipt", "forward_after_receipt")
+        if fixture_ns is not None:
+            if (not isinstance(fixture_ns, list) or len(fixture_ns) != timed
+                    or any(type(v) is not int or v < 0 for v in fixture_ns)):
+                raise ValueError("Invalid or incomplete fixture handling sample")
+            fields += tuple(reuse.UPSTREAM_SPANS)
         spans = {}
         untagged = 0
         for line in data.splitlines():
             token, _, timings = line.partition(b" ")
-            values = reuse.completion_row(timings, body_end=True)
+            extra = ()
+            if fixture_ns is not None:
+                parts = timings.rsplit(b" ", 2)
+                if len(parts) != 3 or any(not re.fullmatch(rb"[0-9]{1,8}", v) for v in parts[1:]):
+                    raise ValueError("Invalid upstream request timings")
+                timings = parts[0]
+                extra = tuple(map(int, parts[1:]))
+            # Keep the component durations and omit the derived signed gap.
+            values = reuse.completion_row(timings, body_end=True)[:-1]
+            if extra and not 0 <= values[1] - sum(extra) <= 1:
+                raise ValueError("Upstream request timings do not reconcile")
+            values += extra
             if token == b"-":
                 untagged += 1
                 continue
@@ -161,10 +185,11 @@ class ClientSpanProbe:
             spans[slot] = values
         if untagged != warmups or spans.keys() != self.marks.keys():
             raise ValueError("Incomplete downstream timing sample")
-        fields = (*reuse.COMPLETION_SPANS, *reuse.BODY_SPANS, "forward_during_receipt", "forward_after_receipt")
         result = {}
         for name, slots in self.groups.items():
             totals = {field + "_us": sum(spans[s][i] for s in slots) for i, field in enumerate(fields)}
+            if fixture_ns is not None:
+                totals["fixture_handling_ns"] = sum(fixture_ns[s] for s in slots)
             result[name] = {"exchanges": len(slots), **totals}
         return result
 
@@ -179,10 +204,10 @@ def observe_http(_lab, _name):
     yield PostTlsProbe()
 
 
-def run(retained, diagnostic=None, *, post_tls=False, envoy_spans=False):
+def run(retained, diagnostic=None, *, post_tls=False, envoy_spans=False, fixture_handling=False):
     if not __debug__:
         raise ValueError("Enable assertions for timing and enforcement checks")
-    if sum((post_tls, envoy_spans, diagnostic is not None)) != 1:
+    if sum((post_tls, envoy_spans, fixture_handling, diagnostic is not None)) != 1:
         raise ValueError("Select exactly one study")
     root = reuse.host.ROOT
     previous = json.loads((root / "tests/host/queue-quota.json").read_bytes())
@@ -201,7 +226,7 @@ def run(retained, diagnostic=None, *, post_tls=False, envoy_spans=False):
             time.sleep(20)
         lab = reuse.host.Lab(previous["envoy_image"])
         try:
-            lab.start()
+            lab.start(bench_handling=fixture_handling and index >= 0)
             lab.certificates()
             if index < 0:
                 for module in modules.values():
@@ -217,11 +242,13 @@ def run(retained, diagnostic=None, *, post_tls=False, envoy_spans=False):
                 collect = reuse.connection_counts
                 access_log = None
                 if profile.endswith("_timed"):
-                    if envoy_spans:
+                    if envoy_spans or fixture_handling:
                         probe = ClientSpanProbe()
                         observer = lambda _lab, _name: nullcontext(probe)
                         collect = partial(reuse.collect_stream_stats, summarize=probe.join)
-                        access_log = reuse.completion_logger(body_end=True, lab_slots=True)
+                        if fixture_handling:
+                            collect = probe.collect_fixture
+                        access_log = reuse.completion_logger(body_end=True, lab_slots=True, upstream_split=fixture_handling)
                     else:
                         observer = observe_http
                 module = diagnostic if profile in ("joined", "diagnostic_control") else retained
@@ -242,6 +269,8 @@ def run(retained, diagnostic=None, *, post_tls=False, envoy_spans=False):
         finally:
             lab.close()
     study = "client-spans" if envoy_spans else "post-tls" if post_tls else "client-queue"
+    if fixture_handling:
+        study = "fixture-handling"
     return {
         "format": f"veilguard.phase2.{study}/1",
         "synthetic_only": True, "envoy_image": previous["envoy_image"],
@@ -260,5 +289,7 @@ if __name__ == "__main__":
     study.add_argument("--diagnostic", type=Path)
     study.add_argument("--post-tls", action="store_true", help="Time HTTP phases on ordinary proxies using only client clocks")
     study.add_argument("--envoy-spans", action="store_true", help="Join client phases to local Envoy spans by synthetic request slot")
+    study.add_argument("--fixture-handling", action="store_true", help="Split the upstream request and match local fixture handling")
     args = parser.parse_args()
-    print(json.dumps(run(args.retained, args.diagnostic, post_tls=args.post_tls, envoy_spans=args.envoy_spans), indent=2))
+    print(json.dumps(run(args.retained, args.diagnostic, post_tls=args.post_tls, envoy_spans=args.envoy_spans,
+                         fixture_handling=args.fixture_handling), indent=2))
