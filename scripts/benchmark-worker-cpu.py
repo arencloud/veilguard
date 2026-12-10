@@ -83,7 +83,7 @@ def worker_deltas(before, after, *, scheduler_wait):
 def measure(lab, module, profile, guest_timing, *, collect=None, workers=2, throttling=False,
             cpuset=None, expected_cpuset=None, scheduler_wait=False, observer=None, reuse_connections=False, scheduled_rate=None,
             attribute_delay=False, client_timing="ordinary", access_log=None, decoder_case=None, cpu_period_us=None,
-            response_observer=None, cpu_limit=1, handshake_mode=None):
+            response_observer=None, cpu_limit=1, handshake_mode=None, request_headers=None):
     policy = phase2.removal_policy()
     if profile == "marker_only":
         for route in policy["routes"]:
@@ -111,6 +111,9 @@ def measure(lab, module, profile, guest_timing, *, collect=None, workers=2, thro
     tls_contexts = [lab.tls_client("client") for _ in range(4)]
     contexts = tls_contexts
     batch = phase2.benchmark.request_batch
+    if request_headers is not None:
+        assert not reuse_connections and scheduled_rate is None and observer is None
+        batch = partial(batch, headers=request_headers)
     if handshake_mode is not None:
         from handshake_client import HandshakeClient
         assert not reuse_connections and scheduled_rate is None

@@ -1,0 +1,162 @@
+#!/usr/bin/env python3
+"""Measure the protected request's Wasm header scans at three synthetic field counts."""
+import argparse
+from functools import partial
+import hashlib
+import importlib.util
+import json
+from pathlib import Path
+import re
+import subprocess
+import sys
+import time
+import traceback
+
+
+def load(name):
+    spec = importlib.util.spec_from_file_location(name, Path(__file__).with_name(name + ".py"))
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+reuse = load("benchmark-connection-reuse")
+wire = load("test-policy-host")
+EXCHANGES = reuse.profile.WARMUP + reuse.profile.COUNT
+WIDTHS = (0, 8, 32)
+BUILDS = ("two_pass", "single_pass")
+OPS = ("clock_pair", "scope", "representation", "combined")
+PINS = {"two_pass": "c0f727720fa1f1ec1a15d7b02f9c2aa002a1daf3a0437a6ff231a831fb6c6342",
+        "single_pass": "e1e7dd644bdb863e4a55d8924bc8b68b98c61d12d5b80ce1777c20a5f34ed121"}
+
+
+def round_order(index):
+    runs = [(n, build) for n in WIDTHS for build in BUILDS]
+    return [runs[(index + offset) % 6] for offset in (0, 1, 5, 2, 4, 3)]
+
+
+def fields(n):
+    return {f"x-lab-field-{index:02}": "synthetic-canary" for index in range(n)}
+
+
+def parse_logs(raw):
+    totals = {op: {"calls": 0, "elapsed_ns": 0} for op in OPS}
+    width = {"min": None, "max": 0, "sum": 0}
+    ordinary = []
+    for line in raw.splitlines():
+        message = line.partition(b"wasm log ")[2].partition(b": ")[2]
+        if not message.startswith(b"vg_headers"):
+            ordinary.append(line)
+            continue
+        if not re.fullmatch(rb"vg_headers(?: [0-9]{1,20}){12}", message):
+            raise ValueError("Malformed header timing record")
+        low, high, count_sum, *pairs, invalid = map(int, message.split()[1:])
+        if invalid or not 0 < low <= high:
+            raise ValueError("Invalid clock or header width")
+        snapshots = pairs[2] + pairs[6]  # scope-only and combined calls each see one map
+        if not low * snapshots <= count_sum <= high * snapshots:
+            raise ValueError("Inconsistent header widths")
+        width["min"] = min(low, width["min"]) if width["min"] is not None else low
+        width["max"] = max(width["max"], high)
+        width["sum"] += count_sum
+        for op, calls, elapsed in zip(OPS, pairs[::2], pairs[1::2], strict=True):
+            totals[op]["calls"] += calls
+            totals[op]["elapsed_ns"] += elapsed
+    return totals, width, b"\n".join(ordinary)
+
+
+def collect(lab, port, *, build):
+    n = 2 * EXCHANGES
+    wanted = (2 * n, n, n, 0) if build == "two_pass" else (n, 0, 0, n)
+    expected_events = [wire.expected_event(side, "fields_removed") for side in ("request", "response")] * EXCHANGES
+    deadline = time.monotonic() + 5
+    while time.monotonic() < deadline:
+        time.sleep(0.05)
+        logs = subprocess.run(["docker", "logs", lab.proxy_names[port]], capture_output=True, check=True, timeout=10)
+        totals, width, ordinary = parse_logs(logs.stdout + logs.stderr)
+        if tuple(totals[op]["calls"] for op in OPS) == wanted:
+            wire.validate_events(ordinary, expected_events, timing_events=False, unordered=True)
+            return dict(reuse.connection_counts(lab, port), operations=totals, observed_fields=width)
+    raise ValueError("Incomplete header timings")
+
+
+def preflight(lab, module):
+    policy = reuse.phase2.removal_policy()
+    port = reuse.phase2.start_proxy(lab, module, "phase2", reuse.profile.SIZE, policy)
+    ctx = lab.tls_client("client")
+    original, edited = reuse.phase2.benchmark_messages(reuse.profile.SIZE)
+    for n in WIDTHS:
+        headers = fields(n)
+        result = reuse.host.request(port, "/bench-edited?8192", body=original, headers=headers, tls_context=ctx)
+        assert result[0] == 200 and result[2] == edited
+        before = lab.received()
+        for path, reason in (("/outside", "scope"), ("/bench-edited", "headers")):
+            result = reuse.host.request(port, path, body=original, headers=dict(headers, **{"Content-Type": "text/plain"}),
+                                       tls_context=ctx)
+            reuse.host.denied(result)
+            assert result[0] == 403 and result[1].get("x-veilguard-reason") == reason and lab.received() == before
+    reuse.verify_body_order(lab, module)
+
+
+def check_widths(block):
+    base = next(row["observed_fields"] for row in block if row["extra_fields"] == 0)
+    for row in block:
+        extra = row["extra_fields"]
+        assert row["observed_fields"] == {"min": base["min"] + extra, "max": base["max"] + extra,
+                                         "sum": base["sum"] + 2 * EXCHANGES * extra}, "Unexpected snapshot width"
+
+
+def run(modules):
+    if not __debug__:
+        raise ValueError("Enable assertions for timing and enforcement checks")
+    digests = {name: hashlib.sha256(path.read_bytes()).hexdigest() for name, path in modules.items()}
+    if digests != PINS:
+        raise ValueError("Unexpected header timing module")
+    root = reuse.host.ROOT
+    image = json.loads((root / "tests/host/single-pass.json").read_bytes())["envoy_image"]
+    (root / "tmp").mkdir(exist_ok=True)
+    rounds = []
+    for index in range(-1, 6):
+        if index >= 0:
+            time.sleep(20)
+        lab = reuse.host.Lab(image)
+        try:
+            lab.start(bench_handling=True)
+            lab.certificates()
+            if index < 0:
+                for module in modules.values():
+                    preflight(lab, module)
+                print("Both builds passed all field widths and final-byte holds.", file=sys.stderr, flush=True)
+                continue
+            block = []
+            for n, build in round_order(index):
+                if block:
+                    lab.start_fixture(bench_handling=True)
+                print(f"Round {index + 1}, {build}, {n} additional fields", file=sys.stderr, flush=True)
+                stats = reuse.worker.measure(lab, modules[build], "retained", False, handshake_mode="full",
+                                             request_headers=fields(n), collect=partial(collect, build=build))
+                assert all(stats[k] == EXCHANGES for k in ("upstream_connections", "upstream_requests",
+                                                           "downstream_connections", "downstream_requests"))
+                block.append(dict(build=build, extra_fields=n, operations=stats["operations"],
+                                  observed_fields=stats["observed_fields"], handshakes=stats["handshakes"],
+                                  success_events={"request": EXCHANGES, "response": EXCHANGES}))
+            check_widths(block)
+            rounds.append(block)
+        except Exception:
+            (lab.temp / "header-timing-failure.log").write_text(traceback.format_exc())
+            raise SystemExit("Header timing study failed. Diagnostics retained locally.") from None
+        finally:
+            lab.close()
+    return {"format": "veilguard.phase2.header-timing/1", "synthetic_only": True, "envoy_image": image,
+            "wasm_sha256": digests, "extra_field_counts": WIDTHS, "workers": 2, "clients": 4,
+            "protocol": "HTTP/1.1", "tls_version": "TLSv1.3", "mtls": True, "handshake_mode": "full",
+            "connection_mode": "fresh", "cpu_quota_us": 100000, "cpu_period_us": 100000,
+            "memory_limit_mib": 128, "input_bytes": reuse.profile.SIZE, "round_idle_seconds": 20,
+            "warmup_per_proxy": reuse.profile.WARMUP, "timed_per_proxy": reuse.profile.COUNT, "rounds": rounds}
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--two-pass", type=Path, required=True)
+    parser.add_argument("--single-pass", type=Path, required=True)
+    print(json.dumps(run(vars(parser.parse_args())), indent=2))

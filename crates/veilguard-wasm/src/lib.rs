@@ -25,9 +25,16 @@ mod hostcall_profile;
 
 #[cfg(all(
     target_arch = "wasm32",
-    any(feature = "lab-hostcalls", feature = "lab-body-timing")
+    any(
+        feature = "lab-hostcalls",
+        feature = "lab-body-timing",
+        feature = "lab-header-timing"
+    )
 ))]
 mod call_timing;
+
+#[cfg(all(target_arch = "wasm32", feature = "lab-header-timing"))]
+mod header_timing;
 
 #[cfg(all(target_arch = "wasm32", feature = "lab-body-timing"))]
 mod body_timing;

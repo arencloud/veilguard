@@ -744,7 +744,78 @@ def summarize_decoder_timing(record):
     return result
 
 
+def header_scan_sample(row, snapshots):
+    operations = row["operations"]
+    expected = ({"scope": snapshots, "representation": snapshots, "combined": 0}
+                if row["build"] == "two_pass" else {"scope": 0, "representation": 0, "combined": snapshots})
+    expected["clock_pair"] = sum(expected.values())
+    if set(operations) != set(expected):
+        raise ValueError("Incomplete header operations")
+    for op, calls in expected.items():
+        sample = operations[op]
+        elapsed = sample["elapsed_ns"]
+        if (sample["calls"] != calls or type(elapsed) is not int or elapsed < 0
+                or (calls == 0 and elapsed != 0)):
+            raise ValueError("Invalid header operation counts or times")
+    blank = operations["clock_pair"]["elapsed_ns"]
+    clock = blank / expected["clock_pair"]
+    total = sum(operations[k]["elapsed_ns"] for k in ("scope", "representation", "combined"))
+    return {"raw_ns": total / snapshots, "clock_pair_ns": clock, "adjusted_ns": (total - blank) / snapshots,
+            **{op + "_ns": operations[op]["elapsed_ns"] / snapshots - clock
+               for op in ("scope", "representation", "combined") if expected[op]}}
+
+
+def summarize_header_timing(record):
+    widths = [0, 8, 32]
+    builds = ("two_pass", "single_pass")
+    expected = {(n, build) for n in widths for build in builds}
+    warmup, timed = record["warmup_per_proxy"], record["timed_per_proxy"]
+    exchanges = warmup + timed
+    snapshots = 2 * exchanges
+    rounds = record["rounds"]
+    if (record["extra_field_counts"] != widths or len(rounds) != 6 or (warmup, timed) != (16, 256)):
+        raise ValueError("Unexpected field counts or run size")
+    orders, samples = [], []
+    for block in rounds:
+        order = [(r["extra_fields"], r["build"]) for r in block]
+        if len(order) != 6 or set(order) != expected:
+            raise ValueError("Incomplete header comparison")
+        orders.append(order)
+        base = block[order.index((0, "two_pass"))]["observed_fields"]
+        if not (0 < base["min"] <= base["max"] and base["min"] * snapshots <= base["sum"] <= base["max"] * snapshots):
+            raise ValueError("Invalid baseline width")
+        sample = {}
+        for key, row in zip(order, block):
+            extra, _ = key
+            if row["observed_fields"] != {"min": base["min"] + extra, "max": base["max"] + extra,
+                                          "sum": base["sum"] + extra * snapshots}:
+                raise ValueError("Inconsistent observed width")
+            if (row["success_events"] != {"request": exchanges, "response": exchanges}
+                    or row["handshakes"] != {"warmup_full": warmup, "timed_full": timed,
+                                             "warmup_resumed": 0, "timed_resumed": 0}):
+                raise ValueError("Incomplete exchanges")
+            sample[key] = header_scan_sample(row, snapshots)
+        samples.append(sample)
+    transitions = Counter(pair for order in orders for pair in zip(order, order[1:]))
+    if (any(set(position) != expected for position in zip(*orders)) or len(transitions) != 30
+            or max(transitions.values()) != 1):
+        raise ValueError("Unbalanced run order")
+
+    result = {}
+    deltas = {}
+    for n in widths:
+        deltas[n] = [r[n, "single_pass"]["adjusted_ns"] - r[n, "two_pass"]["adjusted_ns"] for r in samples]
+        result[n] = {build: {k: round(median(r[n, build][k] for r in samples), 2)
+                             for k in samples[0][n, build]} for build in builds}
+        result[n].update(paired_delta_ns=round(median(deltas[n]), 2), lower_rounds=sum(v < 0 for v in deltas[n]))
+    growth = [wide - small for wide, small in zip(deltas[32], deltas[0])]
+    return {"by_extra_fields": result, "paired_change_in_delta_32_vs_0_ns": round(median(growth), 2),
+            "wider_single_pass_advantage_rounds": sum(g < 0 for g in growth)}
+
+
 def summarize(record):
+    if record["format"] == "veilguard.phase2.header-timing/1":
+        return summarize_header_timing(record)
     if record["format"] in ("veilguard.phase2.post-tls/1", "veilguard.phase2.client-spans/1",
                             "veilguard.phase2.fixture-handling/1", "veilguard.phase2.fixture-workers/1",
                             "veilguard.phase2.cpu-headroom/1", "veilguard.phase2.handshakes/1"):

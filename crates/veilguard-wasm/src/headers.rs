@@ -83,6 +83,20 @@ pub(super) fn supports_removal(
         && representation.json
 }
 
+// The diagnostic borrows the map so its destruction is outside both timed scans.
+#[cfg(all(
+    feature = "lab-header-timing",
+    not(feature = "lab-single-pass"),
+    target_arch = "wasm32"
+))]
+pub(super) fn request_representation(fields: &mut [(String, Vec<u8>)], limit: usize) -> bool {
+    let mut representation = Representation::default();
+    fields
+        .iter_mut()
+        .all(|(name, value)| representation.accept(name, value, false, limit))
+        && representation.json
+}
+
 #[cfg(feature = "lab-single-pass")]
 pub(super) fn inspect_request(
     fields: &mut [(String, Vec<u8>)],

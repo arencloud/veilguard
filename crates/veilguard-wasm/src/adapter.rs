@@ -1,6 +1,10 @@
 //! Thin host adapter. All errors are fixed codes; no payload or identity logging.
 
 use crate::config::{Config, Direction, IdentitySource, MAX_CONFIG_BYTES, Mode};
+#[cfg(feature = "lab-header-timing")]
+use crate::header_timing as snapshot_checks;
+#[cfg(not(feature = "lab-header-timing"))]
+use crate::headers as snapshot_checks;
 #[cfg(feature = "lab-hostcalls")]
 use crate::hostcall_profile as hostcalls;
 use crate::identity::is_spiffe_id;
@@ -255,6 +259,8 @@ impl RootContext for Root {
         hostcalls::set_effective_context(self.id).expect("VG_CONTEXT");
         #[cfg(any(feature = "lab-hostcalls", feature = "lab-body-timing"))]
         crate::body_calls::flush();
+        #[cfg(feature = "lab-header-timing")]
+        crate::header_timing::flush();
     }
 }
 
@@ -822,10 +828,10 @@ impl HttpContext for Http {
         #[cfg(feature = "lab-single-pass")]
         let (snapshot_target, prechecked) = snapshot
             .as_deref_mut()
-            .map(|fields| crate::headers::inspect_request(fields, config.max_body_bytes))
+            .map(|fields| snapshot_checks::inspect_request(fields, config.max_body_bytes))
             .unzip();
         #[cfg(not(feature = "lab-single-pass"))]
-        let snapshot_target = snapshot.as_deref().map(crate::headers::request_target);
+        let snapshot_target = snapshot.as_deref().map(snapshot_checks::request_target);
         if config.mode == Mode::JsonRemoval {
             let owned_target;
             let target = if let Some(target) = snapshot_target {
@@ -912,7 +918,14 @@ impl HttpContext for Http {
         if self.protected(false) {
             #[cfg(not(feature = "lab-single-pass"))]
             let prechecked = snapshot.map(|fields| {
-                crate::headers::supports_removal(fields, false, config.max_body_bytes)
+                #[cfg(feature = "lab-header-timing")]
+                {
+                    crate::header_timing::request_representation(fields, config.max_body_bytes)
+                }
+                #[cfg(not(feature = "lab-header-timing"))]
+                {
+                    crate::headers::supports_removal(fields, false, config.max_body_bytes)
+                }
             });
             self.headers(false, end, prechecked)
         } else {
