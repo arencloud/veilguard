@@ -6,7 +6,9 @@ import json
 from pathlib import Path
 import socket
 import subprocess
+import tempfile
 import threading
+import time
 import unittest
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -34,6 +36,25 @@ def envelope():
         {"@type": "type.googleapis.com/envoy.admin.v3.ListenersConfigDump",
          "dynamic_listeners": [{"name": PRIVATE, "active_state": {"listener": listener}}]}
     ]}}
+
+
+class SyntheticCertificates(unittest.TestCase):
+    def test_clock_skew_expiry_and_tls_purpose(self):
+        spec = importlib.util.spec_from_file_location("host", ROOT / "scripts/test-host.py")
+        host = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(host)
+        with tempfile.TemporaryDirectory() as work:
+            host.ROOT = Path(work)
+            (host.ROOT / "tmp").mkdir()
+            lab = host.Lab("")
+            lab.certificates()
+            now = int(time.time())
+            for name, purpose in (("client", "sslclient"), ("server", "sslserver"), ("no-spiffe", "sslclient")):
+                for offset, valid in ((-360, False), (-120, True), (0, True), (86400, False)):
+                    with self.subTest(name=name, offset=offset):
+                        result = subprocess.run(["openssl", "verify", "-attime", str(now + offset), "-purpose", purpose,
+                                                 "-CAfile", "ca.pem", name + ".pem"], cwd=lab.tls, capture_output=True)
+                        self.assertEqual(result.returncode == 0, valid)
 
 
 class DumpReview(unittest.TestCase):

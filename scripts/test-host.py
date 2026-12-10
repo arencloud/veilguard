@@ -6,6 +6,7 @@ The Rust application is independent of this standard-library Python test runner.
 """
 import argparse
 import copy
+from datetime import datetime, timedelta, timezone
 import http.client
 import json
 import os
@@ -122,12 +123,23 @@ class Lab:
 
         # Explicit extensions also satisfy Python 3.13's strict X.509 verifier.
         # Do not disable certificate validation to accommodate a test fixture.
+        # Certs are issued on the host and checked in both clock domains. Start
+        # five minutes earlier to tolerate VM skew while keeping a 24-hour lifetime.
+        start = datetime.now(timezone.utc) - timedelta(minutes=5)
+        validity = ["-startdate", start.strftime("%Y%m%d%H%M%SZ"), "-enddate",
+                    (start + timedelta(days=1)).strftime("%Y%m%d%H%M%SZ")]
+        (directory / "index").touch()
+        (directory / "serial").write_text(uuid.uuid4().hex + "\n")
         (directory / "ca.cnf").write_text(
-            "[req]\ndistinguished_name=dn\nx509_extensions=v3\n[dn]\nCN=synthetic\n"
-            "[v3]\nbasicConstraints=critical,CA:TRUE\nkeyUsage=critical,keyCertSign,cRLSign\n"
-            "subjectKeyIdentifier=hash\nauthorityKeyIdentifier=keyid:always\n")
-        openssl("req", "-x509", "-newkey", "rsa:2048", "-nodes", "-days", "1", "-config", "ca.cnf",
-                "-subj", "/CN=VeilGuard synthetic lab CA", "-keyout", "ca.key", "-out", "ca.pem")
+            "[req]\ndistinguished_name=dn\n[dn]\nCN=synthetic\n"
+            "[ca]\ndefault_ca=issuer\n[issuer]\ndatabase=index\nserial=serial\nnew_certs_dir=.\n"
+            "certificate=ca.pem\nprivate_key=ca.key\ndefault_md=sha256\npolicy=names\nunique_subject=no\n"
+            "[names]\ncommonName=supplied\n[v3]\nbasicConstraints=critical,CA:TRUE\n"
+            "keyUsage=critical,keyCertSign,cRLSign\nsubjectKeyIdentifier=hash\nauthorityKeyIdentifier=keyid:always\n")
+        openssl("req", "-new", "-newkey", "rsa:2048", "-nodes", "-config", "ca.cnf",
+                "-subj", "/CN=VeilGuard synthetic lab CA", "-keyout", "ca.key", "-out", "ca.csr")
+        sign = ["ca", "-batch", "-notext", "-config", "ca.cnf", *validity]
+        openssl(*sign, "-selfsign", "-extensions", "v3", "-in", "ca.csr", "-out", "ca.pem")
         for name, san, usage in [
             ("server", "IP:127.0.0.1", "serverAuth"),
             ("client", "URI:spiffe://example.invalid/ns/synthetic/sa/client", "clientAuth"),
@@ -139,8 +151,7 @@ class Lab:
                 "subjectAltName=" + san + "\nextendedKeyUsage=" + usage + "\n")
             openssl("req", "-newkey", "rsa:2048", "-nodes", "-subj", "/CN=synthetic",
                     "-keyout", name + ".key", "-out", name + ".csr")
-            openssl("x509", "-req", "-in", name + ".csr", "-CA", "ca.pem", "-CAkey", "ca.key",
-                    "-CAcreateserial", "-days", "1", "-extfile", name + ".ext", "-out", name + ".pem")
+            openssl(*sign, "-in", name + ".csr", "-extfile", name + ".ext", "-out", name + ".pem")
         self.tls = directory
 
     def tls_client(self, name=None):
