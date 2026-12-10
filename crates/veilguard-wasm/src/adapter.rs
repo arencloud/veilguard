@@ -468,7 +468,12 @@ impl Http {
             .is_none_or(|pair| (pair.role == Role::Front) != response)
     }
 
-    fn headers(&mut self, response: bool, end: bool) -> Action {
+    fn headers(
+        &mut self,
+        response: bool,
+        end: bool,
+        snapshot: Option<Vec<(String, Vec<u8>)>>,
+    ) -> Action {
         self.slot.headers_passed.set(false);
         if self.slot.blocked.get() {
             return self.deny(response, "incomplete");
@@ -487,9 +492,11 @@ impl Http {
         // HTTP field values may contain non-UTF-8 octets. The SDK's String
         // accessor unwraps UTF-8 and can panic an entire VM; inspect bytes.
         let supported = if config.mode == Mode::JsonRemoval {
-            hostcalls::get_map_bytes(map).is_ok_and(|fields| {
-                crate::headers::supports_removal(fields, response, config.max_body_bytes)
-            })
+            snapshot
+                .or_else(|| hostcalls::get_map_bytes(map).ok())
+                .is_some_and(|fields| {
+                    crate::headers::supports_removal(fields, response, config.max_body_bytes)
+                })
         } else {
             let get = |name| hostcalls::get_map_value_bytes(map, name).ok().flatten();
             get("content-type").is_some_and(|v| v.eq_ignore_ascii_case(b"application/json"))
@@ -804,18 +811,36 @@ impl HttpContext for Http {
             }
             _ => {}
         }
+        #[cfg(feature = "lab-scope-snapshot")]
+        let snapshot = if config.mode == Mode::JsonRemoval && self.protected(false) {
+            let Ok(fields) = hostcalls::get_map_bytes(MapType::HttpRequestHeaders) else {
+                return self.deny(false, "headers");
+            };
+            Some(fields)
+        } else {
+            None
+        };
+        #[cfg(not(feature = "lab-scope-snapshot"))]
+        let snapshot: Option<Vec<(String, Vec<u8>)>> = None;
         if config.mode == Mode::JsonRemoval {
-            let map = MapType::HttpRequestHeaders;
-            if !matches!(
-                hostcalls::get_map_value_bytes(map, ":method")
-                    .ok()
-                    .flatten()
-                    .as_deref(),
-                Some(b"GET" | b"POST")
-            ) {
-                return self.deny(false, "scope");
-            }
-            let Some(target) = hostcalls::get_map_value_bytes(map, ":path").ok().flatten() else {
+            let owned_target;
+            let target = if let Some(fields) = snapshot.as_deref() {
+                crate::headers::request_target(fields)
+            } else {
+                let map = MapType::HttpRequestHeaders;
+                if !matches!(
+                    hostcalls::get_map_value_bytes(map, ":method")
+                        .ok()
+                        .flatten()
+                        .as_deref(),
+                    Some(b"GET" | b"POST")
+                ) {
+                    return self.deny(false, "scope");
+                }
+                owned_target = hostcalls::get_map_value_bytes(map, ":path").ok().flatten();
+                owned_target.as_deref()
+            };
+            let Some(target) = target else {
                 return self.deny(false, "scope");
             };
             let path = target.split(|b| *b == b'?').next().unwrap_or_default();
@@ -881,7 +906,7 @@ impl HttpContext for Http {
             }
         }
         if self.protected(false) {
-            self.headers(false, end)
+            self.headers(false, end, snapshot)
         } else {
             Action::Continue
         }
@@ -907,7 +932,7 @@ impl HttpContext for Http {
             return Action::Continue;
         }
         if self.protected(true) {
-            self.headers(true, end)
+            self.headers(true, end, None)
         } else {
             Action::Continue
         }

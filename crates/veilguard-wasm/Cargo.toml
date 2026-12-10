@@ -25,6 +25,7 @@ lab-success-event = ["lab-wakeup"]
 lab-body-timing = ["lab-wakeup"]
 lab-fast-poll = ["paired-filter"]
 lab-wakeup = ["paired-filter"]
+lab-scope-snapshot = ["lab-wakeup"]
 lab-rule-reuse = ["lab-wakeup", "veilguard-policy/lab-rule-reuse"]
 lab-fixed-body = ["lab-wakeup"]
 # Synthetic header-order control only. Never select for an enforcement build.

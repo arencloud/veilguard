@@ -143,6 +143,46 @@ def removal(lab):
     assert_events(lab, port, success * 3 + [expected_event("request", "inspection_rejected")] * 6)
     print("Both directions removed repeated validators and preserved framing. Six denied requests delivered zero headers.")
 
+def route_admission(lab):
+    policy = json.loads((paired.host.ROOT / "examples/phase2/policy.json").read_bytes())
+    original_rule = policy["routes"][0]
+    ctx = lab.tls_client("client")
+    payload = b'{"customer":{"email":1}}'
+    edited = b'{"customer":{"name":"Example"},"count":9007199254740993}'
+    for direction in ("request", "response", "both"):
+        sides = ("request", "response") if direction == "both" else (direction,)
+        policy["routes"] = [dict(original_rule, id=side, direction=side) for side in sides]
+        port = removal_port(lab, policy, direction)
+        events = []
+        for method, path, media, allowed in [
+            ("GET", "/demo?scope", "application/json", True),
+            ("POST", "/demo?scope", "application/json", True),
+            ("PUT", "/demo", "application/json", False),
+            ("POST", "/Demo", "application/json", False),
+            ("POST", "/demo/child", "application/json", False),
+            ("POST", "/outside?/demo", "application/json", False),
+            ("POST", "/demo", "text/plain", direction == "response"),
+        ]:
+            before = lab.received()
+            with closing(http.client.HTTPSConnection("127.0.0.1", port, context=ctx, timeout=4)) as conn:
+                conn.request(method, path, body=payload, headers={"Content-Type": media, "Connection": "close"})
+                reply = conn.getresponse()
+                body = reply.read()
+                if allowed:
+                    assert reply.status == 200 and lab.received() == before + 1
+                    if direction != "request":
+                        assert body == edited
+                    events.extend(expected_event(side, "fields_removed") for side in sides)
+                else:
+                    paired.host.denied((reply.status, dict(reply.getheaders()), body))
+                    reason = "headers" if media == "text/plain" else "scope"
+                    assert reply.status == 403 and reply.getheader("x-veilguard-reason") == reason
+                    assert lab.received() == before
+                    events.append(expected_event("request", "inspection_rejected"))
+        assert_events(lab, port, events)
+    print("All 21 method, route and media checks passed across three protection directions.")
+
+
 def expected_event(direction, reason):
     action = "redact" if reason == "fields_removed" else "block"
     return dict(schema_version="v1alpha1", action=action, direction=direction, reason=reason)
@@ -422,7 +462,7 @@ def approval_rollback(lab, previous):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--image", required=True)
-    parser.add_argument("--variant", choices=("paired", "fast-poll", "wakeup", "queue-timing", "success-event", "borrowed-strings", "rule-reuse"), default="paired")
+    parser.add_argument("--variant", choices=("paired", "fast-poll", "wakeup", "queue-timing", "success-event", "borrowed-strings", "rule-reuse", "scope-snapshot"), default="paired")
     parser.add_argument("--module-dir", type=Path, default=paired.host.ROOT / "dist",
                         help="Directory holding the selected module and its fault-injection companion")
     parser.add_argument("--rollback-module", type=Path, help="Verify trial and previous modules across ECDS rollback")
@@ -437,10 +477,11 @@ if __name__ == "__main__":
         lab.start()
         run(lab)
         removal(lab)
+        route_admission(lab)
         detection(lab)
         event_failures(lab)
         multiplex(lab)
-        if args.variant in ("wakeup", "queue-timing", "success-event", "borrowed-strings", "rule-reuse"):
+        if args.variant in ("wakeup", "queue-timing", "success-event", "borrowed-strings", "rule-reuse", "scope-snapshot"):
             premature_hints(lab)
         if args.rollback_module:
             approval_rollback(lab, args.rollback_module)

@@ -612,6 +612,15 @@ class SustainedRelease(unittest.TestCase):
         self.assertEqual(latency["median_absolute_thin_gap_ms"], 2)
         self.assertEqual((latency["below_both"], latency["within_thin_range"], latency["above_both"]), (4, 4, 0))
         self.assertEqual(result["paired_controls"]["workers_total_us"]["median_fat_minus_thin_mean_ms"], -1)
+        snapshot = dict(record, format="veilguard.phase2.scope-snapshot/1",
+                        diagnostic_reads={"control": {"header_identity_reads": 3264, "exchanges": 272},
+                                          "trial": {"header_identity_reads": 2176, "exchanges": 272}})
+        stats = report.summarize(snapshot)
+        self.assertEqual(stats["reads_per_exchange"], {"control": 12, "trial": 8})
+        self.assertEqual(stats["paired_controls"]["p95_ms"]["snapshot_minus_control_mean_ms"], [-2, 1] * 4)
+        snapshot["diagnostic_reads"]["control"]["exchanges"] -= 1
+        with self.assertRaises(ValueError):
+            report.summarize(snapshot)
         for lane, invalid in (("source_control", fat), ("trial", thin)):
             original = record["wasm_sha256"][lane]
             record["wasm_sha256"][lane] = invalid

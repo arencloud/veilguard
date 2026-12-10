@@ -350,7 +350,7 @@ def summarize_sustained_trial(record):
         n = 0 if lane == "router" else exchanges
         if any(run["success_events"] != {"request": n, "response": n} for run in runs):
             raise ValueError("Incomplete event parity evidence")
-        if record["format"] in ("veilguard.phase2.rule-reuse/1", "veilguard.phase2.lto/1"):
+        if record["format"] in ("veilguard.phase2.rule-reuse/1", "veilguard.phase2.lto/1", "veilguard.phase2.scope-snapshot/1"):
             full = {"warmup_full": record["warmup_per_proxy"], "warmup_resumed": 0,
                     "timed_full": record["timed_per_proxy"], "timed_resumed": 0}
             if any(run["handshakes"] != full for run in runs):
@@ -371,13 +371,16 @@ def summarize_sustained_trial(record):
     return result
 
 
-def summarize_lto(record):
+def summarize_repeated_control_trial(record):
     pins = record["wasm_sha256"]
-    expected = {"retained": "thin", "source_control": "thin", "trial": "fat"}
-    if (record["lto"] != expected or set(pins) != set(expected)
-            or pins["retained"] != pins["source_control"] or pins["retained"] == pins["trial"]):
-        raise ValueError("Expected identical thin controls and a distinct fat module")
-    rounds = sustained_rounds(record, ("router", *expected))
+    lanes = ("retained", "source_control", "trial")
+    if set(pins) != set(lanes) or pins["retained"] != pins["source_control"] or pins["retained"] == pins["trial"]:
+        raise ValueError("Expected identical controls and a distinct trial module")
+    is_lto = record["format"] == "veilguard.phase2.lto/1"
+    if is_lto and record["lto"] != {"retained": "thin", "source_control": "thin", "trial": "fat"}:
+        raise ValueError("Expected thin controls and a fat trial")
+    control, candidate = ("thin", "fat") if is_lto else ("control", "snapshot")
+    rounds = sustained_rounds(record, ("router", *lanes))
     orders = [tuple(row) for row in rounds]
     transitions = Counter(pair for order in orders for pair in zip(order, order[1:]))
     if (len(rounds) != 8 or any(len(set(column)) != 4 or set(Counter(column).values()) != {2}
@@ -397,15 +400,23 @@ def summarize_lto(record):
         deltas, gaps = [], []
         lower = higher = 0
         for row in rounds:
-            a, b, fat = (row[lane][field] for lane in ("retained", "source_control", "trial"))
-            deltas.append(round((fat - (a + b) / 2) / units_per_ms, 4))
+            a, b, trial = (row[lane][field] for lane in ("retained", "source_control", "trial"))
+            deltas.append(round((trial - (a + b) / 2) / units_per_ms, 4))
             gaps.append(round(abs(a - b) / units_per_ms, 4))
-            lower += fat < min(a, b)
-            higher += fat > max(a, b)
-        comparisons[field] = {"fat_minus_thin_mean_ms": deltas, "median_fat_minus_thin_mean_ms": round(median(deltas), 5),
-                              "median_absolute_thin_gap_ms": round(median(gaps), 5),
-                              "below_both": lower, "above_both": higher, "within_thin_range": len(rounds) - lower - higher}
+            lower += trial < min(a, b)
+            higher += trial > max(a, b)
+        difference = f"{candidate}_minus_{control}_mean_ms"
+        comparisons[field] = {difference: deltas, f"median_{difference}": round(median(deltas), 5),
+                              f"median_absolute_{control}_gap_ms": round(median(gaps), 5),
+                              "below_both": lower, "above_both": higher, f"within_{control}_range": len(rounds) - lower - higher}
     result["paired_controls"] = comparisons
+    if not is_lto:
+        observations = record["diagnostic_reads"]
+        if set(observations) != {"control", "trial"} or any(row["exchanges"] != exchanges
+                or row["header_identity_reads"] <= 0 for row in observations.values()):
+            raise ValueError("Incomplete header and identity read counts")
+        result["reads_per_exchange"] = {lane: row["header_identity_reads"] / exchanges
+                                        for lane, row in observations.items()}
     return result
 
 
@@ -743,8 +754,8 @@ def summarize(record):
     if record["format"] in ("veilguard.phase2.success-events/1", "veilguard.phase2.borrowed-strings/1",
                             "veilguard.phase2.rule-reuse/1"):
         return summarize_sustained_trial(record)
-    if record["format"] == "veilguard.phase2.lto/1":
-        return summarize_lto(record)
+    if record["format"] in ("veilguard.phase2.lto/1", "veilguard.phase2.scope-snapshot/1"):
+        return summarize_repeated_control_trial(record)
     if record["format"] == "veilguard.phase2.repeatability/1":
         return summarize_repeatability(record)
     if record["format"] == "veilguard.phase2.sustained-release/1":

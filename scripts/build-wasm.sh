@@ -10,6 +10,9 @@ case "${1:-}" in
   --wakeup-faults) cargo_args+=(--features lab-wakeup,lab-faults); output_name=veilguard-wakeup-fault ;;
   --fast-poll-faults) cargo_args+=(--features lab-fast-poll,lab-faults); output_name=veilguard-fast-poll-fault ;;
   --wakeup) cargo_args+=(--features lab-wakeup); output_name=veilguard-wakeup ;;
+  --scope-snapshot) cargo_args+=(--features lab-scope-snapshot); output_name=veilguard-scope-snapshot ;;
+  --scope-snapshot-hostcalls) cargo_args+=(--features lab-scope-snapshot,lab-hostcalls); output_name=veilguard-scope-snapshot-hostcalls ;;
+  --scope-snapshot-faults) cargo_args+=(--features lab-scope-snapshot,lab-faults); output_name=veilguard-scope-snapshot-fault ;;
   --rule-reuse) cargo_args+=(--features lab-rule-reuse); output_name=veilguard-rule-reuse ;;
   --rule-reuse-faults) cargo_args+=(--features lab-rule-reuse,lab-faults); output_name=veilguard-rule-reuse-fault ;;
   --borrowed-strings) cargo_args+=(--features lab-wakeup,veilguard-policy/lab-borrowed-strings); output_name=veilguard-borrowed-strings ;;
@@ -31,7 +34,7 @@ case "${1:-}" in
   --replacement-probe-faults) cargo_args+=(--features replacement-probe,lab-faults); output_name=veilguard-replacement-probe-fault ;;
   --replacement-probe) cargo_args+=(--features replacement-probe); output_name=veilguard-replacement-probe ;;
   --paired-faults) cargo_args+=(--features paired-filter,lab-faults); output_name=veilguard-paired-fault ;;
-  *) echo 'Usage: build-wasm.sh [--rule-reuse|--rule-reuse-faults|--borrowed-strings-timing|--borrowed-strings|--borrowed-strings-faults|--success-event|--success-event-faults|--queue-timing-faults|--queue-timing|--body-timing|--header-control|--fixed-body|--fixed-body-faults|--hostcalls|--wakeup-faults|--fast-poll-faults|--wakeup|--wakeup-timing|--timing|--fast-poll|--fast-poll-timing|--lab-faults|--paired|--paired-faults|--replacement-probe|--replacement-probe-faults]' >&2; exit 2 ;;
+  *) echo 'Usage: build-wasm.sh [--scope-snapshot|--scope-snapshot-hostcalls|--scope-snapshot-faults|--rule-reuse|--rule-reuse-faults|--borrowed-strings-timing|--borrowed-strings|--borrowed-strings-faults|--success-event|--success-event-faults|--queue-timing-faults|--queue-timing|--body-timing|--header-control|--fixed-body|--fixed-body-faults|--hostcalls|--wakeup-faults|--fast-poll-faults|--wakeup|--wakeup-timing|--timing|--fast-poll|--fast-poll-timing|--lab-faults|--paired|--paired-faults|--replacement-probe|--replacement-probe-faults]' >&2; exit 2 ;;
 esac
 rustup target add wasm32-unknown-unknown
 # Bound guest linear memory to 16 MiB. Host buffers need independent limits.

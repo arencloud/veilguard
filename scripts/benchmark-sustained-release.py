@@ -79,6 +79,26 @@ def verify_decoder(lab, module, wire):
     wire.assert_events(lab, port, events)
 
 
+def measure_scope_reads(lab, control, trial):
+    spec = importlib.util.spec_from_file_location("calls", Path(__file__).with_name("benchmark-hostcalls.py"))
+    calls = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(calls)
+    siblings = {
+        "control": (control.with_name("veilguard-hostcalls.wasm"),
+                    "9f40cd5ce0dd263cedb85d44916059fcebf48994f87d68a581107f5854e63a9f"),
+        "trial": (trial.with_name("veilguard-scope-snapshot-hostcalls.wasm"),
+                  "c5a2ad4652ef2032d6202620bc0202c7a6b6ff9ec27726147cc6cd0faa5b8043"),
+    }
+    observations = {}
+    for lane, (module, digest) in siblings.items():
+        assert hashlib.sha256(module.read_bytes()).hexdigest() == digest, "Unexpected diagnostic module"
+        run = reuse.worker.measure(lab, module, "retained", False, handshake_mode="full",
+                                   collect=partial(calls.collect, approval=True))
+        observations[lane] = {"wasm_sha256": digest, "exchanges": calls.EXCHANGES,
+                              "header_identity_reads": run["hostcalls"]["header_identity_read"]["calls"]}
+    return observations
+
+
 TRIAL_PINS = {
     "success-events": {
         "source_control": "176ccc283c39b31d72c6d1118df3842b27c4a7280d4dcd6c534f8147d8277cd9",
@@ -118,7 +138,12 @@ def run(retained, diagnostic=None, *, trial=None, source_control=None, study="su
         else:
             order = trial_order
             retained_pin = pin["wasm_sha256"]["retained"]
-            if study == "lto":
+            if study == "scope-snapshot":
+                source_control = retained
+                control_pin = "cce9edac6f52c443e5397345bade6aeada10187cfefc9b93d2b208a91340d5db"
+                pins = {"retained": control_pin, "source_control": control_pin,
+                        "trial": "9fc0477309fe91d2916bf6e3a2c8f9a17b3a49fe9dceb6ffb70d9c4adeebe779"}
+            elif study == "lto":
                 source_control = retained
                 pins = {"retained": retained_pin, "source_control": retained_pin,
                         "trial": "ab7483eb7cf1d1a9f8305a08b9158e55a2d5f48a536ce9cc530b082f6341962e"}
@@ -132,7 +157,8 @@ def run(retained, diagnostic=None, *, trial=None, source_control=None, study="su
                       for lane in order(0)}
     digests = {name: hashlib.sha256(path.read_bytes()).hexdigest() for name, path in modules.items()}
     assert digests == pins, "Unexpected Wasm digest"
-    full_handshake = repeat or study in ("rule-reuse", "lto")
+    full_handshake = repeat or study in ("rule-reuse", "lto", "scope-snapshot")
+    diagnostics = {}
     rounds = []
     (reuse.host.ROOT / "tmp").mkdir(exist_ok=True)
     round_count = 12 if repeat else (6 if quota_comparison else 8)
@@ -150,6 +176,8 @@ def run(retained, diagnostic=None, *, trial=None, source_control=None, study="su
                         reuse.verify_body_order(lab, module, cpu_period_us=period)
                     if full_handshake or study == "borrowed-strings":
                         verify_decoder(lab, module, wire)
+                if study == "scope-snapshot":
+                    diagnostics["diagnostic_reads"] = measure_scope_reads(lab, retained, trial)
                 print("Filter builds passed enforcement and final-byte preflights.", file=sys.stderr, flush=True)
                 continue
             block = []
@@ -184,7 +212,7 @@ def run(retained, diagnostic=None, *, trial=None, source_control=None, study="su
             "wasm_sha256": digests, "workers": 2, "clients": 4, "protocol": "HTTP/1.1", "mtls": True,
             **({"tls_version": "TLSv1.3", "handshake_mode": "full", "fixture_mode": "per_connection"} if full_handshake else {}),
             **({"lto": {"retained": "thin", "source_control": "thin", "trial": "fat"}} if study == "lto" else {}),
-            "connection_mode": "fresh", "load": "sustained", **cpu,
+            **diagnostics, "connection_mode": "fresh", "load": "sustained", **cpu,
             "memory_limit_mib": 128, "input_bytes": reuse.profile.SIZE, "warmup_per_proxy": reuse.profile.WARMUP,
             "timed_per_proxy": reuse.profile.COUNT, "round_idle_seconds": 20, "target_added_p95_ms": 2, "rounds": rounds}
 
@@ -197,6 +225,7 @@ if __name__ == "__main__":
     experiment.add_argument("--event-trial", type=Path)
     experiment.add_argument("--decoder-trial", type=Path)
     experiment.add_argument("--rule-trial", type=Path)
+    experiment.add_argument("--scope-trial", type=Path, help="Compare snapshot admission with two runs of the ordinary same-source build")
     experiment.add_argument("--fat-lto", type=Path, help="Compare fat LTO with two runs of the retained thin-LTO file")
     experiment.add_argument("--repeat-retained", action="store_true", help="Run the same retained module twice per router")
     parser.add_argument("--quota-comparison", action="store_true", help="Compare queue delivery at 100 and 10 ms quota periods")
@@ -210,7 +239,10 @@ if __name__ == "__main__":
     if trial is None and args.source_control is not None:
         parser.error("--source-control applies only to --event-trial, --decoder-trial and --rule-trial")
     study = "borrowed-strings" if args.decoder_trial else "success-events"
-    if args.fat_lto:
+    if args.scope_trial:
+        trial = args.scope_trial
+        study = "scope-snapshot"
+    elif args.fat_lto:
         trial = args.fat_lto
         study = "lto"
     elif args.rule_trial:
