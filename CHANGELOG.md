@@ -4,6 +4,12 @@ Release history and development changes. Dates use ISO 8601.
 
 ## Unreleased · Phase 2
 
+- Compared queue delivery with one and two Envoy workers under the same
+  one-CPU quota. Two workers had shorter mean delivery in the post-receipt
+  tail in 15 of 16 rounds. No worker-count pair met the 550 requests/s
+  schedule checks. All 16,384 timed exchanges passed.
+  [Worker-count results and controls](docs/src/phase2-queue-workers.md)
+
 - Split response approval wait at queue callback entry. The 112 queue
   releases in the post-receipt tail averaged 565.6 µs waiting for the
   callback and 6.2 µs inside it. All 8,192 timed exchanges passed.

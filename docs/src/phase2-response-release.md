@@ -190,11 +190,9 @@ to locate the wait within the diagnostic, with the controls above showing
 how far client and server timings moved between runs. The sustained
 fresh-connection release gate remains open.
 
-The next experiment should compare one and two Envoy workers at the same
-one-CPU quota. Keep the fixture, scheduled load and full-body hold fixed.
-Measure enqueue-to-entry time alongside CPU throttling and report how
-many runs sustain the schedule at each worker count. This tests whether
-worker count changes the delivery wait that dominates the two-worker tail.
+The [worker-count comparison](phase2-queue-workers.md) measures this
+delivery wait with one and two workers under the same CPU quota. It
+also records how often each configuration sustains 550 requests/s.
 
 ### Reproduce the callback measurements
 

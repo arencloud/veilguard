@@ -190,10 +190,15 @@ post-receipt wait 664.0 µs. The queue released 119 of these responses.
 
 On the 112 queue releases in the post-receipt tail of the callback study,
 the mean wait from enqueue to callback entry was 565.6 µs. The holder
-took 6.2 µs from entry to its pre-resume timestamp. Next, compare that
-delivery wait with one and two workers under the same one-CPU quota and
-report scheduled-load eligibility alongside throttling.
+took 6.2 µs from entry to its pre-resume timestamp.
 [Queue callback study](phase2-response-release.md#where-does-the-queue-release-spend-its-time)
+
+At 550 scheduled requests/s, mean queue delivery in the post-receipt tail
+was shorter with two workers in 15 of 16 rounds. No round had both worker
+counts on schedule. In the repeat, the tail averaged 814.1 µs with one
+worker and 527.4 µs with two. Next, compare the worker counts at 450
+requests/s with the same start-delay and throughput checks.
+[Worker-count measurements](phase2-queue-workers.md)
 
 **Depends on:** proven callback, blocking, and memory semantics.
 
