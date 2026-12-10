@@ -4,6 +4,11 @@ Release history and development changes. Dates use ISO 8601.
 
 ## Unreleased · Phase 2
 
+- Measured the same retained Wasm binary twice per router on the one-CPU
+  full-mTLS profile. Identical runs split the release verdict in 3 of 12
+  rounds. The median absolute p95 difference was 2.282 ms.
+  [Results and reproduction](docs/src/phase2-repeatability.md)
+
 - Added an opt-in Rust trial that keeps each stream's selected rule and policy
   limits through a configuration reload. Native and Wasm parity checks passed.
   The trial added 4.61 ms at p95 over the router and met the +2 ms target in

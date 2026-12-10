@@ -277,9 +277,13 @@ in either mode. [Full and resumed mTLS handshakes](phase2-handshakes.md)
 Reusing the admission-time rule passed native and Wasm enforcement checks,
 including in-flight reload and rollback. It added +4.61 ms at client p95
 (1/8 within target). The same-source ordinary build added +3.63 ms (3/8).
-Keep rule reuse experimental. Next, run the retained binary twice per round
-with the same router control to measure run-to-run variation at one CPU.
-[Admission-time rule reuse](phase2-rule-reuse.md)
+Keep rule reuse experimental. [Admission-time rule reuse](phase2-rule-reuse.md)
+
+Two runs of the identical retained filter split the +2 ms verdict in 3/12
+rounds. Both missed in the other nine. The median absolute paired gap was
+2.282 ms at client p95 and 7.464 ms of worker CPU per batch. Next, compare
+thin and fat Rust link-time optimization with a repeated ordinary control.
+[Retained-build repeatability](phase2-repeatability.md)
 
 **Depends on:** proven callback, blocking, and memory semantics.
 

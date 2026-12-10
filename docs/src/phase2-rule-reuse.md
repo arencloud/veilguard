@@ -29,9 +29,9 @@ each enforcing build emitted exactly 2,176 success events per direction.
 The fixture uses two rules, one per direction. The result applies to that
 policy and workload. The retained build itself scored +5.50 ms here and
 +3.29 ms in the [previous full-handshake study](phase2-handshakes.md).
-The next measurement should run the identical retained binary twice in each
-round against a matched router to quantify the variation in p95 and worker
-CPU before judging another small optimization.
+The follow-up measurement ran the same retained binary twice against one
+router per round to quantify variation in both metrics.
+[Retained-build repeatability](phase2-repeatability.md)
 
 ## What does a stream keep?
 

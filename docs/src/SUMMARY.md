@@ -42,6 +42,7 @@
   - [Proxy CPU quota and sustained latency](phase2-cpu-headroom.md)
   - [Full and resumed mTLS handshakes](phase2-handshakes.md)
   - [Reusing a rule selected at admission](phase2-rule-reuse.md)
+  - [Repeating the same retained build](phase2-repeatability.md)
   - [Allocations when decoding JSON strings](phase2-policy-allocations.md)
   - [CPU cost of two minimal Wasm filters](phase2-dispatch.md)
   - [Calls from Wasm into Envoy](phase2-hostcalls.md)
