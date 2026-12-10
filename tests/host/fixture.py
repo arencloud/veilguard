@@ -39,6 +39,20 @@ def benchmark_messages(size):
     return prefix + content + suffix, prefix + content + b'"}'
 
 
+def decoder_messages(case):
+    messages = benchmark_messages(8192)
+    if case == "escaped_value":
+        return tuple(body.replace(b"x" * 6, br"\u0078", 1) for body in messages)
+    if case == "escaped_keys":
+        return tuple(
+            body.replace(b"padding", br"p\u0061dding")
+            .replace(b"fixture", br"f\u0069xture")
+            .replace(b"x" * 10, b"", 1)
+            for body in messages
+        )
+    raise ValueError("Unknown decoder fixture")
+
+
 class Handler(BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
 
@@ -78,10 +92,13 @@ class Handler(BaseHTTPRequestHandler):
         split = path == "/bench-edited" and size == "8192-split"
         if alternate or split:
             size = "8192"
-        if size not in ("30", "8192", "65536"):
+        if size in ("30", "8192", "65536"):
+            original, edited = benchmark_messages(int(size))
+        elif path == "/bench-edited" and size in ("escaped_value", "escaped_keys"):
+            original, edited = decoder_messages(size)
+        else:
             self.send_error(400)
             return
-        original, edited = benchmark_messages(int(size))
         expected = edited if path == "/bench-edited" else original
         valid = self.read_bounded_body(65536) == expected
         response = original if valid else b"{}"

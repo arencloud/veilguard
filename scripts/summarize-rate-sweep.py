@@ -295,7 +295,7 @@ def sustained_profile(runs):
     }
 
 
-def summarize_success_events(record):
+def summarize_sustained_trial(record):
     lanes = ("router", "retained", "source_control", "trial")
     rounds = sustained_rounds(record, lanes)
     exchanges = record["warmup_per_proxy"] + record["timed_per_proxy"]
@@ -347,8 +347,8 @@ def summarize_sustained_release(record):
 
 
 def summarize(record):
-    if record["format"] == "veilguard.phase2.success-events/1":
-        return summarize_success_events(record)
+    if record["format"] in ("veilguard.phase2.success-events/1", "veilguard.phase2.borrowed-strings/1"):
+        return summarize_sustained_trial(record)
     if record["format"] == "veilguard.phase2.sustained-release/1":
         return summarize_sustained_release(record)
     if record["format"] == "veilguard.phase2.queue-workers/1":

@@ -419,7 +419,7 @@ def approval_rollback(lab, previous):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--image", required=True)
-    parser.add_argument("--variant", choices=("paired", "fast-poll", "wakeup", "queue-timing", "success-event"), default="paired")
+    parser.add_argument("--variant", choices=("paired", "fast-poll", "wakeup", "queue-timing", "success-event", "borrowed-strings"), default="paired")
     parser.add_argument("--rollback-module", type=Path, help="Verify trial and previous modules across ECDS rollback")
     args = parser.parse_args()
     (paired.host.ROOT / "tmp").mkdir(exist_ok=True)
@@ -435,7 +435,7 @@ if __name__ == "__main__":
         detection(lab)
         event_failures(lab)
         multiplex(lab)
-        if args.variant in ("wakeup", "queue-timing", "success-event"):
+        if args.variant in ("wakeup", "queue-timing", "success-event", "borrowed-strings"):
             premature_hints(lab)
         if args.rollback_module:
             approval_rollback(lab, args.rollback_module)

@@ -24,7 +24,7 @@ def round_order(index):
     return observed + scored if index & 1 else scored + observed
 
 
-def event_order(index):
+def trial_order(index):
     lanes = ("router", "retained", "source_control", "trial")
     return tuple(lanes[(index + shift) % 4] for shift in (0, 1, 3, 2))
 
@@ -39,7 +39,44 @@ def collect_events(lab, port, *, wire, exchanges, filter_enabled):
     return dict(counts, success_events={"request": n, "response": n})
 
 
-def run(retained, diagnostic=None, *, trial=None, source_control=None):
+def verify_decoder(lab, module, wire):
+    from fixture import decoder_messages
+
+    port = reuse.phase2.start_proxy(lab, module, "phase2", 8192, reuse.phase2.removal_policy())
+    context = lab.tls_client("client")
+    events = []
+    for case in ("escaped_value", "escaped_keys"):
+        original, edited = decoder_messages(case)
+        assert len(original) == 8192
+        status, _, body = reuse.host.request(port, "/bench-edited?" + case, body=original, tls_context=context)
+        assert status == 200 and body == edited, "Escaped request or response bytes changed"
+        events.extend(wire.expected_event(side, "fields_removed") for side in ("request", "response"))
+    before = lab.received()
+    for body, reason in [
+        (br'{"fixture":{"x":1,"\u0078":2}}', "inspection_rejected"),
+        (br'{"fixture":{"\u0078":1,"x":2}}', "inspection_rejected"),
+        (br'{"f\u0069xture":{"sample\u0040example.invalid":true}}', "detector_match"),
+    ]:
+        result = reuse.host.request(port, "/bench-edited?8192", body=body, tls_context=context)
+        reuse.host.denied(result)
+        assert result[0] == 403 and lab.received() == before
+        events.append(wire.expected_event("request", reason))
+    wire.assert_events(lab, port, events)
+
+
+TRIAL_PINS = {
+    "success-events": {
+        "source_control": "176ccc283c39b31d72c6d1118df3842b27c4a7280d4dcd6c534f8147d8277cd9",
+        "trial": "46bbd9247e9b8981c8c29c07abfc09a6f72db3d95e30b01e1bd3f5b1b0008eec",
+    },
+    "borrowed-strings": {
+        "source_control": "4f586c6de439da2754c2a2b527be3965a63ef864a8573c396fd10853c8ff9d81",
+        "trial": "2f3603abc0bedbfed7f4af70f6eb517177bd6604086cc91871377e6351cf2490",
+    },
+}
+
+
+def run(retained, diagnostic=None, *, trial=None, source_control=None, study="success-events"):
     if not __debug__:
         raise ValueError("Enable assertions for timing and enforcement checks")
     pin = json.loads((reuse.host.ROOT / "tests/host/queue-workers-450.json").read_bytes())
@@ -53,11 +90,8 @@ def run(retained, diagnostic=None, *, trial=None, source_control=None):
         collectors = {"diagnostic": partial(reuse.collect_stream_stats, summarize=summarize)}
     else:
         modules = {"retained": retained, "source_control": source_control, "trial": trial}
-        pins = {"retained": pin["wasm_sha256"]["retained"],
-                "source_control": "176ccc283c39b31d72c6d1118df3842b27c4a7280d4dcd6c534f8147d8277cd9",
-                "trial": "46bbd9247e9b8981c8c29c07abfc09a6f72db3d95e30b01e1bd3f5b1b0008eec"}
-        study = "success-events"
-        order = event_order
+        pins = {"retained": pin["wasm_sha256"]["retained"], **TRIAL_PINS[study]}
+        order = trial_order
         spec = importlib.util.spec_from_file_location("wire", Path(__file__).with_name("test-policy-host.py"))
         wire = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(wire)
@@ -77,6 +111,8 @@ def run(retained, diagnostic=None, *, trial=None, source_control=None):
                 for module in modules.values():
                     reuse.verify(lab, module)
                     reuse.verify_body_order(lab, module)
+                    if study == "borrowed-strings":
+                        verify_decoder(lab, module, wire)
                 print("Filter builds passed enforcement and final-byte preflights.", file=sys.stderr, flush=True)
                 continue
             block = []
@@ -111,8 +147,11 @@ if __name__ == "__main__":
     experiment = parser.add_mutually_exclusive_group(required=True)
     experiment.add_argument("--diagnostic", type=Path)
     experiment.add_argument("--event-trial", type=Path)
-    parser.add_argument("--source-control", type=Path, help="Ordinary module built at the event trial revision")
+    experiment.add_argument("--decoder-trial", type=Path)
+    parser.add_argument("--source-control", type=Path, help="Ordinary module built at the trial revision")
     args = parser.parse_args()
-    if (args.event_trial is None) != (args.source_control is None):
-        parser.error("--event-trial and --source-control must be supplied together")
-    print(json.dumps(run(args.retained, args.diagnostic, trial=args.event_trial, source_control=args.source_control), indent=2))
+    trial = args.event_trial or args.decoder_trial
+    if (trial is None) != (args.source_control is None):
+        parser.error("Supply --source-control with a trial module")
+    study = "borrowed-strings" if args.decoder_trial else "success-events"
+    print(json.dumps(run(args.retained, args.diagnostic, trial=trial, source_control=args.source_control, study=study), indent=2))

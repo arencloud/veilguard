@@ -215,7 +215,7 @@ class SustainedRelease(unittest.TestCase):
 
     def test_event_trial_uses_ordinary_router_and_checks_each_direction(self):
         bench = script("benchmark-sustained-release")
-        orders = [bench.event_order(i) for i in range(8)]
+        orders = [bench.trial_order(i) for i in range(8)]
         for position in range(4):
             self.assertEqual(sorted(row[position] for row in orders), sorted(orders[0] * 2))
         block = []
@@ -227,6 +227,8 @@ class SustainedRelease(unittest.TestCase):
         record = {"format": "veilguard.phase2.success-events/1", "rounds": [block], "warmup_per_proxy": 16,
                   "timed_per_proxy": 256, "target_added_p95_ms": 2}
         stats = report.summarize(record)
+        record["format"] = "veilguard.phase2.borrowed-strings/1"
+        self.assertEqual(report.summarize(record), stats)
         self.assertEqual(stats["profiles"]["trial"]["within_target"], 1)
         self.assertEqual(stats["trial_minus_source_control"]["median_p95_delta_ms"], -2)
         self.assertEqual(stats["trial_minus_source_control"]["median_cpu_delta_ms"], -15)

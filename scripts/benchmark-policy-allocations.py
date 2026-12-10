@@ -12,19 +12,9 @@ def main():
     )
     phase2 = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(phase2)
-    original, edited = phase2.benchmark_messages(8192)
-    # Keep wire length fixed and retain the original spelling in the expected output.
-    messages = (original, edited)
-    cases = {
-        "sustained": messages,
-        "escaped_value": tuple(body.replace(b"x" * 6, br"\u0078", 1) for body in messages),
-        "escaped_keys": tuple(
-            body.replace(b"padding", br"p\u0061dding")
-            .replace(b"fixture", br"f\u0069xture")
-            .replace(b"x" * 10, b"", 1)
-            for body in messages
-        ),
-    }
+    from fixture import decoder_messages
+    cases = {"sustained": phase2.benchmark_messages(8192)}
+    cases.update((name, decoder_messages(name)) for name in ("escaped_value", "escaped_keys"))
     policy = phase2.removal_policy()
     profiles = {}
     for profile, flags in [("owned", []), ("borrowed", ["--features", "lab-borrowed-strings"])]:
