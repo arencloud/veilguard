@@ -272,7 +272,46 @@ def summarize_queue_workers(record):
     return result
 
 
+def summarize_sustained_release(record):
+    lanes = ("router", "retained", "reference_router", "diagnostic")
+    rounds = []
+    for block in record["rounds"]:
+        runs = {run["profile"]: run for run in block}
+        if len(block) != len(lanes) or runs.keys() != set(lanes):
+            raise ValueError("Incomplete or duplicate sustained comparison")
+        rounds.append(runs)
+    if not rounds:
+        raise ValueError("Empty sustained comparison")
+
+    def p95_deltas(lane):
+        # The runner records client p95 to the nearest microsecond.
+        return [round(r[lane]["p95_ms"] - r["router"]["p95_ms"], 3) for r in rounds]
+
+    added = p95_deltas("retained")
+    reference = p95_deltas("reference_router")
+    target = record["target_added_p95_ms"]
+    result = {"rounds": len(rounds), "target_added_p95_ms": target, "added_p95_ms": added,
+              "median_added_p95_ms": median(added), "within_target": sum(d <= target for d in added),
+              "reference_router_minus_router_p95_ms": reference,
+              "max_absolute_router_difference_ms": max(map(abs, reference)), "profiles": {}}
+    for lane in lanes:
+        runs = [r[lane] for r in rounds]
+        result["profiles"][lane] = {
+            "median_client_p95_ms": median(r["p95_ms"] for r in runs),
+            "median_requests_per_second": median(r["requests_per_second"] for r in runs),
+            "median_worker_cpu_ms": median(r["workers_total_us"] for r in runs) / 1000,
+            "nr_throttled": sum(r["cpu_throttling"]["nr_throttled"] for r in runs),
+            "nr_periods": sum(r["cpu_throttling"]["nr_periods"] for r in runs),
+        }
+    for cohort in ("all", "at_or_above_post_receipt_p95"):
+        result["profiles"]["diagnostic"][cohort] = release_source_means(
+            [r["diagnostic"]["completion"][cohort] for r in rounds])
+    return result
+
+
 def summarize(record):
+    if record["format"] == "veilguard.phase2.sustained-release/1":
+        return summarize_sustained_release(record)
     if record["format"] == "veilguard.phase2.queue-workers/1":
         return summarize_queue_workers(record)
     if record["format"] in ("veilguard.phase2.response-release/1", "veilguard.phase2.queue-callback/1"):

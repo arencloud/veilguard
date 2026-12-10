@@ -180,3 +180,33 @@ class ResponseRelease(unittest.TestCase):
         record["rounds"][0][-1] = record["rounds"][0][0]
         with self.assertRaises(ValueError):
             report.summarize(record)
+
+
+class SustainedRelease(unittest.TestCase):
+    def test_scored_pair_stays_adjacent_and_order_is_balanced(self):
+        bench = script("benchmark-sustained-release")
+        orders = [bench.round_order(i) for i in range(8)]
+        self.assertEqual(len(set(orders)), 8)
+        for order in orders:
+            self.assertEqual(abs(order.index("retained") - order.index("router")), 1)
+        for i in range(4):
+            self.assertEqual(sum(row[i] == "retained" for row in orders), 2)
+
+    def test_only_ordinary_pairs_score_and_exact_target_passes(self):
+        base = {"requests_per_second": 550, "workers_total_us": 450000,
+                "cpu_throttling": {"nr_throttled": 2, "nr_periods": 5}}
+        sources = {"by_source": {"queue": {"streams": 1, "delivery_us": 7}, "tick": {"streams": 0}}}
+        def block(guest):
+            return [dict(base, profile="diagnostic", p95_ms=70,
+                         completion={"all": sources, "at_or_above_post_receipt_p95": sources}),
+                    dict(base, profile="reference_router", p95_ms=30),
+                    dict(base, profile="retained", p95_ms=guest), dict(base, profile="router", p95_ms=8.001)]
+        record = {"format": "veilguard.phase2.sustained-release/1", "target_added_p95_ms": 2,
+                  "rounds": [block(10.001), block(10.002)]}
+        result = report.summarize(record)
+        self.assertEqual(result["added_p95_ms"], [2, 2.001])
+        self.assertEqual(result["within_target"], 1)
+        self.assertEqual(result["profiles"]["diagnostic"]["all"]["queue"]["delivery_mean_us"], 7)
+        record["rounds"][0][0] = record["rounds"][0][1]
+        with self.assertRaises(ValueError):
+            report.summarize(record)
