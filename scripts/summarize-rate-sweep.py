@@ -1018,7 +1018,84 @@ def summarize_header_timing(record):
             "wider_single_pass_advantage_rounds": sum(g < 0 for g in growth)}
 
 
+def score_window_schedule(pair):
+    profiles = ("router", "retained")
+    schedule, first, setup = pair["schedule"], pair["first"], pair["setup_first"]
+    if schedule not in ("grouped", "alternating") or first not in profiles or setup not in profiles:
+        raise ValueError("Invalid window schedule or leader")
+    if set(pair["counters"]) != set(profiles):
+        raise ValueError("Missing proxy evidence")
+    for profile, run in pair["counters"].items():
+        n = 1040 if profile == "retained" else 0
+        if (run["success_events"] != dict(request=n, response=n)
+                or any(run.get(k) != 1040 for k in ("full_handshakes", "upstream_requests", "downstream_requests",
+                                                     "upstream_connections", "downstream_connections"))
+                or any(type(run.get(k)) is not int or run[k] < low for k, low in
+                       (("workers_total_us", 1), ("workers_runqueue_us", 0), ("worker_timeslices", 2)))):
+            raise ValueError("Incomplete paired traffic or worker evidence")
+
+    order = profiles if first == "router" else profiles[::-1]
+    expected = order * 4 if schedule == "alternating" else tuple(p for p in order for _ in range(4))
+    if tuple(w["profile"] for w in pair["windows"]) != expected:
+        raise ValueError("Missing or out-of-order windows")
+    series = {p: [] for p in profiles}
+    previous_end = 0
+    for w in pair["windows"]:
+        start, end = w["start_offset_ns"], w["end_offset_ns"]
+        if (type(start) is not int or type(end) is not int or not previous_end <= start < end
+                or w["requests"] != 256 or type(w["p95_ms"]) not in (int, float)
+                or not isfinite(w["p95_ms"]) or w["p95_ms"] <= 0):
+            raise ValueError("Invalid or overlapping measurement window")
+        series[w["profile"]].append((w["p95_ms"], (start + end) / 2))
+        previous_end = end
+    return [(round(f - r, 3), abs(ft - rt) / 1e9) for (r, rt), (f, ft) in zip(series["router"], series["retained"])]
+
+
+def summarize_alternating_windows(record):
+    schedules = ("grouped", "alternating")
+    profiles = ("router", "retained")
+    expected = {"workers": 2, "clients": 4, "cpu_quota_us": 100000, "cpu_period_us": 100000, "memory_limit_mib": 128,
+                "load": "sustained", "protocol": "HTTP/1.1", "tls_version": "TLSv1.3", "mtls": True,
+                "handshake_mode": "full", "connection_mode": "fresh", "fixture_mode": "per_connection",
+                "input_bytes": 8192, "window_count": 4, "timed_per_window": 256, "timed_per_proxy": 1024,
+                "warmup_per_proxy": 16, "target_added_p95_ms": 2}
+    if any(record.get(k) != v for k, v in expected.items()) or len(record["rounds"]) != 8:
+        raise ValueError("Unexpected paired measurement profile")
+    blocks = {}
+    for pair_runs in record["rounds"]:
+        if len(pair_runs) != 2 or {p["schedule"] for p in pair_runs} != set(schedules):
+            raise ValueError("Incomplete schedule comparison")
+        a, b = pair_runs
+        key = (a["schedule"], a["first"], a["setup_first"])
+        if key in blocks or (a["first"], a["setup_first"]) != (b["first"], b["setup_first"]):
+            raise ValueError("Unbalanced paired window orders")
+        blocks[key] = {p["schedule"]: score_window_schedule(p) for p in pair_runs}
+    out = {}
+    for name in schedules:
+        rows = [r[name] for r in blocks.values()]
+        scores = [[v for v, _ in row] for row in rows]
+        by_leader = {p: [median(v for v, _ in block[name]) for (_, first, _), block in blocks.items() if first == p]
+                     for p in profiles}
+        contrasts = []
+        for schedule_first in schedules:
+            for setup in profiles:
+                r, f = (blocks[schedule_first, lead, setup][name] for lead in profiles)
+                contrasts.append(median(v for v, _ in f) - median(v for v, _ in r))
+        out[name] = {
+            "median_added_ms_by_window": [round(median(col), 4) for col in zip(*scores)],
+            "within_target_by_window": [sum(v <= 2 for v in col) for col in zip(*scores)],
+            "median_midpoint_separation_s": round(median(g for row in rows for _, g in row), 3),
+            "median_round_score_ms_by_first": {p: round(median(vs), 4) for p, vs in by_leader.items()},
+            "matched_retained_first_minus_router_first_ms": round(median(contrasts), 4),
+        }
+    differences = [[a[0] - g[0] for a, g in zip(b["alternating"], b["grouped"])] for b in blocks.values()]
+    return {"by_schedule": out, "median_round_alternating_minus_grouped_ms": round(median(map(median, differences)), 4),
+            "rounds_lower_when_alternating": sum(median(row) < 0 for row in differences)}
+
+
 def summarize(record):
+    if record["format"] == "veilguard.phase2.alternating-windows/1":
+        return summarize_alternating_windows(record)
     if record["format"] == "veilguard.phase2.release-windows/1":
         return summarize_release_controls(record, windows=True)
     if record["format"] == "veilguard.phase2.release-controls/1":

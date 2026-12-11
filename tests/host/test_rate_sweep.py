@@ -553,6 +553,45 @@ class SustainedRelease(unittest.TestCase):
         with self.assertRaises(ValueError):
             report.summarize(record)
 
+    def test_alternating_windows_check_lead_order_timing_and_matched_scores(self):
+        runner = script("benchmark-alternating-windows")
+        source = json.loads(Path(__file__).with_name("release-windows.json").read_bytes())
+        runs = {r["profile"]: r for r in source["rounds"][0]}
+        record = dict(source, format="veilguard.phase2.alternating-windows/1", rounds=[])
+        for index in range(8):
+            schedules, first, setup = runner.layout(index)
+            block = []
+            for schedule in schedules:
+                windows, counters = [], {}
+                for p in ("router", "retained"):
+                    r = runs[p + "_a"]
+                    counters[p] = {k: r[k] for k in ("success_events", "upstream_requests", "downstream_requests",
+                                   "upstream_connections", "downstream_connections", "workers_total_us",
+                                   "workers_runqueue_us", "worker_timeslices")}
+                    counters[p]["full_handshakes"] = 1040
+                for pos, p in enumerate(runner.order(schedule, first)):
+                    added = (1 if schedule == "alternating" else 3) + (first == "retained")
+                    windows.append(dict(profile=p, requests=256, p95_ms=10 + (added if p == "retained" else 0),
+                                        start_offset_ns=pos * 10**9, end_offset_ns=(pos + 1) * 10**9))
+                block.append(dict(schedule=schedule, first=first, setup_first=setup, windows=windows, counters=counters))
+            record["rounds"].append(block)
+        result = report.summarize(record)
+        a, g = (result["by_schedule"][s] for s in ("alternating", "grouped"))
+        self.assertEqual((a["median_midpoint_separation_s"], g["median_midpoint_separation_s"]), (1, 4))
+        self.assertEqual(a["within_target_by_window"], [8] * 4)
+        self.assertEqual(a["matched_retained_first_minus_router_first_ms"], 1)
+        self.assertEqual(result["median_round_alternating_minus_grouped_ms"], -2)
+        pair = record["rounds"][0][0]
+        for obj, key, wrong in ((pair["windows"][1], "start_offset_ns", 1),
+                                (pair["windows"][1], "profile", "retained"),
+                                (pair["counters"]["router"], "full_handshakes", 1039),
+                                (pair, "setup_first", "retained")):
+            old = obj[key]
+            obj[key] = wrong
+            with self.subTest(field=key), self.assertRaises(ValueError):
+                report.summarize(record)
+            obj[key] = old
+
     def test_successive_windows_warm_once_and_compute_each_percentile(self):
         runner = script("benchmark-host")
         clients = [{"warmup": 0, "window": 0} for _ in range(4)]
