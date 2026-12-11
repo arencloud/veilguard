@@ -21,10 +21,10 @@ cost 0.136–0.174 µs across the three width medians.
 **Decision.** Keep single-pass admission experimental. This study locates
 most of the measured header-processing time inside the SDK read. Adding
 fields increased both the number of per-field allocations and the bytes
-transferred. The next comparison will hold the field count fixed and vary
-the length of the synthetic values to measure sensitivity to byte volume.
-The Phase 2 client p95 gate still requires an end-to-end run with the
-uninstrumented build. [Previous scan comparison](phase2-header-timing.md) ·
+transferred. The follow-up kept eight added fields and measured three
+value lengths. The Phase 2 client p95 gate still requires end-to-end
+measurements from the uninstrumented build.
+[Fixed-count value-length experiment](phase2-request-value-timing.md) ·
 [End-to-end gate results](phase2-single-pass.md)
 
 ## What is inside a map read?

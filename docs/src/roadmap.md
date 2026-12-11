@@ -306,9 +306,14 @@ paired rounds. [Header scan timing and clock calibration](phase2-header-timing.m
 
 The SDK request-map read took 2.794 µs at 8–9 fields and 5.329 µs at
 40–41 fields. It took longer than both Rust scans combined in all 18 runs.
-Next, hold field count fixed and vary synthetic value length to measure the
-cost of carrying more bytes. The client p95 gate remains open.
 [Request-map read timings](phase2-request-map-timing.md)
+
+At a fixed eight added fields, the SDK read took 13.51, 31.51 and 13.41 µs
+for 16-, 128- and 1,024-byte values. Increasing from 16 to 1,024 bytes
+cost a paired median 2.65 µs, with increases in four of six rounds.
+Repeat the 128-byte case twice per round and capture worker CPU and
+scheduling wait to quantify variability. The client p95 gate remains open.
+[Fixed-count header value measurements](phase2-request-value-timing.md)
 
 **Depends on:** proven callback, blocking, and memory semantics.
 

@@ -4,6 +4,11 @@ Release history and development changes. Dates use ISO 8601.
 
 ## Unreleased · Phase 2
 
+- Measured SDK request-map reads with eight fixed fields and three value
+  lengths. Moving from 16 to 1,024 bytes per value increased read time in
+  four of six paired rounds, with a median increase of 2.65 µs.
+  [Results and reproduction](docs/src/phase2-request-value-timing.md)
+
 - Timed the SDK request-header map read alongside both admission scans in
   local Envoy. The read rose from 2.794 µs at 8–9 fields to 5.329 µs at
   40–41 fields and exceeded the combined scans in all 18 runs.
