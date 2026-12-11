@@ -4,6 +4,11 @@ Release history and development changes. Dates use ISO 8601.
 
 ## Unreleased · Phase 2
 
+- Switched traffic order within each warmed proxy pair. The median gap
+  between full evaluation and fixed lookup grew by 4.375 µs per request
+  and 4.875 µs per response when fixed lookup led, across eight rounds.
+  [Measurements and reproduction](docs/src/phase2-switch-leader-evaluation.md)
+
 - Measured the same diagnostic Wasm on two warmed proxies. Full policy
   evaluation added a median 13.375 µs per request and 13.0 µs per response
   over fixed lookup. The gap varied with the first timed proxy.

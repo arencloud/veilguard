@@ -363,9 +363,15 @@ rounds. [In-guest evaluation and clock overhead](phase2-fixed-evaluation.md)
 With both proxies warmed, full evaluation added a median 13.375 µs
 per request and 13.0 µs per response over fixed lookup. The gap was
 7.5 µs larger in both directions when fixed lookup received the first
-timed window. Startup order gave similar medians. Next, switch the
-traffic leader within each warmed pair to test that order difference
-on the same proxy instances. [Warmed evaluation results](phase2-warmed-evaluation.md)
+timed window. Startup order gave similar medians.
+[Warmed evaluation results](phase2-warmed-evaluation.md)
+
+Switching the leader on the same two proxies increased the median
+full-minus-fixed gap by 4.375 µs per request and 4.875 µs per response
+when fixed lookup led. Both increases were positive in all eight rounds.
+Next, measure client p95 with the same traffic order crossover between
+the plain router and the uninstrumented retained filter.
+[Within-pair traffic order results](phase2-switch-leader-evaluation.md)
 
 **Depends on:** proven callback, blocking, and memory semantics.
 

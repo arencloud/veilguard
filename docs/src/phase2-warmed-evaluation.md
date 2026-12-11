@@ -32,10 +32,9 @@ a fresh proxy for each mode. [Sequential measurement](phase2-fixed-evaluation.md
 ![Each startup and traffic order was repeated twice. All round differences are positive. Groups timing fixed lookup first generally have larger median and p95 gaps.](assets/warmed-evaluation.svg)
 
 Each pair kept one traffic leader for all four matched positions, so
-the first-window groups used different proxy instances. A follow-up
-can let each mode lead twice on the **same warmed proxy pair**, balancing
-the sequence across rounds. That will show whether the order difference
-persists within a pair.
+the first-window groups used different proxy instances. The follow-up
+gave each mode the first window twice on the same warmed pair.
+[Within-pair traffic order comparison](phase2-switch-leader-evaluation.md)
 
 These guest intervals cover policy evaluation and fixture lookup. The
 release criterion uses end-to-end client p95 against a plain router.
