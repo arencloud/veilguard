@@ -28,6 +28,7 @@ mod hostcall_profile;
     any(
         feature = "lab-hostcalls",
         feature = "lab-body-timing",
+        feature = "lab-fixed-body-timing",
         feature = "lab-header-timing"
     )
 ))]

@@ -678,7 +678,10 @@ impl Http {
         let output = match config.mode {
             #[cfg(feature = "lab-fixed-body")]
             Mode::JsonRemoval if let Some(fixture) = &config.fixed_body => {
-                let Some(output) = fixture.replacement(&self.path, &bytes) else {
+                let lookup = || fixture.replacement(&self.path, &bytes);
+                #[cfg(feature = "lab-fixed-body-timing")]
+                let lookup = || crate::fixed_body::timed(response, "fixed", lookup);
+                let Some(output) = lookup() else {
                     return self.deny_with(
                         response,
                         "json-rejected",
@@ -695,18 +698,24 @@ impl Http {
                 #[cfg(feature = "lab-timing")]
                 let started = crate::timing::now_us();
                 #[cfg(not(feature = "lab-rule-reuse"))]
-                let result = policy.evaluate(
-                    &self.path,
-                    policy_direction(response),
-                    "application/json",
-                    &bytes,
-                );
+                let evaluate = || {
+                    policy.evaluate(
+                        &self.path,
+                        policy_direction(response),
+                        "application/json",
+                        &bytes,
+                    )
+                };
                 #[cfg(feature = "lab-rule-reuse")]
-                let result = self.selected[usize::from(response)]
-                    .as_ref()
-                    .ok_or(BlockReason::InspectionRejected)
-                    .and_then(|rule| rule.evaluate(&bytes));
-                edited = match result {
+                let evaluate = || {
+                    self.selected[usize::from(response)]
+                        .as_ref()
+                        .ok_or(BlockReason::InspectionRejected)
+                        .and_then(|rule| rule.evaluate(&bytes))
+                };
+                #[cfg(feature = "lab-fixed-body-timing")]
+                let evaluate = || crate::fixed_body::timed(response, "full", evaluate);
+                edited = match evaluate() {
                     Ok(body) => body,
                     Err(category) => return self.deny_with(response, "json-rejected", category),
                 };

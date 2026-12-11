@@ -31,6 +31,7 @@ lab-single-pass = ["lab-scope-snapshot"]
 lab-scope-snapshot = ["lab-wakeup"]
 lab-rule-reuse = ["lab-wakeup", "veilguard-policy/lab-rule-reuse"]
 lab-fixed-body = ["lab-wakeup"]
+lab-fixed-body-timing = ["lab-fixed-body"]
 # Synthetic header-order control only. Never select for an enforcement build.
 lab-header-control = ["lab-fixed-body"]
 

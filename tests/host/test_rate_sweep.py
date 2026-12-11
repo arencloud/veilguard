@@ -672,6 +672,42 @@ class SustainedRelease(unittest.TestCase):
                 report.summarize(record)
             obj[key] = original
 
+    def test_fixed_evaluation_clock_pairs_and_mode_order(self):
+        runner = script("benchmark-fixed-evaluation")
+        row = b"wasm log guest: vg_eval fixed request 1 800 1 710 0"
+        kept = b"wasm log guest: {}"
+        samples, ordinary = runner.parse(row + b"\n" + kept, "fixed")
+        self.assertEqual(samples, {"request": [(800, 710)], "response": []})
+        self.assertEqual(ordinary, kept)
+        for invalid in (row.replace(b"fixed", b"full"), row[:-1] + b"1", row + b" extra", row.replace(b"1 800", b"2 800")):
+            with self.assertRaises(ValueError):
+                runner.parse(invalid, "fixed")
+        self.assertEqual(runner.durations(list(range(-136, 136))), {"median": -0.5, "p95": 121})
+        record = dict(format="veilguard.phase2.fixed-evaluation/1", warmup_per_proxy=16, timed_per_proxy=256,
+                      handshake_mode="full", input_bytes=8192, rounds=[])
+        for i in range(8):
+            block = []
+            for mode in (("fixed", "full") if i % 2 else ("full", "fixed")):
+                elapsed = 130 if mode == "full" else 60
+                timing = dict(samples=272, above_clock=272 if mode == "full" else 0,
+                              clock_ns=dict(median=70, p95=80), operation_ns=dict(median=elapsed, p95=elapsed+10),
+                              corrected_ns=dict(median=elapsed-70, p95=elapsed-60))
+                block.append(dict(mode=mode, timings=dict.fromkeys(runner.DIRECTIONS, timing),
+                                  handshakes=dict(warmup_full=16, timed_full=256, warmup_resumed=0, timed_resumed=0),
+                                  success_events=dict.fromkeys(runner.DIRECTIONS, 272), fixture_verified_requests=272))
+            record["rounds"].append(block)
+        result = report.summarize(record)["response"]
+        self.assertEqual(result["median_full_minus_fixed_ns"], 70)
+        self.assertEqual(result["p95_higher_full_rounds"], 8)
+        self.assertEqual(result["fixed"]["corrected_ns"]["median"], -10)
+        record["rounds"][0].reverse()
+        with self.assertRaises(ValueError):
+            report.summarize(record)
+        record["rounds"][0].reverse()
+        record["rounds"][0][0]["timings"]["request"]["samples"] -= 1
+        with self.assertRaises(ValueError):
+            report.summarize(record)
+
     def test_alternating_fixed_body_scores_full_minus_fixed_and_duplicate_spread(self):
         runner = script("benchmark-alternating-fixed-body")
         source = json.loads(Path(__file__).with_name("alternating-dispatch.json").read_bytes())

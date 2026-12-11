@@ -33,6 +33,20 @@ impl FixedBody {
     }
 }
 
+/// Measure a clock pair and one decision on the same callback. Flush only durations.
+#[cfg(all(target_arch = "wasm32", feature = "lab-fixed-body-timing"))]
+pub(super) fn timed<T>(response: bool, mode: &str, operation: impl FnOnce() -> T) -> T {
+    use crate::call_timing::{self, Batch};
+    use std::{cell::Cell, hint::black_box};
+
+    thread_local! { static TIMES: Cell<Batch<2>> = Cell::default(); }
+    call_timing::measure(&TIMES, 0, || black_box(()));
+    let result = call_timing::measure(&TIMES, 1, || black_box(operation()));
+    let direction = if response { "response" } else { "request" };
+    call_timing::flush(&TIMES, &format!("vg_eval {mode} {direction}"));
+    result
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

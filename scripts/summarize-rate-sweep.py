@@ -814,6 +814,48 @@ def summarize_queue_quota(record):
     return {"periods_us": scores, "short_minus_long": paired}
 
 
+def summarize_fixed_evaluation(record):
+    modes, sides = ("full", "fixed"), ("request", "response")
+    if (len(record["rounds"]) != 8 or record["warmup_per_proxy"] != 16 or record["timed_per_proxy"] != 256
+            or record["input_bytes"] != 8192 or record["handshake_mode"] != "full"):
+        raise ValueError("Unexpected evaluator study dimensions")
+    rounds = []
+    for index, block in enumerate(record["rounds"]):
+        if tuple(r["mode"] for r in block) != (modes[::-1] if index % 2 else modes):
+            raise ValueError("Unexpected evaluator comparison order")
+        for run in block:
+            if (run["fixture_verified_requests"] != 272 or run["success_events"] != dict.fromkeys(sides, 272)
+                    or run["handshakes"] != dict(warmup_full=16, timed_full=256, warmup_resumed=0, timed_resumed=0)
+                    or set(run["timings"]) != set(sides)):
+                raise ValueError("Incomplete evaluator traffic")
+            for obs in run["timings"].values():
+                if obs["samples"] != 272 or type(obs["above_clock"]) is not int or not 0 <= obs["above_clock"] <= 272:
+                    raise ValueError("Incomplete evaluator observations")
+                for key in ("clock_ns", "operation_ns", "corrected_ns"):
+                    times = obs[key]
+                    if (any(type(times[k]) not in (int, float) or not isfinite(times[k]) for k in ("median", "p95"))
+                            or times["p95"] < times["median"] or (key != "corrected_ns" and times["median"] < 0)):
+                        raise ValueError("Invalid evaluator interval")
+        rounds.append({r["mode"]: r["timings"] for r in block})
+    result = {}
+    for side in sides:
+        result[side] = {}
+        for mode in modes:
+            observations = [r[mode][side] for r in rounds]
+            result[side][mode] = {key: {q: median(obs[key][q] for obs in observations) for q in ("median", "p95")}
+                                  for key in ("clock_ns", "operation_ns", "corrected_ns")}
+            result[side][mode]["above_clock"] = sum(obs["above_clock"] for obs in observations)
+        for q in ("median", "p95"):
+            deltas = [r["full"][side]["corrected_ns"][q] - r["fixed"][side]["corrected_ns"][q] for r in rounds]
+            result[side][q + "_full_minus_fixed_ns"] = median(deltas)
+            result[side][q + "_higher_full_rounds"] = sum(d > 0 for d in deltas)
+            result[side][q + "_delta_ns_by_first_mode"] = {
+                mode: median(d for d, block in zip(deltas, record["rounds"]) if block[0]["mode"] == mode)
+                for mode in modes
+            }
+    return result
+
+
 def summarize_decoder_timing(record):
     cases = ("sustained", "escaped_value", "escaped_keys")
     decoders = ("owned", "borrowed")
@@ -1196,6 +1238,8 @@ def summarize_alternating_router_control(record):
 
 
 def summarize(record):
+    if record["format"] == "veilguard.phase2.fixed-evaluation/1":
+        return summarize_fixed_evaluation(record)
     if record["format"] == "veilguard.phase2.alternating-fixed-body/1":
         return summarize_alternating_fixed_body(record)
     if record["format"] == "veilguard.phase2.alternating-dispatch/1":
