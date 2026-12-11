@@ -15,7 +15,7 @@ lab-rule-reuse = []
 [dependencies]
 serde = { version = "=1.0.229", features = ["derive"] }
 serde_json = { version = "=1.0.154", features = ["raw_value"] }
-sha2 = { version = "=0.10.9", default-features = false }
+sha2 = { version = "=0.11.3", default-features = false }
 
 [target.'cfg(not(target_arch = "wasm32"))'.dev-dependencies]
 stats_alloc = "=0.1.10"
