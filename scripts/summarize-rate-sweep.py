@@ -1452,7 +1452,67 @@ def summarize_switch_leader_matched(record, *, window_scheduler=False):
     return summary
 
 
+def summarize_worker_profile(record):
+    validate_paired_window_profile(record)
+    if (record.get("frequency_hz") != 199 or record.get("event") != "cpu-clock:u"
+            or record.get("synthetic_only") is not True):
+        raise ValueError("Unexpected CPU sampling profile")
+    components = ("tls_or_crypto", "http_or_router", "allocator", "wasm_runtime_or_host", "other_envoy",
+                  "unresolved_envoy", "unresolved_mapping", "shared_library", "network_buffer_or_event", "logging")
+    samples = {lane: [] for lane in ("router", "retained")}
+    overhead = {lane: [] for lane in samples}
+    gaps = {"on": [], "off": []}
+    passes = Counter()
+    for i, row in enumerate(record["rounds"]):
+        k = i if i < 4 else 7-i
+        if [r["lane"] for r in row] != (["router", "retained"] if k < 2 else ["retained", "router"]):
+            raise ValueError("Unexpected proxy order")
+        modes = ["on", "off", "off", "on"] if k % 2 else ["off", "on", "on", "off"]
+        timings = {}
+        for r in row:
+            lane = r["lane"]
+            counters = r["counters"]
+            n = 1040 if lane == "retained" else 0
+            if (r["full_handshakes"] != 1040 or counters["success_events"] != dict(request=n, response=n)
+                    or any(counters[k] != 1040 for k in ("upstream_requests", "downstream_requests",
+                                                         "upstream_connections", "downstream_connections"))):
+                raise ValueError("Incomplete traffic or enforcement evidence")
+            ws = r["windows"]
+            if ([w["mode"] for w in ws] != modes or any(w["exchanges"] != 256 or
+                    type(w["workers_total_us"]) is not int or w["workers_total_us"] <= 0 or
+                    not isfinite(w["p95_ms"]) or w["p95_ms"] <= 0 for w in ws)):
+                raise ValueError("Unexpected sampling window")
+            ticks = r["profile"]["by_component"]
+            workers = r["profile"]["worker_samples"]
+            if (not set(ticks) <= set(components) or len(workers) != 2 or
+                    any(type(v) is not int or v <= 0 for v in [*workers, *ticks.values()]) or
+                    sum(workers) != sum(ticks.values()) or not (ticks.get("http_or_router") or ticks.get("tls_or_crypto"))):
+                raise ValueError("Invalid worker sample counts")
+            samples[lane].append(ticks)
+            timings[lane] = {m: [w["p95_ms"] for w in ws if w["mode"] == m] for m in gaps}
+            cpu = {m: median(w["workers_total_us"] for w in ws if w["mode"] == m) for m in gaps}
+            overhead[lane].append((round(median(timings[lane]["on"])-median(timings[lane]["off"]), 5),
+                                   (cpu["on"]-cpu["off"])/256))
+        for mode in gaps:
+            paired = [round(v-r, 3) for v, r in zip(timings["retained"][mode], timings["router"][mode])]
+            passes[mode] += sum(x <= 2 for x in paired)
+            gaps[mode].append(median(paired))
+    counts = {lane: {c: sum(r.get(c, 0) for r in rows) for c in components} for lane, rows in samples.items()}
+    paired_samples = {}
+    for c in components:
+        diffs = [v.get(c, 0)-r.get(c, 0) for v, r in zip(samples["retained"], samples["router"])]
+        paired_samples[c] = dict(median_extra_samples=median(diffs), rounds_higher=sum(d > 0 for d in diffs))
+    return {"samples": counts, "paired_samples": paired_samples,
+            "sampling_on_minus_off": {lane: dict(median_p95_ms=round(median(x[0] for x in rows), 5),
+                                                  median_worker_cpu_us_per_exchange=round(median(x[1] for x in rows), 3))
+                                      for lane, rows in overhead.items()},
+            "enforcement": {m: dict(median_p95_gap_ms=round(median(rows), 5), within_target=passes[m],
+                                    positions=16) for m, rows in gaps.items()}}
+
+
 def summarize(record):
+    if record["format"] == "veilguard.phase2.worker-profile/1":
+        return summarize_worker_profile(record)
     if record["format"] == "veilguard.phase2.matched-window-scheduler/1":
         return summarize_switch_leader_matched(record, window_scheduler=True)
     if record["format"] == "veilguard.phase2.switch-leader-matched/1":

@@ -23,6 +23,33 @@ report = script("summarize-rate-sweep")
 
 
 class RateSweep(unittest.TestCase):
+    def test_worker_profile_pairs_modes_on_each_proxy_and_requires_complete_samples(self):
+        bench = script("benchmark-worker-profile")
+        previous = json.loads(Path(__file__).with_name("switch-leader-matched.json").read_bytes())
+        record = dict(previous, format="veilguard.phase2.worker-profile/1", frequency_hz=199,
+                      event="cpu-clock:u", rounds=[])
+        for i in range(8):
+            lanes, modes = bench.round_order(i)
+            row = []
+            for lane in lanes:
+                filter_on = lane == "retained"
+                counters = next(p for p in previous["rounds"][i] if p["comparison"] == "enforcing")["counters"][lane]
+                ws = [dict(mode=m, exchanges=256, p95_ms=10+i+filter_on*2+(m == "on")*(1+3*filter_on),
+                           workers_total_us=256*(10+(m == "on"))) for m in modes]
+                ticks = {"http_or_router": 10, "tls_or_crypto": 8+2*filter_on}
+                row.append(dict(lane=lane, counters=counters, full_handshakes=1040, windows=ws,
+                                profile=dict(by_component=ticks, worker_samples=[8, 10+2*filter_on])))
+            record["rounds"].append(row)
+        summary = report.summarize(record)
+        self.assertEqual(summary["paired_samples"]["tls_or_crypto"], dict(median_extra_samples=2, rounds_higher=8))
+        self.assertEqual(summary["enforcement"]["off"], dict(median_p95_gap_ms=2, within_target=16, positions=16))
+        self.assertEqual(summary["enforcement"]["on"]["within_target"], 0)
+        self.assertEqual(summary["sampling_on_minus_off"]["retained"], dict(median_p95_ms=4, median_worker_cpu_us_per_exchange=1))
+        sample = record["rounds"][1][0]["profile"]
+        sample["worker_samples"][0] += 1
+        with self.assertRaises(ValueError):
+            report.summarize(record)
+
     def test_orders_rotate_before_repeating(self):
         orders = [bench.sweep_rates(i) for i in range(8)]
         self.assertEqual(set(orders[:6]), set(permutations((300, 450, 600))))
