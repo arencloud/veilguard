@@ -590,6 +590,7 @@ class SustainedRelease(unittest.TestCase):
         self.assertEqual(result["matched"]["retained_a"]["within_target"], 8)
         comparison = result["window_comparison"]
         self.assertEqual(comparison["by_family"]["retained"]["median_adjacent_gap_ms"], 2)
+        self.assertEqual(comparison["by_family"]["retained"]["lower_in_last_window"], 0)
         self.assertEqual(comparison["matched"]["a"]["passes_by_window"], [8, 0, 8, 8])
         self.assertEqual(comparison["matched"]["b"]["pairs_changing_verdict"], 8)
         run = record["rounds"][0][0]

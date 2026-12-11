@@ -421,22 +421,25 @@ def compare_release_windows(rounds, target):
                 raise ValueError("Invalid sequential window evidence")
     by_family = {}
     for family in ("router", "retained"):
-        adjacent, ranges, fresh = [], [], []
+        adjacent, ranges, fresh, last_minus_first = [], [], [], []
         for row in rounds:
             a, b = ([w["p95_ms"] for w in row[family + suffix]["windows"]] for suffix in ("_a", "_b"))
             for values in (a, b):
                 adjacent.extend(abs(y - x) for x, y in zip(values, values[1:]))
                 ranges.append(max(values) - min(values))
+                last_minus_first.append(values[-1] - values[0])
             fresh.append(abs(a[0] - b[0]))
         by_family[family] = {"median_adjacent_gap_ms": round(median(adjacent), 4),
                              "median_four_window_range_ms": round(median(ranges), 4),
-                             "median_fresh_first_gap_ms": round(median(fresh), 4)}
+                             "median_fresh_first_gap_ms": round(median(fresh), 4),
+                             "median_last_minus_first_ms": round(median(last_minus_first), 4),
+                             "lower_in_last_window": sum(v < 0 for v in last_minus_first)}
     matched = {}
     for suffix in ("a", "b"):
         scores = [[round(f["p95_ms"] - b["p95_ms"], 3)
                    for f, b in zip(row["retained_" + suffix]["windows"], row["router_" + suffix]["windows"])]
                   for row in rounds]
-        matched[suffix] = {"median_added_p95_ms_by_window": [median(col) for col in zip(*scores)],
+        matched[suffix] = {"median_added_p95_ms_by_window": [round(median(col), 4) for col in zip(*scores)],
                            "passes_by_window": [sum(v <= target for v in col) for col in zip(*scores)],
                            "pairs_changing_verdict": sum(any((v <= target) != (r[0] <= target) for v in r[1:])
                                                          for r in scores)}
