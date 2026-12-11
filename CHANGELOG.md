@@ -4,6 +4,12 @@ Release history and development changes. Dates use ISO 8601.
 
 ## Unreleased · Phase 2
 
+- Measured four consecutive 256-exchange windows per warmed proxy.
+  Seven of 16 matched pairs met the +2 ms target in the release window,
+  and one met it in window four. Adjacent windows differed by a median
+  absolute 2.61 ms on routers and 2.19 ms on VeilGuard.
+  [Measurements and reproduction](docs/src/phase2-release-windows.md)
+
 - Repeated both plain-router and retained VeilGuard runs on the one-CPU
   release profile. Changing the router baseline flipped 4/16 filter
   verdicts. The matched pairs met the +2 ms target in 4/8 and 3/8 rounds.

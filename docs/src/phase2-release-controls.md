@@ -30,11 +30,9 @@ by more than the gate margin even without an implementation change.
 Round six accounts for the largest VeilGuard gap. All eight rounds,
 including that one, contribute to the results.
 
-**Next measurement.** Keep each router and VeilGuard proxy alive for four
-successive 256-exchange windows after the usual 16 warmups. Retain the
-first window for comparison with this release profile. The later windows
-will show how much p95 varies on an already running proxy, alongside the
-variation between fresh proxy runs.
+The follow-up kept each proxy alive for four consecutive windows. Its first
+window uses the same release score, and the next three measure variation
+on that proxy. [Four windows on the same proxy](phase2-release-windows.md)
 
 ## How did we measure the release gate?
 

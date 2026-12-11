@@ -323,9 +323,15 @@ The uninstrumented release run passed in 4/8 matched A pairs and 3/8
 matched B pairs. Replacing just the router baseline flipped 4/16 filter
 verdicts. Identical routers differed by a median absolute 9.681 ms at
 client p95 and identical filters by 18.990 ms. The +2 ms gate remains
-open. Next, use four consecutive 256-exchange windows per warmed proxy
-to measure within-proxy variability. Keep the first window as the
-existing release reference. [Repeated release baselines](phase2-release-controls.md)
+open. [Repeated release baselines](phase2-release-controls.md)
+
+The four-window follow-up passed the +2 ms target in 7/16 matched pairs
+in window 1 and 1/16 in window 4. Adjacent windows differed by a median
+absolute 2.61 ms on routers and 2.19 ms on VeilGuard. Fresh duplicates
+differed by 17.73 and 6.84 ms at their first windows, respectively.
+The release gate remains open. Next, alternate windows between warmed
+router and filter proxies to shorten the time between paired observations.
+[Four windows on the same proxy](phase2-release-windows.md)
 
 **Depends on:** proven callback, blocking, and memory semantics.
 

@@ -51,6 +51,7 @@
   - [How header value length affects map reads](phase2-request-value-timing.md)
   - [Repeating the 128-byte header case](phase2-request-value-controls.md)
   - [Repeating both release baselines](phase2-release-controls.md)
+  - [Four windows on the same proxy](phase2-release-windows.md)
   - [Allocations when decoding JSON strings](phase2-policy-allocations.md)
   - [CPU cost of two minimal Wasm filters](phase2-dispatch.md)
   - [Calls from Wasm into Envoy](phase2-hostcalls.md)
