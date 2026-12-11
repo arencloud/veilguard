@@ -553,6 +553,38 @@ class SustainedRelease(unittest.TestCase):
         with self.assertRaises(ValueError):
             report.summarize(record)
 
+    def test_double_controls_isolate_router_swaps_and_include_exact_gate(self):
+        runner = script("benchmark-sustained-release")
+        record = json.loads(Path(__file__).with_name("repeatability.json").read_bytes())
+        sources = {r["profile"]: r for r in record["rounds"][0]}
+        record.update(format="veilguard.phase2.release-controls/1", rounds=[])
+        p95 = {"router_a": 10, "router_b": 9.999, "retained_a": 12, "retained_b": 12.001}
+        for index in range(8):
+            block = []
+            for lane in runner.double_control_order(index):
+                src = sources["router" if lane.startswith("router") else lane]
+                block.append(dict(src, profile=lane, p95_ms=p95[lane], worker_timeslices=2,
+                                  workers_runqueue_us=1000 if lane.endswith("_a") else 1400))
+            record["rounds"].append(block)
+        result = report.summarize(record)
+        self.assertEqual(result["matched"]["retained_a"]["within_target"], 8)
+        self.assertEqual(result["matched"]["retained_b"]["within_target"], 0)
+        self.assertEqual(result["filter_verdict_flips_on_router_swap"], 8)
+        self.assertEqual(result["mixed_pairings_rounds"], 8)
+        self.assertEqual(result["duplicate_spread"]["router"]["p95"]["median_ms"], 0.001)
+        self.assertEqual(result["duplicate_spread"]["retained"]["runqueue_wait"]["median_ms"], 0.4)
+        row = record["rounds"][0][0]
+        for field, invalid in (("workers_runqueue_us", -1), ("worker_timeslices", 0), ("p95_ms", float("nan")),
+                               ("upstream_connections", 271), ("success_events", {"request": 1, "response": 1})):
+            original = row[field]
+            row[field] = invalid
+            with self.subTest(field=field), self.assertRaises(ValueError):
+                report.summarize(record)
+            row[field] = original
+        record["rounds"][1] = record["rounds"][0]
+        with self.assertRaises(ValueError):
+            report.summarize(record)
+
     def test_repeatability_checks_identical_modules_and_scores_the_shared_router(self):
         runner = script("benchmark-sustained-release")
         a, b = "retained_a", "retained_b"

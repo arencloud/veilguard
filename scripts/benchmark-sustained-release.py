@@ -37,6 +37,12 @@ def repeat_order(index):
     return order[::-1] if index % 2 else order
 
 
+def double_control_order(index):
+    lanes = ("router_a", "retained_a", "router_b", "retained_b")
+    rotation = (0, 1, 2, 3, 3, 2, 1, 0)[index]
+    return tuple(lanes[(rotation + offset) % 4] for offset in (0, 1, 3, 2))
+
+
 def quota_order(index):
     # Each condition occupies each position once and
     # immediately follows every other condition once across the six rounds.
@@ -129,7 +135,8 @@ def run(retained, diagnostic=None, *, trial=None, source_control=None, study="su
         raise ValueError("Quota comparison requires the retained and diagnostic modules")
     pin = json.loads((reuse.host.ROOT / "tests/host/queue-workers-450.json").read_bytes())
     exchanges = reuse.profile.WARMUP + reuse.profile.COUNT
-    repeat = study == "repeatability"
+    double_control = study == "release-controls"
+    repeat = double_control or study == "repeatability"
     if trial is None and not repeat:
         modules = {"retained": retained, "diagnostic": diagnostic}
         pins = pin["wasm_sha256"]
@@ -139,7 +146,7 @@ def run(retained, diagnostic=None, *, trial=None, source_control=None, study="su
         collectors = {"diagnostic": partial(reuse.collect_stream_stats, summarize=summarize)}
     else:
         if repeat:
-            order = repeat_order
+            order = double_control_order if double_control else repeat_order
             modules = {"retained_a": retained, "retained_b": retained}
             pins = {lane: pin["wasm_sha256"]["retained"] for lane in modules}
         else:
@@ -159,7 +166,7 @@ def run(retained, diagnostic=None, *, trial=None, source_control=None, study="su
         spec = importlib.util.spec_from_file_location("wire", Path(__file__).with_name("test-policy-host.py"))
         wire = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(wire)
-        collectors = {lane: partial(collect_events, wire=wire, exchanges=exchanges, filter_enabled=lane != "router")
+        collectors = {lane: partial(collect_events, wire=wire, exchanges=exchanges, filter_enabled=lane in modules)
                       for lane in order(0)}
     digests = {name: hashlib.sha256(path.read_bytes()).hexdigest() for name, path in modules.items()}
     assert digests == pins, "Unexpected Wasm digest"
@@ -167,7 +174,7 @@ def run(retained, diagnostic=None, *, trial=None, source_control=None, study="su
     diagnostics = {}
     rounds = []
     (reuse.host.ROOT / "tmp").mkdir(exist_ok=True)
-    round_count = 12 if repeat else (6 if quota_comparison else 8)
+    round_count = 12 if study == "repeatability" else (6 if quota_comparison else 8)
     for index in range(-1, round_count):
         if index >= 0:
             time.sleep(20)
@@ -194,9 +201,9 @@ def run(retained, diagnostic=None, *, trial=None, source_control=None, study="su
                 label = f"{lane}, {period // 1000} ms" if quota_comparison else lane
                 print(f"Round {index + 1}, {label}", file=sys.stderr, flush=True)
                 observe = lane == "diagnostic"
-                profile = "router" if lane in ("router", "reference_router") else "retained"
+                profile = "router" if lane in ("router", "reference_router", "router_a", "router_b") else "retained"
                 result = reuse.worker.measure(
-                    lab, modules.get(lane, retained), profile, False, workers=2, throttling=True,
+                    lab, modules.get(lane, retained), profile, False, workers=2, throttling=True, scheduler_wait=double_control,
                     collect=collectors.get(lane, reuse.connection_counts),
                     access_log=release.logger(True) if observe else None,
                     cpu_period_us=period, handshake_mode="full" if full_handshake else None,
@@ -234,6 +241,7 @@ if __name__ == "__main__":
     experiment.add_argument("--single-pass", type=Path, help="Compare one header pass with two runs of the two-pass control")
     experiment.add_argument("--scope-trial", type=Path, help="Compare snapshot admission with two runs of the ordinary same-source build")
     experiment.add_argument("--fat-lto", type=Path, help="Compare fat LTO with two runs of the retained thin-LTO file")
+    experiment.add_argument("--repeat-both", action="store_true", help="Run duplicate routers and retained modules with worker scheduler counters")
     experiment.add_argument("--repeat-retained", action="store_true", help="Run the same retained module twice per router")
     parser.add_argument("--quota-comparison", action="store_true", help="Compare queue delivery at 100 and 10 ms quota periods")
     parser.add_argument("--source-control", type=Path, help="Ordinary module built at the trial revision")
@@ -257,6 +265,8 @@ if __name__ == "__main__":
         study = "lto"
     elif args.rule_trial:
         study = "rule-reuse"
+    elif args.repeat_both:
+        study = "release-controls"
     elif args.repeat_retained:
         study = "repeatability"
     print(json.dumps(run(args.retained, args.diagnostic, trial=trial, source_control=args.source_control,

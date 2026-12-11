@@ -4,6 +4,7 @@
 import argparse
 from collections import Counter
 import json
+from math import isfinite
 from pathlib import Path
 from statistics import median
 
@@ -337,6 +338,69 @@ def summarize_repeatability(record):
             "added_p95_ms": added, "within_target": {lane: sum(v <= target for v in values)
                                                      for lane, values in added.items()},
             "client_p95": variation(p95_changes), "worker_cpu": variation(cpu_changes)}
+
+
+def summarize_release_controls(record):
+    routers = ("router_a", "router_b")
+    filters = ("retained_a", "retained_b")
+    lanes = routers + filters
+    expected_settings = {"workers": 2, "clients": 4, "protocol": "HTTP/1.1", "mtls": True,
+                         "tls_version": "TLSv1.3", "handshake_mode": "full", "fixture_mode": "per_connection",
+                         "connection_mode": "fresh", "load": "sustained", "cpu_quota_us": 100000,
+                         "cpu_period_us": 100000, "memory_limit_mib": 128, "input_bytes": 8192,
+                         "warmup_per_proxy": 16, "timed_per_proxy": 256, "target_added_p95_ms": 2}
+    if any(record.get(k) != v for k, v in expected_settings.items()):
+        raise ValueError("Unexpected release profile")
+    pins = record["wasm_sha256"]
+    if set(pins) != set(filters) or pins[filters[0]] != pins[filters[1]]:
+        raise ValueError("Expected duplicate retained modules")
+    rounds = sustained_rounds(record, lanes)
+    if len(rounds) != 8:
+        raise ValueError("Expected eight release-control rounds")
+    for rotation in (rounds[:4], rounds[4:]):
+        orders = list(map(tuple, rotation))
+        transitions = {(a, b) for order in orders for a, b in zip(order, order[1:])}
+        if len(transitions) != 12 or any(set(pos) != set(lanes) for pos in zip(*orders)):
+            raise ValueError("Unbalanced release-control order")
+    for row in rounds:
+        for lane, run in row.items():
+            decisions = 272 if lane in filters else 0
+            if (run["success_events"] != dict(request=decisions, response=decisions)
+                    or run["handshakes"] != dict(warmup_full=16, timed_full=256, warmup_resumed=0, timed_resumed=0)
+                    or any(run[k] != 272 for k in ("upstream_connections", "upstream_requests",
+                                                    "downstream_connections", "downstream_requests"))):
+                raise ValueError("Incomplete release-control traffic evidence")
+            if (not isfinite(run["p95_ms"]) or run["p95_ms"] <= 0
+                    or any(type(run[k]) is not int or run[k] < low for k, low in
+                           (("workers_total_us", 1), ("workers_runqueue_us", 0), ("worker_timeslices", 2)))):
+                raise ValueError("Invalid latency or worker counters")
+
+    metrics = (("p95", "p95_ms", 1), ("worker_cpu", "workers_total_us", 1000),
+               ("runqueue_wait", "workers_runqueue_us", 1000))
+    medians = {lane: {name: median(r[lane][k] for r in rounds) / divisor for name, k, divisor in metrics}
+               for lane in lanes}
+    spreads = {}
+    for family, (a, b) in (("router", routers), ("retained", filters)):
+        spreads[family] = {}
+        for name, k, divisor in metrics:
+            gaps = [abs(r[b][k] - r[a][k]) / divisor for r in rounds]
+            spreads[family][name] = {"median_ms": round(median(gaps), 4), "max_ms": round(max(gaps), 3)}
+
+    # Score the prespecified A/A and B/B pairs. Crossing the baselines
+    # separately shows whether changing only the router changes a verdict.
+    target = record["target_added_p95_ms"]
+    scores = {f: {b: [round(r[f]["p95_ms"] - r[b]["p95_ms"], 3) for r in rounds] for b in routers} for f in filters}
+    matched = {}
+    for f, b in zip(filters, routers):
+        values = scores[f][b]
+        matched[f] = {"added_p95_ms": values, "median_added_p95_ms": median(values),
+                      "within_target": sum(v <= target for v in values)}
+    flips = sum((x <= target) != (y <= target) for f in filters for x, y in zip(*scores[f].values()))
+    counts = [sum(v <= target for v in group) for group in zip(*(scores[f][b] for f in filters for b in routers))]
+    return {"by_lane_ms": medians, "duplicate_spread": spreads,
+            "matched": matched, "filter_verdict_flips_on_router_swap": flips,
+            "all_pairings_pass_rounds": counts.count(4), "all_pairings_miss_rounds": counts.count(0),
+            "mixed_pairings_rounds": sum(0 < n < 4 for n in counts)}
 
 
 def summarize_sustained_trial(record):
@@ -912,6 +976,8 @@ def summarize_header_timing(record):
 
 
 def summarize(record):
+    if record["format"] == "veilguard.phase2.release-controls/1":
+        return summarize_release_controls(record)
     if record["format"] == "veilguard.phase2.request-value-controls/1":
         return summarize_value_controls(record)
     if record["format"] == "veilguard.phase2.request-value-timing/1":
