@@ -4,6 +4,11 @@ Release history and development changes. Dates use ISO 8601.
 
 ## Unreleased · Phase 2
 
+- Separated libc calls from generated-code mappings in the worker CPU
+  profile. Tested a 15.1% smaller Wasm filter against two release controls.
+  Five of eight rounds met +2 ms. The retained build stays in place.
+  [Call chains, compiler trial and reproduction](docs/src/phase2-worker-callers.md)
+
 - Profiled the two Envoy workers during plain routing and enforcement.
   TLS led both profiles, and shared-library samples increased under
   enforcement in every round. Sampling raised VeilGuard p95 by a median

@@ -1,0 +1,882 @@
+{
+  "format": "veilguard.phase2.opt-size/1",
+  "synthetic_only": true,
+  "envoy_image": "envoyproxy/envoy@sha256:8de97e654644827d62afdbf7e1d3dc9fee01a8690d410dd1c63a30dc6b6cecbb",
+  "wasm_sha256": {
+    "retained": "88486bca7b7b7ebbdabc37afc642a6528c05cfd0daf7f2c49a484dd74f9e08e7",
+    "source_control": "88486bca7b7b7ebbdabc37afc642a6528c05cfd0daf7f2c49a484dd74f9e08e7",
+    "trial": "c99cea824cb0460b9ed20793d0c909f77a907ac6eec7d3ad60864cfc5cd0c69f"
+  },
+  "workers": 2,
+  "clients": 4,
+  "protocol": "HTTP/1.1",
+  "mtls": true,
+  "tls_version": "TLSv1.3",
+  "handshake_mode": "full",
+  "fixture_mode": "per_connection",
+  "opt_level": {
+    "retained": "3",
+    "source_control": "3",
+    "trial": "s"
+  },
+  "connection_mode": "fresh",
+  "load": "sustained",
+  "cpu_quota_us": 100000,
+  "cpu_period_us": 100000,
+  "memory_limit_mib": 128,
+  "input_bytes": 8192,
+  "warmup_per_proxy": 16,
+  "timed_per_proxy": 256,
+  "round_idle_seconds": 20,
+  "target_added_p95_ms": 2,
+  "rounds": [
+    [
+      {
+        "profile": "router",
+        "workers_total_us": 523428,
+        "cgroup_usage_us": 536633,
+        "p95_ms": 13.989,
+        "handshakes": {
+          "warmup_full": 16,
+          "warmup_resumed": 0,
+          "timed_resumed": 0,
+          "timed_full": 256
+        },
+        "cpu_throttling": {
+          "nr_periods": 5,
+          "nr_throttled": 3,
+          "throttled_usec": 51305
+        },
+        "requests_per_second": 531.24,
+        "upstream_connections": 272,
+        "upstream_requests": 272,
+        "downstream_connections": 272,
+        "downstream_requests": 272,
+        "success_events": {
+          "request": 0,
+          "response": 0
+        }
+      },
+      {
+        "profile": "retained",
+        "workers_total_us": 1310825,
+        "cgroup_usage_us": 1345296,
+        "p95_ms": 37.953,
+        "handshakes": {
+          "warmup_full": 16,
+          "warmup_resumed": 0,
+          "timed_resumed": 0,
+          "timed_full": 256
+        },
+        "cpu_throttling": {
+          "nr_periods": 14,
+          "nr_throttled": 13,
+          "throttled_usec": 365697
+        },
+        "requests_per_second": 201.23,
+        "upstream_connections": 272,
+        "upstream_requests": 272,
+        "downstream_connections": 272,
+        "downstream_requests": 272,
+        "success_events": {
+          "request": 272,
+          "response": 272
+        }
+      },
+      {
+        "profile": "trial",
+        "workers_total_us": 1443804,
+        "cgroup_usage_us": 1483362,
+        "p95_ms": 38.35,
+        "handshakes": {
+          "warmup_full": 16,
+          "warmup_resumed": 0,
+          "timed_resumed": 0,
+          "timed_full": 256
+        },
+        "cpu_throttling": {
+          "nr_periods": 16,
+          "nr_throttled": 12,
+          "throttled_usec": 347834
+        },
+        "requests_per_second": 184.46,
+        "upstream_connections": 272,
+        "upstream_requests": 272,
+        "downstream_connections": 272,
+        "downstream_requests": 272,
+        "success_events": {
+          "request": 272,
+          "response": 272
+        }
+      },
+      {
+        "profile": "source_control",
+        "workers_total_us": 1482717,
+        "cgroup_usage_us": 1517145,
+        "p95_ms": 38.073,
+        "handshakes": {
+          "warmup_full": 16,
+          "warmup_resumed": 0,
+          "timed_resumed": 0,
+          "timed_full": 256
+        },
+        "cpu_throttling": {
+          "nr_periods": 16,
+          "nr_throttled": 13,
+          "throttled_usec": 348816
+        },
+        "requests_per_second": 194.94,
+        "upstream_connections": 272,
+        "upstream_requests": 272,
+        "downstream_connections": 272,
+        "downstream_requests": 272,
+        "success_events": {
+          "request": 272,
+          "response": 272
+        }
+      }
+    ],
+    [
+      {
+        "profile": "retained",
+        "workers_total_us": 463387,
+        "cgroup_usage_us": 474820,
+        "p95_ms": 16.383,
+        "handshakes": {
+          "warmup_full": 16,
+          "warmup_resumed": 0,
+          "timed_resumed": 0,
+          "timed_full": 256
+        },
+        "cpu_throttling": {
+          "nr_periods": 5,
+          "nr_throttled": 4,
+          "throttled_usec": 87879
+        },
+        "requests_per_second": 588.31,
+        "upstream_connections": 272,
+        "upstream_requests": 272,
+        "downstream_connections": 272,
+        "downstream_requests": 272,
+        "success_events": {
+          "request": 272,
+          "response": 272
+        }
+      },
+      {
+        "profile": "source_control",
+        "workers_total_us": 1529408,
+        "cgroup_usage_us": 1568873,
+        "p95_ms": 41.586,
+        "handshakes": {
+          "warmup_full": 16,
+          "warmup_resumed": 0,
+          "timed_resumed": 0,
+          "timed_full": 256
+        },
+        "cpu_throttling": {
+          "nr_periods": 18,
+          "nr_throttled": 10,
+          "throttled_usec": 288674
+        },
+        "requests_per_second": 168.24,
+        "upstream_connections": 272,
+        "upstream_requests": 272,
+        "downstream_connections": 272,
+        "downstream_requests": 272,
+        "success_events": {
+          "request": 272,
+          "response": 272
+        }
+      },
+      {
+        "profile": "router",
+        "workers_total_us": 1436668,
+        "cgroup_usage_us": 1470168,
+        "p95_ms": 38.492,
+        "handshakes": {
+          "warmup_full": 16,
+          "warmup_resumed": 0,
+          "timed_resumed": 0,
+          "timed_full": 256
+        },
+        "cpu_throttling": {
+          "nr_periods": 17,
+          "nr_throttled": 3,
+          "throttled_usec": 22592
+        },
+        "requests_per_second": 175.53,
+        "upstream_connections": 272,
+        "upstream_requests": 272,
+        "downstream_connections": 272,
+        "downstream_requests": 272,
+        "success_events": {
+          "request": 0,
+          "response": 0
+        }
+      },
+      {
+        "profile": "trial",
+        "workers_total_us": 1204346,
+        "cgroup_usage_us": 1235538,
+        "p95_ms": 34.507,
+        "handshakes": {
+          "warmup_full": 16,
+          "warmup_resumed": 0,
+          "timed_resumed": 0,
+          "timed_full": 256
+        },
+        "cpu_throttling": {
+          "nr_periods": 13,
+          "nr_throttled": 11,
+          "throttled_usec": 344374
+        },
+        "requests_per_second": 224.94,
+        "upstream_connections": 272,
+        "upstream_requests": 272,
+        "downstream_connections": 272,
+        "downstream_requests": 272,
+        "success_events": {
+          "request": 272,
+          "response": 272
+        }
+      }
+    ],
+    [
+      {
+        "profile": "source_control",
+        "workers_total_us": 620487,
+        "cgroup_usage_us": 636177,
+        "p95_ms": 18.673,
+        "handshakes": {
+          "warmup_full": 16,
+          "warmup_resumed": 0,
+          "timed_resumed": 0,
+          "timed_full": 256
+        },
+        "cpu_throttling": {
+          "nr_periods": 7,
+          "nr_throttled": 5,
+          "throttled_usec": 109005
+        },
+        "requests_per_second": 442.32,
+        "upstream_connections": 272,
+        "upstream_requests": 272,
+        "downstream_connections": 272,
+        "downstream_requests": 272,
+        "success_events": {
+          "request": 272,
+          "response": 272
+        }
+      },
+      {
+        "profile": "trial",
+        "workers_total_us": 1793221,
+        "cgroup_usage_us": 1851875,
+        "p95_ms": 51.442,
+        "handshakes": {
+          "warmup_full": 16,
+          "warmup_resumed": 0,
+          "timed_resumed": 0,
+          "timed_full": 256
+        },
+        "cpu_throttling": {
+          "nr_periods": 20,
+          "nr_throttled": 12,
+          "throttled_usec": 209291
+        },
+        "requests_per_second": 138.65,
+        "upstream_connections": 272,
+        "upstream_requests": 272,
+        "downstream_connections": 272,
+        "downstream_requests": 272,
+        "success_events": {
+          "request": 272,
+          "response": 272
+        }
+      },
+      {
+        "profile": "retained",
+        "workers_total_us": 1512117,
+        "cgroup_usage_us": 1558522,
+        "p95_ms": 37.943,
+        "handshakes": {
+          "warmup_full": 16,
+          "warmup_resumed": 0,
+          "timed_resumed": 0,
+          "timed_full": 256
+        },
+        "cpu_throttling": {
+          "nr_periods": 17,
+          "nr_throttled": 13,
+          "throttled_usec": 247593
+        },
+        "requests_per_second": 174.61,
+        "upstream_connections": 272,
+        "upstream_requests": 272,
+        "downstream_connections": 272,
+        "downstream_requests": 272,
+        "success_events": {
+          "request": 272,
+          "response": 272
+        }
+      },
+      {
+        "profile": "router",
+        "workers_total_us": 1258426,
+        "cgroup_usage_us": 1292038,
+        "p95_ms": 36.835,
+        "handshakes": {
+          "warmup_full": 16,
+          "warmup_resumed": 0,
+          "timed_resumed": 0,
+          "timed_full": 256
+        },
+        "cpu_throttling": {
+          "nr_periods": 15,
+          "nr_throttled": 1,
+          "throttled_usec": 11535
+        },
+        "requests_per_second": 198.94,
+        "upstream_connections": 272,
+        "upstream_requests": 272,
+        "downstream_connections": 272,
+        "downstream_requests": 272,
+        "success_events": {
+          "request": 0,
+          "response": 0
+        }
+      }
+    ],
+    [
+      {
+        "profile": "trial",
+        "workers_total_us": 457959,
+        "cgroup_usage_us": 468530,
+        "p95_ms": 15.14,
+        "handshakes": {
+          "warmup_full": 16,
+          "warmup_resumed": 0,
+          "timed_resumed": 0,
+          "timed_full": 256
+        },
+        "cpu_throttling": {
+          "nr_periods": 5,
+          "nr_throttled": 4,
+          "throttled_usec": 112460
+        },
+        "requests_per_second": 595.41,
+        "upstream_connections": 272,
+        "upstream_requests": 272,
+        "downstream_connections": 272,
+        "downstream_requests": 272,
+        "success_events": {
+          "request": 272,
+          "response": 272
+        }
+      },
+      {
+        "profile": "router",
+        "workers_total_us": 1072798,
+        "cgroup_usage_us": 1105650,
+        "p95_ms": 27.822,
+        "handshakes": {
+          "warmup_full": 16,
+          "warmup_resumed": 0,
+          "timed_resumed": 0,
+          "timed_full": 256
+        },
+        "cpu_throttling": {
+          "nr_periods": 13,
+          "nr_throttled": 6,
+          "throttled_usec": 62383
+        },
+        "requests_per_second": 226.66,
+        "upstream_connections": 272,
+        "upstream_requests": 272,
+        "downstream_connections": 272,
+        "downstream_requests": 272,
+        "success_events": {
+          "request": 0,
+          "response": 0
+        }
+      },
+      {
+        "profile": "source_control",
+        "workers_total_us": 1471697,
+        "cgroup_usage_us": 1512416,
+        "p95_ms": 39.079,
+        "handshakes": {
+          "warmup_full": 16,
+          "warmup_resumed": 0,
+          "timed_resumed": 0,
+          "timed_full": 256
+        },
+        "cpu_throttling": {
+          "nr_periods": 16,
+          "nr_throttled": 14,
+          "throttled_usec": 329256
+        },
+        "requests_per_second": 179.26,
+        "upstream_connections": 272,
+        "upstream_requests": 272,
+        "downstream_connections": 272,
+        "downstream_requests": 272,
+        "success_events": {
+          "request": 272,
+          "response": 272
+        }
+      },
+      {
+        "profile": "retained",
+        "workers_total_us": 1450069,
+        "cgroup_usage_us": 1492123,
+        "p95_ms": 34.852,
+        "handshakes": {
+          "warmup_full": 16,
+          "warmup_resumed": 0,
+          "timed_resumed": 0,
+          "timed_full": 256
+        },
+        "cpu_throttling": {
+          "nr_periods": 16,
+          "nr_throttled": 14,
+          "throttled_usec": 182248
+        },
+        "requests_per_second": 184.65,
+        "upstream_connections": 272,
+        "upstream_requests": 272,
+        "downstream_connections": 272,
+        "downstream_requests": 272,
+        "success_events": {
+          "request": 272,
+          "response": 272
+        }
+      }
+    ],
+    [
+      {
+        "profile": "router",
+        "workers_total_us": 496353,
+        "cgroup_usage_us": 508966,
+        "p95_ms": 14.472,
+        "handshakes": {
+          "warmup_full": 16,
+          "warmup_resumed": 0,
+          "timed_resumed": 0,
+          "timed_full": 256
+        },
+        "cpu_throttling": {
+          "nr_periods": 5,
+          "nr_throttled": 3,
+          "throttled_usec": 65802
+        },
+        "requests_per_second": 541.16,
+        "upstream_connections": 272,
+        "upstream_requests": 272,
+        "downstream_connections": 272,
+        "downstream_requests": 272,
+        "success_events": {
+          "request": 0,
+          "response": 0
+        }
+      },
+      {
+        "profile": "retained",
+        "workers_total_us": 1371169,
+        "cgroup_usage_us": 1413973,
+        "p95_ms": 32.326,
+        "handshakes": {
+          "warmup_full": 16,
+          "warmup_resumed": 0,
+          "timed_resumed": 0,
+          "timed_full": 256
+        },
+        "cpu_throttling": {
+          "nr_periods": 15,
+          "nr_throttled": 12,
+          "throttled_usec": 262281
+        },
+        "requests_per_second": 199.57,
+        "upstream_connections": 272,
+        "upstream_requests": 272,
+        "downstream_connections": 272,
+        "downstream_requests": 272,
+        "success_events": {
+          "request": 272,
+          "response": 272
+        }
+      },
+      {
+        "profile": "trial",
+        "workers_total_us": 1350546,
+        "cgroup_usage_us": 1391102,
+        "p95_ms": 36.989,
+        "handshakes": {
+          "warmup_full": 16,
+          "warmup_resumed": 0,
+          "timed_resumed": 0,
+          "timed_full": 256
+        },
+        "cpu_throttling": {
+          "nr_periods": 15,
+          "nr_throttled": 11,
+          "throttled_usec": 267151
+        },
+        "requests_per_second": 196.31,
+        "upstream_connections": 272,
+        "upstream_requests": 272,
+        "downstream_connections": 272,
+        "downstream_requests": 272,
+        "success_events": {
+          "request": 272,
+          "response": 272
+        }
+      },
+      {
+        "profile": "source_control",
+        "workers_total_us": 1360554,
+        "cgroup_usage_us": 1393012,
+        "p95_ms": 37.642,
+        "handshakes": {
+          "warmup_full": 16,
+          "warmup_resumed": 0,
+          "timed_resumed": 0,
+          "timed_full": 256
+        },
+        "cpu_throttling": {
+          "nr_periods": 14,
+          "nr_throttled": 12,
+          "throttled_usec": 369877
+        },
+        "requests_per_second": 202.15,
+        "upstream_connections": 272,
+        "upstream_requests": 272,
+        "downstream_connections": 272,
+        "downstream_requests": 272,
+        "success_events": {
+          "request": 272,
+          "response": 272
+        }
+      }
+    ],
+    [
+      {
+        "profile": "retained",
+        "workers_total_us": 532425,
+        "cgroup_usage_us": 544688,
+        "p95_ms": 12.571,
+        "handshakes": {
+          "warmup_full": 16,
+          "warmup_resumed": 0,
+          "timed_resumed": 0,
+          "timed_full": 256
+        },
+        "cpu_throttling": {
+          "nr_periods": 6,
+          "nr_throttled": 3,
+          "throttled_usec": 104932
+        },
+        "requests_per_second": 519.16,
+        "upstream_connections": 272,
+        "upstream_requests": 272,
+        "downstream_connections": 272,
+        "downstream_requests": 272,
+        "success_events": {
+          "request": 272,
+          "response": 272
+        }
+      },
+      {
+        "profile": "source_control",
+        "workers_total_us": 1455381,
+        "cgroup_usage_us": 1503062,
+        "p95_ms": 37.65,
+        "handshakes": {
+          "warmup_full": 16,
+          "warmup_resumed": 0,
+          "timed_resumed": 0,
+          "timed_full": 256
+        },
+        "cpu_throttling": {
+          "nr_periods": 17,
+          "nr_throttled": 10,
+          "throttled_usec": 260197
+        },
+        "requests_per_second": 179.72,
+        "upstream_connections": 272,
+        "upstream_requests": 272,
+        "downstream_connections": 272,
+        "downstream_requests": 272,
+        "success_events": {
+          "request": 272,
+          "response": 272
+        }
+      },
+      {
+        "profile": "router",
+        "workers_total_us": 1259940,
+        "cgroup_usage_us": 1291725,
+        "p95_ms": 36.949,
+        "handshakes": {
+          "warmup_full": 16,
+          "warmup_resumed": 0,
+          "timed_resumed": 0,
+          "timed_full": 256
+        },
+        "cpu_throttling": {
+          "nr_periods": 15,
+          "nr_throttled": 4,
+          "throttled_usec": 101924
+        },
+        "requests_per_second": 197.64,
+        "upstream_connections": 272,
+        "upstream_requests": 272,
+        "downstream_connections": 272,
+        "downstream_requests": 272,
+        "success_events": {
+          "request": 0,
+          "response": 0
+        }
+      },
+      {
+        "profile": "trial",
+        "workers_total_us": 1287295,
+        "cgroup_usage_us": 1319983,
+        "p95_ms": 36.371,
+        "handshakes": {
+          "warmup_full": 16,
+          "warmup_resumed": 0,
+          "timed_resumed": 0,
+          "timed_full": 256
+        },
+        "cpu_throttling": {
+          "nr_periods": 14,
+          "nr_throttled": 12,
+          "throttled_usec": 365429
+        },
+        "requests_per_second": 210.71,
+        "upstream_connections": 272,
+        "upstream_requests": 272,
+        "downstream_connections": 272,
+        "downstream_requests": 272,
+        "success_events": {
+          "request": 272,
+          "response": 272
+        }
+      }
+    ],
+    [
+      {
+        "profile": "source_control",
+        "workers_total_us": 1420414,
+        "cgroup_usage_us": 1448565,
+        "p95_ms": 36.432,
+        "handshakes": {
+          "warmup_full": 16,
+          "warmup_resumed": 0,
+          "timed_resumed": 0,
+          "timed_full": 256
+        },
+        "cpu_throttling": {
+          "nr_periods": 16,
+          "nr_throttled": 10,
+          "throttled_usec": 291407
+        },
+        "requests_per_second": 186.97,
+        "upstream_connections": 272,
+        "upstream_requests": 272,
+        "downstream_connections": 272,
+        "downstream_requests": 272,
+        "success_events": {
+          "request": 272,
+          "response": 272
+        }
+      },
+      {
+        "profile": "trial",
+        "workers_total_us": 1275435,
+        "cgroup_usage_us": 1314507,
+        "p95_ms": 39.455,
+        "handshakes": {
+          "warmup_full": 16,
+          "warmup_resumed": 0,
+          "timed_resumed": 0,
+          "timed_full": 256
+        },
+        "cpu_throttling": {
+          "nr_periods": 14,
+          "nr_throttled": 12,
+          "throttled_usec": 466578
+        },
+        "requests_per_second": 208.85,
+        "upstream_connections": 272,
+        "upstream_requests": 272,
+        "downstream_connections": 272,
+        "downstream_requests": 272,
+        "success_events": {
+          "request": 272,
+          "response": 272
+        }
+      },
+      {
+        "profile": "retained",
+        "workers_total_us": 1443613,
+        "cgroup_usage_us": 1485571,
+        "p95_ms": 40.911,
+        "handshakes": {
+          "warmup_full": 16,
+          "warmup_resumed": 0,
+          "timed_resumed": 0,
+          "timed_full": 256
+        },
+        "cpu_throttling": {
+          "nr_periods": 16,
+          "nr_throttled": 13,
+          "throttled_usec": 282022
+        },
+        "requests_per_second": 183.58,
+        "upstream_connections": 272,
+        "upstream_requests": 272,
+        "downstream_connections": 272,
+        "downstream_requests": 272,
+        "success_events": {
+          "request": 272,
+          "response": 272
+        }
+      },
+      {
+        "profile": "router",
+        "workers_total_us": 1752537,
+        "cgroup_usage_us": 1794662,
+        "p95_ms": 65.172,
+        "handshakes": {
+          "warmup_full": 16,
+          "warmup_resumed": 0,
+          "timed_resumed": 0,
+          "timed_full": 256
+        },
+        "cpu_throttling": {
+          "nr_periods": 23,
+          "nr_throttled": 1,
+          "throttled_usec": 4311
+        },
+        "requests_per_second": 130.28,
+        "upstream_connections": 272,
+        "upstream_requests": 272,
+        "downstream_connections": 272,
+        "downstream_requests": 272,
+        "success_events": {
+          "request": 0,
+          "response": 0
+        }
+      }
+    ],
+    [
+      {
+        "profile": "trial",
+        "workers_total_us": 459058,
+        "cgroup_usage_us": 469750,
+        "p95_ms": 14.403,
+        "handshakes": {
+          "warmup_full": 16,
+          "warmup_resumed": 0,
+          "timed_resumed": 0,
+          "timed_full": 256
+        },
+        "cpu_throttling": {
+          "nr_periods": 5,
+          "nr_throttled": 4,
+          "throttled_usec": 53039
+        },
+        "requests_per_second": 597.17,
+        "upstream_connections": 272,
+        "upstream_requests": 272,
+        "downstream_connections": 272,
+        "downstream_requests": 272,
+        "success_events": {
+          "request": 272,
+          "response": 272
+        }
+      },
+      {
+        "profile": "router",
+        "workers_total_us": 1169329,
+        "cgroup_usage_us": 1204821,
+        "p95_ms": 33.487,
+        "handshakes": {
+          "warmup_full": 16,
+          "warmup_resumed": 0,
+          "timed_resumed": 0,
+          "timed_full": 256
+        },
+        "cpu_throttling": {
+          "nr_periods": 15,
+          "nr_throttled": 6,
+          "throttled_usec": 98362
+        },
+        "requests_per_second": 206.05,
+        "upstream_connections": 272,
+        "upstream_requests": 272,
+        "downstream_connections": 272,
+        "downstream_requests": 272,
+        "success_events": {
+          "request": 0,
+          "response": 0
+        }
+      },
+      {
+        "profile": "source_control",
+        "workers_total_us": 1234610,
+        "cgroup_usage_us": 1271718,
+        "p95_ms": 34.096,
+        "handshakes": {
+          "warmup_full": 16,
+          "warmup_resumed": 0,
+          "timed_resumed": 0,
+          "timed_full": 256
+        },
+        "cpu_throttling": {
+          "nr_periods": 14,
+          "nr_throttled": 12,
+          "throttled_usec": 285130
+        },
+        "requests_per_second": 209.1,
+        "upstream_connections": 272,
+        "upstream_requests": 272,
+        "downstream_connections": 272,
+        "downstream_requests": 272,
+        "success_events": {
+          "request": 272,
+          "response": 272
+        }
+      },
+      {
+        "profile": "retained",
+        "workers_total_us": 1322905,
+        "cgroup_usage_us": 1354481,
+        "p95_ms": 37.274,
+        "handshakes": {
+          "warmup_full": 16,
+          "warmup_resumed": 0,
+          "timed_resumed": 0,
+          "timed_full": 256
+        },
+        "cpu_throttling": {
+          "nr_periods": 14,
+          "nr_throttled": 11,
+          "throttled_usec": 384408
+        },
+        "requests_per_second": 203.85,
+        "upstream_connections": 272,
+        "upstream_requests": 272,
+        "downstream_connections": 272,
+        "downstream_requests": 272,
+        "success_events": {
+          "request": 272,
+          "response": 272
+        }
+      }
+    ]
+  ]
+}

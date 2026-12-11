@@ -64,6 +64,7 @@
   - [Matching router and enforcing pairs in one session](phase2-switch-leader-matched.md)
   - [Worker wait and CPU throttling in each traffic window](phase2-matched-window-scheduler.md)
   - [Where Envoy workers spend CPU time](phase2-worker-profile.md)
+  - [Library callers and the smaller Wasm trial](phase2-worker-callers.md)
   - [Allocations when decoding JSON strings](phase2-policy-allocations.md)
   - [CPU cost of two minimal Wasm filters](phase2-dispatch.md)
   - [Calls from Wasm into Envoy](phase2-hostcalls.md)

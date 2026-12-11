@@ -23,10 +23,10 @@ larger total sample count.
 ![Shares of worker CPU samples by instruction location. TLS leads both profiles. Shared libraries rise from 3.5 percent on the router to 8.8 percent with VeilGuard.](assets/worker-profile.svg)
 
 Shared libraries rose from **3.5% to 8.8%** of samples and had a higher
-count under enforcement in all eight rounds. The next profile will
-resolve those libraries and group samples by caller to distinguish work
-initiated by the filter, HTTP stack, and TLS stack. The current profile
-identifies the executing instruction and leaves its caller unknown.
+count under enforcement in all eight rounds. This first-pass bucket
+included executable mappings outside the Envoy binary. A follow-up
+separated verified libraries from perf-map samples and examined their
+callers. [Call chains and compiler trial](phase2-worker-callers.md)
 
 ## What did sampling change?
 

@@ -1,0 +1,2047 @@
+{
+  "format": "veilguard.phase2.worker-callers/1",
+  "synthetic_only": true,
+  "wasm_sha256": "88486bca7b7b7ebbdabc37afc642a6528c05cfd0daf7f2c49a484dd74f9e08e7",
+  "profiler_image": "sha256:6e6000215d9f36e9f5bf319dad13cf9c0de990e2ad41007ffd5c18bc2ddb170b",
+  "frequency_hz": 199,
+  "event": "cpu-clock:u",
+  "rounds": [
+    [
+      {
+        "lane": "router",
+        "windows": [
+          {
+            "mode": "off",
+            "p95_ms": 10.268,
+            "exchanges": 256,
+            "workers_total_us": 378788
+          },
+          {
+            "mode": "on",
+            "p95_ms": 11.881,
+            "exchanges": 256,
+            "workers_total_us": 375844
+          },
+          {
+            "mode": "on",
+            "p95_ms": 10.654,
+            "exchanges": 256,
+            "workers_total_us": 436342
+          },
+          {
+            "mode": "off",
+            "p95_ms": 12.209,
+            "exchanges": 256,
+            "workers_total_us": 537819
+          }
+        ],
+        "profile": {
+          "by_component": {
+            "tls_or_crypto": 65,
+            "network_buffer_or_event": 7,
+            "other_envoy": 38,
+            "http_or_router": 13,
+            "allocator": 2,
+            "shared_library": 4
+          },
+          "worker_samples": [
+            64,
+            65
+          ],
+          "library_paths": [
+            {
+              "library": "libc.so.6",
+              "function": "epoll_pwait",
+              "caller": "epoll_dispatch",
+              "envoy_frame": "epoll_dispatch",
+              "samples": 1
+            },
+            {
+              "library": "libc.so.6",
+              "function": "memcmp",
+              "caller": "X509V3_get_d2i",
+              "envoy_frame": "X509V3_get_d2i",
+              "samples": 1
+            },
+            {
+              "library": "libc.so.6",
+              "function": "pthread_mutex_lock",
+              "caller": "event_pending",
+              "envoy_frame": "event_pending",
+              "samples": 1
+            },
+            {
+              "library": "libc.so.6",
+              "function": "pthread_once",
+              "caller": "ERR_clear_error",
+              "envoy_frame": "ERR_clear_error",
+              "samples": 1
+            }
+          ]
+        },
+        "full_handshakes": 1040,
+        "counters": {
+          "upstream_connections": 1040,
+          "upstream_requests": 1040,
+          "downstream_connections": 1040,
+          "downstream_requests": 1040,
+          "success_events": {
+            "request": 0,
+            "response": 0
+          }
+        }
+      },
+      {
+        "lane": "retained",
+        "windows": [
+          {
+            "mode": "off",
+            "p95_ms": 38.266,
+            "exchanges": 256,
+            "workers_total_us": 1329914
+          },
+          {
+            "mode": "on",
+            "p95_ms": 36.057,
+            "exchanges": 256,
+            "workers_total_us": 1311610
+          },
+          {
+            "mode": "on",
+            "p95_ms": 33.692,
+            "exchanges": 256,
+            "workers_total_us": 1057287
+          },
+          {
+            "mode": "off",
+            "p95_ms": 39.73,
+            "exchanges": 256,
+            "workers_total_us": 1285585
+          }
+        ],
+        "profile": {
+          "by_component": {
+            "tls_or_crypto": 185,
+            "network_buffer_or_event": 23,
+            "shared_library": 37,
+            "other_envoy": 112,
+            "http_or_router": 19,
+            "wasm_runtime_or_host": 8,
+            "allocator": 8,
+            "unresolved_mapping": 1
+          },
+          "worker_samples": [
+            186,
+            207
+          ],
+          "library_paths": [
+            {
+              "library": "libc.so.6",
+              "function": "__GI___memset_generic",
+              "caller": "BN_mod_exp_mont_consttime",
+              "envoy_frame": "BN_mod_exp_mont_consttime",
+              "samples": 1
+            },
+            {
+              "library": "libc.so.6",
+              "function": "__GI___memset_generic",
+              "caller": "OPENSSL_free",
+              "envoy_frame": "OPENSSL_free",
+              "samples": 1
+            },
+            {
+              "library": "libc.so.6",
+              "function": "__GI___memset_generic",
+              "caller": "bssl::CRYPTO_tls13_hkdf_expand_label",
+              "envoy_frame": "bssl::CRYPTO_tls13_hkdf_expand_label",
+              "samples": 1
+            },
+            {
+              "library": "libc.so.6",
+              "function": "__GI___memset_generic",
+              "caller": "rsa_mod_exp_crt",
+              "envoy_frame": "rsa_mod_exp_crt",
+              "samples": 1
+            },
+            {
+              "library": "libc.so.6",
+              "function": "__libc_recv",
+              "caller": "Envoy::Api::OsSysCallsImpl::recv",
+              "envoy_frame": "Envoy::Api::OsSysCallsImpl::recv",
+              "samples": 1
+            },
+            {
+              "library": "libc.so.6",
+              "function": "__memcpy_generic",
+              "caller": "BN_mod_exp_mont_consttime",
+              "envoy_frame": "BN_mod_exp_mont_consttime",
+              "samples": 1
+            },
+            {
+              "library": "libc.so.6",
+              "function": "__memcpy_generic",
+              "caller": "Envoy::Buffer::OwnedImpl::linearize",
+              "envoy_frame": "Envoy::Buffer::OwnedImpl::linearize",
+              "samples": 1
+            },
+            {
+              "library": "libc.so.6",
+              "function": "__memcpy_generic",
+              "caller": "wasm_runtime_or_host",
+              "envoy_frame": "wasm_runtime_or_host",
+              "samples": 1
+            },
+            {
+              "library": "libc.so.6",
+              "function": "__time",
+              "caller": "bssl::SSLSession::SSLSession",
+              "envoy_frame": "bssl::SSLSession::SSLSession",
+              "samples": 1
+            },
+            {
+              "library": "libc.so.6",
+              "function": "clock_gettime",
+              "caller": "std::__1::chrono::steady_clock::now",
+              "envoy_frame": "std::__1::chrono::steady_clock::now",
+              "samples": 1
+            },
+            {
+              "library": "libc.so.6",
+              "function": "epoll_pwait",
+              "caller": "epoll_dispatch",
+              "envoy_frame": "epoll_dispatch",
+              "samples": 2
+            },
+            {
+              "library": "libc.so.6",
+              "function": "memcmp",
+              "caller": "X509V3_get_d2i",
+              "envoy_frame": "X509V3_get_d2i",
+              "samples": 2
+            },
+            {
+              "library": "libc.so.6",
+              "function": "pthread_once",
+              "caller": "ERR_clear_error",
+              "envoy_frame": "ERR_clear_error",
+              "samples": 1
+            },
+            {
+              "library": "libc.so.6",
+              "function": "pthread_once",
+              "caller": "bssl::OPENSSL_get_armcap",
+              "envoy_frame": "bssl::OPENSSL_get_armcap",
+              "samples": 1
+            },
+            {
+              "library": "libc.so.6",
+              "function": "strcmp",
+              "caller": "bssl::X509_VERIFY_PARAM_lookup",
+              "envoy_frame": "bssl::X509_VERIFY_PARAM_lookup",
+              "samples": 1
+            },
+            {
+              "library": "perf_map",
+              "function": "unresolved",
+              "caller": "unresolved",
+              "envoy_frame": "v8::internal::Execution::CallWasm",
+              "samples": 18
+            },
+            {
+              "library": "perf_map",
+              "function": "unresolved",
+              "caller": "v8::internal::Execution::CallWasm",
+              "envoy_frame": "v8::internal::Execution::CallWasm",
+              "samples": 1
+            },
+            {
+              "library": "perf_map",
+              "function": "unresolved",
+              "caller": "wasm::Func::call",
+              "envoy_frame": "wasm::Func::call",
+              "samples": 1
+            }
+          ]
+        },
+        "full_handshakes": 1040,
+        "counters": {
+          "upstream_connections": 1040,
+          "upstream_requests": 1040,
+          "downstream_connections": 1040,
+          "downstream_requests": 1040,
+          "success_events": {
+            "request": 1040,
+            "response": 1040
+          }
+        }
+      }
+    ],
+    [
+      {
+        "lane": "router",
+        "windows": [
+          {
+            "mode": "on",
+            "p95_ms": 11.737,
+            "exchanges": 256,
+            "workers_total_us": 466315
+          },
+          {
+            "mode": "off",
+            "p95_ms": 15.779,
+            "exchanges": 256,
+            "workers_total_us": 535821
+          },
+          {
+            "mode": "off",
+            "p95_ms": 19.923,
+            "exchanges": 256,
+            "workers_total_us": 622363
+          },
+          {
+            "mode": "on",
+            "p95_ms": 23.538,
+            "exchanges": 256,
+            "workers_total_us": 760635
+          }
+        ],
+        "profile": {
+          "by_component": {
+            "tls_or_crypto": 109,
+            "other_envoy": 67,
+            "shared_library": 9,
+            "http_or_router": 8,
+            "network_buffer_or_event": 6,
+            "allocator": 5
+          },
+          "worker_samples": [
+            99,
+            105
+          ],
+          "library_paths": [
+            {
+              "library": "libc.so.6",
+              "function": "__GI___memset_generic",
+              "caller": "HMAC_Final",
+              "envoy_frame": "HMAC_Final",
+              "samples": 1
+            },
+            {
+              "library": "libc.so.6",
+              "function": "__GI___memset_generic",
+              "caller": "sha512_final_impl",
+              "envoy_frame": "sha512_final_impl",
+              "samples": 1
+            },
+            {
+              "library": "libc.so.6",
+              "function": "__aarch64_cas4_rel",
+              "caller": "pthread_rwlock_unlock",
+              "envoy_frame": "bssl::StaticMutex::UnlockRead",
+              "samples": 1
+            },
+            {
+              "library": "libc.so.6",
+              "function": "__memcpy_generic",
+              "caller": "bssl::BORINGSSL_keccak_squeeze_x4",
+              "envoy_frame": "bssl::BORINGSSL_keccak_squeeze_x4",
+              "samples": 1
+            },
+            {
+              "library": "libc.so.6",
+              "function": "__memcpy_generic",
+              "caller": "bssl::CRYPTO_tls13_hkdf_expand_label",
+              "envoy_frame": "bssl::CRYPTO_tls13_hkdf_expand_label",
+              "samples": 1
+            },
+            {
+              "library": "libc.so.6",
+              "function": "__memmove_generic",
+              "caller": "bssl::SSLAEADContext::SealScatter",
+              "envoy_frame": "bssl::SSLAEADContext::SealScatter",
+              "samples": 1
+            },
+            {
+              "library": "libc.so.6",
+              "function": "clock_gettime",
+              "caller": "Envoy::Extensions::TransportSockets::Tls::SslHandshakerImpl::doHandshake",
+              "envoy_frame": "Envoy::Extensions::TransportSockets::Tls::SslHandshakerImpl::doHandshake",
+              "samples": 1
+            },
+            {
+              "library": "libc.so.6",
+              "function": "clock_gettime",
+              "caller": "evutil_gettime_monotonic_",
+              "envoy_frame": "evutil_gettime_monotonic_",
+              "samples": 1
+            },
+            {
+              "library": "libc.so.6",
+              "function": "epoll_ctl",
+              "caller": "epoll_apply_one_change",
+              "envoy_frame": "epoll_apply_one_change",
+              "samples": 1
+            }
+          ]
+        },
+        "full_handshakes": 1040,
+        "counters": {
+          "upstream_connections": 1040,
+          "upstream_requests": 1040,
+          "downstream_connections": 1040,
+          "downstream_requests": 1040,
+          "success_events": {
+            "request": 0,
+            "response": 0
+          }
+        }
+      },
+      {
+        "lane": "retained",
+        "windows": [
+          {
+            "mode": "on",
+            "p95_ms": 72.173,
+            "exchanges": 256,
+            "workers_total_us": 1629409
+          },
+          {
+            "mode": "off",
+            "p95_ms": 36.593,
+            "exchanges": 256,
+            "workers_total_us": 1220677
+          },
+          {
+            "mode": "off",
+            "p95_ms": 35.755,
+            "exchanges": 256,
+            "workers_total_us": 1330632
+          },
+          {
+            "mode": "on",
+            "p95_ms": 35.933,
+            "exchanges": 256,
+            "workers_total_us": 1251697
+          }
+        ],
+        "profile": {
+          "by_component": {
+            "tls_or_crypto": 213,
+            "http_or_router": 24,
+            "other_envoy": 134,
+            "wasm_runtime_or_host": 21,
+            "shared_library": 29,
+            "allocator": 15,
+            "network_buffer_or_event": 23,
+            "logging": 2
+          },
+          "worker_samples": [
+            217,
+            244
+          ],
+          "library_paths": [
+            {
+              "library": "libc.so.6",
+              "function": "__GI___memset_generic",
+              "caller": "OPENSSL_free",
+              "envoy_frame": "OPENSSL_free",
+              "samples": 2
+            },
+            {
+              "library": "libc.so.6",
+              "function": "__GI___memset_generic",
+              "caller": "sha512_final_impl",
+              "envoy_frame": "sha512_final_impl",
+              "samples": 1
+            },
+            {
+              "library": "libc.so.6",
+              "function": "__GI___pthread_mutex_unlock_usercnt",
+              "caller": "event_base_loop",
+              "envoy_frame": "event_base_loop",
+              "samples": 1
+            },
+            {
+              "library": "libc.so.6",
+              "function": "__aarch64_cas4_acq",
+              "caller": "event_del",
+              "envoy_frame": "event_del",
+              "samples": 1
+            },
+            {
+              "library": "libc.so.6",
+              "function": "__libc_recv",
+              "caller": "Envoy::Api::OsSysCallsImpl::recv",
+              "envoy_frame": "Envoy::Api::OsSysCallsImpl::recv",
+              "samples": 1
+            },
+            {
+              "library": "libc.so.6",
+              "function": "__memcpy_generic",
+              "caller": "Envoy::Extensions::Common::Wasm::Buffer::copyTo",
+              "envoy_frame": "Envoy::Extensions::Common::Wasm::Buffer::copyTo",
+              "samples": 2
+            },
+            {
+              "library": "libc.so.6",
+              "function": "__memcpy_generic",
+              "caller": "v8::internal::wasm::memory_copy_wrapper",
+              "envoy_frame": "v8::internal::wasm::memory_copy_wrapper",
+              "samples": 1
+            },
+            {
+              "library": "libc.so.6",
+              "function": "__memmove_generic",
+              "caller": "v8::internal::wasm::memory_copy_wrapper",
+              "envoy_frame": "v8::internal::wasm::memory_copy_wrapper",
+              "samples": 1
+            },
+            {
+              "library": "libc.so.6",
+              "function": "__send",
+              "caller": "Envoy::Api::OsSysCallsImpl::send",
+              "envoy_frame": "Envoy::Api::OsSysCallsImpl::send",
+              "samples": 1
+            },
+            {
+              "library": "libc.so.6",
+              "function": "epoll_pwait",
+              "caller": "epoll_dispatch",
+              "envoy_frame": "epoll_dispatch",
+              "samples": 1
+            },
+            {
+              "library": "libc.so.6",
+              "function": "memcmp",
+              "caller": "bssl::X509_check_akid",
+              "envoy_frame": "bssl::X509_check_akid",
+              "samples": 1
+            },
+            {
+              "library": "libc.so.6",
+              "function": "memcmp",
+              "caller": "other_envoy",
+              "envoy_frame": "other_envoy",
+              "samples": 1
+            },
+            {
+              "library": "libc.so.6",
+              "function": "pthread_once",
+              "caller": "bssl::CRYPTO_get_fork_generation",
+              "envoy_frame": "bssl::CRYPTO_get_fork_generation",
+              "samples": 1
+            },
+            {
+              "library": "perf_map",
+              "function": "unresolved",
+              "caller": "unresolved",
+              "envoy_frame": "v8::internal::Execution::CallWasm",
+              "samples": 14
+            }
+          ]
+        },
+        "full_handshakes": 1040,
+        "counters": {
+          "upstream_connections": 1040,
+          "upstream_requests": 1040,
+          "downstream_connections": 1040,
+          "downstream_requests": 1040,
+          "success_events": {
+            "request": 1040,
+            "response": 1040
+          }
+        }
+      }
+    ],
+    [
+      {
+        "lane": "retained",
+        "windows": [
+          {
+            "mode": "off",
+            "p95_ms": 61.259,
+            "exchanges": 256,
+            "workers_total_us": 1968850
+          },
+          {
+            "mode": "on",
+            "p95_ms": 34.2,
+            "exchanges": 256,
+            "workers_total_us": 1314877
+          },
+          {
+            "mode": "on",
+            "p95_ms": 33.501,
+            "exchanges": 256,
+            "workers_total_us": 1085215
+          },
+          {
+            "mode": "off",
+            "p95_ms": 36.812,
+            "exchanges": 256,
+            "workers_total_us": 1087428
+          }
+        ],
+        "profile": {
+          "by_component": {
+            "tls_or_crypto": 163,
+            "http_or_router": 22,
+            "shared_library": 30,
+            "other_envoy": 132,
+            "network_buffer_or_event": 24,
+            "wasm_runtime_or_host": 10,
+            "allocator": 12
+          },
+          "worker_samples": [
+            187,
+            206
+          ],
+          "library_paths": [
+            {
+              "library": "libc.so.6",
+              "function": "_IO_fflush",
+              "caller": "other_envoy",
+              "envoy_frame": "other_envoy",
+              "samples": 1
+            },
+            {
+              "library": "libc.so.6",
+              "function": "__GI___memset_generic",
+              "caller": "BN_mod_exp_mont_consttime",
+              "envoy_frame": "BN_mod_exp_mont_consttime",
+              "samples": 1
+            },
+            {
+              "library": "libc.so.6",
+              "function": "__GI___memset_generic",
+              "caller": "cbb_buffer_reserve",
+              "envoy_frame": "cbb_buffer_reserve",
+              "samples": 1
+            },
+            {
+              "library": "libc.so.6",
+              "function": "__GI___pthread_mutex_unlock_usercnt",
+              "caller": "event_del",
+              "envoy_frame": "event_del",
+              "samples": 1
+            },
+            {
+              "library": "libc.so.6",
+              "function": "__GI___pthread_mutex_unlock_usercnt",
+              "caller": "event_process_active_single_queue",
+              "envoy_frame": "event_process_active_single_queue",
+              "samples": 1
+            },
+            {
+              "library": "libc.so.6",
+              "function": "__aarch64_cas4_acq",
+              "caller": "epoll_dispatch",
+              "envoy_frame": "epoll_dispatch",
+              "samples": 1
+            },
+            {
+              "library": "libc.so.6",
+              "function": "__memcpy_generic",
+              "caller": "bssl::BCM_sha256_update",
+              "envoy_frame": "bssl::BCM_sha256_update",
+              "samples": 1
+            },
+            {
+              "library": "libc.so.6",
+              "function": "clock_gettime",
+              "caller": "std::__1::chrono::steady_clock::now",
+              "envoy_frame": "std::__1::chrono::steady_clock::now",
+              "samples": 1
+            },
+            {
+              "library": "libc.so.6",
+              "function": "epoll_ctl",
+              "caller": "epoll_nochangelist_del",
+              "envoy_frame": "epoll_nochangelist_del",
+              "samples": 1
+            },
+            {
+              "library": "libc.so.6",
+              "function": "epoll_pwait",
+              "caller": "epoll_dispatch",
+              "envoy_frame": "epoll_dispatch",
+              "samples": 1
+            },
+            {
+              "library": "libc.so.6",
+              "function": "memcmp",
+              "caller": "Envoy::Runtime::runtimeFeatureEnabled",
+              "envoy_frame": "Envoy::Runtime::runtimeFeatureEnabled",
+              "samples": 1
+            },
+            {
+              "library": "libc.so.6",
+              "function": "memcmp",
+              "caller": "OBJ_obj2nid",
+              "envoy_frame": "OBJ_obj2nid",
+              "samples": 1
+            },
+            {
+              "library": "libc.so.6",
+              "function": "pthread_once",
+              "caller": "bssl::CRYPTO_once",
+              "envoy_frame": "bssl::CRYPTO_once",
+              "samples": 1
+            },
+            {
+              "library": "perf_map",
+              "function": "unresolved",
+              "caller": "unresolved",
+              "envoy_frame": "v8::internal::Execution::CallWasm",
+              "samples": 13
+            },
+            {
+              "library": "perf_map",
+              "function": "unresolved",
+              "caller": "wasm::Func::call",
+              "envoy_frame": "wasm::Func::call",
+              "samples": 4
+            }
+          ]
+        },
+        "full_handshakes": 1040,
+        "counters": {
+          "upstream_connections": 1040,
+          "upstream_requests": 1040,
+          "downstream_connections": 1040,
+          "downstream_requests": 1040,
+          "success_events": {
+            "request": 1040,
+            "response": 1040
+          }
+        }
+      },
+      {
+        "lane": "router",
+        "windows": [
+          {
+            "mode": "off",
+            "p95_ms": 29.161,
+            "exchanges": 256,
+            "workers_total_us": 1171982
+          },
+          {
+            "mode": "on",
+            "p95_ms": 28.899,
+            "exchanges": 256,
+            "workers_total_us": 1011251
+          },
+          {
+            "mode": "on",
+            "p95_ms": 29.101,
+            "exchanges": 256,
+            "workers_total_us": 959645
+          },
+          {
+            "mode": "off",
+            "p95_ms": 28.333,
+            "exchanges": 256,
+            "workers_total_us": 956706
+          }
+        ],
+        "profile": {
+          "by_component": {
+            "tls_or_crypto": 174,
+            "other_envoy": 118,
+            "shared_library": 10,
+            "network_buffer_or_event": 13,
+            "allocator": 5,
+            "http_or_router": 15
+          },
+          "worker_samples": [
+            160,
+            175
+          ],
+          "library_paths": [
+            {
+              "library": "libc.so.6",
+              "function": "__GI___memset_generic",
+              "caller": "sha256_final_impl",
+              "envoy_frame": "sha256_final_impl",
+              "samples": 1
+            },
+            {
+              "library": "libc.so.6",
+              "function": "__GI___readv",
+              "caller": "Envoy::Api::OsSysCallsImpl::readv",
+              "envoy_frame": "Envoy::Api::OsSysCallsImpl::readv",
+              "samples": 1
+            },
+            {
+              "library": "libc.so.6",
+              "function": "__aarch64_cas4_acq",
+              "caller": "epoll_dispatch",
+              "envoy_frame": "epoll_dispatch",
+              "samples": 1
+            },
+            {
+              "library": "libc.so.6",
+              "function": "__aarch64_swp4_rel",
+              "caller": "__GI___pthread_mutex_unlock_usercnt",
+              "envoy_frame": "event_process_active_single_queue",
+              "samples": 1
+            },
+            {
+              "library": "libc.so.6",
+              "function": "__errno_location",
+              "caller": "Envoy::Api::OsSysCallsImpl::accept",
+              "envoy_frame": "Envoy::Api::OsSysCallsImpl::accept",
+              "samples": 1
+            },
+            {
+              "library": "libc.so.6",
+              "function": "__memcpy_generic",
+              "caller": "bssl::PKCS1_MGF1",
+              "envoy_frame": "bssl::PKCS1_MGF1",
+              "samples": 1
+            },
+            {
+              "library": "libc.so.6",
+              "function": "epoll_pwait",
+              "caller": "epoll_dispatch",
+              "envoy_frame": "epoll_dispatch",
+              "samples": 1
+            },
+            {
+              "library": "libc.so.6",
+              "function": "pthread_getspecific",
+              "caller": "bssl::CRYPTO_get_thread_local",
+              "envoy_frame": "bssl::CRYPTO_get_thread_local",
+              "samples": 1
+            },
+            {
+              "library": "libc.so.6",
+              "function": "pthread_once",
+              "caller": "bssl::OPENSSL_get_armcap",
+              "envoy_frame": "bssl::OPENSSL_get_armcap",
+              "samples": 1
+            },
+            {
+              "library": "libc.so.6",
+              "function": "pthread_rwlock_unlock",
+              "caller": "bssl::StaticMutex::UnlockRead",
+              "envoy_frame": "bssl::StaticMutex::UnlockRead",
+              "samples": 1
+            }
+          ]
+        },
+        "full_handshakes": 1040,
+        "counters": {
+          "upstream_connections": 1040,
+          "upstream_requests": 1040,
+          "downstream_connections": 1040,
+          "downstream_requests": 1040,
+          "success_events": {
+            "request": 0,
+            "response": 0
+          }
+        }
+      }
+    ],
+    [
+      {
+        "lane": "retained",
+        "windows": [
+          {
+            "mode": "on",
+            "p95_ms": 12.59,
+            "exchanges": 256,
+            "workers_total_us": 431401
+          },
+          {
+            "mode": "off",
+            "p95_ms": 13.416,
+            "exchanges": 256,
+            "workers_total_us": 422889
+          },
+          {
+            "mode": "off",
+            "p95_ms": 11.912,
+            "exchanges": 256,
+            "workers_total_us": 422188
+          },
+          {
+            "mode": "on",
+            "p95_ms": 13.432,
+            "exchanges": 256,
+            "workers_total_us": 518977
+          }
+        ],
+        "profile": {
+          "by_component": {
+            "wasm_runtime_or_host": 10,
+            "network_buffer_or_event": 4,
+            "tls_or_crypto": 62,
+            "other_envoy": 45,
+            "shared_library": 13,
+            "http_or_router": 4,
+            "allocator": 2,
+            "unresolved_mapping": 1
+          },
+          "worker_samples": [
+            69,
+            72
+          ],
+          "library_paths": [
+            {
+              "library": "libc.so.6",
+              "function": "__close",
+              "caller": "Envoy::Api::OsSysCallsImpl::close",
+              "envoy_frame": "Envoy::Api::OsSysCallsImpl::close",
+              "samples": 1
+            },
+            {
+              "library": "libc.so.6",
+              "function": "__memcpy_generic",
+              "caller": "HKDF_expand",
+              "envoy_frame": "HKDF_expand",
+              "samples": 1
+            },
+            {
+              "library": "libc.so.6",
+              "function": "clock_gettime",
+              "caller": "evutil_gettime_monotonic_",
+              "envoy_frame": "evutil_gettime_monotonic_",
+              "samples": 1
+            },
+            {
+              "library": "libc.so.6",
+              "function": "epoll_pwait",
+              "caller": "epoll_dispatch",
+              "envoy_frame": "epoll_dispatch",
+              "samples": 1
+            },
+            {
+              "library": "libc.so.6",
+              "function": "memcmp",
+              "caller": "bssl::x509v3_cache_extensions",
+              "envoy_frame": "bssl::x509v3_cache_extensions",
+              "samples": 1
+            },
+            {
+              "library": "libc.so.6",
+              "function": "pthread_rwlock_unlock",
+              "caller": "bssl::StaticMutex::UnlockRead",
+              "envoy_frame": "bssl::StaticMutex::UnlockRead",
+              "samples": 1
+            },
+            {
+              "library": "perf_map",
+              "function": "unresolved",
+              "caller": "unresolved",
+              "envoy_frame": "v8::internal::Execution::CallWasm",
+              "samples": 7
+            }
+          ]
+        },
+        "full_handshakes": 1040,
+        "counters": {
+          "upstream_connections": 1040,
+          "upstream_requests": 1040,
+          "downstream_connections": 1040,
+          "downstream_requests": 1040,
+          "success_events": {
+            "request": 1040,
+            "response": 1040
+          }
+        }
+      },
+      {
+        "lane": "router",
+        "windows": [
+          {
+            "mode": "on",
+            "p95_ms": 24.94,
+            "exchanges": 256,
+            "workers_total_us": 1076872
+          },
+          {
+            "mode": "off",
+            "p95_ms": 26.428,
+            "exchanges": 256,
+            "workers_total_us": 1050057
+          },
+          {
+            "mode": "off",
+            "p95_ms": 28.788,
+            "exchanges": 256,
+            "workers_total_us": 915095
+          },
+          {
+            "mode": "on",
+            "p95_ms": 26.698,
+            "exchanges": 256,
+            "workers_total_us": 893535
+          }
+        ],
+        "profile": {
+          "by_component": {
+            "other_envoy": 100,
+            "network_buffer_or_event": 23,
+            "tls_or_crypto": 170,
+            "unresolved_mapping": 1,
+            "http_or_router": 17,
+            "shared_library": 7,
+            "allocator": 7
+          },
+          "worker_samples": [
+            150,
+            175
+          ],
+          "library_paths": [
+            {
+              "library": "libc.so.6",
+              "function": "__GI___memset_generic",
+              "caller": "ASN1_STRING_free",
+              "envoy_frame": "ASN1_STRING_free",
+              "samples": 1
+            },
+            {
+              "library": "libc.so.6",
+              "function": "__GI___memset_generic",
+              "caller": "OPENSSL_free",
+              "envoy_frame": "OPENSSL_free",
+              "samples": 1
+            },
+            {
+              "library": "libc.so.6",
+              "function": "__memchr_generic",
+              "caller": "quiche::BalsaFrame::ProcessFirstLine",
+              "envoy_frame": "quiche::BalsaFrame::ProcessFirstLine",
+              "samples": 1
+            },
+            {
+              "library": "libc.so.6",
+              "function": "memcmp",
+              "caller": "Envoy::Extensions::TransportSockets::Tls::ContextImpl::incCounter",
+              "envoy_frame": "Envoy::Extensions::TransportSockets::Tls::ContextImpl::incCounter",
+              "samples": 1
+            },
+            {
+              "library": "libc.so.6",
+              "function": "memcmp",
+              "caller": "Envoy::Http::Http1::BalsaParser::OnRequestFirstLineInput",
+              "envoy_frame": "Envoy::Http::Http1::BalsaParser::OnRequestFirstLineInput",
+              "samples": 1
+            },
+            {
+              "library": "libc.so.6",
+              "function": "pthread_mutex_lock",
+              "caller": "epoll_dispatch",
+              "envoy_frame": "epoll_dispatch",
+              "samples": 1
+            },
+            {
+              "library": "libc.so.6",
+              "function": "pthread_rwlock_rdlock",
+              "caller": "bssl::StaticMutex::LockRead",
+              "envoy_frame": "bssl::StaticMutex::LockRead",
+              "samples": 1
+            }
+          ]
+        },
+        "full_handshakes": 1040,
+        "counters": {
+          "upstream_connections": 1040,
+          "upstream_requests": 1040,
+          "downstream_connections": 1040,
+          "downstream_requests": 1040,
+          "success_events": {
+            "request": 0,
+            "response": 0
+          }
+        }
+      }
+    ],
+    [
+      {
+        "lane": "retained",
+        "windows": [
+          {
+            "mode": "on",
+            "p95_ms": 9.96,
+            "exchanges": 256,
+            "workers_total_us": 429054
+          },
+          {
+            "mode": "off",
+            "p95_ms": 10.486,
+            "exchanges": 256,
+            "workers_total_us": 430107
+          },
+          {
+            "mode": "off",
+            "p95_ms": 8.005,
+            "exchanges": 256,
+            "workers_total_us": 421330
+          },
+          {
+            "mode": "on",
+            "p95_ms": 12.267,
+            "exchanges": 256,
+            "workers_total_us": 444039
+          }
+        ],
+        "profile": {
+          "by_component": {
+            "network_buffer_or_event": 5,
+            "other_envoy": 41,
+            "http_or_router": 6,
+            "tls_or_crypto": 69,
+            "shared_library": 9,
+            "wasm_runtime_or_host": 2,
+            "allocator": 3,
+            "unresolved_mapping": 1
+          },
+          "worker_samples": [
+            64,
+            72
+          ],
+          "library_paths": [
+            {
+              "library": "libc.so.6",
+              "function": "__GI___memset_generic",
+              "caller": "cbb_buffer_reserve",
+              "envoy_frame": "cbb_buffer_reserve",
+              "samples": 1
+            },
+            {
+              "library": "libc.so.6",
+              "function": "__errno_location",
+              "caller": "Envoy::Api::OsSysCallsImpl::connect",
+              "envoy_frame": "Envoy::Api::OsSysCallsImpl::connect",
+              "samples": 1
+            },
+            {
+              "library": "libc.so.6",
+              "function": "__libc_recv",
+              "caller": "Envoy::Api::OsSysCallsImpl::recv",
+              "envoy_frame": "Envoy::Api::OsSysCallsImpl::recv",
+              "samples": 1
+            },
+            {
+              "library": "libc.so.6",
+              "function": "__memcpy_generic",
+              "caller": "Envoy::Buffer::WatermarkBuffer::prepend",
+              "envoy_frame": "Envoy::Buffer::WatermarkBuffer::prepend",
+              "samples": 1
+            },
+            {
+              "library": "libc.so.6",
+              "function": "__memcpy_generic",
+              "caller": "OPENSSL_realloc",
+              "envoy_frame": "OPENSSL_realloc",
+              "samples": 1
+            },
+            {
+              "library": "libc.so.6",
+              "function": "__memcpy_generic",
+              "caller": "v8::internal::wasm::memory_copy_wrapper",
+              "envoy_frame": "v8::internal::wasm::memory_copy_wrapper",
+              "samples": 1
+            },
+            {
+              "library": "perf_map",
+              "function": "unresolved",
+              "caller": "unresolved",
+              "envoy_frame": "v8::internal::Execution::CallWasm",
+              "samples": 1
+            },
+            {
+              "library": "perf_map",
+              "function": "unresolved",
+              "caller": "v8::internal::Execution::CallWasm",
+              "envoy_frame": "v8::internal::Execution::CallWasm",
+              "samples": 1
+            },
+            {
+              "library": "perf_map",
+              "function": "unresolved",
+              "caller": "wasm::Func::call",
+              "envoy_frame": "wasm::Func::call",
+              "samples": 1
+            }
+          ]
+        },
+        "full_handshakes": 1040,
+        "counters": {
+          "upstream_connections": 1040,
+          "upstream_requests": 1040,
+          "downstream_connections": 1040,
+          "downstream_requests": 1040,
+          "success_events": {
+            "request": 1040,
+            "response": 1040
+          }
+        }
+      },
+      {
+        "lane": "router",
+        "windows": [
+          {
+            "mode": "on",
+            "p95_ms": 27.943,
+            "exchanges": 256,
+            "workers_total_us": 1107929
+          },
+          {
+            "mode": "off",
+            "p95_ms": 26.366,
+            "exchanges": 256,
+            "workers_total_us": 1088842
+          },
+          {
+            "mode": "off",
+            "p95_ms": 29.788,
+            "exchanges": 256,
+            "workers_total_us": 1001689
+          },
+          {
+            "mode": "on",
+            "p95_ms": 29.665,
+            "exchanges": 256,
+            "workers_total_us": 1036116
+          }
+        ],
+        "profile": {
+          "by_component": {
+            "tls_or_crypto": 180,
+            "other_envoy": 118,
+            "network_buffer_or_event": 20,
+            "shared_library": 11,
+            "http_or_router": 15,
+            "allocator": 5,
+            "unresolved_mapping": 1
+          },
+          "worker_samples": [
+            166,
+            184
+          ],
+          "library_paths": [
+            {
+              "library": "libc.so.6",
+              "function": "__GI___memset_generic",
+              "caller": "BN_mod_exp_mont_consttime",
+              "envoy_frame": "BN_mod_exp_mont_consttime",
+              "samples": 1
+            },
+            {
+              "library": "libc.so.6",
+              "function": "__GI___memset_generic",
+              "caller": "HMAC_Final",
+              "envoy_frame": "HMAC_Final",
+              "samples": 2
+            },
+            {
+              "library": "libc.so.6",
+              "function": "__GI___memset_generic",
+              "caller": "bssl::ssl_add_message_cbb",
+              "envoy_frame": "bssl::ssl_add_message_cbb",
+              "samples": 1
+            },
+            {
+              "library": "libc.so.6",
+              "function": "__GI___memset_generic",
+              "caller": "http_or_router",
+              "envoy_frame": "http_or_router",
+              "samples": 1
+            },
+            {
+              "library": "libc.so.6",
+              "function": "__GI___pthread_mutex_unlock_usercnt",
+              "caller": "event_add",
+              "envoy_frame": "event_add",
+              "samples": 1
+            },
+            {
+              "library": "libc.so.6",
+              "function": "__GI___pthread_mutex_unlock_usercnt",
+              "caller": "event_del",
+              "envoy_frame": "event_del",
+              "samples": 1
+            },
+            {
+              "library": "libc.so.6",
+              "function": "__libc_recv",
+              "caller": "Envoy::Api::OsSysCallsImpl::recv",
+              "envoy_frame": "Envoy::Api::OsSysCallsImpl::recv",
+              "samples": 1
+            },
+            {
+              "library": "libc.so.6",
+              "function": "__memcpy_chk",
+              "caller": "HMAC_Init_ex",
+              "envoy_frame": "HMAC_Init_ex",
+              "samples": 1
+            },
+            {
+              "library": "libc.so.6",
+              "function": "__memcpy_generic",
+              "caller": "ASN1_STRING_set",
+              "envoy_frame": "ASN1_STRING_set",
+              "samples": 1
+            },
+            {
+              "library": "libc.so.6",
+              "function": "__memcpy_generic",
+              "caller": "Envoy::Buffer::OwnedImpl::copyOut",
+              "envoy_frame": "Envoy::Buffer::OwnedImpl::copyOut",
+              "samples": 1
+            }
+          ]
+        },
+        "full_handshakes": 1040,
+        "counters": {
+          "upstream_connections": 1040,
+          "upstream_requests": 1040,
+          "downstream_connections": 1040,
+          "downstream_requests": 1040,
+          "success_events": {
+            "request": 0,
+            "response": 0
+          }
+        }
+      }
+    ],
+    [
+      {
+        "lane": "retained",
+        "windows": [
+          {
+            "mode": "off",
+            "p95_ms": 11.057,
+            "exchanges": 256,
+            "workers_total_us": 427035
+          },
+          {
+            "mode": "on",
+            "p95_ms": 11.985,
+            "exchanges": 256,
+            "workers_total_us": 466475
+          },
+          {
+            "mode": "on",
+            "p95_ms": 23.548,
+            "exchanges": 256,
+            "workers_total_us": 509241
+          },
+          {
+            "mode": "off",
+            "p95_ms": 14.441,
+            "exchanges": 256,
+            "workers_total_us": 543161
+          }
+        ],
+        "profile": {
+          "by_component": {
+            "tls_or_crypto": 71,
+            "wasm_runtime_or_host": 7,
+            "http_or_router": 8,
+            "logging": 1,
+            "other_envoy": 52,
+            "shared_library": 12,
+            "network_buffer_or_event": 5,
+            "unresolved_mapping": 2,
+            "allocator": 1
+          },
+          "worker_samples": [
+            79,
+            80
+          ],
+          "library_paths": [
+            {
+              "library": "libc.so.6",
+              "function": "_IO_fwrite",
+              "caller": "other_envoy",
+              "envoy_frame": "other_envoy",
+              "samples": 1
+            },
+            {
+              "library": "libc.so.6",
+              "function": "__send",
+              "caller": "Envoy::Api::OsSysCallsImpl::send",
+              "envoy_frame": "Envoy::Api::OsSysCallsImpl::send",
+              "samples": 1
+            },
+            {
+              "library": "libc.so.6",
+              "function": "new_do_write",
+              "caller": "_IO_file_xsputn",
+              "envoy_frame": "other_envoy",
+              "samples": 1
+            },
+            {
+              "library": "libc.so.6",
+              "function": "pthread_mutex_lock",
+              "caller": "std::__1::mutex::lock",
+              "envoy_frame": "std::__1::mutex::lock",
+              "samples": 1
+            },
+            {
+              "library": "libc.so.6",
+              "function": "pthread_rwlock_unlock",
+              "caller": "bssl::StaticMutex::UnlockRead",
+              "envoy_frame": "bssl::StaticMutex::UnlockRead",
+              "samples": 2
+            },
+            {
+              "library": "perf_map",
+              "function": "unresolved",
+              "caller": "unresolved",
+              "envoy_frame": "v8::internal::Execution::CallWasm",
+              "samples": 5
+            },
+            {
+              "library": "perf_map",
+              "function": "unresolved",
+              "caller": "v8::internal::Execution::CallWasm",
+              "envoy_frame": "v8::internal::Execution::CallWasm",
+              "samples": 1
+            }
+          ]
+        },
+        "full_handshakes": 1040,
+        "counters": {
+          "upstream_connections": 1040,
+          "upstream_requests": 1040,
+          "downstream_connections": 1040,
+          "downstream_requests": 1040,
+          "success_events": {
+            "request": 1040,
+            "response": 1040
+          }
+        }
+      },
+      {
+        "lane": "router",
+        "windows": [
+          {
+            "mode": "off",
+            "p95_ms": 28.925,
+            "exchanges": 256,
+            "workers_total_us": 1112634
+          },
+          {
+            "mode": "on",
+            "p95_ms": 26.884,
+            "exchanges": 256,
+            "workers_total_us": 1086879
+          },
+          {
+            "mode": "on",
+            "p95_ms": 24.021,
+            "exchanges": 256,
+            "workers_total_us": 872938
+          },
+          {
+            "mode": "off",
+            "p95_ms": 28.742,
+            "exchanges": 256,
+            "workers_total_us": 928981
+          }
+        ],
+        "profile": {
+          "by_component": {
+            "tls_or_crypto": 167,
+            "network_buffer_or_event": 15,
+            "other_envoy": 92,
+            "shared_library": 12,
+            "http_or_router": 22,
+            "unresolved_mapping": 1,
+            "allocator": 5
+          },
+          "worker_samples": [
+            147,
+            167
+          ],
+          "library_paths": [
+            {
+              "library": "libc.so.6",
+              "function": "__GI___memset_generic",
+              "caller": "OPENSSL_free",
+              "envoy_frame": "OPENSSL_free",
+              "samples": 1
+            },
+            {
+              "library": "libc.so.6",
+              "function": "__GI___pthread_enable_asynccancel",
+              "caller": "Envoy::Api::OsSysCallsImpl::recv",
+              "envoy_frame": "Envoy::Api::OsSysCallsImpl::recv",
+              "samples": 1
+            },
+            {
+              "library": "libc.so.6",
+              "function": "__libc_recv",
+              "caller": "Envoy::Api::OsSysCallsImpl::recv",
+              "envoy_frame": "Envoy::Api::OsSysCallsImpl::recv",
+              "samples": 1
+            },
+            {
+              "library": "libc.so.6",
+              "function": "__memcpy_generic",
+              "caller": "BN_from_montgomery",
+              "envoy_frame": "BN_from_montgomery",
+              "samples": 1
+            },
+            {
+              "library": "libc.so.6",
+              "function": "__memcpy_generic",
+              "caller": "HMAC",
+              "envoy_frame": "HMAC",
+              "samples": 1
+            },
+            {
+              "library": "libc.so.6",
+              "function": "__memmove_generic",
+              "caller": "Envoy::Server::FilterChainManagerImpl::findFilterChainForDestinationIP",
+              "envoy_frame": "Envoy::Server::FilterChainManagerImpl::findFilterChainForDestinationIP",
+              "samples": 1
+            },
+            {
+              "library": "libc.so.6",
+              "function": "__memset_chk",
+              "caller": "bssl::do_seal_record",
+              "envoy_frame": "bssl::do_seal_record",
+              "samples": 1
+            },
+            {
+              "library": "libc.so.6",
+              "function": "epoll_ctl",
+              "caller": "epoll_apply_one_change",
+              "envoy_frame": "epoll_apply_one_change",
+              "samples": 1
+            },
+            {
+              "library": "libc.so.6",
+              "function": "epoll_pwait",
+              "caller": "epoll_dispatch",
+              "envoy_frame": "epoll_dispatch",
+              "samples": 1
+            },
+            {
+              "library": "libc.so.6",
+              "function": "memcmp",
+              "caller": "OBJ_obj2nid",
+              "envoy_frame": "OBJ_obj2nid",
+              "samples": 1
+            },
+            {
+              "library": "libc.so.6",
+              "function": "memcmp",
+              "caller": "quiche::BalsaFrame::ProcessFirstLine",
+              "envoy_frame": "quiche::BalsaFrame::ProcessFirstLine",
+              "samples": 1
+            },
+            {
+              "library": "libc.so.6",
+              "function": "strcmp",
+              "caller": "X509_STORE_CTX_init",
+              "envoy_frame": "X509_STORE_CTX_init",
+              "samples": 1
+            }
+          ]
+        },
+        "full_handshakes": 1040,
+        "counters": {
+          "upstream_connections": 1040,
+          "upstream_requests": 1040,
+          "downstream_connections": 1040,
+          "downstream_requests": 1040,
+          "success_events": {
+            "request": 0,
+            "response": 0
+          }
+        }
+      }
+    ],
+    [
+      {
+        "lane": "router",
+        "windows": [
+          {
+            "mode": "on",
+            "p95_ms": 9.749,
+            "exchanges": 256,
+            "workers_total_us": 364357
+          },
+          {
+            "mode": "off",
+            "p95_ms": 11.085,
+            "exchanges": 256,
+            "workers_total_us": 361601
+          },
+          {
+            "mode": "off",
+            "p95_ms": 9.645,
+            "exchanges": 256,
+            "workers_total_us": 357724
+          },
+          {
+            "mode": "on",
+            "p95_ms": 10.688,
+            "exchanges": 256,
+            "workers_total_us": 380741
+          }
+        ],
+        "profile": {
+          "by_component": {
+            "other_envoy": 26,
+            "tls_or_crypto": 72,
+            "unresolved_mapping": 2,
+            "http_or_router": 9,
+            "shared_library": 2,
+            "network_buffer_or_event": 2,
+            "allocator": 3
+          },
+          "worker_samples": [
+            56,
+            60
+          ],
+          "library_paths": [
+            {
+              "library": "libc.so.6",
+              "function": "__memcpy_generic",
+              "caller": "Envoy::Extensions::TransportSockets::Tls::SslSocket::sslReadIntoSlice",
+              "envoy_frame": "Envoy::Extensions::TransportSockets::Tls::SslSocket::sslReadIntoSlice",
+              "samples": 1
+            },
+            {
+              "library": "libc.so.6",
+              "function": "__memcpy_generic",
+              "caller": "OPENSSL_sk_deep_copy",
+              "envoy_frame": "OPENSSL_sk_deep_copy",
+              "samples": 1
+            }
+          ]
+        },
+        "full_handshakes": 1040,
+        "counters": {
+          "upstream_connections": 1040,
+          "upstream_requests": 1040,
+          "downstream_connections": 1040,
+          "downstream_requests": 1040,
+          "success_events": {
+            "request": 0,
+            "response": 0
+          }
+        }
+      },
+      {
+        "lane": "retained",
+        "windows": [
+          {
+            "mode": "on",
+            "p95_ms": 47.999,
+            "exchanges": 256,
+            "workers_total_us": 1517328
+          },
+          {
+            "mode": "off",
+            "p95_ms": 36.414,
+            "exchanges": 256,
+            "workers_total_us": 1288216
+          },
+          {
+            "mode": "off",
+            "p95_ms": 34.654,
+            "exchanges": 256,
+            "workers_total_us": 1202068
+          },
+          {
+            "mode": "on",
+            "p95_ms": 37.027,
+            "exchanges": 256,
+            "workers_total_us": 1004485
+          }
+        ],
+        "profile": {
+          "by_component": {
+            "tls_or_crypto": 201,
+            "other_envoy": 106,
+            "http_or_router": 23,
+            "shared_library": 39,
+            "wasm_runtime_or_host": 11,
+            "network_buffer_or_event": 23,
+            "allocator": 4
+          },
+          "worker_samples": [
+            194,
+            213
+          ],
+          "library_paths": [
+            {
+              "library": "libc.so.6",
+              "function": "__GI___memset_generic",
+              "caller": "BN_from_montgomery",
+              "envoy_frame": "BN_from_montgomery",
+              "samples": 1
+            },
+            {
+              "library": "libc.so.6",
+              "function": "__GI___memset_generic",
+              "caller": "bssl::bn_wexpand",
+              "envoy_frame": "bssl::bn_wexpand",
+              "samples": 1
+            },
+            {
+              "library": "libc.so.6",
+              "function": "__GI___memset_generic",
+              "caller": "bssl::ssl_cert_dup",
+              "envoy_frame": "bssl::ssl_cert_dup",
+              "samples": 1
+            },
+            {
+              "library": "libc.so.6",
+              "function": "__GI___pthread_mutex_unlock_usercnt",
+              "caller": "event_del",
+              "envoy_frame": "event_del",
+              "samples": 1
+            },
+            {
+              "library": "libc.so.6",
+              "function": "__GI___setsockopt",
+              "caller": "Envoy::Network::IoSocketHandleBaseImpl::setOption",
+              "envoy_frame": "Envoy::Network::IoSocketHandleBaseImpl::setOption",
+              "samples": 1
+            },
+            {
+              "library": "libc.so.6",
+              "function": "__GI___strlen_asimd",
+              "caller": "Envoy::Http::Http1::ResponseEncoderImpl::encodeHeaders",
+              "envoy_frame": "Envoy::Http::Http1::ResponseEncoderImpl::encodeHeaders",
+              "samples": 1
+            },
+            {
+              "library": "libc.so.6",
+              "function": "__close",
+              "caller": "Envoy::Network::IoSocketHandleImpl::close",
+              "envoy_frame": "Envoy::Network::IoSocketHandleImpl::close",
+              "samples": 1
+            },
+            {
+              "library": "libc.so.6",
+              "function": "__getsockopt",
+              "caller": "Envoy::Network::IoSocketHandleBaseImpl::getOption",
+              "envoy_frame": "Envoy::Network::IoSocketHandleBaseImpl::getOption",
+              "samples": 1
+            },
+            {
+              "library": "libc.so.6",
+              "function": "__memcpy_generic",
+              "caller": "v8::internal::wasm::memory_copy_wrapper",
+              "envoy_frame": "v8::internal::wasm::memory_copy_wrapper",
+              "samples": 1
+            },
+            {
+              "library": "libc.so.6",
+              "function": "__time",
+              "caller": "internal_verify",
+              "envoy_frame": "internal_verify",
+              "samples": 1
+            },
+            {
+              "library": "libc.so.6",
+              "function": "clock_gettime",
+              "caller": "event_base_loop",
+              "envoy_frame": "event_base_loop",
+              "samples": 1
+            },
+            {
+              "library": "libc.so.6",
+              "function": "epoll_pwait",
+              "caller": "epoll_dispatch",
+              "envoy_frame": "epoll_dispatch",
+              "samples": 2
+            },
+            {
+              "library": "libc.so.6",
+              "function": "memcmp",
+              "caller": "Envoy::Buffer::OwnedImpl::startsWith",
+              "envoy_frame": "Envoy::Buffer::OwnedImpl::startsWith",
+              "samples": 1
+            },
+            {
+              "library": "libc.so.6",
+              "function": "new_do_write",
+              "caller": "_IO_file_xsputn",
+              "envoy_frame": "other_envoy",
+              "samples": 1
+            },
+            {
+              "library": "libc.so.6",
+              "function": "pthread_once",
+              "caller": "bssl::OPENSSL_get_armcap",
+              "envoy_frame": "bssl::OPENSSL_get_armcap",
+              "samples": 1
+            },
+            {
+              "library": "libc.so.6",
+              "function": "pthread_rwlock_unlock",
+              "caller": "bssl::StaticMutex::UnlockRead",
+              "envoy_frame": "bssl::StaticMutex::UnlockRead",
+              "samples": 1
+            },
+            {
+              "library": "perf_map",
+              "function": "unresolved",
+              "caller": "unresolved",
+              "envoy_frame": "v8::internal::Execution::CallWasm",
+              "samples": 21
+            },
+            {
+              "library": "perf_map",
+              "function": "unresolved",
+              "caller": "v8::internal::Execution::CallWasm",
+              "envoy_frame": "v8::internal::Execution::CallWasm",
+              "samples": 1
+            }
+          ]
+        },
+        "full_handshakes": 1040,
+        "counters": {
+          "upstream_connections": 1040,
+          "upstream_requests": 1040,
+          "downstream_connections": 1040,
+          "downstream_requests": 1040,
+          "success_events": {
+            "request": 1040,
+            "response": 1040
+          }
+        }
+      }
+    ],
+    [
+      {
+        "lane": "router",
+        "windows": [
+          {
+            "mode": "off",
+            "p95_ms": 14.366,
+            "exchanges": 256,
+            "workers_total_us": 374617
+          },
+          {
+            "mode": "on",
+            "p95_ms": 9.204,
+            "exchanges": 256,
+            "workers_total_us": 361772
+          },
+          {
+            "mode": "on",
+            "p95_ms": 9.029,
+            "exchanges": 256,
+            "workers_total_us": 366676
+          },
+          {
+            "mode": "off",
+            "p95_ms": 8.2,
+            "exchanges": 256,
+            "workers_total_us": 359901
+          }
+        ],
+        "profile": {
+          "by_component": {
+            "tls_or_crypto": 61,
+            "http_or_router": 10,
+            "other_envoy": 32,
+            "allocator": 3,
+            "network_buffer_or_event": 7,
+            "shared_library": 3
+          },
+          "worker_samples": [
+            55,
+            61
+          ],
+          "library_paths": [
+            {
+              "library": "libc.so.6",
+              "function": "__GI___memset_generic",
+              "caller": "OPENSSL_free",
+              "envoy_frame": "OPENSSL_free",
+              "samples": 1
+            },
+            {
+              "library": "libc.so.6",
+              "function": "epoll_pwait",
+              "caller": "epoll_dispatch",
+              "envoy_frame": "epoll_dispatch",
+              "samples": 1
+            },
+            {
+              "library": "libc.so.6",
+              "function": "pthread_mutex_lock",
+              "caller": "epoll_dispatch",
+              "envoy_frame": "epoll_dispatch",
+              "samples": 1
+            }
+          ]
+        },
+        "full_handshakes": 1040,
+        "counters": {
+          "upstream_connections": 1040,
+          "upstream_requests": 1040,
+          "downstream_connections": 1040,
+          "downstream_requests": 1040,
+          "success_events": {
+            "request": 0,
+            "response": 0
+          }
+        }
+      },
+      {
+        "lane": "retained",
+        "windows": [
+          {
+            "mode": "off",
+            "p95_ms": 41.957,
+            "exchanges": 256,
+            "workers_total_us": 1404767
+          },
+          {
+            "mode": "on",
+            "p95_ms": 37.503,
+            "exchanges": 256,
+            "workers_total_us": 1318787
+          },
+          {
+            "mode": "on",
+            "p95_ms": 35.492,
+            "exchanges": 256,
+            "workers_total_us": 1012353
+          },
+          {
+            "mode": "off",
+            "p95_ms": 35.376,
+            "exchanges": 256,
+            "workers_total_us": 1002878
+          }
+        ],
+        "profile": {
+          "by_component": {
+            "tls_or_crypto": 180,
+            "http_or_router": 20,
+            "other_envoy": 120,
+            "wasm_runtime_or_host": 8,
+            "shared_library": 28,
+            "network_buffer_or_event": 18,
+            "allocator": 8,
+            "unresolved_mapping": 2,
+            "logging": 1
+          },
+          "worker_samples": [
+            192,
+            193
+          ],
+          "library_paths": [
+            {
+              "library": "libc.so.6",
+              "function": "__GI___memset_generic",
+              "caller": "OPENSSL_sk_pop_free_ex",
+              "envoy_frame": "OPENSSL_sk_pop_free_ex",
+              "samples": 1
+            },
+            {
+              "library": "libc.so.6",
+              "function": "__GI___memset_generic",
+              "caller": "RSA_verify_PKCS1_PSS_mgf1",
+              "envoy_frame": "RSA_verify_PKCS1_PSS_mgf1",
+              "samples": 1
+            },
+            {
+              "library": "libc.so.6",
+              "function": "__GI___writev",
+              "caller": "Envoy::Api::OsSysCallsImpl::writev",
+              "envoy_frame": "Envoy::Api::OsSysCallsImpl::writev",
+              "samples": 1
+            },
+            {
+              "library": "libc.so.6",
+              "function": "__aarch64_cas4_acq",
+              "caller": "event_del",
+              "envoy_frame": "event_del",
+              "samples": 1
+            },
+            {
+              "library": "libc.so.6",
+              "function": "__close",
+              "caller": "Envoy::Api::OsSysCallsImpl::close",
+              "envoy_frame": "Envoy::Api::OsSysCallsImpl::close",
+              "samples": 1
+            },
+            {
+              "library": "libc.so.6",
+              "function": "__memcpy_generic",
+              "caller": "Envoy::Extensions::Common::Wasm::Buffer::copyTo",
+              "envoy_frame": "Envoy::Extensions::Common::Wasm::Buffer::copyTo",
+              "samples": 1
+            },
+            {
+              "library": "libc.so.6",
+              "function": "__memcpy_generic",
+              "caller": "v8::internal::wasm::memory_copy_wrapper",
+              "envoy_frame": "v8::internal::wasm::memory_copy_wrapper",
+              "samples": 1
+            },
+            {
+              "library": "libc.so.6",
+              "function": "__memmove_generic",
+              "caller": "CBB_flush",
+              "envoy_frame": "CBB_flush",
+              "samples": 1
+            },
+            {
+              "library": "perf_map",
+              "function": "unresolved",
+              "caller": "unresolved",
+              "envoy_frame": "v8::internal::Execution::CallWasm",
+              "samples": 19
+            },
+            {
+              "library": "perf_map",
+              "function": "unresolved",
+              "caller": "wasm::Func::call",
+              "envoy_frame": "wasm::Func::call",
+              "samples": 1
+            }
+          ]
+        },
+        "full_handshakes": 1040,
+        "counters": {
+          "upstream_connections": 1040,
+          "upstream_requests": 1040,
+          "downstream_connections": 1040,
+          "downstream_requests": 1040,
+          "success_events": {
+            "request": 1040,
+            "response": 1040
+          }
+        }
+      }
+    ]
+  ],
+  "envoy_image": "envoyproxy/envoy@sha256:8de97e654644827d62afdbf7e1d3dc9fee01a8690d410dd1c63a30dc6b6cecbb",
+  "workers": 2,
+  "clients": 4,
+  "protocol": "HTTP/1.1",
+  "mtls": true,
+  "tls_version": "TLSv1.3",
+  "handshake_mode": "full",
+  "fixture_mode": "per_connection",
+  "connection_mode": "fresh",
+  "load": "sustained",
+  "cpu_quota_us": 100000,
+  "cpu_period_us": 100000,
+  "memory_limit_mib": 128,
+  "input_bytes": 8192,
+  "warmup_per_proxy": 16,
+  "timed_per_proxy": 1024,
+  "window_count": 4,
+  "timed_per_window": 256,
+  "round_idle_seconds": 20,
+  "target_added_p95_ms": 2
+}

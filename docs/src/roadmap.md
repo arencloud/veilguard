@@ -399,9 +399,15 @@ With full handshakes, TLS and cryptography accounted for 52.1% of
 plain-router worker samples and 41.7% under enforcement. Shared-library
 samples increased in all eight rounds. Sampling raised VeilGuard client
 p95 by a median 1.79 ms. Five of 16 sampling-off comparisons met +2 ms.
-Next, resolve shared-library samples by function and caller to identify
-which part of enforcement contributes the extra CPU work.
 [Worker CPU profiles and sampling overhead](phase2-worker-profile.md)
+
+In the call-chain follow-up, 109 of the 139 extra samples in the
+shared-library bucket landed in a perf map with a Wasm-entry ancestor.
+The other 30 were additional libc samples. A size-optimized Rust build
+was 15.1% smaller and passed the +2 ms gate in five of eight rounds.
+Its median p95 exceeded the same-round release control mean by 1.39 ms.
+Keep the retained build and resolve generated Wasm functions before
+selecting a guest-code change. [Caller attribution and gate trial](phase2-worker-callers.md)
 
 **Depends on:** proven callback, blocking, and memory semantics.
 
