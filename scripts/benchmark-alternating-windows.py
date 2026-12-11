@@ -22,7 +22,7 @@ def script(name):
 release = script("benchmark-sustained-release")
 reuse = release.reuse
 wire = script("test-policy-host")
-
+from handshake_client import HandshakeClient
 PROFILES = ("router", "retained")
 SCHEDULES = ("grouped", "alternating")
 EXCHANGES = 16 + 4 * 256
@@ -42,8 +42,6 @@ def order(schedule, first):
 
 
 def measure_pair(lab, module, schedule, first, setup):
-    from handshake_client import HandshakeClient
-
     policy = reuse.phase2.removal_policy()
     original, edited = reuse.phase2.benchmark_messages(8192)
     bench = reuse.phase2.benchmark
@@ -62,11 +60,11 @@ def measure_pair(lab, module, schedule, first, setup):
 
     with ThreadPoolExecutor(max_workers=4) as pool:
         for p in setup_order:
-            bench.warm_clients(pool, clients[p], batches[p])
+            bench.warm_clients(pool, clients[p], lambda client, count: batches[p](client, count=count))
         epoch = time.monotonic_ns()
         for p in order(schedule, first):
             start = time.monotonic_ns() - epoch
-            result = bench.timed_window(pool, clients[p], batches[p])
+            result = bench.timed_window(pool, clients[p], lambda client, count: batches[p](client, count=count))
             end = time.monotonic_ns() - epoch
             assert result["successful_requests"] == 256
             samples.append(dict(profile=p, requests=256, p95_ms=result["latency_ms"]["p95"],

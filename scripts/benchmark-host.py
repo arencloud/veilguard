@@ -256,12 +256,12 @@ def measure_scheduled(port, contexts, path, payload, expected, batch_fn, rate, *
 
 
 def warm_clients(pool, contexts, batch):
-    list(pool.map(lambda client: batch(client, count=4), contexts))
+    list(pool.map(lambda client: batch(client, 4), contexts))
 
 
 def timed_window(pool, contexts, batch):
     start = time.perf_counter()
-    samples = sorted(x for group in pool.map(lambda client: batch(client, count=64), contexts) for x in group)
+    samples = sorted(x for group in pool.map(lambda client: batch(client, 64), contexts) for x in group)
     elapsed = time.perf_counter() - start
     return {
         "successful_requests": len(samples),
