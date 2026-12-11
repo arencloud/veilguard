@@ -628,6 +628,50 @@ class SustainedRelease(unittest.TestCase):
                 report.summarize(record)
             obj[key] = original
 
+    def test_alternating_dispatch_compares_workers_and_checks_callback_evidence(self):
+        record = json.loads(Path(__file__).with_name("alternating-router-control.json").read_bytes())
+        probe = json.loads(Path(__file__).with_name("dispatch.json").read_bytes())
+        record.update(format="veilguard.phase2.alternating-dispatch/1",
+                      probe_sha256={k: probe["wasm_sha256"][k] for k in ("dispatch", "counted")},
+                      diagnostic_callback_counts=probe["diagnostic_callback_counts"])
+        cpu = {"router": 300_000, "dispatch": 289_600, "retained": 497_600}
+        latency = {"router": 10, "dispatch": 12, "retained": 16}
+        for block in record["rounds"]:
+            for pair in block:
+                if pair["comparison"] == "routers":
+                    pair["comparison"] = "callbacks"
+                    names = {"router_a": "router", "router_b": "dispatch"}
+                else:
+                    pair["comparison"] = "enforcement"
+                    names = {"router": "dispatch", "retained": "retained"}
+                pair["first"] = names[pair["first"]]
+                pair["setup_first"] = names[pair["setup_first"]]
+                pair["counters"] = {names[p]: dict(c, workers_total_us=cpu[names[p]])
+                                    for p, c in pair["counters"].items()}
+                pair["counters"]["dispatch"]["ready"] = {"front": 2, "back": 2}
+                for w in pair["windows"]:
+                    w["profile"] = names[w["profile"]]
+                    w["p95_ms"] = latency[w["profile"]]
+
+        result = report.summarize(record)["by_comparison"]
+        for name, delta, above, ms, us, higher in (("callbacks", 2, 0, -10.4, -10, 0),
+                                                   ("enforcement", 4, 32, 208, 200, 8)):
+            row = result[name]
+            self.assertEqual((row["median_round_p95_delta_ms"], row["above_plus_2"]), (delta, above))
+            self.assertEqual((row["median_paired_worker_cpu_ms"], row["median_worker_cpu_us_per_exchange"],
+                              row["rounds_higher_worker_cpu"]), (ms, us, higher))
+
+        dispatch = record["rounds"][0][0]["counters"]["dispatch"]
+        for obj, key, wrong in ((dispatch, "ready", {"front": 1}),
+                                (dispatch["ready"], "back", 0),
+                                (record["diagnostic_callback_counts"], "front_request_end", 271),
+                                (record["probe_sha256"], "counted", record["probe_sha256"]["dispatch"])):
+            original = obj[key]
+            obj[key] = wrong
+            with self.subTest(field=key), self.assertRaises(ValueError):
+                report.summarize(record)
+            obj[key] = original
+
     def test_successive_windows_warm_once_and_compute_each_percentile(self):
         runner = script("benchmark-host")
         clients = [{"warmup": 0, "window": 0} for _ in range(4)]

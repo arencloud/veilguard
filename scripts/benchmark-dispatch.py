@@ -19,18 +19,18 @@ ROOT = worker.phase2.host.ROOT
 PROFILE = worker.control.holder
 
 
-def metrics(lab, port, *, counted=False):
+def metrics(lab, port, *, counted=False, record_ready=False):
     url = f"http://127.0.0.1:{lab.admin_ports[port]}/stats?format=json&filter=vg_dispatch_"
     with urllib.request.urlopen(url, timeout=4) as response:
         rows = json.load(response)["stats"]
     stats = {row["name"].split("vg_dispatch_", 1)[1]: row["value"] for row in rows}
     assert len(stats) == len(rows), "Ambiguous callback metrics"
     expected = PROFILE.WARMUP + PROFILE.COUNT
-    for role in ("front", "back"):
-        assert stats.pop(role + "_ready") > 0, "Missing filter activation"
+    ready = {role: stats.pop(role + "_ready") for role in ("front", "back")}
+    assert all(v > 0 for v in ready.values()), "Missing filter activation"
     if not counted:
         assert not stats, "Scored module unexpectedly contains per-callback metrics"
-        return {}
+        return {"ready": ready} if record_ready else {}
     for role in ("front", "back"):
         for side in ("request", "response"):
             prefix = f"{role}_{side}_"

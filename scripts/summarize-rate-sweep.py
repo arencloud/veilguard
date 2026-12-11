@@ -1096,25 +1096,24 @@ def summarize_alternating_windows(record):
             "rounds_lower_when_alternating": sum(median(row) < 0 for row in differences)}
 
 
-def summarize_alternating_router_control(record):
+def alternating_comparison_scores(record, profiles):
     validate_paired_window_profile(record)
-    profiles = {"routers": ("router_a", "router_b"), "enforcing": ("router", "retained")}
     rows = {name: [] for name in profiles}
     layouts = set()
     for block in record["rounds"]:
         if len(block) != 2 or {p["comparison"] for p in block} != set(profiles):
-            raise ValueError("Incomplete router-control comparison")
+            raise ValueError("Incomplete alternating comparison")
         leaders = []
         for pair in block:
             name = pair["comparison"]
             lanes = profiles[name]
             if pair["schedule"] != "alternating":
-                raise ValueError("Router control requires alternating windows")
+                raise ValueError("Expected alternating windows")
             rows[name].append(score_window_schedule(pair, lanes))
             leaders.append((lanes.index(pair["first"]), lanes.index(pair["setup_first"])))
         layout = (block[0]["comparison"], *leaders[0])
         if leaders[0] != leaders[1] or layout in layouts:
-            raise ValueError("Unbalanced router-control comparison")
+            raise ValueError("Unbalanced alternating comparison")
         layouts.add(layout)
 
     out = {}
@@ -1129,6 +1128,44 @@ def summarize_alternating_router_control(record):
             "above_plus_2_by_window": [sum(v > 2 for v, _ in col) for col in zip(*rounds)],
             "median_midpoint_separation_s": round(median(g for row in rounds for _, g in row), 3),
         }
+    return rows, out
+
+
+def summarize_alternating_dispatch(record):
+    profiles = {"callbacks": ("router", "dispatch"), "enforcement": ("dispatch", "retained")}
+    rows, out = alternating_comparison_scores(record, profiles)
+    pins = record["probe_sha256"]
+    if set(pins) != {"dispatch", "counted"} or len({record["wasm_sha256"], *pins.values()}) != 3:
+        raise ValueError("Expected distinct scored and counted modules")
+    counts = record["diagnostic_callback_counts"]
+    if len(counts) != 12 or any(type(value) is not int for value in counts.values()):
+        raise ValueError("Incomplete callback preflight")
+    for role in ("front", "back"):
+        for direction in ("request", "response"):
+            prefix = f"{role}_{direction}_"
+            if counts.get(prefix + "headers") != 272 or counts.get(prefix + "end") != 272 or counts.get(prefix + "body", 0) < 272:
+                raise ValueError("Invalid callback preflight")
+    for name, lanes in profiles.items():
+        cpu = []
+        for block in record["rounds"]:
+            pair = next(p for p in block if p["comparison"] == name)
+            counters = pair["counters"]
+            ready = counters["dispatch"].get("ready", {})
+            if set(ready) != {"front", "back"} or any(type(v) is not int or v < 1 for v in ready.values()):
+                raise ValueError("Missing scored filter activation")
+            cpu.append(counters[lanes[1]]["workers_total_us"] - counters[lanes[0]]["workers_total_us"])
+        round_scores = [median(v for v, _ in row) for row in rows[name]]
+        out[name].update(median_round_p95_delta_ms=round(median(round_scores), 4),
+                         rounds_higher_p95=sum(v > 0 for v in round_scores),
+                         median_paired_worker_cpu_ms=round(median(cpu) / 1000, 4),
+                         median_worker_cpu_us_per_exchange=round(median(cpu) / 1040, 3),
+                         rounds_higher_worker_cpu=sum(v > 0 for v in cpu))
+    return {"by_comparison": out}
+
+
+def summarize_alternating_router_control(record):
+    profiles = {"routers": ("router_a", "router_b"), "enforcing": ("router", "retained")}
+    rows, out = alternating_comparison_scores(record, profiles)
     differences = [median(e[0] - c[0] for e, c in zip(enforcing, control))
                    for enforcing, control in zip(rows["enforcing"], rows["routers"])]
     return {"by_comparison": out, "median_round_enforcing_minus_control_ms": round(median(differences), 4),
@@ -1136,6 +1173,8 @@ def summarize_alternating_router_control(record):
 
 
 def summarize(record):
+    if record["format"] == "veilguard.phase2.alternating-dispatch/1":
+        return summarize_alternating_dispatch(record)
     if record["format"] == "veilguard.phase2.alternating-router-control/1":
         return summarize_alternating_router_control(record)
     if record["format"] == "veilguard.phase2.alternating-windows/1":

@@ -23,6 +23,7 @@ release = script("benchmark-sustained-release")
 reuse = release.reuse
 wire = script("test-policy-host")
 from handshake_client import HandshakeClient
+
 PROFILES = ("router", "retained")
 ROUTERS = ("router_a", "router_b")
 SCHEDULES = ("grouped", "alternating")
@@ -42,22 +43,24 @@ def order(schedule, first, profiles=PROFILES):
     return tuple(p for p in pair for _ in range(4))
 
 
-def measure_pair(lab, module, schedule, first, setup, *, profiles=PROFILES):
+def measure_pair(lab, module, schedule, first, setup, *, profiles=PROFILES, dispatch_module=None, dispatch_metrics=None):
     policy = reuse.phase2.removal_policy()
     original, edited = reuse.phase2.benchmark_messages(8192)
     bench = reuse.phase2.benchmark
     setup_order = profiles if setup == profiles[0] else profiles[::-1]
-    ports, clients, batches, before = {}, {}, {}, {}
+    ports, clients, batches = {}, {}, {}
     samples = []
     for p in setup_order:
         plain = p != "retained"
-        port = reuse.phase2.start_proxy(lab, module, "router" if plain else "phase2", 8192, policy)
+        profile = "dispatch" if p == "dispatch" else ("router" if plain else "phase2")
+        artifact = dispatch_module if p == "dispatch" else module
+        port = reuse.phase2.start_proxy(lab, artifact, profile, 8192, policy)
         ports[p] = port
         assert lab.docker("exec", lab.proxy_names[port], "cat", "/sys/fs/cgroup/cpu.max") == "100000 100000"
         clients[p] = [HandshakeClient(lab.tls_client("client"), "full") for _ in range(4)]
         batches[p] = partial(bench.request_batch, port, path="/bench-plain?8192" if plain else "/bench-edited?8192",
                              payload=original, expected=original if plain else edited, verify_handshake=True)
-        before[p] = reuse.worker.worker_clocks(lab, port, 2)
+    before = {p: reuse.worker.worker_clocks(lab, port, 2) for p, port in ports.items()}
 
     with ThreadPoolExecutor(max_workers=4) as pool:
         for p in setup_order:
@@ -70,9 +73,10 @@ def measure_pair(lab, module, schedule, first, setup, *, profiles=PROFILES):
             assert result["successful_requests"] == 256
             samples.append(dict(profile=p, requests=256, p95_ms=result["latency_ms"]["p95"],
                                 start_offset_ns=start, end_offset_ns=end))
+    after = {p: reuse.worker.worker_clocks(lab, port, 2) for p, port in ports.items()}
     counters = {}
     for p, port in ports.items():
-        cpu = reuse.worker.worker_deltas(before[p], reuse.worker.worker_clocks(lab, port, 2), scheduler_wait=True)
+        cpu = reuse.worker.worker_deltas(before[p], after[p], scheduler_wait=True)
         for client in clients[p]:
             tls = client.context.session_stats()
             assert client.completed == tls["connect_good"] == EXCHANGES // 4 and tls["hits"] == 0
@@ -80,10 +84,12 @@ def measure_pair(lab, module, schedule, first, setup, *, profiles=PROFILES):
         assert all(counts[k] == EXCHANGES for k in ("upstream_connections", "upstream_requests",
                                                     "downstream_connections", "downstream_requests"))
         counters[p] = dict(full_handshakes=EXCHANGES, **counts, **cpu)
+        if p == "dispatch":
+            counters[p].update(dispatch_metrics(lab, port, record_ready=True))
     return dict(schedule=schedule, first=first, setup_first=setup, windows=samples, counters=counters)
 
 
-def run(module, *, router_control=False):
+def run(module, *, router_control=False, dispatch_dir=None):
     if not __debug__:
         raise ValueError("Enable assertions for timing and enforcement checks")
     root = reuse.host.ROOT
@@ -91,6 +97,19 @@ def run(module, *, router_control=False):
     digest = hashlib.sha256(module.read_bytes()).hexdigest()
     if digest != pin["wasm_sha256"]["retained_a"]:
         raise ValueError("Unexpected retained Wasm")
+    dispatch_module = None
+    dispatch_metrics = None
+    extra = {}
+    if dispatch_dir is not None:
+        pins = json.loads((root / "tests/host/dispatch.json").read_bytes())["wasm_sha256"]
+        dispatch_module = dispatch_dir / "dispatch.wasm"
+        counted_module = dispatch_dir / "dispatch-counted.wasm"
+        hashes = {k: hashlib.sha256(path.read_bytes()).hexdigest() for k, path in
+                  (("dispatch", dispatch_module), ("counted", counted_module))}
+        if dict(hashes, veilguard=digest) != pins:
+            raise ValueError("Unexpected callback control modules")
+        extra["probe_sha256"] = hashes
+        dispatch_metrics = script("benchmark-dispatch").metrics
     (root / "tmp").mkdir(exist_ok=True)
     rounds = []
     for index in range(-1, 8):
@@ -98,7 +117,10 @@ def run(module, *, router_control=False):
             time.sleep(20)
         block = []
         schedules, first, setup = layout(max(0, index))
-        if router_control:
+        if dispatch_module is not None:
+            comparisons = (("router", "dispatch"), ("dispatch", "retained"))
+            cases = [("alternating", p) for p in (comparisons[::-1] if index & 1 else comparisons)]
+        elif router_control:
             cases = [("alternating", ROUTERS if name == "grouped" else PROFILES) for name in schedules]
         else:
             cases = [(name, PROFILES) for name in schedules]
@@ -111,13 +133,20 @@ def run(module, *, router_control=False):
                     reuse.verify(lab, module)
                     reuse.verify_body_order(lab, module)
                     release.verify_decoder(lab, module, wire)
+                    if dispatch_module is not None:
+                        check = reuse.worker.measure(lab, counted_module, "dispatch", False, handshake_mode="full",
+                                                     collect=partial(dispatch_metrics, counted=True))
+                        extra["diagnostic_callback_counts"] = check["callback_counts"]
                     print("Retained build passed enforcement and final-byte preflights.", file=sys.stderr, flush=True)
                 else:
                     leader = profiles[PROFILES.index(first)]
                     setup_leader = profiles[PROFILES.index(setup)]
                     print(f"Round {index + 1}, {schedule}, {profiles[1]}, {leader} first", file=sys.stderr, flush=True)
-                    block.append(measure_pair(lab, module, schedule, leader, setup_leader, profiles=profiles))
-                    if router_control:
+                    block.append(measure_pair(lab, module, schedule, leader, setup_leader, profiles=profiles,
+                                              dispatch_module=dispatch_module, dispatch_metrics=dispatch_metrics))
+                    if dispatch_module is not None:
+                        block[-1]["comparison"] = "callbacks" if profiles[0] == "router" else "enforcement"
+                    elif router_control:
                         block[-1]["comparison"] = "routers" if profiles == ROUTERS else "enforcing"
             except Exception:
                 (lab.temp / "alternating-windows-failure.log").write_text(traceback.format_exc())
@@ -131,13 +160,17 @@ def run(module, *, router_control=False):
                 "memory_limit_mib", "input_bytes", "warmup_per_proxy", "timed_per_proxy", "window_count",
                 "timed_per_window", "round_idle_seconds", "target_added_p95_ms")}
     schema = "alternating-router-control" if router_control else "alternating-windows"
+    if dispatch_module is not None:
+        schema = "alternating-dispatch"
     return dict(format=f"veilguard.phase2.{schema}/1", synthetic_only=True, wasm_sha256=digest,
-                **settings, rounds=rounds)
+                **settings, **extra, rounds=rounds)
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--retained", type=Path, required=True)
-    parser.add_argument("--router-control", action="store_true", help="compare two plain routers with an enforcing pair under alternation")
+    studies = parser.add_mutually_exclusive_group()
+    studies.add_argument("--dispatch-dir", type=Path, help="directory with the pinned minimal and counted Wasm modules")
+    studies.add_argument("--router-control", action="store_true", help="compare two plain routers with an enforcing pair under alternation")
     args = parser.parse_args()
-    print(json.dumps(run(args.retained, router_control=args.router_control), indent=2))
+    print(json.dumps(run(args.retained, router_control=args.router_control, dispatch_dir=args.dispatch_dir), indent=2))
