@@ -42,7 +42,12 @@ def order(schedule, first, profiles=PROFILES):
     pair = profiles if first == profiles[0] else profiles[::-1]
     if schedule == "alternating":
         return pair * 4
-    return tuple(p for p in pair for _ in range(4))
+    if schedule == "switch-leader":
+        # Match early and late positions: the initial leader leads pairs 1 and 4.
+        return pair + pair[::-1] + pair[::-1] + pair
+    if schedule == "grouped":
+        return tuple(p for p in pair for _ in range(4))
+    raise ValueError("Unknown window schedule")
 
 
 def measure_pair(lab, module, schedule, first, setup, *, profiles=PROFILES, dispatch_module=None, dispatch_metrics=None,

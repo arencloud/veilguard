@@ -861,7 +861,21 @@ def summarize_fixed_evaluation(record):
     return result
 
 
-def summarize_warmed_evaluation(record):
+def score_leader_switch(rounds, deltas):
+    # Compare both leaders on the same pair first, so process-to-process
+    # variation does not enter the contrast as it would between groups.
+    gaps = {"full": [], "fixed": []}
+    for pair, row in zip(rounds, deltas):
+        leaders = [w["profile"] for w in pair["windows"][::2]]
+        for mode in gaps:
+            gaps[mode].append(median(d for d, lead in zip(row, leaders) if lead == mode))
+    contrasts = [fixed - full for fixed, full in zip(gaps["fixed"], gaps["full"])]
+    return {"gap_ns_by_pair_leader": {mode: median(values) for mode, values in gaps.items()},
+            "fixed_lead_minus_full_lead_ns_by_round": contrasts, "median_contrast_ns": median(contrasts),
+            "positive_rounds": sum(v > 0 for v in contrasts), "tied_rounds": contrasts.count(0)}
+
+
+def summarize_warmed_evaluation(record, *, switch_leader=False):
     modes = ("full", "fixed")
     validate_paired_window_profile(record)
     rounds = record["rounds"]
@@ -870,8 +884,9 @@ def summarize_warmed_evaluation(record):
         if layouts != {(a, b) for a in modes for b in modes}:
             raise ValueError("Incomplete startup and traffic order crossover")
     matched = []
+    schedule = "switch-leader" if switch_leader else "alternating"
     for pair in rounds:
-        if pair["schedule"] != "alternating" or set(pair["warmup_timings"]) != set(modes):
+        if pair["schedule"] != schedule or set(pair["warmup_timings"]) != set(modes):
             raise ValueError("Missing warmed evaluator evidence")
         score_window_schedule(pair, modes)
         for timings in pair["warmup_timings"].values():
@@ -897,6 +912,8 @@ def summarize_warmed_evaluation(record):
             for lane, mode in enumerate(modes):
                 stats[mode + "_ns"] = median(median(w[lane][side]["corrected_ns"][quantile] for w in group)
                                              for group in matched)
+            if switch_leader:
+                stats["within_pair"] = score_leader_switch(rounds, deltas)
             result[side][quantile] = stats
     return result
 
@@ -1107,7 +1124,7 @@ def summarize_header_timing(record):
 
 def score_window_schedule(pair, profiles=("router", "retained")):
     schedule, first, setup = pair["schedule"], pair["first"], pair["setup_first"]
-    if schedule not in ("grouped", "alternating") or first not in profiles or setup not in profiles:
+    if schedule not in ("grouped", "alternating", "switch-leader") or first not in profiles or setup not in profiles:
         raise ValueError("Invalid window schedule or leader")
     if set(pair["counters"]) != set(profiles):
         raise ValueError("Missing proxy evidence")
@@ -1121,7 +1138,13 @@ def score_window_schedule(pair, profiles=("router", "retained")):
             raise ValueError("Incomplete paired traffic or worker evidence")
 
     order = profiles if first == profiles[0] else profiles[::-1]
-    expected = order * 4 if schedule == "alternating" else tuple(p for p in order for _ in range(4))
+    if schedule == "switch-leader":
+        a, b = order
+        expected = (a, b, b, a, b, a, a, b)
+    elif schedule == "alternating":
+        expected = order * 4
+    else:
+        expected = tuple(p for p in order for _ in range(4))
     if tuple(w["profile"] for w in pair["windows"]) != expected:
         raise ValueError("Missing or out-of-order windows")
     series = {p: [] for p in profiles}
@@ -1283,6 +1306,8 @@ def summarize_alternating_router_control(record):
 
 
 def summarize(record):
+    if record["format"] == "veilguard.phase2.switch-leader-evaluation/1":
+        return summarize_warmed_evaluation(record, switch_leader=True)
     if record["format"] == "veilguard.phase2.warmed-evaluation/1":
         return summarize_warmed_evaluation(record)
     if record["format"] == "veilguard.phase2.fixed-evaluation/1":

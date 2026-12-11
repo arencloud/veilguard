@@ -771,6 +771,35 @@ class SustainedRelease(unittest.TestCase):
                 report.summarize(record)
             obj[key] = original
 
+    def test_leader_switch_matches_before_comparing_and_checks_sequence(self):
+        runner = script("benchmark-fixed-evaluation")
+        record = json.loads(Path(__file__).with_name("warmed-evaluation.json").read_bytes())
+        record["format"] = "veilguard.phase2.switch-leader-evaluation/1"
+        effects = (6, 6, 6, -6, -6, 6, 6, 6)
+        for i, pair in enumerate(record["rounds"]):
+            first = pair["first"]
+            other = "fixed" if first == "full" else "full"
+            leaders = (first, other, other, first)
+            expected = tuple(mode for lead in leaders for mode in (lead, "full" if lead == "fixed" else "fixed"))
+            self.assertEqual(runner.windows.order("switch-leader", first, ("full", "fixed")), expected)
+            pair["schedule"] = "switch-leader"
+            for pos, (w, mode) in enumerate(zip(pair["windows"], expected)):
+                w["profile"] = mode
+                # Linear position drift cancels for the two outer and two inner pairs.
+                gap = 20 * i + pos // 2 + (effects[i] if leaders[pos // 2] == "fixed" else 0)
+                for side in w["timings"].values():
+                    value = 100 + (gap if mode == "full" else 0)
+                    side["corrected_ns"] = dict(median=value, p95=value+10)
+        result = report.summarize(record)["request"]["median"]["within_pair"]
+        self.assertEqual(result["fixed_lead_minus_full_lead_ns_by_round"], list(effects))
+        self.assertEqual((result["positive_rounds"], result["tied_rounds"], result["median_contrast_ns"]), (6, 0, 6))
+        levels = result["gap_ns_by_pair_leader"]
+        self.assertNotEqual(levels["fixed"] - levels["full"], result["median_contrast_ns"])
+        row = record["rounds"][0]
+        row["windows"][2]["profile"], row["windows"][3]["profile"] = row["windows"][3]["profile"], row["windows"][2]["profile"]
+        with self.assertRaises(ValueError):
+            report.summarize(record)
+
     def test_alternating_fixed_body_scores_full_minus_fixed_and_duplicate_spread(self):
         runner = script("benchmark-alternating-fixed-body")
         source = json.loads(Path(__file__).with_name("alternating-dispatch.json").read_bytes())

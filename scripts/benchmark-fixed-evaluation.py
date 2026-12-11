@@ -88,7 +88,7 @@ def warmed_order(index):
     return modes[layout // 2], modes[layout % 2]
 
 
-def run(modules, *, warmed=False):
+def run(modules, *, warmed=False, switch_leader=False):
     if not __debug__:
         raise ValueError("Enable assertions for timing and enforcement checks")
     root = reuse.host.ROOT
@@ -110,10 +110,11 @@ def run(modules, *, warmed=False):
                 fixed_body.verify(lab, modules)
                 print("Verified both diagnostic modes, exact edits and header holds.", file=sys.stderr, flush=True)
                 continue
-            if warmed:
+            if warmed or switch_leader:
                 setup, first = warmed_order(index)
                 print(f"Round {index + 1}, {setup} started first, {first} timed first", file=sys.stderr, flush=True)
-                rounds.append(windows.measure_pair(lab, modules["control"], "alternating", first, setup,
+                schedule = "switch-leader" if switch_leader else "alternating"
+                rounds.append(windows.measure_pair(lab, modules["control"], schedule, first, setup,
                                                    profiles=("full", "fixed"), read_evaluation=batch_reader()))
                 continue
             block = []
@@ -131,8 +132,9 @@ def run(modules, *, warmed=False):
             raise SystemExit("Evaluator benchmark failed. Diagnostics retained locally.") from None
         finally:
             lab.close()
-    if warmed:
-        return dict(format="veilguard.phase2.warmed-evaluation/1", synthetic_only=True, wasm_sha256=hashes,
+    if warmed or switch_leader:
+        schema = "switch-leader-evaluation" if switch_leader else "warmed-evaluation"
+        return dict(format=f"veilguard.phase2.{schema}/1", synthetic_only=True, wasm_sha256=hashes,
                     **windows.window_settings(previous), rounds=rounds)
     settings = {k: previous[k] for k in ("envoy_image", "clients", "workers", "protocol", "mtls", "tls_version",
                 "handshake_mode", "cpu_quota_us", "cpu_period_us", "memory_limit_mib", "input_bytes", "round_idle_seconds")}
@@ -144,7 +146,10 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ("retained", "control", "fault"):
         parser.add_argument("--" + name, type=Path, required=True)
-    parser.add_argument("--warmed", action="store_true", help="alternate windows after both proxies have warmed")
+    schedule = parser.add_mutually_exclusive_group()
+    schedule.add_argument("--switch-leader", action="store_true", help="let each warmed mode lead two matched windows")
+    schedule.add_argument("--warmed", action="store_true", help="alternate windows after both proxies have warmed")
     args = vars(parser.parse_args())
     warmed = args.pop("warmed")
-    print(json.dumps(run(args, warmed=warmed), indent=2))
+    switch_leader = args.pop("switch_leader")
+    print(json.dumps(run(args, warmed=warmed, switch_leader=switch_leader), indent=2))
