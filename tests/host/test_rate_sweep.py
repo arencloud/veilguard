@@ -867,6 +867,34 @@ class SustainedRelease(unittest.TestCase):
         with self.assertRaises(ValueError):
             report.summarize(record)
 
+    def test_window_scheduler_matches_signed_positions_and_checks_observer_evidence(self):
+        record = json.loads(Path(__file__).with_name("switch-leader-matched.json").read_bytes())
+        record["format"] = "veilguard.phase2.matched-window-scheduler/1"
+        for block in record["rounds"]:
+            for pair in block:
+                for i, w in enumerate(pair["windows"]):
+                    pos, lane = i // 2, w["profile"]
+                    # The plain B and retained lanes share large decreasing differences.
+                    drift = 5 * (3 - pos) if lane in ("retained", "router_b") else 0
+                    signal = pos if lane == "retained" else 0
+                    w.update(start_offset_ns=i*100+10, end_offset_ns=i*100+70, p95_ms=10+drift+signal)
+                    w["scheduler"] = dict(start_offset_ns=i*100, end_offset_ns=i*100+80,
+                                          workers_runqueue_us=20+drift+signal, workers_total_us=10+drift,
+                                          worker_timeslices=10, nr_periods=5, nr_throttled=1,
+                                          throttled_usec=20+drift-signal)
+        scheduler = report.summarize(record)["scheduler"]
+        metrics = scheduler["metrics"]
+        self.assertEqual(metrics["workers_runqueue_us"]["ordering"], {"same": 48, "opposite": 0, "tied": 0})
+        self.assertEqual(metrics["throttled_usec"]["ordering"]["opposite"], 48)
+        self.assertEqual(metrics["workers_total_us"]["ordering"]["tied"], 48)
+        self.assertEqual(metrics["workers_runqueue_us"]["median_matched_us"], 1.5)
+        pair = record["rounds"][0][0]
+        sample = pair["windows"][0]["scheduler"]
+        for field, invalid in (("workers_runqueue_us", -1), ("start_offset_ns", 11), ("end_offset_ns", 101),
+                               ("nr_throttled", 6), ("workers_total_us", 10**12)):
+            with self.subTest(field=field), patch.dict(sample, {field: invalid}), self.assertRaises(ValueError):
+                report.summarize(record)
+
     def test_leader_switch_matches_before_comparing_and_checks_sequence(self):
         runner = script("benchmark-fixed-evaluation")
         record = json.loads(Path(__file__).with_name("warmed-evaluation.json").read_bytes())

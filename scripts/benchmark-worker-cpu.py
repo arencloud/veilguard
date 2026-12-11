@@ -49,6 +49,10 @@ class WorkerStat(NamedTuple):
 
 def worker_clocks(lab, port, workers=2, expected_cpuset=None):
     raw = lab.docker("exec", lab.proxy_names[port], "sh", "-c", WORKER_CLOCKS, "sh", expected_cpuset or "")
+    return parse_worker_clocks(raw, workers)
+
+
+def parse_worker_clocks(raw, workers):
     clocks = {}
     for line in raw.splitlines():
         worker, tid, runtime, delay, slices = line.split()

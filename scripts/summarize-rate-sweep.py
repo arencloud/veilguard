@@ -3,6 +3,7 @@
 
 import argparse
 from collections import Counter
+from itertools import combinations
 import json
 from math import isfinite
 from pathlib import Path
@@ -1350,7 +1351,66 @@ def summarize_alternating_router_control(record):
             "rounds_enforcing_above_control": sum(v > 0 for v in differences)}
 
 
-def summarize_switch_leader_matched(record):
+def window_scheduler_counters(pair):
+    """Validate the observation brackets and group each proxy's four windows in traffic order."""
+    series = {lane: [] for lane in pair["counters"]}
+    previous_end = 0
+    for window in pair["windows"]:
+        sample = window.get("scheduler", {})
+        minima = {"workers_total_us": 1, "workers_runqueue_us": 0, "worker_timeslices": 2,
+                  "nr_periods": 0, "nr_throttled": 0, "throttled_usec": 0,
+                  "start_offset_ns": 0, "end_offset_ns": 0}
+        if any(type(sample.get(k)) is not int or sample[k] < low for k, low in minima.items()):
+            raise ValueError("Missing or invalid per-window scheduler counter")
+        if (sample["nr_throttled"] > sample["nr_periods"] or
+                not previous_end <= sample["start_offset_ns"] <= window["start_offset_ns"] or
+                window["end_offset_ns"] > sample["end_offset_ns"]):
+            raise ValueError("Invalid quota delta or scheduler observation bracket")
+        previous_end = sample["end_offset_ns"]
+        series[window["profile"]].append(sample)
+    for lane, samples in series.items():
+        # Four independently rounded microsecond deltas can add up to two extra microseconds.
+        for field in ("workers_runqueue_us", "workers_total_us", "worker_timeslices"):
+            slack = 0 if field == "worker_timeslices" else 2
+            if sum(s[field] for s in samples) > pair["counters"][lane][field] + slack:
+                raise ValueError("Window counter sum exceeds whole-proxy measurement")
+    return series
+
+
+def summarize_window_scheduler(blocks, p95_residuals):
+    rounds = []
+    boundary_ms = []
+    for block in blocks:
+        lanes = {}
+        for pair in block:
+            lanes.update(window_scheduler_counters(pair))
+            for w in pair["windows"]:
+                sample = w["scheduler"]
+                boundary_ms.append((w["start_offset_ns"] - sample["start_offset_ns"] +
+                                    sample["end_offset_ns"] - w["end_offset_ns"]) / 1e6)
+        rounds.append(lanes)
+
+    metrics = {}
+    for field in ("workers_runqueue_us", "throttled_usec", "workers_total_us"):
+        round_medians = []
+        ordering = []
+        for lanes, latencies in zip(rounds, p95_residuals):
+            differences = [(v[field] - r[field]) - (b[field] - a[field])
+                           for v, r, b, a in zip(lanes["retained"], lanes["router"], lanes["router_b"], lanes["router_a"])]
+            round_medians.append(median(differences))
+            products = [(latencies[j] - latencies[i]) * (differences[j] - differences[i])
+                        for i, j in combinations(range(4), 2)]
+            ordering.append({"same": sum(p > 0 for p in products), "opposite": sum(p < 0 for p in products),
+                             "tied": products.count(0)})
+        metrics[field] = {"median_matched_us": median(round_medians), "matched_us_by_round": round_medians,
+                          "ordering_by_round": ordering,
+                          "ordering": {k: sum(row[k] for row in ordering) for k in ("same", "opposite", "tied")}}
+    return {"metrics": metrics, "median_snapshot_wall_ms": round(median(boundary_ms), 3),
+            "windows_with_throttled_periods": {
+                lane: sum(s["nr_throttled"] > 0 for r in rounds for s in r[lane]) for lane in rounds[0]}}
+
+
+def summarize_switch_leader_matched(record, *, window_scheduler=False):
     profiles = {"routers": ("router_a", "router_b"), "enforcing": ("router", "retained")}
     rows, _ = alternating_comparison_scores(record, profiles, schedule="switch-leader")
     blocks = record["rounds"]
@@ -1376,7 +1436,7 @@ def summarize_switch_leader_matched(record):
     by_leader = gaps_by_leader(pairs["enforcing"], residuals, profiles["enforcing"])
     order_effects = [round(a - b, 4) for a, b in zip(by_leader["router"], by_leader["retained"])]
     target = record["target_added_p95_ms"]
-    return {"by_pair": result, "matched_gap_ms_by_round": [round(v, 4) for v in per_round],
+    summary = {"by_pair": result, "matched_gap_ms_by_round": [round(v, 4) for v in per_round],
             "median_matched_gap_ms": round(median(per_round), 5),
             "positive_matched_gap_rounds": sum(v > 0 for v in per_round),
             "median_matched_gap_ms_by_first_pair": {
@@ -1387,9 +1447,14 @@ def summarize_switch_leader_matched(record):
             "positive_matched_order_rounds": sum(v > 0 for v in order_effects),
             "tied_matched_order_rounds": order_effects.count(0),
             "enforcing_within_target_by_position": [sum(v <= target for v in col) for col in zip(*deltas["enforcing"])]}
+    if window_scheduler:
+        summary["scheduler"] = summarize_window_scheduler(blocks, residuals)
+    return summary
 
 
 def summarize(record):
+    if record["format"] == "veilguard.phase2.matched-window-scheduler/1":
+        return summarize_switch_leader_matched(record, window_scheduler=True)
     if record["format"] == "veilguard.phase2.switch-leader-matched/1":
         return summarize_switch_leader_matched(record)
     if record["format"] == "veilguard.phase2.switch-leader-routers/1":
