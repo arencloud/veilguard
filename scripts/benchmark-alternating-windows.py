@@ -128,7 +128,7 @@ def window_settings(pin):
 def run(module, *, router_control=False, dispatch_dir=None, switch_leader=False):
     if not __debug__:
         raise ValueError("Enable assertions for timing and enforcement checks")
-    if sum((router_control, dispatch_dir is not None, switch_leader)) > 1:
+    if dispatch_dir is not None and (router_control or switch_leader):
         raise ValueError("Select one comparison schedule")
     root = reuse.host.ROOT
     pin = json.loads((root / "tests/host/release-windows.json").read_bytes())
@@ -160,7 +160,7 @@ def run(module, *, router_control=False, dispatch_dir=None, switch_leader=False)
             cases = [("alternating", p) for p in (comparisons[::-1] if index & 1 else comparisons)]
         elif switch_leader:
             setup, first = warmed_order(max(0, index), PROFILES)
-            cases = [("switch-leader", PROFILES)]
+            cases = [("switch-leader", ROUTERS if router_control else PROFILES)]
         elif router_control:
             cases = [("alternating", ROUTERS if name == "grouped" else PROFILES) for name in schedules]
         else:
@@ -187,7 +187,7 @@ def run(module, *, router_control=False, dispatch_dir=None, switch_leader=False)
                                               dispatch_module=dispatch_module, dispatch_metrics=dispatch_metrics))
                     if dispatch_module is not None:
                         block[-1]["comparison"] = "callbacks" if profiles[0] == "router" else "enforcement"
-                    elif router_control:
+                    elif router_control and not switch_leader:
                         block[-1]["comparison"] = "routers" if profiles == ROUTERS else "enforcing"
             except Exception:
                 (lab.temp / "alternating-windows-failure.log").write_text(traceback.format_exc())
@@ -198,7 +198,7 @@ def run(module, *, router_control=False, dispatch_dir=None, switch_leader=False)
             rounds.append(block[0] if switch_leader else block)
     schema = "alternating-router-control" if router_control else "alternating-windows"
     if switch_leader:
-        schema = "switch-leader-client"
+        schema = "switch-leader-routers" if router_control else "switch-leader-client"
     elif dispatch_module is not None:
         schema = "alternating-dispatch"
     return dict(format=f"veilguard.phase2.{schema}/1", synthetic_only=True, wasm_sha256=digest,
@@ -210,8 +210,10 @@ if __name__ == "__main__":
     parser.add_argument("--retained", type=Path, required=True)
     studies = parser.add_mutually_exclusive_group()
     studies.add_argument("--dispatch-dir", type=Path, help="directory with the pinned minimal and counted Wasm modules")
-    studies.add_argument("--switch-leader", action="store_true", help="let the router and retained filter each lead twice")
-    studies.add_argument("--router-control", action="store_true", help="compare two plain routers with an enforcing pair under alternation")
+    parser.add_argument("--switch-leader", action="store_true", help="let each proxy lead twice on the same pair")
+    studies.add_argument("--router-control", action="store_true", help="use two plain routers as the control pair")
     args = parser.parse_args()
+    if args.switch_leader and args.dispatch_dir is not None:
+        parser.error("--switch-leader cannot be combined with --dispatch-dir")
     print(json.dumps(run(args.retained, router_control=args.router_control, dispatch_dir=args.dispatch_dir,
                          switch_leader=args.switch_leader), indent=2))

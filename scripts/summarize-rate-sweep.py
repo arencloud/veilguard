@@ -1179,8 +1179,8 @@ def validate_paired_window_profile(record):
         raise ValueError("Unexpected paired measurement profile")
 
 
-def summarize_switch_leader_client(record):
-    profiles = ("router", "retained")
+def summarize_switch_leader_client(record, *, router_control=False):
+    profiles = ("router_a", "router_b") if router_control else ("router", "retained")
     validate_paired_window_profile(record)
     rounds = record["rounds"]
     validate_leader_layout(rounds, profiles)
@@ -1190,8 +1190,18 @@ def summarize_switch_leader_client(record):
             raise ValueError("Expected the within-pair leader switch")
         deltas.append([d for d, _ in score_window_schedule(pair, profiles)])
     gaps = gaps_by_leader(rounds, deltas, profiles)
-    contrasts = [round(router - retained, 4) for router, retained in zip(gaps["router"], gaps["retained"])]
+    first, second = profiles
+    contrasts = [round(a - b, 4) for a, b in zip(gaps[first], gaps[second])]
     target = record["target_added_p95_ms"]
+    if router_control:
+        values = [gap for row in deltas for gap in row]
+        return {"median_round_b_minus_a_ms": round(median(map(median, deltas)), 5),
+                "median_absolute_window_gap_ms": round(median(abs(v) for v in values), 4),
+                "median_gap_ms_by_pair_leader": {p: round(median(v), 5) for p, v in gaps.items()},
+                "a_led_minus_b_led_ms_by_round": contrasts, "median_leader_contrast_ms": round(median(contrasts), 5),
+                "median_absolute_leader_contrast_ms": round(median(abs(v) for v in contrasts), 5),
+                "positive_contrast_rounds": sum(c > 0 for c in contrasts), "tied_rounds": contrasts.count(0),
+                "above_plus_2": sum(v > target for v in values), "below_minus_2": sum(v < -target for v in values)}
     within = {p: 0 for p in profiles}
     for pair, row in zip(rounds, deltas):
         for window, gap in zip(pair["windows"][::2], row):
@@ -1341,6 +1351,8 @@ def summarize_alternating_router_control(record):
 
 
 def summarize(record):
+    if record["format"] == "veilguard.phase2.switch-leader-routers/1":
+        return summarize_switch_leader_client(record, router_control=True)
     if record["format"] == "veilguard.phase2.switch-leader-client/1":
         return summarize_switch_leader_client(record)
     if record["format"] == "veilguard.phase2.switch-leader-evaluation/1":

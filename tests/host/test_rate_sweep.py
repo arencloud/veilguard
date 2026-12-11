@@ -805,6 +805,35 @@ class SustainedRelease(unittest.TestCase):
                 report.summarize(record)
             obj[key] = original
 
+    def test_switching_identical_routers_preserves_sign_and_absolute_spread(self):
+        runner = script("benchmark-alternating-windows")
+        source = json.loads(Path(__file__).with_name("switch-leader-client.json").read_bytes())
+        modes = runner.ROUTERS
+        record = dict(source, format="veilguard.phase2.switch-leader-routers/1", rounds=[])
+        for i, original in enumerate(source["rounds"]):
+            setup, first = runner.warmed_order(i, modes)
+            seq = runner.order("switch-leader", first, modes)
+            seen = dict.fromkeys(modes, 0)
+            windows = []
+            for pos in range(0, len(seq), 2):
+                lead = seq[pos]
+                sign = (1 if lead == "router_a" else -1) * (1 if i < 4 else -1)
+                gap = sign * (2, 6)[seen[lead]]
+                seen[lead] += 1
+                for j in (pos, pos+1):
+                    mode = seq[j]
+                    windows.append(dict(original["windows"][j], profile=mode, p95_ms=10 + (gap if mode == "router_b" else 0)))
+            counters = {p: dict(original["counters"]["router"]) for p in modes}
+            record["rounds"].append(dict(original, setup_first=setup, first=first, windows=windows, counters=counters))
+        result = report.summarize(record)
+        self.assertEqual(result["a_led_minus_b_led_ms_by_round"], [8]*4 + [-8]*4)
+        self.assertEqual((result["median_leader_contrast_ms"], result["median_absolute_leader_contrast_ms"]), (0, 8))
+        self.assertEqual((result["median_round_b_minus_a_ms"], result["median_absolute_window_gap_ms"]), (0, 4))
+        self.assertEqual((result["above_plus_2"], result["below_minus_2"]), (8, 8))
+        record["rounds"][0]["counters"]["router_b"]["success_events"] = {"request": 1040, "response": 1040}
+        with self.assertRaises(ValueError):
+            report.summarize(record)
+
     def test_leader_switch_matches_before_comparing_and_checks_sequence(self):
         runner = script("benchmark-fixed-evaluation")
         record = json.loads(Path(__file__).with_name("warmed-evaluation.json").read_bytes())
