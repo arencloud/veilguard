@@ -1018,8 +1018,7 @@ def summarize_header_timing(record):
             "wider_single_pass_advantage_rounds": sum(g < 0 for g in growth)}
 
 
-def score_window_schedule(pair):
-    profiles = ("router", "retained")
+def score_window_schedule(pair, profiles=("router", "retained")):
     schedule, first, setup = pair["schedule"], pair["first"], pair["setup_first"]
     if schedule not in ("grouped", "alternating") or first not in profiles or setup not in profiles:
         raise ValueError("Invalid window schedule or leader")
@@ -1034,7 +1033,7 @@ def score_window_schedule(pair):
                        (("workers_total_us", 1), ("workers_runqueue_us", 0), ("worker_timeslices", 2)))):
             raise ValueError("Incomplete paired traffic or worker evidence")
 
-    order = profiles if first == "router" else profiles[::-1]
+    order = profiles if first == profiles[0] else profiles[::-1]
     expected = order * 4 if schedule == "alternating" else tuple(p for p in order for _ in range(4))
     if tuple(w["profile"] for w in pair["windows"]) != expected:
         raise ValueError("Missing or out-of-order windows")
@@ -1048,12 +1047,10 @@ def score_window_schedule(pair):
             raise ValueError("Invalid or overlapping measurement window")
         series[w["profile"]].append((w["p95_ms"], (start + end) / 2))
         previous_end = end
-    return [(round(f - r, 3), abs(ft - rt) / 1e9) for (r, rt), (f, ft) in zip(series["router"], series["retained"])]
+    return [(round(f - r, 3), abs(ft - rt) / 1e9) for (r, rt), (f, ft) in zip(series[profiles[0]], series[profiles[1]])]
 
 
-def summarize_alternating_windows(record):
-    schedules = ("grouped", "alternating")
-    profiles = ("router", "retained")
+def validate_paired_window_profile(record):
     expected = {"workers": 2, "clients": 4, "cpu_quota_us": 100000, "cpu_period_us": 100000, "memory_limit_mib": 128,
                 "load": "sustained", "protocol": "HTTP/1.1", "tls_version": "TLSv1.3", "mtls": True,
                 "handshake_mode": "full", "connection_mode": "fresh", "fixture_mode": "per_connection",
@@ -1061,6 +1058,12 @@ def summarize_alternating_windows(record):
                 "warmup_per_proxy": 16, "target_added_p95_ms": 2}
     if any(record.get(k) != v for k, v in expected.items()) or len(record["rounds"]) != 8:
         raise ValueError("Unexpected paired measurement profile")
+
+
+def summarize_alternating_windows(record):
+    schedules = ("grouped", "alternating")
+    profiles = ("router", "retained")
+    validate_paired_window_profile(record)
     blocks = {}
     for pair_runs in record["rounds"]:
         if len(pair_runs) != 2 or {p["schedule"] for p in pair_runs} != set(schedules):
@@ -1093,7 +1096,48 @@ def summarize_alternating_windows(record):
             "rounds_lower_when_alternating": sum(median(row) < 0 for row in differences)}
 
 
+def summarize_alternating_router_control(record):
+    validate_paired_window_profile(record)
+    profiles = {"routers": ("router_a", "router_b"), "enforcing": ("router", "retained")}
+    rows = {name: [] for name in profiles}
+    layouts = set()
+    for block in record["rounds"]:
+        if len(block) != 2 or {p["comparison"] for p in block} != set(profiles):
+            raise ValueError("Incomplete router-control comparison")
+        leaders = []
+        for pair in block:
+            name = pair["comparison"]
+            lanes = profiles[name]
+            if pair["schedule"] != "alternating":
+                raise ValueError("Router control requires alternating windows")
+            rows[name].append(score_window_schedule(pair, lanes))
+            leaders.append((lanes.index(pair["first"]), lanes.index(pair["setup_first"])))
+        layout = (block[0]["comparison"], *leaders[0])
+        if leaders[0] != leaders[1] or layout in layouts:
+            raise ValueError("Unbalanced router-control comparison")
+        layouts.add(layout)
+
+    out = {}
+    for name, rounds in rows.items():
+        deltas = [v for row in rounds for v, _ in row]
+        out[name] = {
+            "median_signed_ms": round(median(deltas), 4),
+            "median_absolute_ms": round(median(abs(v) for v in deltas), 4),
+            "max_absolute_ms": max(abs(v) for v in deltas),
+            "above_plus_2": sum(v > 2 for v in deltas), "below_minus_2": sum(v < -2 for v in deltas),
+            "median_signed_ms_by_window": [round(median(v for v, _ in col), 4) for col in zip(*rounds)],
+            "above_plus_2_by_window": [sum(v > 2 for v, _ in col) for col in zip(*rounds)],
+            "median_midpoint_separation_s": round(median(g for row in rounds for _, g in row), 3),
+        }
+    differences = [median(e[0] - c[0] for e, c in zip(enforcing, control))
+                   for enforcing, control in zip(rows["enforcing"], rows["routers"])]
+    return {"by_comparison": out, "median_round_enforcing_minus_control_ms": round(median(differences), 4),
+            "rounds_enforcing_above_control": sum(v > 0 for v in differences)}
+
+
 def summarize(record):
+    if record["format"] == "veilguard.phase2.alternating-router-control/1":
+        return summarize_alternating_router_control(record)
     if record["format"] == "veilguard.phase2.alternating-windows/1":
         return summarize_alternating_windows(record)
     if record["format"] == "veilguard.phase2.release-windows/1":

@@ -24,6 +24,7 @@ reuse = release.reuse
 wire = script("test-policy-host")
 from handshake_client import HandshakeClient
 PROFILES = ("router", "retained")
+ROUTERS = ("router_a", "router_b")
 SCHEDULES = ("grouped", "alternating")
 EXCHANGES = 16 + 4 * 256
 
@@ -34,22 +35,22 @@ def layout(index):
     return (SCHEDULES[::-1] if index & 1 else SCHEDULES), first, setup
 
 
-def order(schedule, first):
-    pair = PROFILES if first == "router" else PROFILES[::-1]
+def order(schedule, first, profiles=PROFILES):
+    pair = profiles if first == profiles[0] else profiles[::-1]
     if schedule == "alternating":
         return pair * 4
     return tuple(p for p in pair for _ in range(4))
 
 
-def measure_pair(lab, module, schedule, first, setup):
+def measure_pair(lab, module, schedule, first, setup, *, profiles=PROFILES):
     policy = reuse.phase2.removal_policy()
     original, edited = reuse.phase2.benchmark_messages(8192)
     bench = reuse.phase2.benchmark
-    setup_order = PROFILES if setup == "router" else PROFILES[::-1]
+    setup_order = profiles if setup == profiles[0] else profiles[::-1]
     ports, clients, batches, before = {}, {}, {}, {}
     samples = []
     for p in setup_order:
-        plain = p == "router"
+        plain = p != "retained"
         port = reuse.phase2.start_proxy(lab, module, "router" if plain else "phase2", 8192, policy)
         ports[p] = port
         assert lab.docker("exec", lab.proxy_names[port], "cat", "/sys/fs/cgroup/cpu.max") == "100000 100000"
@@ -62,7 +63,7 @@ def measure_pair(lab, module, schedule, first, setup):
         for p in setup_order:
             bench.warm_clients(pool, clients[p], lambda client, count: batches[p](client, count=count))
         epoch = time.monotonic_ns()
-        for p in order(schedule, first):
+        for p in order(schedule, first, profiles):
             start = time.monotonic_ns() - epoch
             result = bench.timed_window(pool, clients[p], lambda client, count: batches[p](client, count=count))
             end = time.monotonic_ns() - epoch
@@ -82,7 +83,7 @@ def measure_pair(lab, module, schedule, first, setup):
     return dict(schedule=schedule, first=first, setup_first=setup, windows=samples, counters=counters)
 
 
-def run(module):
+def run(module, *, router_control=False):
     if not __debug__:
         raise ValueError("Enable assertions for timing and enforcement checks")
     root = reuse.host.ROOT
@@ -97,7 +98,11 @@ def run(module):
             time.sleep(20)
         block = []
         schedules, first, setup = layout(max(0, index))
-        for schedule in (schedules if index >= 0 else ("preflight",)):
+        if router_control:
+            cases = [("alternating", ROUTERS if name == "grouped" else PROFILES) for name in schedules]
+        else:
+            cases = [(name, PROFILES) for name in schedules]
+        for schedule, profiles in (cases if index >= 0 else [("preflight", PROFILES)]):
             lab = reuse.host.Lab(pin["envoy_image"])
             try:
                 lab.start(bench_handling=True)
@@ -108,8 +113,12 @@ def run(module):
                     release.verify_decoder(lab, module, wire)
                     print("Retained build passed enforcement and final-byte preflights.", file=sys.stderr, flush=True)
                 else:
-                    print(f"Round {index + 1}, {schedule}, {first} first", file=sys.stderr, flush=True)
-                    block.append(measure_pair(lab, module, schedule, first, setup))
+                    leader = profiles[PROFILES.index(first)]
+                    setup_leader = profiles[PROFILES.index(setup)]
+                    print(f"Round {index + 1}, {schedule}, {profiles[1]}, {leader} first", file=sys.stderr, flush=True)
+                    block.append(measure_pair(lab, module, schedule, leader, setup_leader, profiles=profiles))
+                    if router_control:
+                        block[-1]["comparison"] = "routers" if profiles == ROUTERS else "enforcing"
             except Exception:
                 (lab.temp / "alternating-windows-failure.log").write_text(traceback.format_exc())
                 raise SystemExit("Window benchmark failed. Diagnostics retained locally.") from None
@@ -121,11 +130,14 @@ def run(module):
                 "handshake_mode", "fixture_mode", "connection_mode", "load", "cpu_quota_us", "cpu_period_us",
                 "memory_limit_mib", "input_bytes", "warmup_per_proxy", "timed_per_proxy", "window_count",
                 "timed_per_window", "round_idle_seconds", "target_added_p95_ms")}
-    return dict(format="veilguard.phase2.alternating-windows/1", synthetic_only=True, wasm_sha256=digest,
+    schema = "alternating-router-control" if router_control else "alternating-windows"
+    return dict(format=f"veilguard.phase2.{schema}/1", synthetic_only=True, wasm_sha256=digest,
                 **settings, rounds=rounds)
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--retained", type=Path, required=True)
-    print(json.dumps(run(parser.parse_args().retained), indent=2))
+    parser.add_argument("--router-control", action="store_true", help="compare two plain routers with an enforcing pair under alternation")
+    args = parser.parse_args()
+    print(json.dumps(run(args.retained, router_control=args.router_control), indent=2))

@@ -592,6 +592,42 @@ class SustainedRelease(unittest.TestCase):
                 report.summarize(record)
             obj[key] = old
 
+    def test_plain_router_control_keeps_signed_order_and_strict_thresholds(self):
+        runner = script("benchmark-alternating-windows")
+        source = json.loads(Path(__file__).with_name("alternating-windows.json").read_bytes())
+        templates = source["rounds"][0][0]["counters"]
+        record = dict(source, format="veilguard.phase2.alternating-router-control/1", rounds=[])
+        for index in range(8):
+            starts, lead, setup = runner.layout(index)
+            block = []
+            for name in starts:
+                control = name == "grouped"
+                profiles = runner.ROUTERS if control else runner.PROFILES
+                first = profiles[runner.PROFILES.index(lead)]
+                counters = {p: templates["retained" if p == "retained" else "router"] for p in profiles}
+                windows = []
+                for pos, p in enumerate(runner.order("alternating", first, profiles)):
+                    delta = (-3, -2, 2, 3)[pos // 2] if control else 5
+                    windows.append(dict(profile=p, requests=256, p95_ms=10 + (delta if p == profiles[1] else 0),
+                                        start_offset_ns=pos * 100, end_offset_ns=(pos + 1) * 100))
+                block.append(dict(comparison="routers" if control else "enforcing", schedule="alternating", first=first,
+                                  setup_first=profiles[runner.PROFILES.index(setup)], counters=counters, windows=windows))
+            record["rounds"].append(block)
+        result = report.summarize(record)
+        baseline = result["by_comparison"]["routers"]
+        self.assertEqual((baseline["median_signed_ms"], baseline["median_absolute_ms"]), (0, 2.5))
+        self.assertEqual((baseline["above_plus_2"], baseline["below_minus_2"]), (8, 8))
+        self.assertEqual(result["median_round_enforcing_minus_control_ms"], 5)
+        self.assertEqual(result["rounds_enforcing_above_control"], 8)
+        pair = record["rounds"][0][0]
+        for obj, key, wrong in ((pair, "setup_first", "router_b"), (pair, "schedule", "grouped"),
+                                (pair["counters"]["router_b"], "success_events", {"request": 1040, "response": 1040})):
+            original = obj[key]
+            obj[key] = wrong
+            with self.subTest(field=key), self.assertRaises(ValueError):
+                report.summarize(record)
+            obj[key] = original
+
     def test_successive_windows_warm_once_and_compute_each_percentile(self):
         runner = script("benchmark-host")
         clients = [{"warmup": 0, "window": 0} for _ in range(4)]
