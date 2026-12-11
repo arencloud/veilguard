@@ -1,0 +1,1744 @@
+{
+  "format": "veilguard.phase2.request-value-controls/1",
+  "synthetic_only": true,
+  "envoy_image": "envoyproxy/envoy@sha256:8de97e654644827d62afdbf7e1d3dc9fee01a8690d410dd1c63a30dc6b6cecbb",
+  "wasm_sha256": {
+    "request_map": "bc8e13813d6b621ad7ee0445c053e14f22a5b62b18619dbedd25550c108d2c72"
+  },
+  "extra_field_counts": [
+    8
+  ],
+  "value_lengths_bytes": [
+    16,
+    128,
+    1024
+  ],
+  "workers": 2,
+  "clients": 4,
+  "protocol": "HTTP/1.1",
+  "tls_version": "TLSv1.3",
+  "mtls": true,
+  "handshake_mode": "full",
+  "connection_mode": "fresh",
+  "cpu_quota_us": 100000,
+  "cpu_period_us": 100000,
+  "memory_limit_mib": 128,
+  "input_bytes": 8192,
+  "round_idle_seconds": 20,
+  "warmup_per_proxy": 16,
+  "timed_per_proxy": 256,
+  "rounds": [
+    [
+      {
+        "build": "request_map",
+        "extra_fields": 8,
+        "operations": {
+          "clock_pair": {
+            "calls": 1088,
+            "elapsed_ns": 131000
+          },
+          "scope": {
+            "calls": 544,
+            "elapsed_ns": 81000
+          },
+          "representation": {
+            "calls": 544,
+            "elapsed_ns": 333000
+          },
+          "combined": {
+            "calls": 0,
+            "elapsed_ns": 0
+          }
+        },
+        "observed_fields": {
+          "min": 16,
+          "max": 17,
+          "sum": 8976
+        },
+        "handshakes": {
+          "warmup_full": 16,
+          "warmup_resumed": 0,
+          "timed_resumed": 0,
+          "timed_full": 256
+        },
+        "success_events": {
+          "request": 272,
+          "response": 272
+        },
+        "map_operations": {
+          "clock_pair": {
+            "calls": 544,
+            "elapsed_ns": 108000
+          },
+          "map_read": {
+            "calls": 544,
+            "elapsed_ns": 1934000
+          }
+        },
+        "value_bytes": 16,
+        "fixture_verified_requests": 272,
+        "lane": "short",
+        "workers_total_us": 459524,
+        "workers_runqueue_us": 104673,
+        "worker_timeslices": 863
+      },
+      {
+        "build": "request_map",
+        "extra_fields": 8,
+        "operations": {
+          "clock_pair": {
+            "calls": 1088,
+            "elapsed_ns": 136000
+          },
+          "scope": {
+            "calls": 544,
+            "elapsed_ns": 87000
+          },
+          "representation": {
+            "calls": 544,
+            "elapsed_ns": 318000
+          },
+          "combined": {
+            "calls": 0,
+            "elapsed_ns": 0
+          }
+        },
+        "observed_fields": {
+          "min": 16,
+          "max": 17,
+          "sum": 8976
+        },
+        "handshakes": {
+          "warmup_full": 16,
+          "warmup_resumed": 0,
+          "timed_resumed": 0,
+          "timed_full": 256
+        },
+        "success_events": {
+          "request": 272,
+          "response": 272
+        },
+        "map_operations": {
+          "clock_pair": {
+            "calls": 544,
+            "elapsed_ns": 96000
+          },
+          "map_read": {
+            "calls": 544,
+            "elapsed_ns": 1957000
+          }
+        },
+        "value_bytes": 128,
+        "fixture_verified_requests": 272,
+        "lane": "control_a",
+        "workers_total_us": 460290,
+        "workers_runqueue_us": 119205,
+        "worker_timeslices": 974
+      },
+      {
+        "build": "request_map",
+        "extra_fields": 8,
+        "operations": {
+          "clock_pair": {
+            "calls": 1088,
+            "elapsed_ns": 204000
+          },
+          "scope": {
+            "calls": 544,
+            "elapsed_ns": 197000
+          },
+          "representation": {
+            "calls": 544,
+            "elapsed_ns": 413000
+          },
+          "combined": {
+            "calls": 0,
+            "elapsed_ns": 0
+          }
+        },
+        "observed_fields": {
+          "min": 16,
+          "max": 17,
+          "sum": 8976
+        },
+        "handshakes": {
+          "warmup_full": 16,
+          "warmup_resumed": 0,
+          "timed_resumed": 0,
+          "timed_full": 256
+        },
+        "success_events": {
+          "request": 272,
+          "response": 272
+        },
+        "map_operations": {
+          "clock_pair": {
+            "calls": 544,
+            "elapsed_ns": 149000
+          },
+          "map_read": {
+            "calls": 544,
+            "elapsed_ns": 2743000
+          }
+        },
+        "value_bytes": 128,
+        "fixture_verified_requests": 272,
+        "lane": "control_b",
+        "workers_total_us": 634146,
+        "workers_runqueue_us": 170049,
+        "worker_timeslices": 1058
+      },
+      {
+        "build": "request_map",
+        "extra_fields": 8,
+        "operations": {
+          "clock_pair": {
+            "calls": 1088,
+            "elapsed_ns": 409000
+          },
+          "scope": {
+            "calls": 544,
+            "elapsed_ns": 347000
+          },
+          "representation": {
+            "calls": 544,
+            "elapsed_ns": 1017000
+          },
+          "combined": {
+            "calls": 0,
+            "elapsed_ns": 0
+          }
+        },
+        "observed_fields": {
+          "min": 16,
+          "max": 17,
+          "sum": 8976
+        },
+        "handshakes": {
+          "warmup_full": 16,
+          "warmup_resumed": 0,
+          "timed_resumed": 0,
+          "timed_full": 256
+        },
+        "success_events": {
+          "request": 272,
+          "response": 272
+        },
+        "map_operations": {
+          "clock_pair": {
+            "calls": 544,
+            "elapsed_ns": 261000
+          },
+          "map_read": {
+            "calls": 544,
+            "elapsed_ns": 6838000
+          }
+        },
+        "value_bytes": 1024,
+        "fixture_verified_requests": 272,
+        "lane": "long",
+        "workers_total_us": 1408732,
+        "workers_runqueue_us": 239846,
+        "worker_timeslices": 1050
+      }
+    ],
+    [
+      {
+        "build": "request_map",
+        "extra_fields": 8,
+        "operations": {
+          "clock_pair": {
+            "calls": 1088,
+            "elapsed_ns": 166000
+          },
+          "scope": {
+            "calls": 544,
+            "elapsed_ns": 159000
+          },
+          "representation": {
+            "calls": 544,
+            "elapsed_ns": 391000
+          },
+          "combined": {
+            "calls": 0,
+            "elapsed_ns": 0
+          }
+        },
+        "observed_fields": {
+          "min": 16,
+          "max": 17,
+          "sum": 8976
+        },
+        "handshakes": {
+          "warmup_full": 16,
+          "warmup_resumed": 0,
+          "timed_resumed": 0,
+          "timed_full": 256
+        },
+        "success_events": {
+          "request": 272,
+          "response": 272
+        },
+        "map_operations": {
+          "clock_pair": {
+            "calls": 544,
+            "elapsed_ns": 109000
+          },
+          "map_read": {
+            "calls": 544,
+            "elapsed_ns": 2403000
+          }
+        },
+        "value_bytes": 128,
+        "fixture_verified_requests": 272,
+        "lane": "control_a",
+        "workers_total_us": 576017,
+        "workers_runqueue_us": 150337,
+        "worker_timeslices": 961
+      },
+      {
+        "build": "request_map",
+        "extra_fields": 8,
+        "operations": {
+          "clock_pair": {
+            "calls": 1088,
+            "elapsed_ns": 357000
+          },
+          "scope": {
+            "calls": 544,
+            "elapsed_ns": 296000
+          },
+          "representation": {
+            "calls": 544,
+            "elapsed_ns": 2198000
+          },
+          "combined": {
+            "calls": 0,
+            "elapsed_ns": 0
+          }
+        },
+        "observed_fields": {
+          "min": 16,
+          "max": 17,
+          "sum": 8976
+        },
+        "handshakes": {
+          "warmup_full": 16,
+          "warmup_resumed": 0,
+          "timed_resumed": 0,
+          "timed_full": 256
+        },
+        "success_events": {
+          "request": 272,
+          "response": 272
+        },
+        "map_operations": {
+          "clock_pair": {
+            "calls": 544,
+            "elapsed_ns": 350000
+          },
+          "map_read": {
+            "calls": 544,
+            "elapsed_ns": 8126000
+          }
+        },
+        "value_bytes": 1024,
+        "fixture_verified_requests": 272,
+        "lane": "long",
+        "workers_total_us": 1755732,
+        "workers_runqueue_us": 250637,
+        "worker_timeslices": 1145
+      },
+      {
+        "build": "request_map",
+        "extra_fields": 8,
+        "operations": {
+          "clock_pair": {
+            "calls": 1088,
+            "elapsed_ns": 344000
+          },
+          "scope": {
+            "calls": 544,
+            "elapsed_ns": 213000
+          },
+          "representation": {
+            "calls": 544,
+            "elapsed_ns": 1181000
+          },
+          "combined": {
+            "calls": 0,
+            "elapsed_ns": 0
+          }
+        },
+        "observed_fields": {
+          "min": 16,
+          "max": 17,
+          "sum": 8976
+        },
+        "handshakes": {
+          "warmup_full": 16,
+          "warmup_resumed": 0,
+          "timed_resumed": 0,
+          "timed_full": 256
+        },
+        "success_events": {
+          "request": 272,
+          "response": 272
+        },
+        "map_operations": {
+          "clock_pair": {
+            "calls": 544,
+            "elapsed_ns": 252000
+          },
+          "map_read": {
+            "calls": 544,
+            "elapsed_ns": 5233000
+          }
+        },
+        "value_bytes": 16,
+        "fixture_verified_requests": 272,
+        "lane": "short",
+        "workers_total_us": 1284551,
+        "workers_runqueue_us": 321659,
+        "worker_timeslices": 1157
+      },
+      {
+        "build": "request_map",
+        "extra_fields": 8,
+        "operations": {
+          "clock_pair": {
+            "calls": 1088,
+            "elapsed_ns": 345000
+          },
+          "scope": {
+            "calls": 544,
+            "elapsed_ns": 387000
+          },
+          "representation": {
+            "calls": 544,
+            "elapsed_ns": 1067000
+          },
+          "combined": {
+            "calls": 0,
+            "elapsed_ns": 0
+          }
+        },
+        "observed_fields": {
+          "min": 16,
+          "max": 17,
+          "sum": 8976
+        },
+        "handshakes": {
+          "warmup_full": 16,
+          "warmup_resumed": 0,
+          "timed_resumed": 0,
+          "timed_full": 256
+        },
+        "success_events": {
+          "request": 272,
+          "response": 272
+        },
+        "map_operations": {
+          "clock_pair": {
+            "calls": 544,
+            "elapsed_ns": 454000
+          },
+          "map_read": {
+            "calls": 544,
+            "elapsed_ns": 8337000
+          }
+        },
+        "value_bytes": 128,
+        "fixture_verified_requests": 272,
+        "lane": "control_b",
+        "workers_total_us": 2445827,
+        "workers_runqueue_us": 239238,
+        "worker_timeslices": 1350
+      }
+    ],
+    [
+      {
+        "build": "request_map",
+        "extra_fields": 8,
+        "operations": {
+          "clock_pair": {
+            "calls": 1088,
+            "elapsed_ns": 176000
+          },
+          "scope": {
+            "calls": 544,
+            "elapsed_ns": 144000
+          },
+          "representation": {
+            "calls": 544,
+            "elapsed_ns": 440000
+          },
+          "combined": {
+            "calls": 0,
+            "elapsed_ns": 0
+          }
+        },
+        "observed_fields": {
+          "min": 16,
+          "max": 17,
+          "sum": 8976
+        },
+        "handshakes": {
+          "warmup_full": 16,
+          "warmup_resumed": 0,
+          "timed_resumed": 0,
+          "timed_full": 256
+        },
+        "success_events": {
+          "request": 272,
+          "response": 272
+        },
+        "map_operations": {
+          "clock_pair": {
+            "calls": 544,
+            "elapsed_ns": 138000
+          },
+          "map_read": {
+            "calls": 544,
+            "elapsed_ns": 3230000
+          }
+        },
+        "value_bytes": 1024,
+        "fixture_verified_requests": 272,
+        "lane": "long",
+        "workers_total_us": 655960,
+        "workers_runqueue_us": 205815,
+        "worker_timeslices": 1079
+      },
+      {
+        "build": "request_map",
+        "extra_fields": 8,
+        "operations": {
+          "clock_pair": {
+            "calls": 1088,
+            "elapsed_ns": 376000
+          },
+          "scope": {
+            "calls": 544,
+            "elapsed_ns": 339000
+          },
+          "representation": {
+            "calls": 544,
+            "elapsed_ns": 1193000
+          },
+          "combined": {
+            "calls": 0,
+            "elapsed_ns": 0
+          }
+        },
+        "observed_fields": {
+          "min": 16,
+          "max": 17,
+          "sum": 8976
+        },
+        "handshakes": {
+          "warmup_full": 16,
+          "warmup_resumed": 0,
+          "timed_resumed": 0,
+          "timed_full": 256
+        },
+        "success_events": {
+          "request": 272,
+          "response": 272
+        },
+        "map_operations": {
+          "clock_pair": {
+            "calls": 544,
+            "elapsed_ns": 325000
+          },
+          "map_read": {
+            "calls": 544,
+            "elapsed_ns": 8473000
+          }
+        },
+        "value_bytes": 128,
+        "fixture_verified_requests": 272,
+        "lane": "control_b",
+        "workers_total_us": 2725761,
+        "workers_runqueue_us": 723626,
+        "worker_timeslices": 1244
+      },
+      {
+        "build": "request_map",
+        "extra_fields": 8,
+        "operations": {
+          "clock_pair": {
+            "calls": 1088,
+            "elapsed_ns": 352000
+          },
+          "scope": {
+            "calls": 544,
+            "elapsed_ns": 388000
+          },
+          "representation": {
+            "calls": 544,
+            "elapsed_ns": 963000
+          },
+          "combined": {
+            "calls": 0,
+            "elapsed_ns": 0
+          }
+        },
+        "observed_fields": {
+          "min": 16,
+          "max": 17,
+          "sum": 8976
+        },
+        "handshakes": {
+          "warmup_full": 16,
+          "warmup_resumed": 0,
+          "timed_resumed": 0,
+          "timed_full": 256
+        },
+        "success_events": {
+          "request": 272,
+          "response": 272
+        },
+        "map_operations": {
+          "clock_pair": {
+            "calls": 544,
+            "elapsed_ns": 255000
+          },
+          "map_read": {
+            "calls": 544,
+            "elapsed_ns": 6293000
+          }
+        },
+        "value_bytes": 128,
+        "fixture_verified_requests": 272,
+        "lane": "control_a",
+        "workers_total_us": 1506662,
+        "workers_runqueue_us": 233789,
+        "worker_timeslices": 1179
+      },
+      {
+        "build": "request_map",
+        "extra_fields": 8,
+        "operations": {
+          "clock_pair": {
+            "calls": 1088,
+            "elapsed_ns": 329000
+          },
+          "scope": {
+            "calls": 544,
+            "elapsed_ns": 282000
+          },
+          "representation": {
+            "calls": 544,
+            "elapsed_ns": 30491000
+          },
+          "combined": {
+            "calls": 0,
+            "elapsed_ns": 0
+          }
+        },
+        "observed_fields": {
+          "min": 16,
+          "max": 17,
+          "sum": 8976
+        },
+        "handshakes": {
+          "warmup_full": 16,
+          "warmup_resumed": 0,
+          "timed_resumed": 0,
+          "timed_full": 256
+        },
+        "success_events": {
+          "request": 272,
+          "response": 272
+        },
+        "map_operations": {
+          "clock_pair": {
+            "calls": 544,
+            "elapsed_ns": 251000
+          },
+          "map_read": {
+            "calls": 544,
+            "elapsed_ns": 5561000
+          }
+        },
+        "value_bytes": 16,
+        "fixture_verified_requests": 272,
+        "lane": "short",
+        "workers_total_us": 1332166,
+        "workers_runqueue_us": 271640,
+        "worker_timeslices": 1169
+      }
+    ],
+    [
+      {
+        "build": "request_map",
+        "extra_fields": 8,
+        "operations": {
+          "clock_pair": {
+            "calls": 1088,
+            "elapsed_ns": 123000
+          },
+          "scope": {
+            "calls": 544,
+            "elapsed_ns": 108000
+          },
+          "representation": {
+            "calls": 544,
+            "elapsed_ns": 339000
+          },
+          "combined": {
+            "calls": 0,
+            "elapsed_ns": 0
+          }
+        },
+        "observed_fields": {
+          "min": 16,
+          "max": 17,
+          "sum": 8976
+        },
+        "handshakes": {
+          "warmup_full": 16,
+          "warmup_resumed": 0,
+          "timed_resumed": 0,
+          "timed_full": 256
+        },
+        "success_events": {
+          "request": 272,
+          "response": 272
+        },
+        "map_operations": {
+          "clock_pair": {
+            "calls": 544,
+            "elapsed_ns": 91000
+          },
+          "map_read": {
+            "calls": 544,
+            "elapsed_ns": 2072000
+          }
+        },
+        "value_bytes": 128,
+        "fixture_verified_requests": 272,
+        "lane": "control_b",
+        "workers_total_us": 463457,
+        "workers_runqueue_us": 115098,
+        "worker_timeslices": 933
+      },
+      {
+        "build": "request_map",
+        "extra_fields": 8,
+        "operations": {
+          "clock_pair": {
+            "calls": 1088,
+            "elapsed_ns": 415000
+          },
+          "scope": {
+            "calls": 544,
+            "elapsed_ns": 440000
+          },
+          "representation": {
+            "calls": 544,
+            "elapsed_ns": 1015000
+          },
+          "combined": {
+            "calls": 0,
+            "elapsed_ns": 0
+          }
+        },
+        "observed_fields": {
+          "min": 16,
+          "max": 17,
+          "sum": 8976
+        },
+        "handshakes": {
+          "warmup_full": 16,
+          "warmup_resumed": 0,
+          "timed_resumed": 0,
+          "timed_full": 256
+        },
+        "success_events": {
+          "request": 272,
+          "response": 272
+        },
+        "map_operations": {
+          "clock_pair": {
+            "calls": 544,
+            "elapsed_ns": 343000
+          },
+          "map_read": {
+            "calls": 544,
+            "elapsed_ns": 6929000
+          }
+        },
+        "value_bytes": 16,
+        "fixture_verified_requests": 272,
+        "lane": "short",
+        "workers_total_us": 1830071,
+        "workers_runqueue_us": 257426,
+        "worker_timeslices": 1287
+      },
+      {
+        "build": "request_map",
+        "extra_fields": 8,
+        "operations": {
+          "clock_pair": {
+            "calls": 1088,
+            "elapsed_ns": 357000
+          },
+          "scope": {
+            "calls": 544,
+            "elapsed_ns": 290000
+          },
+          "representation": {
+            "calls": 544,
+            "elapsed_ns": 1050000
+          },
+          "combined": {
+            "calls": 0,
+            "elapsed_ns": 0
+          }
+        },
+        "observed_fields": {
+          "min": 16,
+          "max": 17,
+          "sum": 8976
+        },
+        "handshakes": {
+          "warmup_full": 16,
+          "warmup_resumed": 0,
+          "timed_resumed": 0,
+          "timed_full": 256
+        },
+        "success_events": {
+          "request": 272,
+          "response": 272
+        },
+        "map_operations": {
+          "clock_pair": {
+            "calls": 544,
+            "elapsed_ns": 245000
+          },
+          "map_read": {
+            "calls": 544,
+            "elapsed_ns": 7367000
+          }
+        },
+        "value_bytes": 1024,
+        "fixture_verified_requests": 272,
+        "lane": "long",
+        "workers_total_us": 1441045,
+        "workers_runqueue_us": 264441,
+        "worker_timeslices": 1182
+      },
+      {
+        "build": "request_map",
+        "extra_fields": 8,
+        "operations": {
+          "clock_pair": {
+            "calls": 1088,
+            "elapsed_ns": 337000
+          },
+          "scope": {
+            "calls": 544,
+            "elapsed_ns": 322000
+          },
+          "representation": {
+            "calls": 544,
+            "elapsed_ns": 936000
+          },
+          "combined": {
+            "calls": 0,
+            "elapsed_ns": 0
+          }
+        },
+        "observed_fields": {
+          "min": 16,
+          "max": 17,
+          "sum": 8976
+        },
+        "handshakes": {
+          "warmup_full": 16,
+          "warmup_resumed": 0,
+          "timed_resumed": 0,
+          "timed_full": 256
+        },
+        "success_events": {
+          "request": 272,
+          "response": 272
+        },
+        "map_operations": {
+          "clock_pair": {
+            "calls": 544,
+            "elapsed_ns": 262000
+          },
+          "map_read": {
+            "calls": 544,
+            "elapsed_ns": 5516000
+          }
+        },
+        "value_bytes": 128,
+        "fixture_verified_requests": 272,
+        "lane": "control_a",
+        "workers_total_us": 1302781,
+        "workers_runqueue_us": 396598,
+        "worker_timeslices": 1010
+      }
+    ],
+    [
+      {
+        "build": "request_map",
+        "extra_fields": 8,
+        "operations": {
+          "clock_pair": {
+            "calls": 1088,
+            "elapsed_ns": 309000
+          },
+          "scope": {
+            "calls": 544,
+            "elapsed_ns": 337000
+          },
+          "representation": {
+            "calls": 544,
+            "elapsed_ns": 987000
+          },
+          "combined": {
+            "calls": 0,
+            "elapsed_ns": 0
+          }
+        },
+        "observed_fields": {
+          "min": 16,
+          "max": 17,
+          "sum": 8976
+        },
+        "handshakes": {
+          "warmup_full": 16,
+          "warmup_resumed": 0,
+          "timed_resumed": 0,
+          "timed_full": 256
+        },
+        "success_events": {
+          "request": 272,
+          "response": 272
+        },
+        "map_operations": {
+          "clock_pair": {
+            "calls": 544,
+            "elapsed_ns": 329000
+          },
+          "map_read": {
+            "calls": 544,
+            "elapsed_ns": 12662000
+          }
+        },
+        "value_bytes": 128,
+        "fixture_verified_requests": 272,
+        "lane": "control_b",
+        "workers_total_us": 1841928,
+        "workers_runqueue_us": 352165,
+        "worker_timeslices": 1222
+      },
+      {
+        "build": "request_map",
+        "extra_fields": 8,
+        "operations": {
+          "clock_pair": {
+            "calls": 1088,
+            "elapsed_ns": 507000
+          },
+          "scope": {
+            "calls": 544,
+            "elapsed_ns": 280000
+          },
+          "representation": {
+            "calls": 544,
+            "elapsed_ns": 1093000
+          },
+          "combined": {
+            "calls": 0,
+            "elapsed_ns": 0
+          }
+        },
+        "observed_fields": {
+          "min": 16,
+          "max": 17,
+          "sum": 8976
+        },
+        "handshakes": {
+          "warmup_full": 16,
+          "warmup_resumed": 0,
+          "timed_resumed": 0,
+          "timed_full": 256
+        },
+        "success_events": {
+          "request": 272,
+          "response": 272
+        },
+        "map_operations": {
+          "clock_pair": {
+            "calls": 544,
+            "elapsed_ns": 435000
+          },
+          "map_read": {
+            "calls": 544,
+            "elapsed_ns": 12285000
+          }
+        },
+        "value_bytes": 16,
+        "fixture_verified_requests": 272,
+        "lane": "short",
+        "workers_total_us": 2073733,
+        "workers_runqueue_us": 386038,
+        "worker_timeslices": 1146
+      },
+      {
+        "build": "request_map",
+        "extra_fields": 8,
+        "operations": {
+          "clock_pair": {
+            "calls": 1088,
+            "elapsed_ns": 381000
+          },
+          "scope": {
+            "calls": 544,
+            "elapsed_ns": 362000
+          },
+          "representation": {
+            "calls": 544,
+            "elapsed_ns": 1047000
+          },
+          "combined": {
+            "calls": 0,
+            "elapsed_ns": 0
+          }
+        },
+        "observed_fields": {
+          "min": 16,
+          "max": 17,
+          "sum": 8976
+        },
+        "handshakes": {
+          "warmup_full": 16,
+          "warmup_resumed": 0,
+          "timed_resumed": 0,
+          "timed_full": 256
+        },
+        "success_events": {
+          "request": 272,
+          "response": 272
+        },
+        "map_operations": {
+          "clock_pair": {
+            "calls": 544,
+            "elapsed_ns": 306000
+          },
+          "map_read": {
+            "calls": 544,
+            "elapsed_ns": 22191000
+          }
+        },
+        "value_bytes": 1024,
+        "fixture_verified_requests": 272,
+        "lane": "long",
+        "workers_total_us": 1888334,
+        "workers_runqueue_us": 185009,
+        "worker_timeslices": 1334
+      },
+      {
+        "build": "request_map",
+        "extra_fields": 8,
+        "operations": {
+          "clock_pair": {
+            "calls": 1088,
+            "elapsed_ns": 377000
+          },
+          "scope": {
+            "calls": 544,
+            "elapsed_ns": 280000
+          },
+          "representation": {
+            "calls": 544,
+            "elapsed_ns": 971000
+          },
+          "combined": {
+            "calls": 0,
+            "elapsed_ns": 0
+          }
+        },
+        "observed_fields": {
+          "min": 16,
+          "max": 17,
+          "sum": 8976
+        },
+        "handshakes": {
+          "warmup_full": 16,
+          "warmup_resumed": 0,
+          "timed_resumed": 0,
+          "timed_full": 256
+        },
+        "success_events": {
+          "request": 272,
+          "response": 272
+        },
+        "map_operations": {
+          "clock_pair": {
+            "calls": 544,
+            "elapsed_ns": 363000
+          },
+          "map_read": {
+            "calls": 544,
+            "elapsed_ns": 8388000
+          }
+        },
+        "value_bytes": 128,
+        "fixture_verified_requests": 272,
+        "lane": "control_a",
+        "workers_total_us": 1612560,
+        "workers_runqueue_us": 272955,
+        "worker_timeslices": 1149
+      }
+    ],
+    [
+      {
+        "build": "request_map",
+        "extra_fields": 8,
+        "operations": {
+          "clock_pair": {
+            "calls": 1088,
+            "elapsed_ns": 314000
+          },
+          "scope": {
+            "calls": 544,
+            "elapsed_ns": 213000
+          },
+          "representation": {
+            "calls": 544,
+            "elapsed_ns": 669000
+          },
+          "combined": {
+            "calls": 0,
+            "elapsed_ns": 0
+          }
+        },
+        "observed_fields": {
+          "min": 16,
+          "max": 17,
+          "sum": 8976
+        },
+        "handshakes": {
+          "warmup_full": 16,
+          "warmup_resumed": 0,
+          "timed_resumed": 0,
+          "timed_full": 256
+        },
+        "success_events": {
+          "request": 272,
+          "response": 272
+        },
+        "map_operations": {
+          "clock_pair": {
+            "calls": 544,
+            "elapsed_ns": 193000
+          },
+          "map_read": {
+            "calls": 544,
+            "elapsed_ns": 4572000
+          }
+        },
+        "value_bytes": 1024,
+        "fixture_verified_requests": 272,
+        "lane": "long",
+        "workers_total_us": 959997,
+        "workers_runqueue_us": 227331,
+        "worker_timeslices": 1108
+      },
+      {
+        "build": "request_map",
+        "extra_fields": 8,
+        "operations": {
+          "clock_pair": {
+            "calls": 1088,
+            "elapsed_ns": 286000
+          },
+          "scope": {
+            "calls": 544,
+            "elapsed_ns": 235000
+          },
+          "representation": {
+            "calls": 544,
+            "elapsed_ns": 814000
+          },
+          "combined": {
+            "calls": 0,
+            "elapsed_ns": 0
+          }
+        },
+        "observed_fields": {
+          "min": 16,
+          "max": 17,
+          "sum": 8976
+        },
+        "handshakes": {
+          "warmup_full": 16,
+          "warmup_resumed": 0,
+          "timed_resumed": 0,
+          "timed_full": 256
+        },
+        "success_events": {
+          "request": 272,
+          "response": 272
+        },
+        "map_operations": {
+          "clock_pair": {
+            "calls": 544,
+            "elapsed_ns": 237000
+          },
+          "map_read": {
+            "calls": 544,
+            "elapsed_ns": 5060000
+          }
+        },
+        "value_bytes": 128,
+        "fixture_verified_requests": 272,
+        "lane": "control_b",
+        "workers_total_us": 1233732,
+        "workers_runqueue_us": 287237,
+        "worker_timeslices": 1160
+      },
+      {
+        "build": "request_map",
+        "extra_fields": 8,
+        "operations": {
+          "clock_pair": {
+            "calls": 1088,
+            "elapsed_ns": 336000
+          },
+          "scope": {
+            "calls": 544,
+            "elapsed_ns": 379000
+          },
+          "representation": {
+            "calls": 544,
+            "elapsed_ns": 925000
+          },
+          "combined": {
+            "calls": 0,
+            "elapsed_ns": 0
+          }
+        },
+        "observed_fields": {
+          "min": 16,
+          "max": 17,
+          "sum": 8976
+        },
+        "handshakes": {
+          "warmup_full": 16,
+          "warmup_resumed": 0,
+          "timed_resumed": 0,
+          "timed_full": 256
+        },
+        "success_events": {
+          "request": 272,
+          "response": 272
+        },
+        "map_operations": {
+          "clock_pair": {
+            "calls": 544,
+            "elapsed_ns": 252000
+          },
+          "map_read": {
+            "calls": 544,
+            "elapsed_ns": 5871000
+          }
+        },
+        "value_bytes": 128,
+        "fixture_verified_requests": 272,
+        "lane": "control_a",
+        "workers_total_us": 1502168,
+        "workers_runqueue_us": 314665,
+        "worker_timeslices": 1126
+      },
+      {
+        "build": "request_map",
+        "extra_fields": 8,
+        "operations": {
+          "clock_pair": {
+            "calls": 1088,
+            "elapsed_ns": 369000
+          },
+          "scope": {
+            "calls": 544,
+            "elapsed_ns": 292000
+          },
+          "representation": {
+            "calls": 544,
+            "elapsed_ns": 873000
+          },
+          "combined": {
+            "calls": 0,
+            "elapsed_ns": 0
+          }
+        },
+        "observed_fields": {
+          "min": 16,
+          "max": 17,
+          "sum": 8976
+        },
+        "handshakes": {
+          "warmup_full": 16,
+          "warmup_resumed": 0,
+          "timed_resumed": 0,
+          "timed_full": 256
+        },
+        "success_events": {
+          "request": 272,
+          "response": 272
+        },
+        "map_operations": {
+          "clock_pair": {
+            "calls": 544,
+            "elapsed_ns": 259000
+          },
+          "map_read": {
+            "calls": 544,
+            "elapsed_ns": 5599000
+          }
+        },
+        "value_bytes": 16,
+        "fixture_verified_requests": 272,
+        "lane": "short",
+        "workers_total_us": 1309258,
+        "workers_runqueue_us": 358208,
+        "worker_timeslices": 1274
+      }
+    ],
+    [
+      {
+        "build": "request_map",
+        "extra_fields": 8,
+        "operations": {
+          "clock_pair": {
+            "calls": 1088,
+            "elapsed_ns": 423000
+          },
+          "scope": {
+            "calls": 544,
+            "elapsed_ns": 367000
+          },
+          "representation": {
+            "calls": 544,
+            "elapsed_ns": 1390000
+          },
+          "combined": {
+            "calls": 0,
+            "elapsed_ns": 0
+          }
+        },
+        "observed_fields": {
+          "min": 16,
+          "max": 17,
+          "sum": 8976
+        },
+        "handshakes": {
+          "warmup_full": 16,
+          "warmup_resumed": 0,
+          "timed_resumed": 0,
+          "timed_full": 256
+        },
+        "success_events": {
+          "request": 272,
+          "response": 272
+        },
+        "map_operations": {
+          "clock_pair": {
+            "calls": 544,
+            "elapsed_ns": 339000
+          },
+          "map_read": {
+            "calls": 544,
+            "elapsed_ns": 32038000
+          }
+        },
+        "value_bytes": 128,
+        "fixture_verified_requests": 272,
+        "lane": "control_a",
+        "workers_total_us": 2125037,
+        "workers_runqueue_us": 414332,
+        "worker_timeslices": 1151
+      },
+      {
+        "build": "request_map",
+        "extra_fields": 8,
+        "operations": {
+          "clock_pair": {
+            "calls": 1088,
+            "elapsed_ns": 399000
+          },
+          "scope": {
+            "calls": 544,
+            "elapsed_ns": 442000
+          },
+          "representation": {
+            "calls": 544,
+            "elapsed_ns": 1010000
+          },
+          "combined": {
+            "calls": 0,
+            "elapsed_ns": 0
+          }
+        },
+        "observed_fields": {
+          "min": 16,
+          "max": 17,
+          "sum": 8976
+        },
+        "handshakes": {
+          "warmup_full": 16,
+          "warmup_resumed": 0,
+          "timed_resumed": 0,
+          "timed_full": 256
+        },
+        "success_events": {
+          "request": 272,
+          "response": 272
+        },
+        "map_operations": {
+          "clock_pair": {
+            "calls": 544,
+            "elapsed_ns": 253000
+          },
+          "map_read": {
+            "calls": 544,
+            "elapsed_ns": 7597000
+          }
+        },
+        "value_bytes": 1024,
+        "fixture_verified_requests": 272,
+        "lane": "long",
+        "workers_total_us": 1520667,
+        "workers_runqueue_us": 180875,
+        "worker_timeslices": 1334
+      },
+      {
+        "build": "request_map",
+        "extra_fields": 8,
+        "operations": {
+          "clock_pair": {
+            "calls": 1088,
+            "elapsed_ns": 343000
+          },
+          "scope": {
+            "calls": 544,
+            "elapsed_ns": 323000
+          },
+          "representation": {
+            "calls": 544,
+            "elapsed_ns": 1039000
+          },
+          "combined": {
+            "calls": 0,
+            "elapsed_ns": 0
+          }
+        },
+        "observed_fields": {
+          "min": 16,
+          "max": 17,
+          "sum": 8976
+        },
+        "handshakes": {
+          "warmup_full": 16,
+          "warmup_resumed": 0,
+          "timed_resumed": 0,
+          "timed_full": 256
+        },
+        "success_events": {
+          "request": 272,
+          "response": 272
+        },
+        "map_operations": {
+          "clock_pair": {
+            "calls": 544,
+            "elapsed_ns": 253000
+          },
+          "map_read": {
+            "calls": 544,
+            "elapsed_ns": 5392000
+          }
+        },
+        "value_bytes": 16,
+        "fixture_verified_requests": 272,
+        "lane": "short",
+        "workers_total_us": 1370006,
+        "workers_runqueue_us": 371605,
+        "worker_timeslices": 1259
+      },
+      {
+        "build": "request_map",
+        "extra_fields": 8,
+        "operations": {
+          "clock_pair": {
+            "calls": 1088,
+            "elapsed_ns": 364000
+          },
+          "scope": {
+            "calls": 544,
+            "elapsed_ns": 263000
+          },
+          "representation": {
+            "calls": 544,
+            "elapsed_ns": 871000
+          },
+          "combined": {
+            "calls": 0,
+            "elapsed_ns": 0
+          }
+        },
+        "observed_fields": {
+          "min": 16,
+          "max": 17,
+          "sum": 8976
+        },
+        "handshakes": {
+          "warmup_full": 16,
+          "warmup_resumed": 0,
+          "timed_resumed": 0,
+          "timed_full": 256
+        },
+        "success_events": {
+          "request": 272,
+          "response": 272
+        },
+        "map_operations": {
+          "clock_pair": {
+            "calls": 544,
+            "elapsed_ns": 262000
+          },
+          "map_read": {
+            "calls": 544,
+            "elapsed_ns": 5393000
+          }
+        },
+        "value_bytes": 128,
+        "fixture_verified_requests": 272,
+        "lane": "control_b",
+        "workers_total_us": 1339596,
+        "workers_runqueue_us": 234528,
+        "worker_timeslices": 1134
+      }
+    ],
+    [
+      {
+        "build": "request_map",
+        "extra_fields": 8,
+        "operations": {
+          "clock_pair": {
+            "calls": 1088,
+            "elapsed_ns": 158000
+          },
+          "scope": {
+            "calls": 544,
+            "elapsed_ns": 148000
+          },
+          "representation": {
+            "calls": 544,
+            "elapsed_ns": 369000
+          },
+          "combined": {
+            "calls": 0,
+            "elapsed_ns": 0
+          }
+        },
+        "observed_fields": {
+          "min": 16,
+          "max": 17,
+          "sum": 8976
+        },
+        "handshakes": {
+          "warmup_full": 16,
+          "warmup_resumed": 0,
+          "timed_resumed": 0,
+          "timed_full": 256
+        },
+        "success_events": {
+          "request": 272,
+          "response": 272
+        },
+        "map_operations": {
+          "clock_pair": {
+            "calls": 544,
+            "elapsed_ns": 99000
+          },
+          "map_read": {
+            "calls": 544,
+            "elapsed_ns": 2328000
+          }
+        },
+        "value_bytes": 16,
+        "fixture_verified_requests": 272,
+        "lane": "short",
+        "workers_total_us": 568496,
+        "workers_runqueue_us": 138601,
+        "worker_timeslices": 795
+      },
+      {
+        "build": "request_map",
+        "extra_fields": 8,
+        "operations": {
+          "clock_pair": {
+            "calls": 1088,
+            "elapsed_ns": 349000
+          },
+          "scope": {
+            "calls": 544,
+            "elapsed_ns": 378000
+          },
+          "representation": {
+            "calls": 544,
+            "elapsed_ns": 993000
+          },
+          "combined": {
+            "calls": 0,
+            "elapsed_ns": 0
+          }
+        },
+        "observed_fields": {
+          "min": 16,
+          "max": 17,
+          "sum": 8976
+        },
+        "handshakes": {
+          "warmup_full": 16,
+          "warmup_resumed": 0,
+          "timed_resumed": 0,
+          "timed_full": 256
+        },
+        "success_events": {
+          "request": 272,
+          "response": 272
+        },
+        "map_operations": {
+          "clock_pair": {
+            "calls": 544,
+            "elapsed_ns": 293000
+          },
+          "map_read": {
+            "calls": 544,
+            "elapsed_ns": 8625000
+          }
+        },
+        "value_bytes": 128,
+        "fixture_verified_requests": 272,
+        "lane": "control_a",
+        "workers_total_us": 1453255,
+        "workers_runqueue_us": 214992,
+        "worker_timeslices": 1055
+      },
+      {
+        "build": "request_map",
+        "extra_fields": 8,
+        "operations": {
+          "clock_pair": {
+            "calls": 1088,
+            "elapsed_ns": 622000
+          },
+          "scope": {
+            "calls": 544,
+            "elapsed_ns": 359000
+          },
+          "representation": {
+            "calls": 544,
+            "elapsed_ns": 1154000
+          },
+          "combined": {
+            "calls": 0,
+            "elapsed_ns": 0
+          }
+        },
+        "observed_fields": {
+          "min": 16,
+          "max": 17,
+          "sum": 8976
+        },
+        "handshakes": {
+          "warmup_full": 16,
+          "warmup_resumed": 0,
+          "timed_resumed": 0,
+          "timed_full": 256
+        },
+        "success_events": {
+          "request": 272,
+          "response": 272
+        },
+        "map_operations": {
+          "clock_pair": {
+            "calls": 544,
+            "elapsed_ns": 290000
+          },
+          "map_read": {
+            "calls": 544,
+            "elapsed_ns": 5555000
+          }
+        },
+        "value_bytes": 128,
+        "fixture_verified_requests": 272,
+        "lane": "control_b",
+        "workers_total_us": 1397875,
+        "workers_runqueue_us": 237175,
+        "worker_timeslices": 1116
+      },
+      {
+        "build": "request_map",
+        "extra_fields": 8,
+        "operations": {
+          "clock_pair": {
+            "calls": 1088,
+            "elapsed_ns": 380000
+          },
+          "scope": {
+            "calls": 544,
+            "elapsed_ns": 283000
+          },
+          "representation": {
+            "calls": 544,
+            "elapsed_ns": 988000
+          },
+          "combined": {
+            "calls": 0,
+            "elapsed_ns": 0
+          }
+        },
+        "observed_fields": {
+          "min": 16,
+          "max": 17,
+          "sum": 8976
+        },
+        "handshakes": {
+          "warmup_full": 16,
+          "warmup_resumed": 0,
+          "timed_resumed": 0,
+          "timed_full": 256
+        },
+        "success_events": {
+          "request": 272,
+          "response": 272
+        },
+        "map_operations": {
+          "clock_pair": {
+            "calls": 544,
+            "elapsed_ns": 290000
+          },
+          "map_read": {
+            "calls": 544,
+            "elapsed_ns": 8228000
+          }
+        },
+        "value_bytes": 1024,
+        "fixture_verified_requests": 272,
+        "lane": "long",
+        "workers_total_us": 1553583,
+        "workers_runqueue_us": 231679,
+        "worker_timeslices": 1270
+      }
+    ]
+  ]
+}

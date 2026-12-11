@@ -24,8 +24,9 @@ The previous field-count study measured 3.43 µs for the same eight
 16-byte values and the same Wasm binary. This study ran in a separate session and
 added a recipient-side check of the eight values on every forwarded request. The
 discrepancy makes a cross-session estimate of cost per byte unreliable.
-The 128-byte peak warrants a repeat with duplicate, identical 128-byte
-controls and worker CPU and scheduling-wait counters in the same round.
+We followed up with two identical 128-byte controls per round and measured
+worker CPU time and run-queue wait. [Paired control results](phase2-request-value-controls.md)
+
 The Phase 2 client p95 gate remains open. [Earlier map timings](phase2-request-map-timing.md) ·
 [End-to-end gate results](phase2-single-pass.md)
 

@@ -49,6 +49,7 @@
   - [Timing request-header scans at three widths](phase2-header-timing.md)
   - [Reading the request-header map from Envoy](phase2-request-map-timing.md)
   - [How header value length affects map reads](phase2-request-value-timing.md)
+  - [Repeating the 128-byte header case](phase2-request-value-controls.md)
   - [Allocations when decoding JSON strings](phase2-policy-allocations.md)
   - [CPU cost of two minimal Wasm filters](phase2-dispatch.md)
   - [Calls from Wasm into Envoy](phase2-hostcalls.md)

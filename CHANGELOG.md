@@ -4,6 +4,11 @@ Release history and development changes. Dates use ISO 8601.
 
 ## Unreleased · Phase 2
 
+- Repeated the 128-byte header case twice per round with worker CPU and
+  run-queue counters. Identical controls differed by a median absolute
+  5.827 µs per map read. Both exceeded the 16- and 1,024-byte cases in
+  one of eight rounds. [Measurements and reproduction](docs/src/phase2-request-value-controls.md)
+
 - Measured SDK request-map reads with eight fixed fields and three value
   lengths. Moving from 16 to 1,024 bytes per value increased read time in
   four of six paired rounds, with a median increase of 2.65 µs.
