@@ -1,0 +1,1629 @@
+{
+  "format": "veilguard.phase2.alternating-dispatch/1",
+  "synthetic_only": true,
+  "wasm_sha256": "88486bca7b7b7ebbdabc37afc642a6528c05cfd0daf7f2c49a484dd74f9e08e7",
+  "envoy_image": "envoyproxy/envoy@sha256:8de97e654644827d62afdbf7e1d3dc9fee01a8690d410dd1c63a30dc6b6cecbb",
+  "workers": 2,
+  "clients": 4,
+  "protocol": "HTTP/1.1",
+  "mtls": true,
+  "tls_version": "TLSv1.3",
+  "handshake_mode": "full",
+  "fixture_mode": "per_connection",
+  "connection_mode": "fresh",
+  "load": "sustained",
+  "cpu_quota_us": 100000,
+  "cpu_period_us": 100000,
+  "memory_limit_mib": 128,
+  "input_bytes": 8192,
+  "warmup_per_proxy": 16,
+  "timed_per_proxy": 1024,
+  "window_count": 4,
+  "timed_per_window": 256,
+  "round_idle_seconds": 20,
+  "target_added_p95_ms": 2,
+  "probe_sha256": {
+    "dispatch": "9f686f9f1a629b410bd8a372ba9264ef5f0fbf762e235c136e7d1ab257311902",
+    "counted": "e8b0c99bfc4481cefb4a2b36752aad20cf720a8517b2c88b5db3d0ce13f09750"
+  },
+  "diagnostic_callback_counts": {
+    "back_request_body": 544,
+    "back_request_end": 272,
+    "back_request_headers": 272,
+    "back_response_body": 549,
+    "back_response_end": 272,
+    "back_response_headers": 272,
+    "front_request_body": 544,
+    "front_request_end": 272,
+    "front_request_headers": 272,
+    "front_response_body": 549,
+    "front_response_end": 272,
+    "front_response_headers": 272
+  },
+  "rounds": [
+    [
+      {
+        "schedule": "alternating",
+        "first": "router",
+        "setup_first": "router",
+        "windows": [
+          {
+            "profile": "router",
+            "requests": 256,
+            "p95_ms": 10.967,
+            "start_offset_ns": 2917,
+            "end_offset_ns": 429463375
+          },
+          {
+            "profile": "dispatch",
+            "requests": 256,
+            "p95_ms": 16.918,
+            "start_offset_ns": 429469417,
+            "end_offset_ns": 977769292
+          },
+          {
+            "profile": "router",
+            "requests": 256,
+            "p95_ms": 17.595,
+            "start_offset_ns": 977772292,
+            "end_offset_ns": 1608080084
+          },
+          {
+            "profile": "dispatch",
+            "requests": 256,
+            "p95_ms": 24.98,
+            "start_offset_ns": 1608083875,
+            "end_offset_ns": 2249927750
+          },
+          {
+            "profile": "router",
+            "requests": 256,
+            "p95_ms": 26.059,
+            "start_offset_ns": 2249930042,
+            "end_offset_ns": 3135532959
+          },
+          {
+            "profile": "dispatch",
+            "requests": 256,
+            "p95_ms": 29.679,
+            "start_offset_ns": 3135537959,
+            "end_offset_ns": 4207302792
+          },
+          {
+            "profile": "router",
+            "requests": 256,
+            "p95_ms": 28.277,
+            "start_offset_ns": 4207311084,
+            "end_offset_ns": 5248344334
+          },
+          {
+            "profile": "dispatch",
+            "requests": 256,
+            "p95_ms": 27.815,
+            "start_offset_ns": 5248347667,
+            "end_offset_ns": 6308787084
+          }
+        ],
+        "counters": {
+          "router": {
+            "full_handshakes": 1040,
+            "upstream_connections": 1040,
+            "upstream_requests": 1040,
+            "downstream_connections": 1040,
+            "downstream_requests": 1040,
+            "success_events": {
+              "request": 0,
+              "response": 0
+            },
+            "workers_total_us": 3024858,
+            "workers_runqueue_us": 573344,
+            "worker_timeslices": 3897
+          },
+          "dispatch": {
+            "full_handshakes": 1040,
+            "upstream_connections": 1040,
+            "upstream_requests": 1040,
+            "downstream_connections": 1040,
+            "downstream_requests": 1040,
+            "success_events": {
+              "request": 0,
+              "response": 0
+            },
+            "workers_total_us": 3337507,
+            "workers_runqueue_us": 531542,
+            "worker_timeslices": 3749,
+            "ready": {
+              "front": 4,
+              "back": 4
+            }
+          }
+        },
+        "comparison": "callbacks"
+      },
+      {
+        "schedule": "alternating",
+        "first": "dispatch",
+        "setup_first": "dispatch",
+        "windows": [
+          {
+            "profile": "dispatch",
+            "requests": 256,
+            "p95_ms": 36.727,
+            "start_offset_ns": 33750,
+            "end_offset_ns": 1318386708
+          },
+          {
+            "profile": "retained",
+            "requests": 256,
+            "p95_ms": 32.752,
+            "start_offset_ns": 1318404292,
+            "end_offset_ns": 2450469042
+          },
+          {
+            "profile": "dispatch",
+            "requests": 256,
+            "p95_ms": 29.552,
+            "start_offset_ns": 2450471833,
+            "end_offset_ns": 3422291875
+          },
+          {
+            "profile": "retained",
+            "requests": 256,
+            "p95_ms": 34.915,
+            "start_offset_ns": 3422297083,
+            "end_offset_ns": 4523305250
+          },
+          {
+            "profile": "dispatch",
+            "requests": 256,
+            "p95_ms": 31.797,
+            "start_offset_ns": 4523308375,
+            "end_offset_ns": 5609850917
+          },
+          {
+            "profile": "retained",
+            "requests": 256,
+            "p95_ms": 37.033,
+            "start_offset_ns": 5609855542,
+            "end_offset_ns": 6771025917
+          },
+          {
+            "profile": "dispatch",
+            "requests": 256,
+            "p95_ms": 31.82,
+            "start_offset_ns": 6771028875,
+            "end_offset_ns": 7887828625
+          },
+          {
+            "profile": "retained",
+            "requests": 256,
+            "p95_ms": 36.921,
+            "start_offset_ns": 7887831667,
+            "end_offset_ns": 8990974083
+          }
+        ],
+        "counters": {
+          "dispatch": {
+            "full_handshakes": 1040,
+            "upstream_connections": 1040,
+            "upstream_requests": 1040,
+            "downstream_connections": 1040,
+            "downstream_requests": 1040,
+            "success_events": {
+              "request": 0,
+              "response": 0
+            },
+            "workers_total_us": 4456356,
+            "workers_runqueue_us": 842758,
+            "worker_timeslices": 4144,
+            "ready": {
+              "front": 4,
+              "back": 4
+            }
+          },
+          "retained": {
+            "full_handshakes": 1040,
+            "upstream_connections": 1040,
+            "upstream_requests": 1040,
+            "downstream_connections": 1040,
+            "downstream_requests": 1040,
+            "success_events": {
+              "request": 1040,
+              "response": 1040
+            },
+            "workers_total_us": 4644439,
+            "workers_runqueue_us": 1472080,
+            "worker_timeslices": 4849
+          }
+        },
+        "comparison": "enforcement"
+      }
+    ],
+    [
+      {
+        "schedule": "alternating",
+        "first": "dispatch",
+        "setup_first": "dispatch",
+        "windows": [
+          {
+            "profile": "dispatch",
+            "requests": 256,
+            "p95_ms": 11.792,
+            "start_offset_ns": 10125,
+            "end_offset_ns": 401609916
+          },
+          {
+            "profile": "retained",
+            "requests": 256,
+            "p95_ms": 12.239,
+            "start_offset_ns": 401613916,
+            "end_offset_ns": 820374250
+          },
+          {
+            "profile": "dispatch",
+            "requests": 256,
+            "p95_ms": 11.281,
+            "start_offset_ns": 820375375,
+            "end_offset_ns": 1221341500
+          },
+          {
+            "profile": "retained",
+            "requests": 256,
+            "p95_ms": 19.771,
+            "start_offset_ns": 1221343041,
+            "end_offset_ns": 1734319916
+          },
+          {
+            "profile": "dispatch",
+            "requests": 256,
+            "p95_ms": 15.971,
+            "start_offset_ns": 1734321375,
+            "end_offset_ns": 2230158875
+          },
+          {
+            "profile": "retained",
+            "requests": 256,
+            "p95_ms": 29.683,
+            "start_offset_ns": 2230162000,
+            "end_offset_ns": 2958913416
+          },
+          {
+            "profile": "dispatch",
+            "requests": 256,
+            "p95_ms": 31.431,
+            "start_offset_ns": 2958916416,
+            "end_offset_ns": 3930079583
+          },
+          {
+            "profile": "retained",
+            "requests": 256,
+            "p95_ms": 37.274,
+            "start_offset_ns": 3930082875,
+            "end_offset_ns": 5241969458
+          }
+        ],
+        "counters": {
+          "dispatch": {
+            "full_handshakes": 1040,
+            "upstream_connections": 1040,
+            "upstream_requests": 1040,
+            "downstream_connections": 1040,
+            "downstream_requests": 1040,
+            "success_events": {
+              "request": 0,
+              "response": 0
+            },
+            "workers_total_us": 2325002,
+            "workers_runqueue_us": 484108,
+            "worker_timeslices": 3867,
+            "ready": {
+              "front": 4,
+              "back": 4
+            }
+          },
+          "retained": {
+            "full_handshakes": 1040,
+            "upstream_connections": 1040,
+            "upstream_requests": 1040,
+            "downstream_connections": 1040,
+            "downstream_requests": 1040,
+            "success_events": {
+              "request": 1040,
+              "response": 1040
+            },
+            "workers_total_us": 3040592,
+            "workers_runqueue_us": 782811,
+            "worker_timeslices": 4531
+          }
+        },
+        "comparison": "enforcement"
+      },
+      {
+        "schedule": "alternating",
+        "first": "router",
+        "setup_first": "router",
+        "windows": [
+          {
+            "profile": "router",
+            "requests": 256,
+            "p95_ms": 33.74,
+            "start_offset_ns": 16084,
+            "end_offset_ns": 1265104625
+          },
+          {
+            "profile": "dispatch",
+            "requests": 256,
+            "p95_ms": 32.475,
+            "start_offset_ns": 1265118417,
+            "end_offset_ns": 2373301750
+          },
+          {
+            "profile": "router",
+            "requests": 256,
+            "p95_ms": 25.518,
+            "start_offset_ns": 2373304834,
+            "end_offset_ns": 3457469250
+          },
+          {
+            "profile": "dispatch",
+            "requests": 256,
+            "p95_ms": 31.739,
+            "start_offset_ns": 3457472875,
+            "end_offset_ns": 4524008375
+          },
+          {
+            "profile": "router",
+            "requests": 256,
+            "p95_ms": 29.071,
+            "start_offset_ns": 4524012000,
+            "end_offset_ns": 5509200459
+          },
+          {
+            "profile": "dispatch",
+            "requests": 256,
+            "p95_ms": 27.132,
+            "start_offset_ns": 5509204417,
+            "end_offset_ns": 6482587584
+          },
+          {
+            "profile": "router",
+            "requests": 256,
+            "p95_ms": 27.797,
+            "start_offset_ns": 6482591042,
+            "end_offset_ns": 7453292125
+          },
+          {
+            "profile": "dispatch",
+            "requests": 256,
+            "p95_ms": 30.516,
+            "start_offset_ns": 7453294709,
+            "end_offset_ns": 8496374042
+          }
+        ],
+        "counters": {
+          "router": {
+            "full_handshakes": 1040,
+            "upstream_connections": 1040,
+            "upstream_requests": 1040,
+            "downstream_connections": 1040,
+            "downstream_requests": 1040,
+            "success_events": {
+              "request": 0,
+              "response": 0
+            },
+            "workers_total_us": 4210567,
+            "workers_runqueue_us": 644249,
+            "worker_timeslices": 3836
+          },
+          "dispatch": {
+            "full_handshakes": 1040,
+            "upstream_connections": 1040,
+            "upstream_requests": 1040,
+            "downstream_connections": 1040,
+            "downstream_requests": 1040,
+            "success_events": {
+              "request": 0,
+              "response": 0
+            },
+            "workers_total_us": 4237356,
+            "workers_runqueue_us": 968107,
+            "worker_timeslices": 4141,
+            "ready": {
+              "front": 4,
+              "back": 4
+            }
+          }
+        },
+        "comparison": "callbacks"
+      }
+    ],
+    [
+      {
+        "schedule": "alternating",
+        "first": "dispatch",
+        "setup_first": "router",
+        "windows": [
+          {
+            "profile": "dispatch",
+            "requests": 256,
+            "p95_ms": 9.97,
+            "start_offset_ns": 7083,
+            "end_offset_ns": 397927750
+          },
+          {
+            "profile": "router",
+            "requests": 256,
+            "p95_ms": 8.87,
+            "start_offset_ns": 397932708,
+            "end_offset_ns": 774619583
+          },
+          {
+            "profile": "dispatch",
+            "requests": 256,
+            "p95_ms": 12.603,
+            "start_offset_ns": 774621083,
+            "end_offset_ns": 1203126792
+          },
+          {
+            "profile": "router",
+            "requests": 256,
+            "p95_ms": 11.355,
+            "start_offset_ns": 1203127750,
+            "end_offset_ns": 1655697000
+          },
+          {
+            "profile": "dispatch",
+            "requests": 256,
+            "p95_ms": 18.93,
+            "start_offset_ns": 1655698750,
+            "end_offset_ns": 2212517417
+          },
+          {
+            "profile": "router",
+            "requests": 256,
+            "p95_ms": 18.878,
+            "start_offset_ns": 2212519083,
+            "end_offset_ns": 2855380167
+          },
+          {
+            "profile": "dispatch",
+            "requests": 256,
+            "p95_ms": 29.246,
+            "start_offset_ns": 2855382417,
+            "end_offset_ns": 3838083458
+          },
+          {
+            "profile": "router",
+            "requests": 256,
+            "p95_ms": 25.608,
+            "start_offset_ns": 3838086667,
+            "end_offset_ns": 4924944167
+          }
+        ],
+        "counters": {
+          "router": {
+            "full_handshakes": 1040,
+            "upstream_connections": 1040,
+            "upstream_requests": 1040,
+            "downstream_connections": 1040,
+            "downstream_requests": 1040,
+            "success_events": {
+              "request": 0,
+              "response": 0
+            },
+            "workers_total_us": 2572130,
+            "workers_runqueue_us": 316291,
+            "worker_timeslices": 3638
+          },
+          "dispatch": {
+            "full_handshakes": 1040,
+            "upstream_connections": 1040,
+            "upstream_requests": 1040,
+            "downstream_connections": 1040,
+            "downstream_requests": 1040,
+            "success_events": {
+              "request": 0,
+              "response": 0
+            },
+            "workers_total_us": 2373365,
+            "workers_runqueue_us": 397264,
+            "worker_timeslices": 3627,
+            "ready": {
+              "front": 4,
+              "back": 4
+            }
+          }
+        },
+        "comparison": "callbacks"
+      },
+      {
+        "schedule": "alternating",
+        "first": "retained",
+        "setup_first": "dispatch",
+        "windows": [
+          {
+            "profile": "retained",
+            "requests": 256,
+            "p95_ms": 38.903,
+            "start_offset_ns": 67792,
+            "end_offset_ns": 1351448917
+          },
+          {
+            "profile": "dispatch",
+            "requests": 256,
+            "p95_ms": 27.057,
+            "start_offset_ns": 1351456542,
+            "end_offset_ns": 2355773833
+          },
+          {
+            "profile": "retained",
+            "requests": 256,
+            "p95_ms": 36.441,
+            "start_offset_ns": 2355781167,
+            "end_offset_ns": 3486645542
+          },
+          {
+            "profile": "dispatch",
+            "requests": 256,
+            "p95_ms": 28.737,
+            "start_offset_ns": 3486649708,
+            "end_offset_ns": 4490716667
+          },
+          {
+            "profile": "retained",
+            "requests": 256,
+            "p95_ms": 35.052,
+            "start_offset_ns": 4490720083,
+            "end_offset_ns": 5548390750
+          },
+          {
+            "profile": "dispatch",
+            "requests": 256,
+            "p95_ms": 26.229,
+            "start_offset_ns": 5548393958,
+            "end_offset_ns": 6540048000
+          },
+          {
+            "profile": "retained",
+            "requests": 256,
+            "p95_ms": 35.126,
+            "start_offset_ns": 6540050708,
+            "end_offset_ns": 7671246208
+          },
+          {
+            "profile": "dispatch",
+            "requests": 256,
+            "p95_ms": 29.661,
+            "start_offset_ns": 7671249625,
+            "end_offset_ns": 8707850542
+          }
+        ],
+        "counters": {
+          "dispatch": {
+            "full_handshakes": 1040,
+            "upstream_connections": 1040,
+            "upstream_requests": 1040,
+            "downstream_connections": 1040,
+            "downstream_requests": 1040,
+            "success_events": {
+              "request": 0,
+              "response": 0
+            },
+            "workers_total_us": 4127734,
+            "workers_runqueue_us": 818029,
+            "worker_timeslices": 3558,
+            "ready": {
+              "front": 4,
+              "back": 4
+            }
+          },
+          "retained": {
+            "full_handshakes": 1040,
+            "upstream_connections": 1040,
+            "upstream_requests": 1040,
+            "downstream_connections": 1040,
+            "downstream_requests": 1040,
+            "success_events": {
+              "request": 1040,
+              "response": 1040
+            },
+            "workers_total_us": 4801103,
+            "workers_runqueue_us": 1499437,
+            "worker_timeslices": 4755
+          }
+        },
+        "comparison": "enforcement"
+      }
+    ],
+    [
+      {
+        "schedule": "alternating",
+        "first": "retained",
+        "setup_first": "dispatch",
+        "windows": [
+          {
+            "profile": "retained",
+            "requests": 256,
+            "p95_ms": 12.259,
+            "start_offset_ns": 13917,
+            "end_offset_ns": 426908000
+          },
+          {
+            "profile": "dispatch",
+            "requests": 256,
+            "p95_ms": 8.134,
+            "start_offset_ns": 426912125,
+            "end_offset_ns": 810675750
+          },
+          {
+            "profile": "retained",
+            "requests": 256,
+            "p95_ms": 16.42,
+            "start_offset_ns": 810676958,
+            "end_offset_ns": 1329836750
+          },
+          {
+            "profile": "dispatch",
+            "requests": 256,
+            "p95_ms": 15.259,
+            "start_offset_ns": 1329838208,
+            "end_offset_ns": 1821997250
+          },
+          {
+            "profile": "retained",
+            "requests": 256,
+            "p95_ms": 27.236,
+            "start_offset_ns": 1821999833,
+            "end_offset_ns": 2521463958
+          },
+          {
+            "profile": "dispatch",
+            "requests": 256,
+            "p95_ms": 28.786,
+            "start_offset_ns": 2521466292,
+            "end_offset_ns": 3434042833
+          },
+          {
+            "profile": "retained",
+            "requests": 256,
+            "p95_ms": 36.096,
+            "start_offset_ns": 3434046500,
+            "end_offset_ns": 4794809875
+          },
+          {
+            "profile": "dispatch",
+            "requests": 256,
+            "p95_ms": 28.16,
+            "start_offset_ns": 4794813042,
+            "end_offset_ns": 5860571625
+          }
+        ],
+        "counters": {
+          "dispatch": {
+            "full_handshakes": 1040,
+            "upstream_connections": 1040,
+            "upstream_requests": 1040,
+            "downstream_connections": 1040,
+            "downstream_requests": 1040,
+            "success_events": {
+              "request": 0,
+              "response": 0
+            },
+            "workers_total_us": 2933421,
+            "workers_runqueue_us": 563986,
+            "worker_timeslices": 3381,
+            "ready": {
+              "front": 4,
+              "back": 4
+            }
+          },
+          "retained": {
+            "full_handshakes": 1040,
+            "upstream_connections": 1040,
+            "upstream_requests": 1040,
+            "downstream_connections": 1040,
+            "downstream_requests": 1040,
+            "success_events": {
+              "request": 1040,
+              "response": 1040
+            },
+            "workers_total_us": 3085689,
+            "workers_runqueue_us": 702711,
+            "worker_timeslices": 4264
+          }
+        },
+        "comparison": "enforcement"
+      },
+      {
+        "schedule": "alternating",
+        "first": "dispatch",
+        "setup_first": "router",
+        "windows": [
+          {
+            "profile": "dispatch",
+            "requests": 256,
+            "p95_ms": 58.681,
+            "start_offset_ns": 12667,
+            "end_offset_ns": 1910510542
+          },
+          {
+            "profile": "router",
+            "requests": 256,
+            "p95_ms": 32.621,
+            "start_offset_ns": 1910523583,
+            "end_offset_ns": 3110248083
+          },
+          {
+            "profile": "dispatch",
+            "requests": 256,
+            "p95_ms": 54.376,
+            "start_offset_ns": 3110251333,
+            "end_offset_ns": 4807416750
+          },
+          {
+            "profile": "router",
+            "requests": 256,
+            "p95_ms": 30.669,
+            "start_offset_ns": 4807420542,
+            "end_offset_ns": 5825124875
+          },
+          {
+            "profile": "dispatch",
+            "requests": 256,
+            "p95_ms": 30.112,
+            "start_offset_ns": 5825128750,
+            "end_offset_ns": 6779627583
+          },
+          {
+            "profile": "router",
+            "requests": 256,
+            "p95_ms": 27.209,
+            "start_offset_ns": 6779630625,
+            "end_offset_ns": 7708144333
+          },
+          {
+            "profile": "dispatch",
+            "requests": 256,
+            "p95_ms": 26.904,
+            "start_offset_ns": 7708146833,
+            "end_offset_ns": 8633279042
+          },
+          {
+            "profile": "router",
+            "requests": 256,
+            "p95_ms": 32.472,
+            "start_offset_ns": 8633283042,
+            "end_offset_ns": 9714439958
+          }
+        ],
+        "counters": {
+          "router": {
+            "full_handshakes": 1040,
+            "upstream_connections": 1040,
+            "upstream_requests": 1040,
+            "downstream_connections": 1040,
+            "downstream_requests": 1040,
+            "success_events": {
+              "request": 0,
+              "response": 0
+            },
+            "workers_total_us": 4261386,
+            "workers_runqueue_us": 920459,
+            "worker_timeslices": 4072
+          },
+          "dispatch": {
+            "full_handshakes": 1040,
+            "upstream_connections": 1040,
+            "upstream_requests": 1040,
+            "downstream_connections": 1040,
+            "downstream_requests": 1040,
+            "success_events": {
+              "request": 0,
+              "response": 0
+            },
+            "workers_total_us": 4750796,
+            "workers_runqueue_us": 761202,
+            "worker_timeslices": 4147,
+            "ready": {
+              "front": 4,
+              "back": 4
+            }
+          }
+        },
+        "comparison": "callbacks"
+      }
+    ],
+    [
+      {
+        "schedule": "alternating",
+        "first": "router",
+        "setup_first": "dispatch",
+        "windows": [
+          {
+            "profile": "router",
+            "requests": 256,
+            "p95_ms": 9.804,
+            "start_offset_ns": 14000,
+            "end_offset_ns": 370683166
+          },
+          {
+            "profile": "dispatch",
+            "requests": 256,
+            "p95_ms": 9.562,
+            "start_offset_ns": 370687625,
+            "end_offset_ns": 752369208
+          },
+          {
+            "profile": "router",
+            "requests": 256,
+            "p95_ms": 12.413,
+            "start_offset_ns": 752370583,
+            "end_offset_ns": 1152529125
+          },
+          {
+            "profile": "dispatch",
+            "requests": 256,
+            "p95_ms": 14.242,
+            "start_offset_ns": 1152530666,
+            "end_offset_ns": 1586719208
+          },
+          {
+            "profile": "router",
+            "requests": 256,
+            "p95_ms": 13.724,
+            "start_offset_ns": 1586720666,
+            "end_offset_ns": 2014264375
+          },
+          {
+            "profile": "dispatch",
+            "requests": 256,
+            "p95_ms": 17.812,
+            "start_offset_ns": 2014266250,
+            "end_offset_ns": 2507473916
+          },
+          {
+            "profile": "router",
+            "requests": 256,
+            "p95_ms": 19.767,
+            "start_offset_ns": 2507476291,
+            "end_offset_ns": 3059513375
+          },
+          {
+            "profile": "dispatch",
+            "requests": 256,
+            "p95_ms": 26.858,
+            "start_offset_ns": 3059515583,
+            "end_offset_ns": 3899115333
+          }
+        ],
+        "counters": {
+          "dispatch": {
+            "full_handshakes": 1040,
+            "upstream_connections": 1040,
+            "upstream_requests": 1040,
+            "downstream_connections": 1040,
+            "downstream_requests": 1040,
+            "success_events": {
+              "request": 0,
+              "response": 0
+            },
+            "workers_total_us": 2199690,
+            "workers_runqueue_us": 487134,
+            "worker_timeslices": 3563,
+            "ready": {
+              "front": 4,
+              "back": 4
+            }
+          },
+          "router": {
+            "full_handshakes": 1040,
+            "upstream_connections": 1040,
+            "upstream_requests": 1040,
+            "downstream_connections": 1040,
+            "downstream_requests": 1040,
+            "success_events": {
+              "request": 0,
+              "response": 0
+            },
+            "workers_total_us": 1778327,
+            "workers_runqueue_us": 259259,
+            "worker_timeslices": 3747
+          }
+        },
+        "comparison": "callbacks"
+      },
+      {
+        "schedule": "alternating",
+        "first": "dispatch",
+        "setup_first": "retained",
+        "windows": [
+          {
+            "profile": "dispatch",
+            "requests": 256,
+            "p95_ms": 27.088,
+            "start_offset_ns": 22416,
+            "end_offset_ns": 1197087625
+          },
+          {
+            "profile": "retained",
+            "requests": 256,
+            "p95_ms": 34.721,
+            "start_offset_ns": 1197099625,
+            "end_offset_ns": 2301300166
+          },
+          {
+            "profile": "dispatch",
+            "requests": 256,
+            "p95_ms": 29.07,
+            "start_offset_ns": 2301303291,
+            "end_offset_ns": 3343266000
+          },
+          {
+            "profile": "retained",
+            "requests": 256,
+            "p95_ms": 39.044,
+            "start_offset_ns": 3343268833,
+            "end_offset_ns": 4420673125
+          },
+          {
+            "profile": "dispatch",
+            "requests": 256,
+            "p95_ms": 28.49,
+            "start_offset_ns": 4420676708,
+            "end_offset_ns": 5455071875
+          },
+          {
+            "profile": "retained",
+            "requests": 256,
+            "p95_ms": 33.259,
+            "start_offset_ns": 5455075250,
+            "end_offset_ns": 6484143416
+          },
+          {
+            "profile": "dispatch",
+            "requests": 256,
+            "p95_ms": 31.473,
+            "start_offset_ns": 6484145791,
+            "end_offset_ns": 7439677333
+          },
+          {
+            "profile": "retained",
+            "requests": 256,
+            "p95_ms": 38.576,
+            "start_offset_ns": 7439680583,
+            "end_offset_ns": 8583112041
+          }
+        ],
+        "counters": {
+          "retained": {
+            "full_handshakes": 1040,
+            "upstream_connections": 1040,
+            "upstream_requests": 1040,
+            "downstream_connections": 1040,
+            "downstream_requests": 1040,
+            "success_events": {
+              "request": 1040,
+              "response": 1040
+            },
+            "workers_total_us": 4571482,
+            "workers_runqueue_us": 1458924,
+            "worker_timeslices": 4924
+          },
+          "dispatch": {
+            "full_handshakes": 1040,
+            "upstream_connections": 1040,
+            "upstream_requests": 1040,
+            "downstream_connections": 1040,
+            "downstream_requests": 1040,
+            "success_events": {
+              "request": 0,
+              "response": 0
+            },
+            "workers_total_us": 4278427,
+            "workers_runqueue_us": 827259,
+            "worker_timeslices": 3985,
+            "ready": {
+              "front": 4,
+              "back": 4
+            }
+          }
+        },
+        "comparison": "enforcement"
+      }
+    ],
+    [
+      {
+        "schedule": "alternating",
+        "first": "dispatch",
+        "setup_first": "retained",
+        "windows": [
+          {
+            "profile": "dispatch",
+            "requests": 256,
+            "p95_ms": 8.033,
+            "start_offset_ns": 17709,
+            "end_offset_ns": 371203625
+          },
+          {
+            "profile": "retained",
+            "requests": 256,
+            "p95_ms": 13.649,
+            "start_offset_ns": 371207584,
+            "end_offset_ns": 816969250
+          },
+          {
+            "profile": "dispatch",
+            "requests": 256,
+            "p95_ms": 11.441,
+            "start_offset_ns": 816970625,
+            "end_offset_ns": 1244019209
+          },
+          {
+            "profile": "retained",
+            "requests": 256,
+            "p95_ms": 21.76,
+            "start_offset_ns": 1244020709,
+            "end_offset_ns": 1759642334
+          },
+          {
+            "profile": "dispatch",
+            "requests": 256,
+            "p95_ms": 15.352,
+            "start_offset_ns": 1759643625,
+            "end_offset_ns": 2247065375
+          },
+          {
+            "profile": "retained",
+            "requests": 256,
+            "p95_ms": 27.398,
+            "start_offset_ns": 2247067167,
+            "end_offset_ns": 2904647459
+          },
+          {
+            "profile": "dispatch",
+            "requests": 256,
+            "p95_ms": 29.664,
+            "start_offset_ns": 2904650334,
+            "end_offset_ns": 3817986209
+          },
+          {
+            "profile": "retained",
+            "requests": 256,
+            "p95_ms": 38.673,
+            "start_offset_ns": 3817990292,
+            "end_offset_ns": 5192588459
+          }
+        ],
+        "counters": {
+          "retained": {
+            "full_handshakes": 1040,
+            "upstream_connections": 1040,
+            "upstream_requests": 1040,
+            "downstream_connections": 1040,
+            "downstream_requests": 1040,
+            "success_events": {
+              "request": 1040,
+              "response": 1040
+            },
+            "workers_total_us": 3034026,
+            "workers_runqueue_us": 780098,
+            "worker_timeslices": 4309
+          },
+          "dispatch": {
+            "full_handshakes": 1040,
+            "upstream_connections": 1040,
+            "upstream_requests": 1040,
+            "downstream_connections": 1040,
+            "downstream_requests": 1040,
+            "success_events": {
+              "request": 0,
+              "response": 0
+            },
+            "workers_total_us": 2260993,
+            "workers_runqueue_us": 419978,
+            "worker_timeslices": 3533,
+            "ready": {
+              "front": 4,
+              "back": 4
+            }
+          }
+        },
+        "comparison": "enforcement"
+      },
+      {
+        "schedule": "alternating",
+        "first": "router",
+        "setup_first": "dispatch",
+        "windows": [
+          {
+            "profile": "router",
+            "requests": 256,
+            "p95_ms": 28.321,
+            "start_offset_ns": 20167,
+            "end_offset_ns": 1148295125
+          },
+          {
+            "profile": "dispatch",
+            "requests": 256,
+            "p95_ms": 35.173,
+            "start_offset_ns": 1148306959,
+            "end_offset_ns": 2363718459
+          },
+          {
+            "profile": "router",
+            "requests": 256,
+            "p95_ms": 29.022,
+            "start_offset_ns": 2363722750,
+            "end_offset_ns": 3433124417
+          },
+          {
+            "profile": "dispatch",
+            "requests": 256,
+            "p95_ms": 33.67,
+            "start_offset_ns": 3433127917,
+            "end_offset_ns": 4675689459
+          },
+          {
+            "profile": "router",
+            "requests": 256,
+            "p95_ms": 28.06,
+            "start_offset_ns": 4675693834,
+            "end_offset_ns": 5622057792
+          },
+          {
+            "profile": "dispatch",
+            "requests": 256,
+            "p95_ms": 27.391,
+            "start_offset_ns": 5622061292,
+            "end_offset_ns": 6524606084
+          },
+          {
+            "profile": "router",
+            "requests": 256,
+            "p95_ms": 28.002,
+            "start_offset_ns": 6524609042,
+            "end_offset_ns": 7518202459
+          },
+          {
+            "profile": "dispatch",
+            "requests": 256,
+            "p95_ms": 26.34,
+            "start_offset_ns": 7518205959,
+            "end_offset_ns": 8432784584
+          }
+        ],
+        "counters": {
+          "dispatch": {
+            "full_handshakes": 1040,
+            "upstream_connections": 1040,
+            "upstream_requests": 1040,
+            "downstream_connections": 1040,
+            "downstream_requests": 1040,
+            "success_events": {
+              "request": 0,
+              "response": 0
+            },
+            "workers_total_us": 4177775,
+            "workers_runqueue_us": 695412,
+            "worker_timeslices": 4027,
+            "ready": {
+              "front": 4,
+              "back": 4
+            }
+          },
+          "router": {
+            "full_handshakes": 1040,
+            "upstream_connections": 1040,
+            "upstream_requests": 1040,
+            "downstream_connections": 1040,
+            "downstream_requests": 1040,
+            "success_events": {
+              "request": 0,
+              "response": 0
+            },
+            "workers_total_us": 4188050,
+            "workers_runqueue_us": 729457,
+            "worker_timeslices": 4351
+          }
+        },
+        "comparison": "callbacks"
+      }
+    ],
+    [
+      {
+        "schedule": "alternating",
+        "first": "dispatch",
+        "setup_first": "dispatch",
+        "windows": [
+          {
+            "profile": "dispatch",
+            "requests": 256,
+            "p95_ms": 13.392,
+            "start_offset_ns": 12209,
+            "end_offset_ns": 405267792
+          },
+          {
+            "profile": "router",
+            "requests": 256,
+            "p95_ms": 10.311,
+            "start_offset_ns": 405272084,
+            "end_offset_ns": 761885875
+          },
+          {
+            "profile": "dispatch",
+            "requests": 256,
+            "p95_ms": 9.687,
+            "start_offset_ns": 761887000,
+            "end_offset_ns": 1154319875
+          },
+          {
+            "profile": "router",
+            "requests": 256,
+            "p95_ms": 11.107,
+            "start_offset_ns": 1154323334,
+            "end_offset_ns": 1584702292
+          },
+          {
+            "profile": "dispatch",
+            "requests": 256,
+            "p95_ms": 21.653,
+            "start_offset_ns": 1584704125,
+            "end_offset_ns": 2215246084
+          },
+          {
+            "profile": "router",
+            "requests": 256,
+            "p95_ms": 18.576,
+            "start_offset_ns": 2215247792,
+            "end_offset_ns": 2788347500
+          },
+          {
+            "profile": "dispatch",
+            "requests": 256,
+            "p95_ms": 24.586,
+            "start_offset_ns": 2788349584,
+            "end_offset_ns": 3503679042
+          },
+          {
+            "profile": "router",
+            "requests": 256,
+            "p95_ms": 30.73,
+            "start_offset_ns": 3503682834,
+            "end_offset_ns": 4620726834
+          }
+        ],
+        "counters": {
+          "dispatch": {
+            "full_handshakes": 1040,
+            "upstream_connections": 1040,
+            "upstream_requests": 1040,
+            "downstream_connections": 1040,
+            "downstream_requests": 1040,
+            "success_events": {
+              "request": 0,
+              "response": 0
+            },
+            "workers_total_us": 2099645,
+            "workers_runqueue_us": 374734,
+            "worker_timeslices": 4130,
+            "ready": {
+              "front": 4,
+              "back": 4
+            }
+          },
+          "router": {
+            "full_handshakes": 1040,
+            "upstream_connections": 1040,
+            "upstream_requests": 1040,
+            "downstream_connections": 1040,
+            "downstream_requests": 1040,
+            "success_events": {
+              "request": 0,
+              "response": 0
+            },
+            "workers_total_us": 2459588,
+            "workers_runqueue_us": 400604,
+            "worker_timeslices": 3646
+          }
+        },
+        "comparison": "callbacks"
+      },
+      {
+        "schedule": "alternating",
+        "first": "retained",
+        "setup_first": "retained",
+        "windows": [
+          {
+            "profile": "retained",
+            "requests": 256,
+            "p95_ms": 37.661,
+            "start_offset_ns": 22333,
+            "end_offset_ns": 1231993292
+          },
+          {
+            "profile": "dispatch",
+            "requests": 256,
+            "p95_ms": 31.677,
+            "start_offset_ns": 1232002750,
+            "end_offset_ns": 2342579583
+          },
+          {
+            "profile": "retained",
+            "requests": 256,
+            "p95_ms": 36.107,
+            "start_offset_ns": 2342583083,
+            "end_offset_ns": 3472875917
+          },
+          {
+            "profile": "dispatch",
+            "requests": 256,
+            "p95_ms": 32.311,
+            "start_offset_ns": 3472880000,
+            "end_offset_ns": 4781764708
+          },
+          {
+            "profile": "retained",
+            "requests": 256,
+            "p95_ms": 33.389,
+            "start_offset_ns": 4781768083,
+            "end_offset_ns": 5862856875
+          },
+          {
+            "profile": "dispatch",
+            "requests": 256,
+            "p95_ms": 27.847,
+            "start_offset_ns": 5862859708,
+            "end_offset_ns": 6770160083
+          },
+          {
+            "profile": "retained",
+            "requests": 256,
+            "p95_ms": 35.495,
+            "start_offset_ns": 6770162500,
+            "end_offset_ns": 7898085792
+          },
+          {
+            "profile": "dispatch",
+            "requests": 256,
+            "p95_ms": 27.476,
+            "start_offset_ns": 7898088875,
+            "end_offset_ns": 8791916583
+          }
+        ],
+        "counters": {
+          "retained": {
+            "full_handshakes": 1040,
+            "upstream_connections": 1040,
+            "upstream_requests": 1040,
+            "downstream_connections": 1040,
+            "downstream_requests": 1040,
+            "success_events": {
+              "request": 1040,
+              "response": 1040
+            },
+            "workers_total_us": 4721715,
+            "workers_runqueue_us": 1456819,
+            "worker_timeslices": 4833
+          },
+          "dispatch": {
+            "full_handshakes": 1040,
+            "upstream_connections": 1040,
+            "upstream_requests": 1040,
+            "downstream_connections": 1040,
+            "downstream_requests": 1040,
+            "success_events": {
+              "request": 0,
+              "response": 0
+            },
+            "workers_total_us": 4163915,
+            "workers_runqueue_us": 813102,
+            "worker_timeslices": 4093,
+            "ready": {
+              "front": 4,
+              "back": 4
+            }
+          }
+        },
+        "comparison": "enforcement"
+      }
+    ],
+    [
+      {
+        "schedule": "alternating",
+        "first": "retained",
+        "setup_first": "retained",
+        "windows": [
+          {
+            "profile": "retained",
+            "requests": 256,
+            "p95_ms": 17.549,
+            "start_offset_ns": 14959,
+            "end_offset_ns": 468372584
+          },
+          {
+            "profile": "dispatch",
+            "requests": 256,
+            "p95_ms": 12.709,
+            "start_offset_ns": 468377375,
+            "end_offset_ns": 957650084
+          },
+          {
+            "profile": "retained",
+            "requests": 256,
+            "p95_ms": 25.801,
+            "start_offset_ns": 957651667,
+            "end_offset_ns": 1541423125
+          },
+          {
+            "profile": "dispatch",
+            "requests": 256,
+            "p95_ms": 19.099,
+            "start_offset_ns": 1541425000,
+            "end_offset_ns": 2058609209
+          },
+          {
+            "profile": "retained",
+            "requests": 256,
+            "p95_ms": 26.962,
+            "start_offset_ns": 2058610750,
+            "end_offset_ns": 2771844334
+          },
+          {
+            "profile": "dispatch",
+            "requests": 256,
+            "p95_ms": 26.72,
+            "start_offset_ns": 2771847709,
+            "end_offset_ns": 3741709334
+          },
+          {
+            "profile": "retained",
+            "requests": 256,
+            "p95_ms": 39.708,
+            "start_offset_ns": 3741711959,
+            "end_offset_ns": 5059504459
+          },
+          {
+            "profile": "dispatch",
+            "requests": 256,
+            "p95_ms": 30.979,
+            "start_offset_ns": 5059509250,
+            "end_offset_ns": 6123829417
+          }
+        ],
+        "counters": {
+          "retained": {
+            "full_handshakes": 1040,
+            "upstream_connections": 1040,
+            "upstream_requests": 1040,
+            "downstream_connections": 1040,
+            "downstream_requests": 1040,
+            "success_events": {
+              "request": 1040,
+              "response": 1040
+            },
+            "workers_total_us": 3166741,
+            "workers_runqueue_us": 756926,
+            "worker_timeslices": 4732
+          },
+          "dispatch": {
+            "full_handshakes": 1040,
+            "upstream_connections": 1040,
+            "upstream_requests": 1040,
+            "downstream_connections": 1040,
+            "downstream_requests": 1040,
+            "success_events": {
+              "request": 0,
+              "response": 0
+            },
+            "workers_total_us": 3081931,
+            "workers_runqueue_us": 581212,
+            "worker_timeslices": 3826,
+            "ready": {
+              "front": 4,
+              "back": 4
+            }
+          }
+        },
+        "comparison": "enforcement"
+      },
+      {
+        "schedule": "alternating",
+        "first": "dispatch",
+        "setup_first": "dispatch",
+        "windows": [
+          {
+            "profile": "dispatch",
+            "requests": 256,
+            "p95_ms": 31.382,
+            "start_offset_ns": 19500,
+            "end_offset_ns": 1217685625
+          },
+          {
+            "profile": "router",
+            "requests": 256,
+            "p95_ms": 31.084,
+            "start_offset_ns": 1217697542,
+            "end_offset_ns": 2357708042
+          },
+          {
+            "profile": "dispatch",
+            "requests": 256,
+            "p95_ms": 29.974,
+            "start_offset_ns": 2357710959,
+            "end_offset_ns": 3401329209
+          },
+          {
+            "profile": "router",
+            "requests": 256,
+            "p95_ms": 30.694,
+            "start_offset_ns": 3401333250,
+            "end_offset_ns": 4432127917
+          },
+          {
+            "profile": "dispatch",
+            "requests": 256,
+            "p95_ms": 30.329,
+            "start_offset_ns": 4432130625,
+            "end_offset_ns": 5442811875
+          },
+          {
+            "profile": "router",
+            "requests": 256,
+            "p95_ms": 25.821,
+            "start_offset_ns": 5442816625,
+            "end_offset_ns": 6406678959
+          },
+          {
+            "profile": "dispatch",
+            "requests": 256,
+            "p95_ms": 28.907,
+            "start_offset_ns": 6406682750,
+            "end_offset_ns": 7400517750
+          },
+          {
+            "profile": "router",
+            "requests": 256,
+            "p95_ms": 26.9,
+            "start_offset_ns": 7400520500,
+            "end_offset_ns": 8321116667
+          }
+        ],
+        "counters": {
+          "dispatch": {
+            "full_handshakes": 1040,
+            "upstream_connections": 1040,
+            "upstream_requests": 1040,
+            "downstream_connections": 1040,
+            "downstream_requests": 1040,
+            "success_events": {
+              "request": 0,
+              "response": 0
+            },
+            "workers_total_us": 4319049,
+            "workers_runqueue_us": 887557,
+            "worker_timeslices": 3527,
+            "ready": {
+              "front": 4,
+              "back": 4
+            }
+          },
+          "router": {
+            "full_handshakes": 1040,
+            "upstream_connections": 1040,
+            "upstream_requests": 1040,
+            "downstream_connections": 1040,
+            "downstream_requests": 1040,
+            "success_events": {
+              "request": 0,
+              "response": 0
+            },
+            "workers_total_us": 4078539,
+            "workers_runqueue_us": 824840,
+            "worker_timeslices": 3876
+          }
+        },
+        "comparison": "callbacks"
+      }
+    ]
+  ]
+}

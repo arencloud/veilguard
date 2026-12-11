@@ -4,6 +4,11 @@ Release history and development changes. Dates use ISO 8601.
 
 ## Unreleased · Phase 2
 
+- Measured two minimal Wasm filters against a plain router on alternating
+  windows. They added a median 2.363 ms to client p95. Compared directly
+  with the minimal pair, VeilGuard added 5.914 ms and used more worker
+  CPU in all eight rounds. [Measurements and reproduction](docs/src/phase2-alternating-dispatch.md)
+
 - Measured the alternating 256-exchange schedule with identical routers.
   Plain router B exceeded A by more than 2 ms in 5/32 paired windows.
   VeilGuard exceeded its matched router by that margin in 28/32.

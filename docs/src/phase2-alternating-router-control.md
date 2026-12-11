@@ -32,11 +32,10 @@ remains **7/16** matched pairs within target.
 [Previous alternating study](phase2-alternating-windows.md) ·
 [Release reference](phase2-release-windows.md)
 
-**Next measurement.** Compare the existing minimal Wasm callback pair
-with the retained enforcing pair under the same alternating schedule.
-Capture client p95 and worker CPU. This tests how much of the observed
-difference remains when both configurations invoke two Wasm filters.
-[Earlier minimal-filter comparison](phase2-dispatch.md)
+The follow-up measured the two minimal Wasm filters and the retained
+enforcing pair on the same alternating schedule. It reports client p95
+alongside the CPU consumed by both Envoy workers.
+[Alternating minimal-filter comparison](phase2-alternating-dispatch.md)
 
 ## How did we keep the comparisons matched?
 

@@ -341,8 +341,14 @@ Two identical alternating routers crossed +2 ms in 5/32 paired windows
 and −2 ms in the other direction in 11/32. The enforcing pair crossed
 +2 ms in 28/32. Its position-matched difference exceeded the signed
 router control by a median across rounds of 9.58 ms. The release gate
-remains open. Next, compare minimal Wasm callbacks and retained enforcement
-under this schedule. [Alternating plain-router control](phase2-alternating-router-control.md)
+remains open. [Alternating plain-router control](phase2-alternating-router-control.md)
+
+Under the alternating schedule, two minimal Wasm filters added a median
+2.363 ms to client p95 over their router. VeilGuard added 5.914 ms over
+its minimal-filter control and used more worker CPU in all eight rounds
+(median +409.1 µs per exchange). Next, compare full policy with the
+precomputed edit in the same diagnostic binary under this schedule.
+[Alternating minimal-filter comparison](phase2-alternating-dispatch.md)
 
 **Depends on:** proven callback, blocking, and memory semantics.
 
