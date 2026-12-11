@@ -1,4 +1,5 @@
 """Private helper for the local synthetic worker CPU benchmark."""
+from collections import Counter
 import json
 import os
 from pathlib import Path
@@ -39,9 +40,70 @@ def control(fd, reply, command):
         raise RuntimeError("Sampler did not acknowledge control message")
 
 
-def collect(tids):
+LIBRARIES = {"libc.so.6", "libm.so.6", "ld-linux-aarch64.so.1", "libpthread.so.0", "libdl.so.2", "librt.so.1"}
+
+
+def library(dso):
+    path = Path(dso)
+    if path.parent in (Path("/usr/lib/aarch64-linux-gnu"), Path("/lib/aarch64-linux-gnu")) and path.name in LIBRARIES:
+        return path.name
+    if dso == "/lib/ld-linux-aarch64.so.1":
+        return "ld-linux-aarch64.so.1"
+    if re.fullmatch(r"/?tmp/perf-[0-9]+\.map", dso):
+        return "perf_map"
+    if dso.startswith(("/memfd:", "memfd:")):
+        return "memfd"
+    if dso in ("[vdso]", "linux-vdso.so.1"):
+        return "vdso"
+    if "anon" in dso.lower():
+        return "anonymous_mapping"
+    return "other_mapping"
+
+
+def function(symbol, dso):
+    # Only emit compact names from the matched public ELF files. Never emit addresses or paths.
+    if dso != "/usr/local/bin/envoy" and library(dso) not in LIBRARIES:
+        return "unresolved"
+    name = symbol.split("(", 1)[0].split("@", 1)[0]
+    if re.fullmatch(r"[a-zA-Z_~][a-zA-Z_0-9~]*(?:::[a-zA-Z_~][a-zA-Z_0-9~]*)*", name) and len(name) <= 180:
+        return name
+    return category(symbol, dso) if dso == "/usr/local/bin/envoy" else "unresolved"
+
+
+def collect_chains(text, tids):
+    bins, paths = Counter(), Counter()
+    workers = dict.fromkeys(tids, 0)
+    for block in re.split(r"\n\s*\n", text.strip()):
+        header, *lines = block.splitlines()
+        tid = header.strip()
+        if tid not in workers or not lines:
+            raise ValueError("Unexpected call-chain event or missing frames")
+        frames = []
+        for line in lines:
+            match = re.fullmatch(r"\s*[0-9a-fA-F]+\s+(.+)\s+\(([^()]*)\)\s*", line)
+            if not match:
+                raise ValueError("Malformed call chain or lost-event record")
+            frames.append(match.groups())
+        leaf, dso = frames[0]
+        key = category(leaf, dso)
+        workers[tid] += 1
+        bins[key] += 1
+        if key == "shared_library":
+            caller = function(*frames[1]) if len(frames) > 1 else "unavailable"
+            nearest = next((function(sym, obj) for sym, obj in frames[1:] if obj == "/usr/local/bin/envoy"), "unavailable")
+            paths[(library(dso), function(leaf, dso), caller, nearest)] += 1
+    if not all(workers.values()) or not (bins["tls_or_crypto"] or bins["http_or_router"]):
+        raise ValueError("Insufficient worker or symbol coverage")
+    return {"by_component": bins, "worker_samples": sorted(workers.values()),
+            "library_paths": [dict(library=lib, function=leaf, caller=caller, envoy_frame=envoy, samples=n)
+                              for (lib, leaf, caller, envoy), n in sorted(paths.items())]}
+
+
+def collect(tids, callers=False):
     output = subprocess.check_output(["perf", "script", "-i", "/tmp/worker.data", "--symfs", "/symbols",
                                       "--show-lost-events", "-F", "tid,ip,sym,dso"], text=True)
+    if callers:
+        return collect_chains(output, tids)
     by_worker = {tid: 0 for tid in tids}
     bins = {}
     for line in output.splitlines():
@@ -67,6 +129,9 @@ def main():
     ack_read, ack_write = os.pipe()
     cmd = ["perf", "record", "-q", "--no-buildid-cache", "-e", "cpu-clock:u", "-F", "199", "-t", ",".join(tids),
            "-D", "-1", "--control", f"fd:{ctl_read},{ack_write}", "-o", "/tmp/worker.data"]
+    callers = sys.argv[1:] == ["--callers"]
+    if callers:
+        cmd.extend(["--call-graph", "fp,32"])
     proc = subprocess.Popen(cmd, pass_fds=(ctl_read, ack_write))
     os.close(ctl_read)
     os.close(ack_write)
@@ -87,7 +152,7 @@ def main():
         proc.send_signal(signal.SIGINT)
         if proc.wait(timeout=20) not in (0, 130, -signal.SIGINT):
             raise RuntimeError("Recording failed")
-        print(json.dumps(collect(tids)), flush=True)
+        print(json.dumps(collect(tids, callers)), flush=True)
     finally:
         os.close(ctl_write)
         if proc.poll() is None:

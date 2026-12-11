@@ -5,6 +5,7 @@ import argparse
 from collections import Counter
 from itertools import combinations
 import json
+import re
 from math import isfinite
 from pathlib import Path
 from statistics import median
@@ -1510,7 +1511,61 @@ def summarize_worker_profile(record):
                                     positions=16) for m, rows in gaps.items()}}
 
 
+def summarize_worker_callers(record):
+    summary = summarize_worker_profile(record)
+    libraries = {"libc.so.6", "libm.so.6", "ld-linux-aarch64.so.1", "libpthread.so.0", "libdl.so.2", "librt.so.1",
+                 "perf_map", "memfd", "vdso", "anonymous_mapping", "other_mapping"}
+    # Keep the leaf tied to its mapping and caller when calculating paired differences.
+    fields = ("library", "function", "caller", "envoy_frame")
+    lanes = {"router": [], "retained": []}
+    for row in record["rounds"]:
+        for run in row:
+            counts = Counter()
+            profile = run["profile"]
+            for item in profile["library_paths"]:
+                if set(item) != {*fields, "samples"} or item["library"] not in libraries:
+                    raise ValueError("Invalid call-chain classification")
+                key = tuple(item[k] for k in fields)
+                if (any(not isinstance(v, str) or len(v) > 180 or not re.fullmatch(
+                        r"[a-zA-Z_~][a-zA-Z_0-9~]*(?:::[a-zA-Z_~][a-zA-Z_0-9~]*)*", v) for v in key[1:])
+                        or type(item["samples"]) is not int or item["samples"] <= 0 or key in counts):
+                    raise ValueError("Invalid or duplicate call-chain count")
+                counts[key] = item["samples"]
+            if sum(counts.values()) != profile["by_component"].get("shared_library", 0):
+                raise ValueError("Call-chain counts do not cover the leaf samples")
+            lanes[run["lane"]].append(counts)
+
+    def totals(indices):
+        grouped = {lane: [] for lane in lanes}
+        keys = set()
+        for lane, rounds in lanes.items():
+            for counts in rounds:
+                by_key = Counter()
+                for path, n in counts.items():
+                    key = tuple(path[i] for i in indices)
+                    by_key[key] += n
+                    keys.add(key)
+                grouped[lane].append(by_key)
+        out = []
+        for key in sorted(keys):
+            router = [r[key] for r in grouped["router"]]
+            retained = [r[key] for r in grouped["retained"]]
+            diffs = [v-r for v, r in zip(retained, router)]
+            out.append({**dict(zip((fields[i] for i in indices), key)), "router": sum(router),
+                        "retained": sum(retained), "median_extra_samples": median(diffs),
+                        "rounds_higher": sum(v > 0 for v in diffs)})
+        return sorted(out, key=lambda x: -x["retained"])
+
+    summary["mappings"] = totals((0,))
+    summary["functions"] = totals((0, 1))
+    summary["envoy_callers"] = totals((0, 3))
+    summary["paths"] = totals((0, 1, 2, 3))
+    return summary
+
+
 def summarize(record):
+    if record["format"] == "veilguard.phase2.worker-callers/1":
+        return summarize_worker_callers(record)
     if record["format"] == "veilguard.phase2.worker-profile/1":
         return summarize_worker_profile(record)
     if record["format"] == "veilguard.phase2.matched-window-scheduler/1":

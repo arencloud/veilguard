@@ -43,12 +43,14 @@ def switch(proc, command):
 
 
 @contextmanager
-def sampler(lab, port, image):
+def sampler(lab, port, image, callers):
     target = lab.proxy_names[port]
     name = target + "-profile"
     cmd = ["docker", "run", "--rm", "-i", "--name", name, "--pid", "container:" + target, "--network", "none",
            "--read-only", "--tmpfs", "/tmp:rw,nosuid,nodev,size=32m", "--env", "HOME=/tmp", "--cap-drop", "ALL",
            "--cap-add", "PERFMON", "--cap-add", "SYS_PTRACE", image]
+    if callers:
+        cmd.append("--callers")
     with (lab.temp / "sampler.log").open("ab") as log:
         proc = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=log, text=True)
         try:
@@ -68,7 +70,7 @@ def sampler(lab, port, image):
             proc.stdout.close()
 
 
-def measure(lab, module, lane, modes, image):
+def measure(lab, module, lane, modes, image, callers=False):
     plain = lane == "router"
     port = reuse.phase2.start_proxy(lab, module, "router" if plain else "phase2", 8192, reuse.phase2.removal_policy())
     if lab.docker("exec", lab.proxy_names[port], "cat", "/sys/fs/cgroup/cpu.max") != "100000 100000":
@@ -81,7 +83,7 @@ def measure(lab, module, lane, modes, image):
     results = []
     with ThreadPoolExecutor(max_workers=4) as pool:
         bench.warm_clients(pool, clients, lambda c, n: batch(c, count=n))
-        with sampler(lab, port, image) as proc:
+        with sampler(lab, port, image, callers) as proc:
             for mode in modes:
                 before = reuse.worker.worker_clocks(lab, port)
                 switch(proc, "enable" if mode == "on" else "disable")
@@ -94,6 +96,8 @@ def measure(lab, module, lane, modes, image):
             proc.stdin.write("finish\n")
             proc.stdin.flush()
             profile = json.loads(reply(proc, 90))
+            if callers and "library_paths" not in profile:
+                raise ValueError("Selected helper did not produce call-chain evidence")
             if proc.wait(timeout=10):
                 raise RuntimeError("CPU sampler failed to finish")
     for client in clients:
@@ -103,14 +107,18 @@ def measure(lab, module, lane, modes, image):
     return dict(lane=lane, windows=results, profile=profile, full_handshakes=1040, counters=counters)
 
 
-def run(module, image):
+def run(module, image, callers=False):
     if not __debug__:
         raise ValueError("Run with enforcement checks enabled")
     root = reuse.host.ROOT
+    (root / "tmp").mkdir(exist_ok=True)
     pin = json.loads((root / "tests/host/matched-window-scheduler.json").read_bytes())
     if hashlib.sha256(module.read_bytes()).hexdigest() != pin["wasm_sha256"]:
         raise ValueError("Unexpected retained Wasm")
     image_id = subprocess.check_output(["docker", "image", "inspect", "--format", "{{.Id}}", image], text=True).strip()
+    if callers:
+        subprocess.run(["docker", "run", "--rm", "--network", "none", "--entrypoint", "test", image_id,
+                        "-s", "/symbols/usr/lib/aarch64-linux-gnu/libc.so.6"], check=True)
     rounds = []
     for index in range(-1, 8):
         if index >= 0:
@@ -129,19 +137,22 @@ def run(module, image):
             row = []
             for lane in lanes:
                 print(f"Round {index+1}, {lane}, sampling {modes[0]} first", file=sys.stderr, flush=True)
-                row.append(measure(lab, module, lane, modes, image_id))
+                row.append(measure(lab, module, lane, modes, image_id, callers))
             rounds.append(row)
         finally:
             lab.close()
-    return dict(format="veilguard.phase2.worker-profile/1", synthetic_only=True, wasm_sha256=pin["wasm_sha256"],
+    schema = "worker-callers" if callers else "worker-profile"
+    return dict(format=f"veilguard.phase2.{schema}/1", synthetic_only=True, wasm_sha256=pin["wasm_sha256"],
                 profiler_image=image_id, frequency_hz=199, event="cpu-clock:u", rounds=rounds, **windows.window_settings(pin))
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--retained", type=Path, required=True)
-    parser.add_argument("--profiler", default="veilguard-lab-cpu-profiler:matched")
+    parser.add_argument("--profiler", help="override the local profiler image")
+    parser.add_argument("--callers", action="store_true", help="collect library leaf and caller counts with the callers helper")
     args = parser.parse_args()
-    record = run(args.retained, args.profiler)
+    tag = "callers" if args.callers else "matched"
+    record = run(args.retained, args.profiler or f"veilguard-lab-cpu-profiler:{tag}", args.callers)
     windows.script("summarize-rate-sweep").summarize(record)
     print(json.dumps(record, indent=2))
