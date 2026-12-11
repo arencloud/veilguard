@@ -49,7 +49,8 @@ The router cancels in that difference. Taking the absolute value before the
 median measures typical separation even when A and B exchange places. Round
 counts describe this local sample. A shared router can move both scores
 together, so the split count captures only part of the variability in
-independently repeated release tests.
+independently repeated release tests. The follow-up repeated both the router
+and VeilGuard in every round. [Duplicate baseline measurements](phase2-release-controls.md)
 
 Before scoring, the retained build passed synthetic redaction, denial and
 final-byte hold checks. The upstream fixture checked the expected request

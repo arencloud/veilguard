@@ -23,13 +23,10 @@ the SDK read, but cannot identify which operation caused the difference.
 
 ![Control B minus control A in each round. The map-read and worker CPU differences share a sign in all eight rounds. Run-queue wait differs in sign in round eight.](assets/request-value-controls.svg)
 
-**Next release measurement.** Return to the uninstrumented one-CPU profile.
-Run two plain-router controls and two retained VeilGuard controls in each
-balanced round and record client p95, worker CPU and run-queue wait. The
-earlier repeatability study used one shared router baseline per round.
-Repeating the router will measure how much that baseline itself moves.
-The **+2 ms added client p95 gate** remains open.
-[Earlier release repeatability study](phase2-repeatability.md)
+We followed up on the uninstrumented one-CPU profile, with two routers and
+two retained VeilGuard proxies per round. Each retained run could then be
+scored against either router while holding the filter measurement fixed.
+[Duplicate router and VeilGuard release scores](phase2-release-controls.md)
 
 ## What makes A and B comparable?
 

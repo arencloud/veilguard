@@ -50,6 +50,7 @@
   - [Reading the request-header map from Envoy](phase2-request-map-timing.md)
   - [How header value length affects map reads](phase2-request-value-timing.md)
   - [Repeating the 128-byte header case](phase2-request-value-controls.md)
+  - [Repeating both release baselines](phase2-release-controls.md)
   - [Allocations when decoding JSON strings](phase2-policy-allocations.md)
   - [CPU cost of two minimal Wasm filters](phase2-dispatch.md)
   - [Calls from Wasm into Envoy](phase2-hostcalls.md)

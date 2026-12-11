@@ -316,10 +316,16 @@ cost a paired median 2.65 µs, with increases in four of six rounds.
 Identical 128-byte controls differed by a median absolute 5.827 µs per
 map read. The slower control used more worker CPU in 8/8 rounds and
 had more runnable wait in 7/8. Both 128-byte controls exceeded both
-other lengths in 1/8 rounds. Next, measure client p95, worker CPU and
-run-queue wait with duplicate plain-router and retained VeilGuard runs
-in each round of the uninstrumented release profile. The +2 ms gate is open.
+other lengths in 1/8 rounds.
 [Paired 128-byte control results](phase2-request-value-controls.md)
+
+The uninstrumented release run passed in 4/8 matched A pairs and 3/8
+matched B pairs. Replacing just the router baseline flipped 4/16 filter
+verdicts. Identical routers differed by a median absolute 9.681 ms at
+client p95 and identical filters by 18.990 ms. The +2 ms gate remains
+open. Next, use four consecutive 256-exchange windows per warmed proxy
+to measure within-proxy variability. Keep the first window as the
+existing release reference. [Repeated release baselines](phase2-release-controls.md)
 
 **Depends on:** proven callback, blocking, and memory semantics.
 

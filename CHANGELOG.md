@@ -4,6 +4,11 @@ Release history and development changes. Dates use ISO 8601.
 
 ## Unreleased · Phase 2
 
+- Repeated both plain-router and retained VeilGuard runs on the one-CPU
+  release profile. Changing the router baseline flipped 4/16 filter
+  verdicts. The matched pairs met the +2 ms target in 4/8 and 3/8 rounds.
+  [Release scores and reproduction](docs/src/phase2-release-controls.md)
+
 - Repeated the 128-byte header case twice per round with worker CPU and
   run-queue counters. Identical controls differed by a median absolute
   5.827 µs per map read. Both exceeded the 16- and 1,024-byte cases in
