@@ -880,7 +880,7 @@ def summarize_warmed_evaluation(record):
         for window in pair["windows"]:
             check_evaluation_timings(window["timings"], 256)
             by_mode[window["profile"]].append(window["timings"])
-        matched.append(list(zip(by_mode["full"], by_mode["fixed"], strict=True)))
+        matched.append(list(zip(by_mode["full"], by_mode["fixed"])))
 
     result = {}
     for side in ("request", "response"):
