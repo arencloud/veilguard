@@ -28,11 +28,9 @@ within +2 ms. Both comparisons here use enforcing proxies. **The gate
 remains open.** [Earlier fixed-body measurement](phase2-dispatch.md#did-precomputing-the-edit-meet-the-latency-target) ·
 [Release reference](phase2-release-windows.md)
 
-The next measurement will time the full evaluator and fixed-fixture
-lookup directly inside one diagnostic Wasm build, by request and
-response direction. Measuring the clock-read overhead alongside those
-intervals will show which differences the diagnostic can resolve.
-[Prior in-guest evaluation timings](phase2-policy-allocations.md#how-long-does-evaluation-take-inside-wasm)
+The follow-up measured full evaluation and fixed-fixture lookup directly
+inside the same diagnostic guest. Each operation had its own empty
+clock interval. [In-guest results](phase2-fixed-evaluation.md)
 
 ## What changed between the two modes?
 

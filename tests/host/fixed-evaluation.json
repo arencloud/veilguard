@@ -1,0 +1,809 @@
+{
+  "format": "veilguard.phase2.fixed-evaluation/1",
+  "synthetic_only": true,
+  "wasm_sha256": {
+    "retained": "88486bca7b7b7ebbdabc37afc642a6528c05cfd0daf7f2c49a484dd74f9e08e7",
+    "control": "d7e418c244e9a4831d66c8ae29c6bf99b6303064998837ecb5fa093b636faed7",
+    "fault": "f18854beea536f5a062126707c22f3dec690ee5f5c2f4223f1604c17e5e42b91"
+  },
+  "envoy_image": "envoyproxy/envoy@sha256:8de97e654644827d62afdbf7e1d3dc9fee01a8690d410dd1c63a30dc6b6cecbb",
+  "clients": 4,
+  "workers": 2,
+  "protocol": "HTTP/1.1",
+  "mtls": true,
+  "tls_version": "TLSv1.3",
+  "handshake_mode": "full",
+  "cpu_quota_us": 100000,
+  "cpu_period_us": 100000,
+  "memory_limit_mib": 128,
+  "input_bytes": 8192,
+  "round_idle_seconds": 20,
+  "warmup_per_proxy": 16,
+  "timed_per_proxy": 256,
+  "rounds": [
+    [
+      {
+        "mode": "full",
+        "timings": {
+          "request": {
+            "samples": 272,
+            "clock_ns": {
+              "median": 0.0,
+              "p95": 1000
+            },
+            "operation_ns": {
+              "median": 11000.0,
+              "p95": 17000
+            },
+            "corrected_ns": {
+              "median": 11000.0,
+              "p95": 17000
+            },
+            "above_clock": 272
+          },
+          "response": {
+            "samples": 272,
+            "clock_ns": {
+              "median": 0.0,
+              "p95": 1000
+            },
+            "operation_ns": {
+              "median": 10000.0,
+              "p95": 15000
+            },
+            "corrected_ns": {
+              "median": 9000.0,
+              "p95": 15000
+            },
+            "above_clock": 272
+          }
+        },
+        "success_events": {
+          "request": 272,
+          "response": 272
+        },
+        "handshakes": {
+          "warmup_full": 16,
+          "warmup_resumed": 0,
+          "timed_resumed": 0,
+          "timed_full": 256
+        },
+        "fixture_verified_requests": 272
+      },
+      {
+        "mode": "fixed",
+        "timings": {
+          "request": {
+            "samples": 272,
+            "clock_ns": {
+              "median": 0.0,
+              "p95": 1000
+            },
+            "operation_ns": {
+              "median": 9000.0,
+              "p95": 10000
+            },
+            "corrected_ns": {
+              "median": 9000.0,
+              "p95": 10000
+            },
+            "above_clock": 272
+          },
+          "response": {
+            "samples": 272,
+            "clock_ns": {
+              "median": 0.0,
+              "p95": 1000
+            },
+            "operation_ns": {
+              "median": 9000.0,
+              "p95": 11000
+            },
+            "corrected_ns": {
+              "median": 9000.0,
+              "p95": 10000
+            },
+            "above_clock": 272
+          }
+        },
+        "success_events": {
+          "request": 272,
+          "response": 272
+        },
+        "handshakes": {
+          "warmup_full": 16,
+          "warmup_resumed": 0,
+          "timed_resumed": 0,
+          "timed_full": 256
+        },
+        "fixture_verified_requests": 272
+      }
+    ],
+    [
+      {
+        "mode": "fixed",
+        "timings": {
+          "request": {
+            "samples": 272,
+            "clock_ns": {
+              "median": 0.0,
+              "p95": 1000
+            },
+            "operation_ns": {
+              "median": 3000.0,
+              "p95": 4000
+            },
+            "corrected_ns": {
+              "median": 3000.0,
+              "p95": 4000
+            },
+            "above_clock": 272
+          },
+          "response": {
+            "samples": 272,
+            "clock_ns": {
+              "median": 0.0,
+              "p95": 1000
+            },
+            "operation_ns": {
+              "median": 3000.0,
+              "p95": 4000
+            },
+            "corrected_ns": {
+              "median": 3000.0,
+              "p95": 4000
+            },
+            "above_clock": 272
+          }
+        },
+        "success_events": {
+          "request": 272,
+          "response": 272
+        },
+        "handshakes": {
+          "warmup_full": 16,
+          "warmup_resumed": 0,
+          "timed_resumed": 0,
+          "timed_full": 256
+        },
+        "fixture_verified_requests": 272
+      },
+      {
+        "mode": "full",
+        "timings": {
+          "request": {
+            "samples": 272,
+            "clock_ns": {
+              "median": 0.0,
+              "p95": 1000
+            },
+            "operation_ns": {
+              "median": 13000.0,
+              "p95": 18000
+            },
+            "corrected_ns": {
+              "median": 12000.0,
+              "p95": 18000
+            },
+            "above_clock": 272
+          },
+          "response": {
+            "samples": 272,
+            "clock_ns": {
+              "median": 0.0,
+              "p95": 1000
+            },
+            "operation_ns": {
+              "median": 13000.0,
+              "p95": 18000
+            },
+            "corrected_ns": {
+              "median": 12000.0,
+              "p95": 17000
+            },
+            "above_clock": 272
+          }
+        },
+        "success_events": {
+          "request": 272,
+          "response": 272
+        },
+        "handshakes": {
+          "warmup_full": 16,
+          "warmup_resumed": 0,
+          "timed_resumed": 0,
+          "timed_full": 256
+        },
+        "fixture_verified_requests": 272
+      }
+    ],
+    [
+      {
+        "mode": "full",
+        "timings": {
+          "request": {
+            "samples": 272,
+            "clock_ns": {
+              "median": 0.0,
+              "p95": 1000
+            },
+            "operation_ns": {
+              "median": 10000.0,
+              "p95": 16000
+            },
+            "corrected_ns": {
+              "median": 10000.0,
+              "p95": 16000
+            },
+            "above_clock": 272
+          },
+          "response": {
+            "samples": 272,
+            "clock_ns": {
+              "median": 0.0,
+              "p95": 1000
+            },
+            "operation_ns": {
+              "median": 9500.0,
+              "p95": 15000
+            },
+            "corrected_ns": {
+              "median": 9000.0,
+              "p95": 15000
+            },
+            "above_clock": 271
+          }
+        },
+        "success_events": {
+          "request": 272,
+          "response": 272
+        },
+        "handshakes": {
+          "warmup_full": 16,
+          "warmup_resumed": 0,
+          "timed_resumed": 0,
+          "timed_full": 256
+        },
+        "fixture_verified_requests": 272
+      },
+      {
+        "mode": "fixed",
+        "timings": {
+          "request": {
+            "samples": 272,
+            "clock_ns": {
+              "median": 0.0,
+              "p95": 1000
+            },
+            "operation_ns": {
+              "median": 5000.0,
+              "p95": 6000
+            },
+            "corrected_ns": {
+              "median": 5000.0,
+              "p95": 6000
+            },
+            "above_clock": 272
+          },
+          "response": {
+            "samples": 272,
+            "clock_ns": {
+              "median": 0.0,
+              "p95": 1000
+            },
+            "operation_ns": {
+              "median": 5000.0,
+              "p95": 6000
+            },
+            "corrected_ns": {
+              "median": 5000.0,
+              "p95": 6000
+            },
+            "above_clock": 272
+          }
+        },
+        "success_events": {
+          "request": 272,
+          "response": 272
+        },
+        "handshakes": {
+          "warmup_full": 16,
+          "warmup_resumed": 0,
+          "timed_resumed": 0,
+          "timed_full": 256
+        },
+        "fixture_verified_requests": 272
+      }
+    ],
+    [
+      {
+        "mode": "fixed",
+        "timings": {
+          "request": {
+            "samples": 272,
+            "clock_ns": {
+              "median": 0.0,
+              "p95": 1000
+            },
+            "operation_ns": {
+              "median": 3000.0,
+              "p95": 4000
+            },
+            "corrected_ns": {
+              "median": 3000.0,
+              "p95": 4000
+            },
+            "above_clock": 272
+          },
+          "response": {
+            "samples": 272,
+            "clock_ns": {
+              "median": 0.0,
+              "p95": 1000
+            },
+            "operation_ns": {
+              "median": 3000.0,
+              "p95": 4000
+            },
+            "corrected_ns": {
+              "median": 3000.0,
+              "p95": 4000
+            },
+            "above_clock": 272
+          }
+        },
+        "success_events": {
+          "request": 272,
+          "response": 272
+        },
+        "handshakes": {
+          "warmup_full": 16,
+          "warmup_resumed": 0,
+          "timed_resumed": 0,
+          "timed_full": 256
+        },
+        "fixture_verified_requests": 272
+      },
+      {
+        "mode": "full",
+        "timings": {
+          "request": {
+            "samples": 272,
+            "clock_ns": {
+              "median": 0.0,
+              "p95": 1000
+            },
+            "operation_ns": {
+              "median": 15000.0,
+              "p95": 22000
+            },
+            "corrected_ns": {
+              "median": 15000.0,
+              "p95": 22000
+            },
+            "above_clock": 272
+          },
+          "response": {
+            "samples": 272,
+            "clock_ns": {
+              "median": 0.0,
+              "p95": 1000
+            },
+            "operation_ns": {
+              "median": 15000.0,
+              "p95": 23000
+            },
+            "corrected_ns": {
+              "median": 15000.0,
+              "p95": 22000
+            },
+            "above_clock": 272
+          }
+        },
+        "success_events": {
+          "request": 272,
+          "response": 272
+        },
+        "handshakes": {
+          "warmup_full": 16,
+          "warmup_resumed": 0,
+          "timed_resumed": 0,
+          "timed_full": 256
+        },
+        "fixture_verified_requests": 272
+      }
+    ],
+    [
+      {
+        "mode": "full",
+        "timings": {
+          "request": {
+            "samples": 272,
+            "clock_ns": {
+              "median": 0.0,
+              "p95": 1000
+            },
+            "operation_ns": {
+              "median": 10000.0,
+              "p95": 15000
+            },
+            "corrected_ns": {
+              "median": 10000.0,
+              "p95": 15000
+            },
+            "above_clock": 272
+          },
+          "response": {
+            "samples": 272,
+            "clock_ns": {
+              "median": 0.0,
+              "p95": 1000
+            },
+            "operation_ns": {
+              "median": 9000.0,
+              "p95": 15000
+            },
+            "corrected_ns": {
+              "median": 9000.0,
+              "p95": 15000
+            },
+            "above_clock": 272
+          }
+        },
+        "success_events": {
+          "request": 272,
+          "response": 272
+        },
+        "handshakes": {
+          "warmup_full": 16,
+          "warmup_resumed": 0,
+          "timed_resumed": 0,
+          "timed_full": 256
+        },
+        "fixture_verified_requests": 272
+      },
+      {
+        "mode": "fixed",
+        "timings": {
+          "request": {
+            "samples": 272,
+            "clock_ns": {
+              "median": 0.0,
+              "p95": 1000
+            },
+            "operation_ns": {
+              "median": 4000.0,
+              "p95": 5000
+            },
+            "corrected_ns": {
+              "median": 3000.0,
+              "p95": 4000
+            },
+            "above_clock": 272
+          },
+          "response": {
+            "samples": 272,
+            "clock_ns": {
+              "median": 0.0,
+              "p95": 1000
+            },
+            "operation_ns": {
+              "median": 4000.0,
+              "p95": 4000
+            },
+            "corrected_ns": {
+              "median": 4000.0,
+              "p95": 4000
+            },
+            "above_clock": 272
+          }
+        },
+        "success_events": {
+          "request": 272,
+          "response": 272
+        },
+        "handshakes": {
+          "warmup_full": 16,
+          "warmup_resumed": 0,
+          "timed_resumed": 0,
+          "timed_full": 256
+        },
+        "fixture_verified_requests": 272
+      }
+    ],
+    [
+      {
+        "mode": "fixed",
+        "timings": {
+          "request": {
+            "samples": 272,
+            "clock_ns": {
+              "median": 0.0,
+              "p95": 1000
+            },
+            "operation_ns": {
+              "median": 3000.0,
+              "p95": 4000
+            },
+            "corrected_ns": {
+              "median": 3000.0,
+              "p95": 4000
+            },
+            "above_clock": 272
+          },
+          "response": {
+            "samples": 272,
+            "clock_ns": {
+              "median": 0.0,
+              "p95": 1000
+            },
+            "operation_ns": {
+              "median": 3000.0,
+              "p95": 4000
+            },
+            "corrected_ns": {
+              "median": 3000.0,
+              "p95": 4000
+            },
+            "above_clock": 272
+          }
+        },
+        "success_events": {
+          "request": 272,
+          "response": 272
+        },
+        "handshakes": {
+          "warmup_full": 16,
+          "warmup_resumed": 0,
+          "timed_resumed": 0,
+          "timed_full": 256
+        },
+        "fixture_verified_requests": 272
+      },
+      {
+        "mode": "full",
+        "timings": {
+          "request": {
+            "samples": 272,
+            "clock_ns": {
+              "median": 0.0,
+              "p95": 1000
+            },
+            "operation_ns": {
+              "median": 16000.0,
+              "p95": 24000
+            },
+            "corrected_ns": {
+              "median": 16000.0,
+              "p95": 24000
+            },
+            "above_clock": 271
+          },
+          "response": {
+            "samples": 272,
+            "clock_ns": {
+              "median": 0.0,
+              "p95": 1000
+            },
+            "operation_ns": {
+              "median": 16000.0,
+              "p95": 24000
+            },
+            "corrected_ns": {
+              "median": 16000.0,
+              "p95": 23000
+            },
+            "above_clock": 272
+          }
+        },
+        "success_events": {
+          "request": 272,
+          "response": 272
+        },
+        "handshakes": {
+          "warmup_full": 16,
+          "warmup_resumed": 0,
+          "timed_resumed": 0,
+          "timed_full": 256
+        },
+        "fixture_verified_requests": 272
+      }
+    ],
+    [
+      {
+        "mode": "full",
+        "timings": {
+          "request": {
+            "samples": 272,
+            "clock_ns": {
+              "median": 0.0,
+              "p95": 1000
+            },
+            "operation_ns": {
+              "median": 10500.0,
+              "p95": 16000
+            },
+            "corrected_ns": {
+              "median": 10000.0,
+              "p95": 16000
+            },
+            "above_clock": 272
+          },
+          "response": {
+            "samples": 272,
+            "clock_ns": {
+              "median": 0.0,
+              "p95": 1000
+            },
+            "operation_ns": {
+              "median": 10000.0,
+              "p95": 15000
+            },
+            "corrected_ns": {
+              "median": 10000.0,
+              "p95": 15000
+            },
+            "above_clock": 272
+          }
+        },
+        "success_events": {
+          "request": 272,
+          "response": 272
+        },
+        "handshakes": {
+          "warmup_full": 16,
+          "warmup_resumed": 0,
+          "timed_resumed": 0,
+          "timed_full": 256
+        },
+        "fixture_verified_requests": 272
+      },
+      {
+        "mode": "fixed",
+        "timings": {
+          "request": {
+            "samples": 272,
+            "clock_ns": {
+              "median": 0.0,
+              "p95": 1000
+            },
+            "operation_ns": {
+              "median": 7000.0,
+              "p95": 10000
+            },
+            "corrected_ns": {
+              "median": 7000.0,
+              "p95": 10000
+            },
+            "above_clock": 272
+          },
+          "response": {
+            "samples": 272,
+            "clock_ns": {
+              "median": 0.0,
+              "p95": 1000
+            },
+            "operation_ns": {
+              "median": 7000.0,
+              "p95": 10000
+            },
+            "corrected_ns": {
+              "median": 7000.0,
+              "p95": 10000
+            },
+            "above_clock": 272
+          }
+        },
+        "success_events": {
+          "request": 272,
+          "response": 272
+        },
+        "handshakes": {
+          "warmup_full": 16,
+          "warmup_resumed": 0,
+          "timed_resumed": 0,
+          "timed_full": 256
+        },
+        "fixture_verified_requests": 272
+      }
+    ],
+    [
+      {
+        "mode": "fixed",
+        "timings": {
+          "request": {
+            "samples": 272,
+            "clock_ns": {
+              "median": 0.0,
+              "p95": 1000
+            },
+            "operation_ns": {
+              "median": 4000.0,
+              "p95": 4000
+            },
+            "corrected_ns": {
+              "median": 3000.0,
+              "p95": 4000
+            },
+            "above_clock": 272
+          },
+          "response": {
+            "samples": 272,
+            "clock_ns": {
+              "median": 0.0,
+              "p95": 1000
+            },
+            "operation_ns": {
+              "median": 4000.0,
+              "p95": 4000
+            },
+            "corrected_ns": {
+              "median": 3000.0,
+              "p95": 4000
+            },
+            "above_clock": 272
+          }
+        },
+        "success_events": {
+          "request": 272,
+          "response": 272
+        },
+        "handshakes": {
+          "warmup_full": 16,
+          "warmup_resumed": 0,
+          "timed_resumed": 0,
+          "timed_full": 256
+        },
+        "fixture_verified_requests": 272
+      },
+      {
+        "mode": "full",
+        "timings": {
+          "request": {
+            "samples": 272,
+            "clock_ns": {
+              "median": 0.0,
+              "p95": 1000
+            },
+            "operation_ns": {
+              "median": 29000.0,
+              "p95": 53000
+            },
+            "corrected_ns": {
+              "median": 28000.0,
+              "p95": 51000
+            },
+            "above_clock": 271
+          },
+          "response": {
+            "samples": 272,
+            "clock_ns": {
+              "median": 0.0,
+              "p95": 1000
+            },
+            "operation_ns": {
+              "median": 27000.0,
+              "p95": 48000
+            },
+            "corrected_ns": {
+              "median": 27000.0,
+              "p95": 47000
+            },
+            "above_clock": 272
+          }
+        },
+        "success_events": {
+          "request": 272,
+          "response": 272
+        },
+        "handshakes": {
+          "warmup_full": 16,
+          "warmup_resumed": 0,
+          "timed_resumed": 0,
+          "timed_full": 256
+        },
+        "fixture_verified_requests": 272
+      }
+    ]
+  ]
+}

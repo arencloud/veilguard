@@ -4,6 +4,11 @@ Release history and development changes. Dates use ISO 8601.
 
 ## Unreleased · Phase 2
 
+- Timed full policy evaluation and precomputed fixture lookup inside
+  the same diagnostic Wasm. Across eight rounds the median paired
+  difference was +8 µs per request and +7 µs per response after
+  clock correction. [Results by run order and reproduction](docs/src/phase2-fixed-evaluation.md)
+
 - Compared full policy with a precomputed edit in the same Wasm artifact
   over eight alternating rounds. Full policy added a median 0.698 ms to
   client p95 and used more worker CPU in four rounds. Identical full-policy

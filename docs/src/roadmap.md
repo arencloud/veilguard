@@ -352,9 +352,15 @@ its minimal-filter control and used more worker CPU in all eight rounds
 Full policy versus a precomputed edit in the same binary gave a median
 +0.698 ms client p95 difference and higher worker CPU in four of eight
 rounds. Identical full-policy proxies differed by a median absolute
-2.756 ms at p95. Next, time full evaluation and fixture lookup directly
-inside the diagnostic Wasm build, including clock-read overhead.
+2.756 ms at p95.
 [Paired full-policy and fixed-edit results](phase2-alternating-fixed-body.md)
+
+Direct guest timing put the median full-policy increment over fixture
+lookup at 8 µs per request and 7 µs per response. Empty clock pairs had
+a p95 of 1 µs. Full-first rounds gave smaller differences than fixed-first
+rounds. Next, repeat the in-guest comparison on two warmed proxies,
+balancing startup and first traffic independently.
+[In-guest evaluation and clock overhead](phase2-fixed-evaluation.md)
 
 **Depends on:** proven callback, blocking, and memory semantics.
 
