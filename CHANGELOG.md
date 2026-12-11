@@ -4,6 +4,11 @@ Release history and development changes. Dates use ISO 8601.
 
 ## Unreleased · Phase 2
 
+- Measured the same diagnostic Wasm on two warmed proxies. Full policy
+  evaluation added a median 13.375 µs per request and 13.0 µs per response
+  over fixed lookup. The gap varied with the first timed proxy.
+  [Order effects, rejected attempt and reproduction](docs/src/phase2-warmed-evaluation.md)
+
 - Timed full policy evaluation and precomputed fixture lookup inside
   the same diagnostic Wasm. Across eight rounds the median paired
   difference was +8 µs per request and +7 µs per response after

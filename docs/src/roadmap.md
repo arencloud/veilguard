@@ -358,9 +358,14 @@ rounds. Identical full-policy proxies differed by a median absolute
 Direct guest timing put the median full-policy increment over fixture
 lookup at 8 µs per request and 7 µs per response. Empty clock pairs had
 a p95 of 1 µs. Full-first rounds gave smaller differences than fixed-first
-rounds. Next, repeat the in-guest comparison on two warmed proxies,
-balancing startup and first traffic independently.
-[In-guest evaluation and clock overhead](phase2-fixed-evaluation.md)
+rounds. [In-guest evaluation and clock overhead](phase2-fixed-evaluation.md)
+
+With both proxies warmed, full evaluation added a median 13.375 µs
+per request and 13.0 µs per response over fixed lookup. The gap was
+7.5 µs larger in both directions when fixed lookup received the first
+timed window. Startup order gave similar medians. Next, switch the
+traffic leader within each warmed pair to test that order difference
+on the same proxy instances. [Warmed evaluation results](phase2-warmed-evaluation.md)
 
 **Depends on:** proven callback, blocking, and memory semantics.
 

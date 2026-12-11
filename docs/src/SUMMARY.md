@@ -57,6 +57,7 @@
   - [What two Wasm filters add before enforcement](phase2-alternating-dispatch.md)
   - [Full policy versus a precomputed edit](phase2-alternating-fixed-body.md)
   - [Timing policy evaluation inside Wasm](phase2-fixed-evaluation.md)
+  - [Evaluation on two warmed proxies](phase2-warmed-evaluation.md)
   - [Allocations when decoding JSON strings](phase2-policy-allocations.md)
   - [CPU cost of two minimal Wasm filters](phase2-dispatch.md)
   - [Calls from Wasm into Envoy](phase2-hostcalls.md)

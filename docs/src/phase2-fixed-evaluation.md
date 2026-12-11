@@ -24,9 +24,9 @@ microseconds in the table come from taking medians.
 **The estimate varied with run order.** When full policy ran first, the
 median paired differences were +4.0 µs for requests and +3.5 µs for
 responses. When fixed lookup ran first, both differences were +12.5 µs.
-Each order occurred four times. To separate traffic order from proxy
-startup, the next diagnostic will warm both proxies before alternating
-traffic windows and vary which proxy starts and receives traffic first.
+Each order occurred four times. The follow-up warmed both proxies before traffic
+and varied startup order independently from the first timed window.
+[Warmed proxy comparison](phase2-warmed-evaluation.md)
 
 These intervals cover one part of enforcement. The earlier uninstrumented
 comparison found a +0.698 ms client p95 difference and higher full-policy
