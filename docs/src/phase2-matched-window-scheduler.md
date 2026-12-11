@@ -39,9 +39,9 @@ their results cannot isolate the effect of reading the counters.
 The run verified 33,280 full handshakes including warmups, 32,768 timed
 exchanges, and all 16,640 expected request and response redaction events.
 The upstream fixture and clients checked the forwarded bytes.
-The next experiment will profile where Envoy workers spend CPU time
-during enforcement and plain routing, with a sampling-off comparison
-to measure the cost of profiling.
+The follow-up sampled the instructions that workers executed during
+enforcement and plain routing, with sampling-off windows on the same
+proxies. [Worker CPU profile](phase2-worker-profile.md)
 
 ## What did the counters measure?
 

@@ -392,9 +392,16 @@ Only 6/32 direct enforcing comparisons met +2 ms.
 With scheduler counters sampled around each window, worker CPU time
 tracked the matched client p95 gap in 38/48 within-round comparisons.
 Worker wait agreed in 30/48 and throttled time in 25/48. Only 1/32
-direct VeilGuard comparisons met +2 ms. Next, profile worker CPU during
-plain routing and enforcement, with sampling-off controls.
+direct VeilGuard comparisons met +2 ms.
 [Per-window scheduler results](phase2-matched-window-scheduler.md)
+
+With full handshakes, TLS and cryptography accounted for 52.1% of
+plain-router worker samples and 41.7% under enforcement. Shared-library
+samples increased in all eight rounds. Sampling raised VeilGuard client
+p95 by a median 1.79 ms. Five of 16 sampling-off comparisons met +2 ms.
+Next, resolve shared-library samples by function and caller to identify
+which part of enforcement contributes the extra CPU work.
+[Worker CPU profiles and sampling overhead](phase2-worker-profile.md)
 
 **Depends on:** proven callback, blocking, and memory semantics.
 

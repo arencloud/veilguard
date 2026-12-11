@@ -4,6 +4,11 @@ Release history and development changes. Dates use ISO 8601.
 
 ## Unreleased · Phase 2
 
+- Profiled the two Envoy workers during plain routing and enforcement.
+  TLS led both profiles, and shared-library samples increased under
+  enforcement in every round. Sampling raised VeilGuard p95 by a median
+  1.79 ms. [CPU distribution and sampling-off controls](docs/src/phase2-worker-profile.md)
+
 - Measured worker wait and CPU throttling at the boundaries of matched
   traffic windows. Worker CPU time agreed with client p95 in 38/48
   within-round comparisons, worker wait in 30/48 and throttled time in
