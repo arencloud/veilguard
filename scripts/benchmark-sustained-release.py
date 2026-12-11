@@ -112,6 +112,11 @@ SNAPSHOT_PINS = {
                     "38c535748045aced2c8c5a07b69a1d5f4e3960e60e9098a333a68758b3c246f6"),
 }
 
+COMPILER_TRIAL_PINS = {
+    "lto": "ab7483eb7cf1d1a9f8305a08b9158e55a2d5f48a536ce9cc530b082f6341962e",
+    "opt-size": "c99cea824cb0460b9ed20793d0c909f77a907ac6eec7d3ad60864cfc5cd0c69f",
+}
+
 TRIAL_PINS = {
     "success-events": {
         "source_control": "176ccc283c39b31d72c6d1118df3842b27c4a7280d4dcd6c534f8147d8277cd9",
@@ -157,10 +162,10 @@ def run(retained, diagnostic=None, *, trial=None, source_control=None, study="su
                 source_control = retained
                 control_pin, trial_pin = SNAPSHOT_PINS[study]
                 pins = {"retained": control_pin, "source_control": control_pin, "trial": trial_pin}
-            elif study == "lto":
+            elif study in COMPILER_TRIAL_PINS:
                 source_control = retained
                 pins = {"retained": retained_pin, "source_control": retained_pin,
-                        "trial": "ab7483eb7cf1d1a9f8305a08b9158e55a2d5f48a536ce9cc530b082f6341962e"}
+                        "trial": COMPILER_TRIAL_PINS[study]}
             else:
                 pins = {"retained": retained_pin, **TRIAL_PINS[study]}
             modules = {"retained": retained, "source_control": source_control, "trial": trial}
@@ -171,7 +176,7 @@ def run(retained, diagnostic=None, *, trial=None, source_control=None, study="su
                       for lane in order(0)}
     digests = {name: hashlib.sha256(path.read_bytes()).hexdigest() for name, path in modules.items()}
     assert digests == pins, "Unexpected Wasm digest"
-    full_handshake = repeat or study in ("rule-reuse", "lto") or study in SNAPSHOT_PINS
+    full_handshake = repeat or study in ("rule-reuse", "lto", "opt-size") or study in SNAPSHOT_PINS
     diagnostics = {}
     rounds = []
     (reuse.host.ROOT / "tmp").mkdir(exist_ok=True)
@@ -226,6 +231,7 @@ def run(retained, diagnostic=None, *, trial=None, source_control=None, study="su
             "wasm_sha256": digests, "workers": 2, "clients": 4, "protocol": "HTTP/1.1", "mtls": True,
             **({"tls_version": "TLSv1.3", "handshake_mode": "full", "fixture_mode": "per_connection"} if full_handshake else {}),
             **({"lto": {"retained": "thin", "source_control": "thin", "trial": "fat"}} if study == "lto" else {}),
+            **({"opt_level": {"retained": "3", "source_control": "3", "trial": "s"}} if study == "opt-size" else {}),
             **diagnostics, "connection_mode": "fresh", "load": "sustained", **cpu,
             "memory_limit_mib": 128, "input_bytes": reuse.profile.SIZE, "warmup_per_proxy": reuse.profile.WARMUP,
             "timed_per_proxy": windows * reuse.profile.COUNT,
@@ -242,6 +248,7 @@ if __name__ == "__main__":
     experiment.add_argument("--rule-trial", type=Path)
     experiment.add_argument("--single-pass", type=Path, help="Compare one header pass with two runs of the two-pass control")
     experiment.add_argument("--scope-trial", type=Path, help="Compare snapshot admission with two runs of the ordinary same-source build")
+    experiment.add_argument("--opt-size", type=Path, help="Compare size optimization with two runs of the retained build")
     experiment.add_argument("--fat-lto", type=Path, help="Compare fat LTO with two runs of the retained thin-LTO file")
     experiment.add_argument("--four-windows", action="store_true", help="Run four timed windows after one warmup on each duplicate proxy")
     experiment.add_argument("--repeat-both", action="store_true", help="Run duplicate routers and retained modules with worker scheduler counters")
@@ -263,6 +270,9 @@ if __name__ == "__main__":
     elif args.scope_trial:
         trial = args.scope_trial
         study = "scope-snapshot"
+    elif args.opt_size:
+        trial = args.opt_size
+        study = "opt-size"
     elif args.fat_lto:
         trial = args.fat_lto
         study = "lto"
