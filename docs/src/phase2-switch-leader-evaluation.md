@@ -22,9 +22,11 @@ direction with a smaller magnitude. [Earlier warmed comparison](phase2-warmed-ev
 
 ![Round-by-round increase in the full-minus-fixed timing gap when fixed lookup led. All median observations are positive. One request p95 observation is slightly below zero.](assets/switch-leader-evaluation.svg)
 
-These are clock-corrected intervals inside Wasm. The next comparison will
-switch traffic order between the uninstrumented retained filter and a
-plain router, then measure the change in **end-to-end client p95**. The
+These are clock-corrected intervals inside Wasm. The follow-up switched traffic
+order between the uninstrumented retained filter and a plain router and
+measured end-to-end client p95. [Client latency results](phase2-switch-leader-client.md)
+
+The
 existing release reference remains **7 of 16 pairs within +2 ms**.
 The Phase 2 latency gate stays open. [Release reference](phase2-release-windows.md)
 

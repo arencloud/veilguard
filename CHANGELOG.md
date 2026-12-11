@@ -4,6 +4,11 @@ Release history and development changes. Dates use ISO 8601.
 
 ## Unreleased · Phase 2
 
+- Measured end-to-end client p95 while switching traffic order between
+  the retained filter and a plain router. VeilGuard added a median
+  5.13 ms. Eight of 32 positions met the +2 ms target.
+  [Order effects and reproduction](docs/src/phase2-switch-leader-client.md)
+
 - Switched traffic order within each warmed proxy pair. The median gap
   between full evaluation and fixed lookup grew by 4.375 µs per request
   and 4.875 µs per response when fixed lookup led, across eight rounds.

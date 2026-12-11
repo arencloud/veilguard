@@ -59,6 +59,7 @@
   - [Timing policy evaluation inside Wasm](phase2-fixed-evaluation.md)
   - [Evaluation on two warmed proxies](phase2-warmed-evaluation.md)
   - [Changing the first timed proxy within a round](phase2-switch-leader-evaluation.md)
+  - [Client p95 when the router and filter take turns](phase2-switch-leader-client.md)
   - [Allocations when decoding JSON strings](phase2-policy-allocations.md)
   - [CPU cost of two minimal Wasm filters](phase2-dispatch.md)
   - [Calls from Wasm into Envoy](phase2-hostcalls.md)

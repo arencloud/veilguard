@@ -369,9 +369,14 @@ timed window. Startup order gave similar medians.
 Switching the leader on the same two proxies increased the median
 full-minus-fixed gap by 4.375 µs per request and 4.875 µs per response
 when fixed lookup led. Both increases were positive in all eight rounds.
-Next, measure client p95 with the same traffic order crossover between
-the plain router and the uninstrumented retained filter.
 [Within-pair traffic order results](phase2-switch-leader-evaluation.md)
+
+Under the same order switch, the uninstrumented retained filter added a
+median 5.13 ms to end-to-end client p95 over its plain router. Eight of
+32 matched positions met +2 ms. The router-led gap was higher in seven
+of eight rounds, with a median within-round increase of 2.42 ms. Next,
+repeat this order switch with two identical plain routers to measure
+the baseline spread. [Client p95 by traffic order](phase2-switch-leader-client.md)
 
 **Depends on:** proven callback, blocking, and memory semantics.
 
