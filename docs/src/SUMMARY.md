@@ -60,6 +60,7 @@
   - [Evaluation on two warmed proxies](phase2-warmed-evaluation.md)
   - [Changing the first timed proxy within a round](phase2-switch-leader-evaluation.md)
   - [Client p95 when the router and filter take turns](phase2-switch-leader-client.md)
+  - [Traffic order with two identical plain routers](phase2-switch-leader-routers.md)
   - [Allocations when decoding JSON strings](phase2-policy-allocations.md)
   - [CPU cost of two minimal Wasm filters](phase2-dispatch.md)
   - [Calls from Wasm into Envoy](phase2-hostcalls.md)

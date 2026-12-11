@@ -374,9 +374,15 @@ when fixed lookup led. Both increases were positive in all eight rounds.
 Under the same order switch, the uninstrumented retained filter added a
 median 5.13 ms to end-to-end client p95 over its plain router. Eight of
 32 matched positions met +2 ms. The router-led gap was higher in seven
-of eight rounds, with a median within-round increase of 2.42 ms. Next,
-repeat this order switch with two identical plain routers to measure
-the baseline spread. [Client p95 by traffic order](phase2-switch-leader-client.md)
+of eight rounds, with a median within-round increase of 2.42 ms.
+[Client p95 by traffic order](phase2-switch-leader-client.md)
+
+On two identical plain routers, switching traffic order changed the
+signed B-minus-A p95 gap by +3.67 ms across rounds, with a positive
+shift in all eight. This exceeds the +2.42 ms in the separate enforcing
+session. Next, run both pairs in each round and compare position-matched
+gaps with pair order counterbalanced.
+[Plain-router order control](phase2-switch-leader-routers.md)
 
 **Depends on:** proven callback, blocking, and memory semantics.
 

@@ -29,11 +29,8 @@ proxies within a round. The separately scheduled release reference
 remains **7/16** first-window pairs within +2 ms. **The Phase 2 latency
 gate stays open.** [Release reference](phase2-release-windows.md)
 
-The next control will replace the enforcing proxy with a second identical
-plain router and repeat the same within-pair order switch. It will
-measure how large a leader-dependent gap appears with identical
-configurations. The earlier plain-router study kept one leader
-throughout each round. [Earlier plain-router control](phase2-alternating-router-control.md)
+A follow-up repeated the same order switch with two identically
+configured plain routers. [Two-router control results](phase2-switch-leader-routers.md)
 
 ## What did the client measure?
 

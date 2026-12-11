@@ -4,6 +4,11 @@ Release history and development changes. Dates use ISO 8601.
 
 ## Unreleased · Phase 2
 
+- Repeated the end-to-end traffic-order comparison with two identical plain
+  routers. Reversing the leader shifted their signed p95 gap by a median
+  +3.67 ms, with a positive shift in all eight rounds.
+  [Control measurements and reproduction](docs/src/phase2-switch-leader-routers.md)
+
 - Measured end-to-end client p95 while switching traffic order between
   the retained filter and a plain router. VeilGuard added a median
   5.13 ms. Eight of 32 positions met the +2 ms target.
