@@ -45,13 +45,15 @@ def order(schedule, first, profiles=PROFILES):
     return tuple(p for p in pair for _ in range(4))
 
 
-def measure_pair(lab, module, schedule, first, setup, *, profiles=PROFILES, dispatch_module=None, dispatch_metrics=None):
+def measure_pair(lab, module, schedule, first, setup, *, profiles=PROFILES, dispatch_module=None, dispatch_metrics=None,
+                 read_evaluation=None):
     policy = reuse.phase2.removal_policy()
     original, edited = reuse.phase2.benchmark_messages(8192)
     bench = reuse.phase2.benchmark
     setup_order = profiles if setup == profiles[0] else profiles[::-1]
     ports, clients, batches = {}, {}, {}
     samples = []
+    observations, warmup_timings = {}, {}
     for p in setup_order:
         profile = PROXY_CONFIG[p]
         plain = profile in ("router", "dispatch")
@@ -67,6 +69,10 @@ def measure_pair(lab, module, schedule, first, setup, *, profiles=PROFILES, disp
     with ThreadPoolExecutor(max_workers=4) as pool:
         for p in setup_order:
             bench.warm_clients(pool, clients[p], lambda client, count: batches[p](client, count=count))
+        if read_evaluation:
+            for p in setup_order:
+                observations[p] = read_evaluation(lab, ports[p], p, 16)
+                warmup_timings[p] = observations[p]["timings"]
         epoch = time.monotonic_ns()
         for p in order(schedule, first, profiles):
             start = time.monotonic_ns() - epoch
@@ -75,6 +81,9 @@ def measure_pair(lab, module, schedule, first, setup, *, profiles=PROFILES, disp
             assert result["successful_requests"] == 256
             samples.append(dict(profile=p, requests=256, p95_ms=result["latency_ms"]["p95"],
                                 start_offset_ns=start, end_offset_ns=end))
+            if read_evaluation:
+                observations[p] = read_evaluation(lab, ports[p], p, 256)
+                samples[-1]["timings"] = observations[p]["timings"]
     after = {p: reuse.worker.worker_clocks(lab, port, 2) for p, port in ports.items()}
     counters = {}
     for p, port in ports.items():
@@ -82,14 +91,20 @@ def measure_pair(lab, module, schedule, first, setup, *, profiles=PROFILES, disp
         for client in clients[p]:
             tls = client.context.session_stats()
             assert client.completed == tls["connect_good"] == EXCHANGES // 4 and tls["hits"] == 0
-        counts = release.collect_events(lab, port, wire=wire, exchanges=EXCHANGES,
-                                        filter_enabled=PROXY_CONFIG[p] in ("phase2", "fixed"))
+        if read_evaluation:
+            counts = dict(reuse.connection_counts(lab, port), success_events=observations[p]["success_events"])
+        else:
+            counts = release.collect_events(lab, port, wire=wire, exchanges=EXCHANGES,
+                                            filter_enabled=PROXY_CONFIG[p] in ("phase2", "fixed"))
         assert all(counts[k] == EXCHANGES for k in ("upstream_connections", "upstream_requests",
                                                     "downstream_connections", "downstream_requests"))
         counters[p] = dict(full_handshakes=EXCHANGES, **counts, **cpu)
         if p == "dispatch":
             counters[p].update(dispatch_metrics(lab, port, record_ready=True))
-    return dict(schedule=schedule, first=first, setup_first=setup, windows=samples, counters=counters)
+    pair = dict(schedule=schedule, first=first, setup_first=setup, windows=samples, counters=counters)
+    if read_evaluation:
+        pair["warmup_timings"] = warmup_timings
+    return pair
 
 
 def window_settings(pin):

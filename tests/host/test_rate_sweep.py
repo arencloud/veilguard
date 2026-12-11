@@ -5,7 +5,9 @@ import json
 from email.message import Message
 from itertools import permutations
 from pathlib import Path
+from types import SimpleNamespace
 import unittest
+from unittest.mock import patch
 
 
 def script(name):
@@ -707,6 +709,67 @@ class SustainedRelease(unittest.TestCase):
         record["rounds"][0][0]["timings"]["request"]["samples"] -= 1
         with self.assertRaises(ValueError):
             report.summarize(record)
+
+    def test_evaluator_boundaries_keep_only_new_callbacks(self):
+        runner = script("benchmark-fixed-evaluation")
+
+        def logs(costs):
+            lines = []
+            for cost in costs:
+                for side in runner.DIRECTIONS:
+                    prefix = b"wasm log guest: "
+                    lines.append(prefix + f"vg_eval full {side} 1 10 1 {cost} 0".encode())
+                    lines.append(prefix + runner.wire.event_bytes(runner.wire.expected_event(side, "fields_removed")))
+            return b"\n".join(lines)
+
+        lab = SimpleNamespace(proxy_names={1: "proxy"})
+        read = runner.batch_reader()
+        with patch.object(runner.subprocess, "run") as docker:
+            docker.return_value = SimpleNamespace(stdout=logs([100, 100]), stderr=b"")
+            read(lab, 1, "full", 2)
+            docker.return_value.stdout = logs([100, 100, 7, 9])
+            batch = read(lab, 1, "full", 2)
+            self.assertEqual(batch["success_events"], {"request": 4, "response": 4})
+            self.assertEqual(batch["timings"]["response"]["corrected_ns"]["median"], -2)
+            docker.return_value.stdout = logs([98, 102, 7, 9, 6, 8])
+            with self.assertRaisesRegex(ValueError, "prefix"):
+                read(lab, 1, "full", 2)
+
+    def test_warmed_evaluator_crosses_orders_and_excludes_warmup(self):
+        runner = script("benchmark-fixed-evaluation")
+        source = json.loads(Path(__file__).with_name("alternating-fixed-body.json").read_bytes())
+        counters = next(p["counters"] for p in source["rounds"][0] if p["comparison"] == "evaluation")
+        modes = ("full", "fixed")
+
+        def timings(count, value):
+            interval = {"median": value, "p95": value + 1}
+            obs = dict(samples=count, above_clock=count, clock_ns=dict(median=0, p95=1),
+                       operation_ns=interval, corrected_ns=interval)
+            return dict.fromkeys(runner.DIRECTIONS, obs)
+
+        record = dict(source, format="veilguard.phase2.warmed-evaluation/1", rounds=[])
+        for i in range(8):
+            setup, first = runner.warmed_order(i)
+            delta = -1 + 4 * (setup == "full") + 8 * (first == "fixed")
+            windows = []
+            for pos, mode in enumerate(runner.windows.order("alternating", first, modes)):
+                windows.append(dict(profile=mode, requests=256, p95_ms=1, start_offset_ns=pos*10, end_offset_ns=pos*10+8,
+                                    timings=timings(256, 20 + (delta if mode == "full" else 0))))
+            record["rounds"].append(dict(schedule="alternating", setup_first=setup, first=first, counters=counters,
+                                         warmup_timings={p: timings(16, 99999) for p in modes}, windows=windows))
+        result = report.summarize(record)["request"]["median"]
+        self.assertEqual((result["median_round_delta_ns"], result["higher_windows"], result["higher_rounds"]), (5, 24, 6))
+        self.assertEqual(result["first"], {"full": 1, "fixed": 9})
+        self.assertEqual(result["setup_first"], {"full": 7, "fixed": 3})
+        self.assertEqual(result["fixed_ns"], 20)
+        pair = record["rounds"][0]
+        for obj, key, wrong in ((pair, "setup_first", "fixed"), (pair["windows"][1], "profile", pair["first"]),
+                                (pair["warmup_timings"]["full"]["request"], "samples", 256)):
+            original = obj[key]
+            obj[key] = wrong
+            with self.subTest(field=key), self.assertRaises(ValueError):
+                report.summarize(record)
+            obj[key] = original
 
     def test_alternating_fixed_body_scores_full_minus_fixed_and_duplicate_spread(self):
         runner = script("benchmark-alternating-fixed-body")

@@ -814,6 +814,19 @@ def summarize_queue_quota(record):
     return {"periods_us": scores, "short_minus_long": paired}
 
 
+def check_evaluation_timings(timings, count):
+    if set(timings) != {"request", "response"}:
+        raise ValueError("Incomplete evaluator directions")
+    for obs in timings.values():
+        if obs["samples"] != count or type(obs["above_clock"]) is not int or not 0 <= obs["above_clock"] <= count:
+            raise ValueError("Incomplete evaluator observations")
+        for key in ("clock_ns", "operation_ns", "corrected_ns"):
+            times = obs[key]
+            if (any(type(times[k]) not in (int, float) or not isfinite(times[k]) for k in ("median", "p95"))
+                    or times["p95"] < times["median"] or (key != "corrected_ns" and times["median"] < 0)):
+                raise ValueError("Invalid evaluator interval")
+
+
 def summarize_fixed_evaluation(record):
     modes, sides = ("full", "fixed"), ("request", "response")
     if (len(record["rounds"]) != 8 or record["warmup_per_proxy"] != 16 or record["timed_per_proxy"] != 256
@@ -825,17 +838,9 @@ def summarize_fixed_evaluation(record):
             raise ValueError("Unexpected evaluator comparison order")
         for run in block:
             if (run["fixture_verified_requests"] != 272 or run["success_events"] != dict.fromkeys(sides, 272)
-                    or run["handshakes"] != dict(warmup_full=16, timed_full=256, warmup_resumed=0, timed_resumed=0)
-                    or set(run["timings"]) != set(sides)):
+                    or run["handshakes"] != dict(warmup_full=16, timed_full=256, warmup_resumed=0, timed_resumed=0)):
                 raise ValueError("Incomplete evaluator traffic")
-            for obs in run["timings"].values():
-                if obs["samples"] != 272 or type(obs["above_clock"]) is not int or not 0 <= obs["above_clock"] <= 272:
-                    raise ValueError("Incomplete evaluator observations")
-                for key in ("clock_ns", "operation_ns", "corrected_ns"):
-                    times = obs[key]
-                    if (any(type(times[k]) not in (int, float) or not isfinite(times[k]) for k in ("median", "p95"))
-                            or times["p95"] < times["median"] or (key != "corrected_ns" and times["median"] < 0)):
-                        raise ValueError("Invalid evaluator interval")
+            check_evaluation_timings(run["timings"], 272)
         rounds.append({r["mode"]: r["timings"] for r in block})
     result = {}
     for side in sides:
@@ -853,6 +858,46 @@ def summarize_fixed_evaluation(record):
                 mode: median(d for d, block in zip(deltas, record["rounds"]) if block[0]["mode"] == mode)
                 for mode in modes
             }
+    return result
+
+
+def summarize_warmed_evaluation(record):
+    modes = ("full", "fixed")
+    validate_paired_window_profile(record)
+    rounds = record["rounds"]
+    for start in (0, 4):
+        layouts = {(p["setup_first"], p["first"]) for p in rounds[start:start+4]}
+        if layouts != {(a, b) for a in modes for b in modes}:
+            raise ValueError("Incomplete startup and traffic order crossover")
+    matched = []
+    for pair in rounds:
+        if pair["schedule"] != "alternating" or set(pair["warmup_timings"]) != set(modes):
+            raise ValueError("Missing warmed evaluator evidence")
+        score_window_schedule(pair, modes)
+        for timings in pair["warmup_timings"].values():
+            check_evaluation_timings(timings, 16)
+        by_mode = {mode: [] for mode in modes}
+        for window in pair["windows"]:
+            check_evaluation_timings(window["timings"], 256)
+            by_mode[window["profile"]].append(window["timings"])
+        matched.append(list(zip(by_mode["full"], by_mode["fixed"], strict=True)))
+
+    result = {}
+    for side in ("request", "response"):
+        result[side] = {}
+        for quantile in ("median", "p95"):
+            deltas = [[a[side]["corrected_ns"][quantile] - b[side]["corrected_ns"][quantile] for a, b in group]
+                      for group in matched]
+            per_round = [median(row) for row in deltas]
+            stats = {"median_round_delta_ns": median(per_round),
+                     "higher_rounds": sum(v > 0 for v in per_round),
+                     "higher_windows": sum(v > 0 for row in deltas for v in row)}
+            for field in ("setup_first", "first"):
+                stats[field] = {m: median(v for v, pair in zip(per_round, rounds) if pair[field] == m) for m in modes}
+            for lane, mode in enumerate(modes):
+                stats[mode + "_ns"] = median(median(w[lane][side]["corrected_ns"][quantile] for w in group)
+                                             for group in matched)
+            result[side][quantile] = stats
     return result
 
 
@@ -1238,6 +1283,8 @@ def summarize_alternating_router_control(record):
 
 
 def summarize(record):
+    if record["format"] == "veilguard.phase2.warmed-evaluation/1":
+        return summarize_warmed_evaluation(record)
     if record["format"] == "veilguard.phase2.fixed-evaluation/1":
         return summarize_fixed_evaluation(record)
     if record["format"] == "veilguard.phase2.alternating-fixed-body/1":

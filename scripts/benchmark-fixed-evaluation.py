@@ -45,27 +45,50 @@ def parse(raw, mode):
     return samples, b"\n".join(other)
 
 
+def batch_reader():
+    # Keep the verified prefix for each proxy until its next boundary. Docker logs
+    # are cumulative. Reject a rotated or reordered prefix before slicing samples.
+    previous = {}
+
+    def read(lab, port, mode, count):
+        prefix = previous.get(port, {side: [] for side in DIRECTIONS})
+        offset = len(prefix["request"])
+        total = offset + count
+        expected = [wire.expected_event(side, "fields_removed") for side in DIRECTIONS] * total
+        deadline = time.monotonic() + 5
+        while time.monotonic() < deadline:
+            logs = subprocess.run(["docker", "logs", lab.proxy_names[port]], capture_output=True, check=True, timeout=10)
+            samples, ordinary = parse(logs.stdout + logs.stderr, mode)
+            if all(len(v) == total for v in samples.values()) and ordinary.count(b"wasm log ") >= len(expected):
+                wire.validate_events(ordinary, expected, timing_events=False, unordered=True)
+                data = {}
+                for side, pairs in samples.items():
+                    if pairs[:offset] != prefix[side]:
+                        raise ValueError("Evaluator timing prefix changed")
+                    clock, operation = zip(*pairs[offset:])
+                    differences = [op - overhead for overhead, op in zip(clock, operation)]
+                    data[side] = dict(samples=count, clock_ns=durations(clock), operation_ns=durations(operation),
+                                      corrected_ns=durations(differences), above_clock=sum(v > 0 for v in differences))
+                previous[port] = samples
+                return dict(timings=data, success_events=dict.fromkeys(DIRECTIONS, total))
+            time.sleep(0.05)
+        raise ValueError("Incomplete evaluator timing or decision counts")
+
+    return read
+
+
 def collect(lab, port, mode):
-    expected = [wire.expected_event(side, "fields_removed") for side in DIRECTIONS] * COUNT
-    deadline = time.monotonic() + 5
-    while time.monotonic() < deadline:
-        logs = subprocess.run(["docker", "logs", lab.proxy_names[port]], capture_output=True, check=True, timeout=10)
-        samples, ordinary = parse(logs.stdout + logs.stderr, mode)
-        if all(len(v) == COUNT for v in samples.values()) and ordinary.count(b"wasm log ") >= len(expected):
-            wire.validate_events(ordinary, expected, timing_events=False, unordered=True)
-            data = {}
-            for side, pairs in samples.items():
-                clock, operation = zip(*pairs)
-                differences = [op - overhead for overhead, op in pairs]
-                data[side] = dict(samples=len(pairs), clock_ns=durations(clock), operation_ns=durations(operation),
-                                  corrected_ns=durations(differences), above_clock=sum(v > 0 for v in differences))
-            return dict(reuse.connection_counts(lab, port), timings=data,
-                        success_events=dict.fromkeys(DIRECTIONS, COUNT))
-        time.sleep(0.05)
-    raise ValueError("Incomplete evaluator timing or decision counts")
+    return dict(reuse.connection_counts(lab, port), **batch_reader()(lab, port, mode, COUNT))
 
 
-def run(modules):
+def warmed_order(index):
+    # Two four-round blocks in reverse layout order balance position over time.
+    modes = ("full", "fixed")
+    layout = index if index < 4 else 7 - index
+    return modes[layout // 2], modes[layout % 2]
+
+
+def run(modules, *, warmed=False):
     if not __debug__:
         raise ValueError("Enable assertions for timing and enforcement checks")
     root = reuse.host.ROOT
@@ -87,6 +110,12 @@ def run(modules):
                 fixed_body.verify(lab, modules)
                 print("Verified both diagnostic modes, exact edits and header holds.", file=sys.stderr, flush=True)
                 continue
+            if warmed:
+                setup, first = warmed_order(index)
+                print(f"Round {index + 1}, {setup} started first, {first} timed first", file=sys.stderr, flush=True)
+                rounds.append(windows.measure_pair(lab, modules["control"], "alternating", first, setup,
+                                                   profiles=("full", "fixed"), read_evaluation=batch_reader()))
+                continue
             block = []
             for mode in (("fixed", "full") if index % 2 else ("full", "fixed")):
                 print(f"Round {index + 1}, {mode}", file=sys.stderr, flush=True)
@@ -102,6 +131,9 @@ def run(modules):
             raise SystemExit("Evaluator benchmark failed. Diagnostics retained locally.") from None
         finally:
             lab.close()
+    if warmed:
+        return dict(format="veilguard.phase2.warmed-evaluation/1", synthetic_only=True, wasm_sha256=hashes,
+                    **windows.window_settings(previous), rounds=rounds)
     settings = {k: previous[k] for k in ("envoy_image", "clients", "workers", "protocol", "mtls", "tls_version",
                 "handshake_mode", "cpu_quota_us", "cpu_period_us", "memory_limit_mib", "input_bytes", "round_idle_seconds")}
     return dict(format="veilguard.phase2.fixed-evaluation/1", synthetic_only=True, wasm_sha256=hashes, **settings,
@@ -112,4 +144,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ("retained", "control", "fault"):
         parser.add_argument("--" + name, type=Path, required=True)
-    print(json.dumps(run(vars(parser.parse_args())), indent=2))
+    parser.add_argument("--warmed", action="store_true", help="alternate windows after both proxies have warmed")
+    args = vars(parser.parse_args())
+    warmed = args.pop("warmed")
+    print(json.dumps(run(args, warmed=warmed), indent=2))
