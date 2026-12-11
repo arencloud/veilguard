@@ -834,6 +834,39 @@ class SustainedRelease(unittest.TestCase):
         with self.assertRaises(ValueError):
             report.summarize(record)
 
+    def test_matched_switch_subtracts_at_each_position_and_checks_pair_order(self):
+        def read(name):
+            return json.loads(Path(__file__).with_name(name).read_bytes())
+
+        control = read("switch-leader-routers.json")
+        enforcing = read("switch-leader-client.json")
+        record = dict(enforcing, format="veilguard.phase2.switch-leader-matched/1", rounds=[])
+        for i, (plain, filtered) in enumerate(zip(control["rounds"], enforcing["rounds"])):
+            for pair, name, baseline in ((plain, "routers", "router_a"), (filtered, "enforcing", "router")):
+                pair["comparison"] = name
+                for pos in range(4):
+                    left, right = pair["windows"][2*pos:2*pos+2]
+                    gap = 10*pos
+                    if name == "enforcing":
+                        gap += (10, 0, 1, -1)[pos] + (4 if left["profile"] == baseline else -2)
+                    for w in (left, right):
+                        w["p95_ms"] = 20 + (gap if w["profile"] != baseline else 0)
+            record["rounds"].append([filtered, plain] if i % 2 else [plain, filtered])
+
+        report_data = report.summarize(record)
+        self.assertEqual(report_data["median_matched_gap_ms"], 2.75)
+        self.assertEqual(report_data["median_matched_order_contrast_ms"], 6)
+        self.assertEqual(report_data["positive_matched_order_rounds"], 8)
+        self.assertEqual(report_data["by_pair"]["routers"]["median_order_contrast_ms"], 0)
+        record["rounds"][0].reverse()
+        with self.assertRaises(ValueError):
+            report.summarize(record)
+        record["rounds"][0].reverse()
+        plain = record["rounds"][0][0]
+        plain["setup_first"] = "router_b"
+        with self.assertRaises(ValueError):
+            report.summarize(record)
+
     def test_leader_switch_matches_before_comparing_and_checks_sequence(self):
         runner = script("benchmark-fixed-evaluation")
         record = json.loads(Path(__file__).with_name("warmed-evaluation.json").read_bytes())

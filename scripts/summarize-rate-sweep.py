@@ -1251,7 +1251,7 @@ def summarize_alternating_windows(record):
             "rounds_lower_when_alternating": sum(median(row) < 0 for row in differences)}
 
 
-def alternating_comparison_scores(record, profiles):
+def alternating_comparison_scores(record, profiles, schedule="alternating"):
     validate_paired_window_profile(record)
     rows = {name: [] for name in profiles}
     layouts = set()
@@ -1262,8 +1262,8 @@ def alternating_comparison_scores(record, profiles):
         for pair in block:
             name = pair["comparison"]
             lanes = profiles[name]
-            if pair["schedule"] != "alternating":
-                raise ValueError("Expected alternating windows")
+            if pair["schedule"] != schedule:
+                raise ValueError("Unexpected comparison schedule")
             rows[name].append(score_window_schedule(pair, lanes))
             leaders.append((lanes.index(pair["first"]), lanes.index(pair["setup_first"])))
         layout = (block[0]["comparison"], *leaders[0])
@@ -1350,7 +1350,48 @@ def summarize_alternating_router_control(record):
             "rounds_enforcing_above_control": sum(v > 0 for v in differences)}
 
 
+def summarize_switch_leader_matched(record):
+    profiles = {"routers": ("router_a", "router_b"), "enforcing": ("router", "retained")}
+    rows, _ = alternating_comparison_scores(record, profiles, schedule="switch-leader")
+    blocks = record["rounds"]
+    if any(left[0]["comparison"] == right[0]["comparison"] for left, right in zip(blocks, blocks[1:])):
+        raise ValueError("Pair order must alternate between rounds")
+
+    result = {}
+    deltas = {}
+    pairs = {}
+    for name, lanes in profiles.items():
+        pairs[name] = [next(p for p in block if p["comparison"] == name) for block in blocks]
+        validate_leader_layout(pairs[name], lanes)
+        deltas[name] = [[gap for gap, _ in row] for row in rows[name]]
+        gaps = gaps_by_leader(pairs[name], deltas[name], lanes)
+        contrasts = [round(a - b, 4) for a, b in zip(gaps[lanes[0]], gaps[lanes[1]])]
+        result[name] = {"median_round_gap_ms": round(median(map(median, deltas[name])), 5),
+                        "median_order_contrast_ms": round(median(contrasts), 5),
+                        "positive_order_contrast_rounds": sum(c > 0 for c in contrasts)}
+
+    residuals = [[round(e - c, 3) for e, c in zip(enforcing, control)]
+                 for enforcing, control in zip(deltas["enforcing"], deltas["routers"])]
+    per_round = [median(row) for row in residuals]
+    by_leader = gaps_by_leader(pairs["enforcing"], residuals, profiles["enforcing"])
+    order_effects = [round(a - b, 4) for a, b in zip(by_leader["router"], by_leader["retained"])]
+    target = record["target_added_p95_ms"]
+    return {"by_pair": result, "matched_gap_ms_by_round": [round(v, 4) for v in per_round],
+            "median_matched_gap_ms": round(median(per_round), 5),
+            "positive_matched_gap_rounds": sum(v > 0 for v in per_round),
+            "median_matched_gap_ms_by_first_pair": {
+                name: round(median(v for v, block in zip(per_round, blocks) if block[0]["comparison"] == name), 5)
+                for name in profiles},
+            "matched_order_contrast_ms_by_round": order_effects,
+            "median_matched_order_contrast_ms": round(median(order_effects), 5),
+            "positive_matched_order_rounds": sum(v > 0 for v in order_effects),
+            "tied_matched_order_rounds": order_effects.count(0),
+            "enforcing_within_target_by_position": [sum(v <= target for v in col) for col in zip(*deltas["enforcing"])]}
+
+
 def summarize(record):
+    if record["format"] == "veilguard.phase2.switch-leader-matched/1":
+        return summarize_switch_leader_matched(record)
     if record["format"] == "veilguard.phase2.switch-leader-routers/1":
         return summarize_switch_leader_client(record, router_control=True)
     if record["format"] == "veilguard.phase2.switch-leader-client/1":
