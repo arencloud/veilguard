@@ -27,11 +27,13 @@ and ten fell below −2 ms. The signed round median near zero therefore
 coexists with frequent threshold crossings in either direction.
 
 The studies ran in separate sessions, so the contribution of enforcement
-to the earlier order difference remains uncertain. The next comparison
-will run both pairs in each round, counterbalance which pair runs first,
-and compare the VeilGuard-minus-router gap with the B-minus-A control gap
-at the same position and traffic order. The Phase 2 latency gate remains
-open. Its release reference is **7 of 16** first-window enforcement pairs
+to the earlier order difference remains uncertain. The follow-up ran both
+pairs in each round and compared their gaps at the same window position
+and traffic order.
+[Same-session comparison](phase2-switch-leader-matched.md)
+
+The Phase 2 latency gate remains open. Its release reference is **7 of
+16** first-window enforcement pairs
 within +2 ms. [VeilGuard order comparison](phase2-switch-leader-client.md) ·
 [Release reference](phase2-release-windows.md)
 

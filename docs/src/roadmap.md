@@ -379,10 +379,16 @@ of eight rounds, with a median within-round increase of 2.42 ms.
 
 On two identical plain routers, switching traffic order changed the
 signed B-minus-A p95 gap by +3.67 ms across rounds, with a positive
-shift in all eight. This exceeds the +2.42 ms in the separate enforcing
-session. Next, run both pairs in each round and compare position-matched
-gaps with pair order counterbalanced.
+shift in all eight. The separate enforcing session measured +2.42 ms.
 [Plain-router order control](phase2-switch-leader-routers.md)
+
+With both pairs in the same eight rounds, VeilGuard added a median
+8.44 ms to client p95. Subtracting the router-control gap at each
+position left +8.70 ms across rounds. Switching the traffic leader
+increased that difference in four rounds and reduced it in four.
+Only 6/32 direct enforcing comparisons met +2 ms. Next, measure worker
+run-queue wait and CPU throttling at each window boundary to locate the
+extra delay. [Matched control and enforcing pairs](phase2-switch-leader-matched.md)
 
 **Depends on:** proven callback, blocking, and memory semantics.
 

@@ -1,0 +1,1547 @@
+{
+  "format": "veilguard.phase2.switch-leader-matched/1",
+  "synthetic_only": true,
+  "wasm_sha256": "88486bca7b7b7ebbdabc37afc642a6528c05cfd0daf7f2c49a484dd74f9e08e7",
+  "envoy_image": "envoyproxy/envoy@sha256:8de97e654644827d62afdbf7e1d3dc9fee01a8690d410dd1c63a30dc6b6cecbb",
+  "workers": 2,
+  "clients": 4,
+  "protocol": "HTTP/1.1",
+  "mtls": true,
+  "tls_version": "TLSv1.3",
+  "handshake_mode": "full",
+  "fixture_mode": "per_connection",
+  "connection_mode": "fresh",
+  "load": "sustained",
+  "cpu_quota_us": 100000,
+  "cpu_period_us": 100000,
+  "memory_limit_mib": 128,
+  "input_bytes": 8192,
+  "warmup_per_proxy": 16,
+  "timed_per_proxy": 1024,
+  "window_count": 4,
+  "timed_per_window": 256,
+  "round_idle_seconds": 20,
+  "target_added_p95_ms": 2,
+  "rounds": [
+    [
+      {
+        "schedule": "switch-leader",
+        "first": "router_a",
+        "setup_first": "router_a",
+        "windows": [
+          {
+            "profile": "router_a",
+            "requests": 256,
+            "p95_ms": 9.594,
+            "start_offset_ns": 10666,
+            "end_offset_ns": 392260541
+          },
+          {
+            "profile": "router_b",
+            "requests": 256,
+            "p95_ms": 7.523,
+            "start_offset_ns": 392268375,
+            "end_offset_ns": 740667750
+          },
+          {
+            "profile": "router_b",
+            "requests": 256,
+            "p95_ms": 10.539,
+            "start_offset_ns": 740669916,
+            "end_offset_ns": 1120138750
+          },
+          {
+            "profile": "router_a",
+            "requests": 256,
+            "p95_ms": 9.116,
+            "start_offset_ns": 1120139958,
+            "end_offset_ns": 1481839125
+          },
+          {
+            "profile": "router_b",
+            "requests": 256,
+            "p95_ms": 9.411,
+            "start_offset_ns": 1481840083,
+            "end_offset_ns": 1835918000
+          },
+          {
+            "profile": "router_a",
+            "requests": 256,
+            "p95_ms": 12.053,
+            "start_offset_ns": 1835919458,
+            "end_offset_ns": 2207298583
+          },
+          {
+            "profile": "router_a",
+            "requests": 256,
+            "p95_ms": 7.886,
+            "start_offset_ns": 2207299750,
+            "end_offset_ns": 2561513541
+          },
+          {
+            "profile": "router_b",
+            "requests": 256,
+            "p95_ms": 8.805,
+            "start_offset_ns": 2561514708,
+            "end_offset_ns": 2909933958
+          }
+        ],
+        "counters": {
+          "router_a": {
+            "full_handshakes": 1040,
+            "upstream_connections": 1040,
+            "upstream_requests": 1040,
+            "downstream_connections": 1040,
+            "downstream_requests": 1040,
+            "success_events": {
+              "request": 0,
+              "response": 0
+            },
+            "workers_total_us": 1517310,
+            "workers_runqueue_us": 117269,
+            "worker_timeslices": 3727
+          },
+          "router_b": {
+            "full_handshakes": 1040,
+            "upstream_connections": 1040,
+            "upstream_requests": 1040,
+            "downstream_connections": 1040,
+            "downstream_requests": 1040,
+            "success_events": {
+              "request": 0,
+              "response": 0
+            },
+            "workers_total_us": 1487273,
+            "workers_runqueue_us": 162434,
+            "worker_timeslices": 3588
+          }
+        },
+        "comparison": "routers"
+      },
+      {
+        "schedule": "switch-leader",
+        "first": "router",
+        "setup_first": "router",
+        "windows": [
+          {
+            "profile": "router",
+            "requests": 256,
+            "p95_ms": 9.94,
+            "start_offset_ns": 11541,
+            "end_offset_ns": 361934875
+          },
+          {
+            "profile": "retained",
+            "requests": 256,
+            "p95_ms": 14.287,
+            "start_offset_ns": 361942458,
+            "end_offset_ns": 793186875
+          },
+          {
+            "profile": "retained",
+            "requests": 256,
+            "p95_ms": 13.44,
+            "start_offset_ns": 793188250,
+            "end_offset_ns": 1218577333
+          },
+          {
+            "profile": "router",
+            "requests": 256,
+            "p95_ms": 11.928,
+            "start_offset_ns": 1218578625,
+            "end_offset_ns": 1632838000
+          },
+          {
+            "profile": "retained",
+            "requests": 256,
+            "p95_ms": 14.178,
+            "start_offset_ns": 1632839500,
+            "end_offset_ns": 2158621708
+          },
+          {
+            "profile": "router",
+            "requests": 256,
+            "p95_ms": 16.818,
+            "start_offset_ns": 2158623166,
+            "end_offset_ns": 2702750166
+          },
+          {
+            "profile": "router",
+            "requests": 256,
+            "p95_ms": 26.467,
+            "start_offset_ns": 2702752083,
+            "end_offset_ns": 3502500916
+          },
+          {
+            "profile": "retained",
+            "requests": 256,
+            "p95_ms": 35.316,
+            "start_offset_ns": 3502505208,
+            "end_offset_ns": 4693608958
+          }
+        ],
+        "counters": {
+          "router": {
+            "full_handshakes": 1040,
+            "upstream_connections": 1040,
+            "upstream_requests": 1040,
+            "downstream_connections": 1040,
+            "downstream_requests": 1040,
+            "success_events": {
+              "request": 0,
+              "response": 0
+            },
+            "workers_total_us": 2134555,
+            "workers_runqueue_us": 391355,
+            "worker_timeslices": 3699
+          },
+          "retained": {
+            "full_handshakes": 1040,
+            "upstream_connections": 1040,
+            "upstream_requests": 1040,
+            "downstream_connections": 1040,
+            "downstream_requests": 1040,
+            "success_events": {
+              "request": 1040,
+              "response": 1040
+            },
+            "workers_total_us": 2636581,
+            "workers_runqueue_us": 731575,
+            "worker_timeslices": 4398
+          }
+        },
+        "comparison": "enforcing"
+      }
+    ],
+    [
+      {
+        "schedule": "switch-leader",
+        "first": "retained",
+        "setup_first": "router",
+        "windows": [
+          {
+            "profile": "retained",
+            "requests": 256,
+            "p95_ms": 17.779,
+            "start_offset_ns": 10291,
+            "end_offset_ns": 470414375
+          },
+          {
+            "profile": "router",
+            "requests": 256,
+            "p95_ms": 15.754,
+            "start_offset_ns": 470418750,
+            "end_offset_ns": 1007567416
+          },
+          {
+            "profile": "router",
+            "requests": 256,
+            "p95_ms": 25.919,
+            "start_offset_ns": 1007569375,
+            "end_offset_ns": 1749811750
+          },
+          {
+            "profile": "retained",
+            "requests": 256,
+            "p95_ms": 34.974,
+            "start_offset_ns": 1749815166,
+            "end_offset_ns": 2815787875
+          },
+          {
+            "profile": "router",
+            "requests": 256,
+            "p95_ms": 28.885,
+            "start_offset_ns": 2815790958,
+            "end_offset_ns": 3790339750
+          },
+          {
+            "profile": "retained",
+            "requests": 256,
+            "p95_ms": 35.178,
+            "start_offset_ns": 3790343000,
+            "end_offset_ns": 4899187291
+          },
+          {
+            "profile": "retained",
+            "requests": 256,
+            "p95_ms": 34.821,
+            "start_offset_ns": 4899190041,
+            "end_offset_ns": 5994916083
+          },
+          {
+            "profile": "router",
+            "requests": 256,
+            "p95_ms": 25.82,
+            "start_offset_ns": 5994918833,
+            "end_offset_ns": 6927838916
+          }
+        ],
+        "counters": {
+          "router": {
+            "full_handshakes": 1040,
+            "upstream_connections": 1040,
+            "upstream_requests": 1040,
+            "downstream_connections": 1040,
+            "downstream_requests": 1040,
+            "success_events": {
+              "request": 0,
+              "response": 0
+            },
+            "workers_total_us": 3217151,
+            "workers_runqueue_us": 681409,
+            "worker_timeslices": 3787
+          },
+          "retained": {
+            "full_handshakes": 1040,
+            "upstream_connections": 1040,
+            "upstream_requests": 1040,
+            "downstream_connections": 1040,
+            "downstream_requests": 1040,
+            "success_events": {
+              "request": 1040,
+              "response": 1040
+            },
+            "workers_total_us": 3808643,
+            "workers_runqueue_us": 1187954,
+            "worker_timeslices": 5331
+          }
+        },
+        "comparison": "enforcing"
+      },
+      {
+        "schedule": "switch-leader",
+        "first": "router_b",
+        "setup_first": "router_a",
+        "windows": [
+          {
+            "profile": "router_b",
+            "requests": 256,
+            "p95_ms": 26.981,
+            "start_offset_ns": 36458,
+            "end_offset_ns": 1152400416
+          },
+          {
+            "profile": "router_a",
+            "requests": 256,
+            "p95_ms": 30.331,
+            "start_offset_ns": 1152415833,
+            "end_offset_ns": 2169960541
+          },
+          {
+            "profile": "router_a",
+            "requests": 256,
+            "p95_ms": 29.877,
+            "start_offset_ns": 2169962916,
+            "end_offset_ns": 3201024000
+          },
+          {
+            "profile": "router_b",
+            "requests": 256,
+            "p95_ms": 25.898,
+            "start_offset_ns": 3201028500,
+            "end_offset_ns": 4142054125
+          },
+          {
+            "profile": "router_a",
+            "requests": 256,
+            "p95_ms": 30.735,
+            "start_offset_ns": 4142058000,
+            "end_offset_ns": 5064953041
+          },
+          {
+            "profile": "router_b",
+            "requests": 256,
+            "p95_ms": 28.755,
+            "start_offset_ns": 5064956750,
+            "end_offset_ns": 6006029166
+          },
+          {
+            "profile": "router_b",
+            "requests": 256,
+            "p95_ms": 26.759,
+            "start_offset_ns": 6006032333,
+            "end_offset_ns": 6975390500
+          },
+          {
+            "profile": "router_a",
+            "requests": 256,
+            "p95_ms": 28.055,
+            "start_offset_ns": 6975392916,
+            "end_offset_ns": 7901970875
+          }
+        ],
+        "counters": {
+          "router_a": {
+            "full_handshakes": 1040,
+            "upstream_connections": 1040,
+            "upstream_requests": 1040,
+            "downstream_connections": 1040,
+            "downstream_requests": 1040,
+            "success_events": {
+              "request": 0,
+              "response": 0
+            },
+            "workers_total_us": 3932051,
+            "workers_runqueue_us": 876410,
+            "worker_timeslices": 3737
+          },
+          "router_b": {
+            "full_handshakes": 1040,
+            "upstream_connections": 1040,
+            "upstream_requests": 1040,
+            "downstream_connections": 1040,
+            "downstream_requests": 1040,
+            "success_events": {
+              "request": 0,
+              "response": 0
+            },
+            "workers_total_us": 4049272,
+            "workers_runqueue_us": 683798,
+            "worker_timeslices": 4145
+          }
+        },
+        "comparison": "routers"
+      }
+    ],
+    [
+      {
+        "schedule": "switch-leader",
+        "first": "router_a",
+        "setup_first": "router_b",
+        "windows": [
+          {
+            "profile": "router_a",
+            "requests": 256,
+            "p95_ms": 8.511,
+            "start_offset_ns": 14416,
+            "end_offset_ns": 357282166
+          },
+          {
+            "profile": "router_b",
+            "requests": 256,
+            "p95_ms": 9.081,
+            "start_offset_ns": 357286125,
+            "end_offset_ns": 711740125
+          },
+          {
+            "profile": "router_b",
+            "requests": 256,
+            "p95_ms": 8.083,
+            "start_offset_ns": 711741333,
+            "end_offset_ns": 1073342958
+          },
+          {
+            "profile": "router_a",
+            "requests": 256,
+            "p95_ms": 11.438,
+            "start_offset_ns": 1073344208,
+            "end_offset_ns": 1481906041
+          },
+          {
+            "profile": "router_b",
+            "requests": 256,
+            "p95_ms": 13.477,
+            "start_offset_ns": 1481907750,
+            "end_offset_ns": 1965327000
+          },
+          {
+            "profile": "router_a",
+            "requests": 256,
+            "p95_ms": 16.64,
+            "start_offset_ns": 1965328791,
+            "end_offset_ns": 2503522500
+          },
+          {
+            "profile": "router_a",
+            "requests": 256,
+            "p95_ms": 22.717,
+            "start_offset_ns": 2503524125,
+            "end_offset_ns": 3200697166
+          },
+          {
+            "profile": "router_b",
+            "requests": 256,
+            "p95_ms": 30.758,
+            "start_offset_ns": 3200701291,
+            "end_offset_ns": 4267050916
+          }
+        ],
+        "counters": {
+          "router_b": {
+            "full_handshakes": 1040,
+            "upstream_connections": 1040,
+            "upstream_requests": 1040,
+            "downstream_connections": 1040,
+            "downstream_requests": 1040,
+            "success_events": {
+              "request": 0,
+              "response": 0
+            },
+            "workers_total_us": 2307463,
+            "workers_runqueue_us": 369414,
+            "worker_timeslices": 3581
+          },
+          "router_a": {
+            "full_handshakes": 1040,
+            "upstream_connections": 1040,
+            "upstream_requests": 1040,
+            "downstream_connections": 1040,
+            "downstream_requests": 1040,
+            "success_events": {
+              "request": 0,
+              "response": 0
+            },
+            "workers_total_us": 2024123,
+            "workers_runqueue_us": 329681,
+            "worker_timeslices": 4268
+          }
+        },
+        "comparison": "routers"
+      },
+      {
+        "schedule": "switch-leader",
+        "first": "router",
+        "setup_first": "retained",
+        "windows": [
+          {
+            "profile": "router",
+            "requests": 256,
+            "p95_ms": 24.614,
+            "start_offset_ns": 20208,
+            "end_offset_ns": 1115500625
+          },
+          {
+            "profile": "retained",
+            "requests": 256,
+            "p95_ms": 37.477,
+            "start_offset_ns": 1115514167,
+            "end_offset_ns": 2241195958
+          },
+          {
+            "profile": "retained",
+            "requests": 256,
+            "p95_ms": 34.063,
+            "start_offset_ns": 2241198333,
+            "end_offset_ns": 3329415292
+          },
+          {
+            "profile": "router",
+            "requests": 256,
+            "p95_ms": 24.226,
+            "start_offset_ns": 3329418000,
+            "end_offset_ns": 4268526750
+          },
+          {
+            "profile": "retained",
+            "requests": 256,
+            "p95_ms": 36.235,
+            "start_offset_ns": 4268530708,
+            "end_offset_ns": 5422607542
+          },
+          {
+            "profile": "router",
+            "requests": 256,
+            "p95_ms": 25.622,
+            "start_offset_ns": 5422610000,
+            "end_offset_ns": 6438952083
+          },
+          {
+            "profile": "router",
+            "requests": 256,
+            "p95_ms": 27.836,
+            "start_offset_ns": 6438956208,
+            "end_offset_ns": 7402899417
+          },
+          {
+            "profile": "retained",
+            "requests": 256,
+            "p95_ms": 38.26,
+            "start_offset_ns": 7402902375,
+            "end_offset_ns": 8695470375
+          }
+        ],
+        "counters": {
+          "retained": {
+            "full_handshakes": 1040,
+            "upstream_connections": 1040,
+            "upstream_requests": 1040,
+            "downstream_connections": 1040,
+            "downstream_requests": 1040,
+            "success_events": {
+              "request": 1040,
+              "response": 1040
+            },
+            "workers_total_us": 4743028,
+            "workers_runqueue_us": 1414264,
+            "worker_timeslices": 4890
+          },
+          "router": {
+            "full_handshakes": 1040,
+            "upstream_connections": 1040,
+            "upstream_requests": 1040,
+            "downstream_connections": 1040,
+            "downstream_requests": 1040,
+            "success_events": {
+              "request": 0,
+              "response": 0
+            },
+            "workers_total_us": 4069274,
+            "workers_runqueue_us": 540055,
+            "worker_timeslices": 3918
+          }
+        },
+        "comparison": "enforcing"
+      }
+    ],
+    [
+      {
+        "schedule": "switch-leader",
+        "first": "retained",
+        "setup_first": "retained",
+        "windows": [
+          {
+            "profile": "retained",
+            "requests": 256,
+            "p95_ms": 14.55,
+            "start_offset_ns": 8417,
+            "end_offset_ns": 424361500
+          },
+          {
+            "profile": "router",
+            "requests": 256,
+            "p95_ms": 10.031,
+            "start_offset_ns": 424365542,
+            "end_offset_ns": 779451708
+          },
+          {
+            "profile": "router",
+            "requests": 256,
+            "p95_ms": 9.457,
+            "start_offset_ns": 779452917,
+            "end_offset_ns": 1152164292
+          },
+          {
+            "profile": "retained",
+            "requests": 256,
+            "p95_ms": 13.456,
+            "start_offset_ns": 1152165542,
+            "end_offset_ns": 1610289042
+          },
+          {
+            "profile": "router",
+            "requests": 256,
+            "p95_ms": 11.728,
+            "start_offset_ns": 1610290125,
+            "end_offset_ns": 2060807667
+          },
+          {
+            "profile": "retained",
+            "requests": 256,
+            "p95_ms": 24.311,
+            "start_offset_ns": 2060809458,
+            "end_offset_ns": 2615259750
+          },
+          {
+            "profile": "retained",
+            "requests": 256,
+            "p95_ms": 25.583,
+            "start_offset_ns": 2615261542,
+            "end_offset_ns": 3241029458
+          },
+          {
+            "profile": "router",
+            "requests": 256,
+            "p95_ms": 23.739,
+            "start_offset_ns": 3241031417,
+            "end_offset_ns": 3994243750
+          }
+        ],
+        "counters": {
+          "retained": {
+            "full_handshakes": 1040,
+            "upstream_connections": 1040,
+            "upstream_requests": 1040,
+            "downstream_connections": 1040,
+            "downstream_requests": 1040,
+            "success_events": {
+              "request": 1040,
+              "response": 1040
+            },
+            "workers_total_us": 2120653,
+            "workers_runqueue_us": 509803,
+            "worker_timeslices": 4279
+          },
+          "router": {
+            "full_handshakes": 1040,
+            "upstream_connections": 1040,
+            "upstream_requests": 1040,
+            "downstream_connections": 1040,
+            "downstream_requests": 1040,
+            "success_events": {
+              "request": 0,
+              "response": 0
+            },
+            "workers_total_us": 1966528,
+            "workers_runqueue_us": 300001,
+            "worker_timeslices": 3597
+          }
+        },
+        "comparison": "enforcing"
+      },
+      {
+        "schedule": "switch-leader",
+        "first": "router_b",
+        "setup_first": "router_b",
+        "windows": [
+          {
+            "profile": "router_b",
+            "requests": 256,
+            "p95_ms": 31.554,
+            "start_offset_ns": 20375,
+            "end_offset_ns": 1244670125
+          },
+          {
+            "profile": "router_a",
+            "requests": 256,
+            "p95_ms": 37.865,
+            "start_offset_ns": 1244681042,
+            "end_offset_ns": 2541495375
+          },
+          {
+            "profile": "router_a",
+            "requests": 256,
+            "p95_ms": 30.661,
+            "start_offset_ns": 2541498334,
+            "end_offset_ns": 3655997250
+          },
+          {
+            "profile": "router_b",
+            "requests": 256,
+            "p95_ms": 29.178,
+            "start_offset_ns": 3656000667,
+            "end_offset_ns": 4846303167
+          },
+          {
+            "profile": "router_a",
+            "requests": 256,
+            "p95_ms": 30.1,
+            "start_offset_ns": 4846309459,
+            "end_offset_ns": 5939486167
+          },
+          {
+            "profile": "router_b",
+            "requests": 256,
+            "p95_ms": 29.895,
+            "start_offset_ns": 5939490709,
+            "end_offset_ns": 6932475834
+          },
+          {
+            "profile": "router_b",
+            "requests": 256,
+            "p95_ms": 27.222,
+            "start_offset_ns": 6932480084,
+            "end_offset_ns": 7883898917
+          },
+          {
+            "profile": "router_a",
+            "requests": 256,
+            "p95_ms": 30.607,
+            "start_offset_ns": 7883901959,
+            "end_offset_ns": 8909468250
+          }
+        ],
+        "counters": {
+          "router_b": {
+            "full_handshakes": 1040,
+            "upstream_connections": 1040,
+            "upstream_requests": 1040,
+            "downstream_connections": 1040,
+            "downstream_requests": 1040,
+            "success_events": {
+              "request": 0,
+              "response": 0
+            },
+            "workers_total_us": 4223081,
+            "workers_runqueue_us": 678527,
+            "worker_timeslices": 3784
+          },
+          "router_a": {
+            "full_handshakes": 1040,
+            "upstream_connections": 1040,
+            "upstream_requests": 1040,
+            "downstream_connections": 1040,
+            "downstream_requests": 1040,
+            "success_events": {
+              "request": 0,
+              "response": 0
+            },
+            "workers_total_us": 4398988,
+            "workers_runqueue_us": 632978,
+            "worker_timeslices": 4087
+          }
+        },
+        "comparison": "routers"
+      }
+    ],
+    [
+      {
+        "schedule": "switch-leader",
+        "first": "router_b",
+        "setup_first": "router_b",
+        "windows": [
+          {
+            "profile": "router_b",
+            "requests": 256,
+            "p95_ms": 10.799,
+            "start_offset_ns": 10500,
+            "end_offset_ns": 399729833
+          },
+          {
+            "profile": "router_a",
+            "requests": 256,
+            "p95_ms": 10.78,
+            "start_offset_ns": 399734417,
+            "end_offset_ns": 795568708
+          },
+          {
+            "profile": "router_a",
+            "requests": 256,
+            "p95_ms": 14.892,
+            "start_offset_ns": 795570000,
+            "end_offset_ns": 1235418333
+          },
+          {
+            "profile": "router_b",
+            "requests": 256,
+            "p95_ms": 14.763,
+            "start_offset_ns": 1235419625,
+            "end_offset_ns": 1716779250
+          },
+          {
+            "profile": "router_a",
+            "requests": 256,
+            "p95_ms": 22.326,
+            "start_offset_ns": 1716781000,
+            "end_offset_ns": 2384109667
+          },
+          {
+            "profile": "router_b",
+            "requests": 256,
+            "p95_ms": 27.574,
+            "start_offset_ns": 2384111583,
+            "end_offset_ns": 3248015958
+          },
+          {
+            "profile": "router_b",
+            "requests": 256,
+            "p95_ms": 31.282,
+            "start_offset_ns": 3248019250,
+            "end_offset_ns": 4320325000
+          },
+          {
+            "profile": "router_a",
+            "requests": 256,
+            "p95_ms": 28.958,
+            "start_offset_ns": 4320329125,
+            "end_offset_ns": 5452682375
+          }
+        ],
+        "counters": {
+          "router_b": {
+            "full_handshakes": 1040,
+            "upstream_connections": 1040,
+            "upstream_requests": 1040,
+            "downstream_connections": 1040,
+            "downstream_requests": 1040,
+            "success_events": {
+              "request": 0,
+              "response": 0
+            },
+            "workers_total_us": 2834389,
+            "workers_runqueue_us": 581013,
+            "worker_timeslices": 3551
+          },
+          "router_a": {
+            "full_handshakes": 1040,
+            "upstream_connections": 1040,
+            "upstream_requests": 1040,
+            "downstream_connections": 1040,
+            "downstream_requests": 1040,
+            "success_events": {
+              "request": 0,
+              "response": 0
+            },
+            "workers_total_us": 2631832,
+            "workers_runqueue_us": 344876,
+            "worker_timeslices": 3936
+          }
+        },
+        "comparison": "routers"
+      },
+      {
+        "schedule": "switch-leader",
+        "first": "retained",
+        "setup_first": "retained",
+        "windows": [
+          {
+            "profile": "retained",
+            "requests": 256,
+            "p95_ms": 44.612,
+            "start_offset_ns": 40042,
+            "end_offset_ns": 1551253167
+          },
+          {
+            "profile": "router",
+            "requests": 256,
+            "p95_ms": 29.391,
+            "start_offset_ns": 1551265375,
+            "end_offset_ns": 2738614583
+          },
+          {
+            "profile": "router",
+            "requests": 256,
+            "p95_ms": 27.644,
+            "start_offset_ns": 2738620333,
+            "end_offset_ns": 3756599125
+          },
+          {
+            "profile": "retained",
+            "requests": 256,
+            "p95_ms": 37.418,
+            "start_offset_ns": 3756602667,
+            "end_offset_ns": 4923428833
+          },
+          {
+            "profile": "router",
+            "requests": 256,
+            "p95_ms": 27.035,
+            "start_offset_ns": 4923431875,
+            "end_offset_ns": 5927678542
+          },
+          {
+            "profile": "retained",
+            "requests": 256,
+            "p95_ms": 40.233,
+            "start_offset_ns": 5927681333,
+            "end_offset_ns": 7123322750
+          },
+          {
+            "profile": "retained",
+            "requests": 256,
+            "p95_ms": 37.016,
+            "start_offset_ns": 7123325625,
+            "end_offset_ns": 8257373625
+          },
+          {
+            "profile": "router",
+            "requests": 256,
+            "p95_ms": 27.899,
+            "start_offset_ns": 8257376583,
+            "end_offset_ns": 9239176625
+          }
+        ],
+        "counters": {
+          "retained": {
+            "full_handshakes": 1040,
+            "upstream_connections": 1040,
+            "upstream_requests": 1040,
+            "downstream_connections": 1040,
+            "downstream_requests": 1040,
+            "success_events": {
+              "request": 1040,
+              "response": 1040
+            },
+            "workers_total_us": 5025711,
+            "workers_runqueue_us": 1344122,
+            "worker_timeslices": 5024
+          },
+          "router": {
+            "full_handshakes": 1040,
+            "upstream_connections": 1040,
+            "upstream_requests": 1040,
+            "downstream_connections": 1040,
+            "downstream_requests": 1040,
+            "success_events": {
+              "request": 0,
+              "response": 0
+            },
+            "workers_total_us": 4166288,
+            "workers_runqueue_us": 720961,
+            "worker_timeslices": 3753
+          }
+        },
+        "comparison": "enforcing"
+      }
+    ],
+    [
+      {
+        "schedule": "switch-leader",
+        "first": "router",
+        "setup_first": "retained",
+        "windows": [
+          {
+            "profile": "router",
+            "requests": 256,
+            "p95_ms": 8.671,
+            "start_offset_ns": 15666,
+            "end_offset_ns": 353425833
+          },
+          {
+            "profile": "retained",
+            "requests": 256,
+            "p95_ms": 10.584,
+            "start_offset_ns": 353429458,
+            "end_offset_ns": 780362250
+          },
+          {
+            "profile": "retained",
+            "requests": 256,
+            "p95_ms": 16.254,
+            "start_offset_ns": 780363333,
+            "end_offset_ns": 1296515583
+          },
+          {
+            "profile": "router",
+            "requests": 256,
+            "p95_ms": 14.681,
+            "start_offset_ns": 1296517250,
+            "end_offset_ns": 1781464083
+          },
+          {
+            "profile": "retained",
+            "requests": 256,
+            "p95_ms": 24.389,
+            "start_offset_ns": 1781465583,
+            "end_offset_ns": 2436887458
+          },
+          {
+            "profile": "router",
+            "requests": 256,
+            "p95_ms": 28.163,
+            "start_offset_ns": 2436889541,
+            "end_offset_ns": 3216082958
+          },
+          {
+            "profile": "router",
+            "requests": 256,
+            "p95_ms": 26.692,
+            "start_offset_ns": 3216086375,
+            "end_offset_ns": 4303473791
+          },
+          {
+            "profile": "retained",
+            "requests": 256,
+            "p95_ms": 38.363,
+            "start_offset_ns": 4303476500,
+            "end_offset_ns": 5553519958
+          }
+        ],
+        "counters": {
+          "retained": {
+            "full_handshakes": 1040,
+            "upstream_connections": 1040,
+            "upstream_requests": 1040,
+            "downstream_connections": 1040,
+            "downstream_requests": 1040,
+            "success_events": {
+              "request": 1040,
+              "response": 1040
+            },
+            "workers_total_us": 2918644,
+            "workers_runqueue_us": 778638,
+            "worker_timeslices": 4466
+          },
+          "router": {
+            "full_handshakes": 1040,
+            "upstream_connections": 1040,
+            "upstream_requests": 1040,
+            "downstream_connections": 1040,
+            "downstream_requests": 1040,
+            "success_events": {
+              "request": 0,
+              "response": 0
+            },
+            "workers_total_us": 2737856,
+            "workers_runqueue_us": 417194,
+            "worker_timeslices": 3914
+          }
+        },
+        "comparison": "enforcing"
+      },
+      {
+        "schedule": "switch-leader",
+        "first": "router_a",
+        "setup_first": "router_b",
+        "windows": [
+          {
+            "profile": "router_a",
+            "requests": 256,
+            "p95_ms": 29.078,
+            "start_offset_ns": 39333,
+            "end_offset_ns": 1123705000
+          },
+          {
+            "profile": "router_b",
+            "requests": 256,
+            "p95_ms": 29.92,
+            "start_offset_ns": 1123723500,
+            "end_offset_ns": 2120855791
+          },
+          {
+            "profile": "router_b",
+            "requests": 256,
+            "p95_ms": 30.937,
+            "start_offset_ns": 2120858541,
+            "end_offset_ns": 3176366750
+          },
+          {
+            "profile": "router_a",
+            "requests": 256,
+            "p95_ms": 29.435,
+            "start_offset_ns": 3176370416,
+            "end_offset_ns": 4176348708
+          },
+          {
+            "profile": "router_b",
+            "requests": 256,
+            "p95_ms": 38.784,
+            "start_offset_ns": 4176351541,
+            "end_offset_ns": 5531765541
+          },
+          {
+            "profile": "router_a",
+            "requests": 256,
+            "p95_ms": 33.372,
+            "start_offset_ns": 5531769875,
+            "end_offset_ns": 6583973916
+          },
+          {
+            "profile": "router_a",
+            "requests": 256,
+            "p95_ms": 28.39,
+            "start_offset_ns": 6583976458,
+            "end_offset_ns": 7561885041
+          },
+          {
+            "profile": "router_b",
+            "requests": 256,
+            "p95_ms": 27.118,
+            "start_offset_ns": 7561888125,
+            "end_offset_ns": 8453860041
+          }
+        ],
+        "counters": {
+          "router_b": {
+            "full_handshakes": 1040,
+            "upstream_connections": 1040,
+            "upstream_requests": 1040,
+            "downstream_connections": 1040,
+            "downstream_requests": 1040,
+            "success_events": {
+              "request": 0,
+              "response": 0
+            },
+            "workers_total_us": 4150365,
+            "workers_runqueue_us": 760615,
+            "worker_timeslices": 4375
+          },
+          "router_a": {
+            "full_handshakes": 1040,
+            "upstream_connections": 1040,
+            "upstream_requests": 1040,
+            "downstream_connections": 1040,
+            "downstream_requests": 1040,
+            "success_events": {
+              "request": 0,
+              "response": 0
+            },
+            "workers_total_us": 4187794,
+            "workers_runqueue_us": 796547,
+            "worker_timeslices": 3854
+          }
+        },
+        "comparison": "routers"
+      }
+    ],
+    [
+      {
+        "schedule": "switch-leader",
+        "first": "router_b",
+        "setup_first": "router_a",
+        "windows": [
+          {
+            "profile": "router_b",
+            "requests": 256,
+            "p95_ms": 9.693,
+            "start_offset_ns": 13208,
+            "end_offset_ns": 361376125
+          },
+          {
+            "profile": "router_a",
+            "requests": 256,
+            "p95_ms": 7.769,
+            "start_offset_ns": 361380125,
+            "end_offset_ns": 707174000
+          },
+          {
+            "profile": "router_a",
+            "requests": 256,
+            "p95_ms": 10.029,
+            "start_offset_ns": 707175125,
+            "end_offset_ns": 1073723208
+          },
+          {
+            "profile": "router_b",
+            "requests": 256,
+            "p95_ms": 10.094,
+            "start_offset_ns": 1073724291,
+            "end_offset_ns": 1457914750
+          },
+          {
+            "profile": "router_a",
+            "requests": 256,
+            "p95_ms": 12.571,
+            "start_offset_ns": 1457916083,
+            "end_offset_ns": 1871660500
+          },
+          {
+            "profile": "router_b",
+            "requests": 256,
+            "p95_ms": 12.016,
+            "start_offset_ns": 1871662083,
+            "end_offset_ns": 2340562125
+          },
+          {
+            "profile": "router_b",
+            "requests": 256,
+            "p95_ms": 16.918,
+            "start_offset_ns": 2340563916,
+            "end_offset_ns": 2990421375
+          },
+          {
+            "profile": "router_a",
+            "requests": 256,
+            "p95_ms": 26.802,
+            "start_offset_ns": 2990425000,
+            "end_offset_ns": 3961707583
+          }
+        ],
+        "counters": {
+          "router_a": {
+            "full_handshakes": 1040,
+            "upstream_connections": 1040,
+            "upstream_requests": 1040,
+            "downstream_connections": 1040,
+            "downstream_requests": 1040,
+            "success_events": {
+              "request": 0,
+              "response": 0
+            },
+            "workers_total_us": 2136543,
+            "workers_runqueue_us": 321630,
+            "worker_timeslices": 3634
+          },
+          "router_b": {
+            "full_handshakes": 1040,
+            "upstream_connections": 1040,
+            "upstream_requests": 1040,
+            "downstream_connections": 1040,
+            "downstream_requests": 1040,
+            "success_events": {
+              "request": 0,
+              "response": 0
+            },
+            "workers_total_us": 1859759,
+            "workers_runqueue_us": 266054,
+            "worker_timeslices": 3878
+          }
+        },
+        "comparison": "routers"
+      },
+      {
+        "schedule": "switch-leader",
+        "first": "retained",
+        "setup_first": "router",
+        "windows": [
+          {
+            "profile": "retained",
+            "requests": 256,
+            "p95_ms": 34.952,
+            "start_offset_ns": 25083,
+            "end_offset_ns": 1259707750
+          },
+          {
+            "profile": "router",
+            "requests": 256,
+            "p95_ms": 27.533,
+            "start_offset_ns": 1259722166,
+            "end_offset_ns": 2286893708
+          },
+          {
+            "profile": "router",
+            "requests": 256,
+            "p95_ms": 30.575,
+            "start_offset_ns": 2286897458,
+            "end_offset_ns": 3303213166
+          },
+          {
+            "profile": "retained",
+            "requests": 256,
+            "p95_ms": 35.132,
+            "start_offset_ns": 3303216666,
+            "end_offset_ns": 4430415291
+          },
+          {
+            "profile": "router",
+            "requests": 256,
+            "p95_ms": 25.559,
+            "start_offset_ns": 4430418083,
+            "end_offset_ns": 5389602916
+          },
+          {
+            "profile": "retained",
+            "requests": 256,
+            "p95_ms": 37.968,
+            "start_offset_ns": 5389606041,
+            "end_offset_ns": 6513303750
+          },
+          {
+            "profile": "retained",
+            "requests": 256,
+            "p95_ms": 61.41,
+            "start_offset_ns": 6513308708,
+            "end_offset_ns": 8366350875
+          },
+          {
+            "profile": "router",
+            "requests": 256,
+            "p95_ms": 26.775,
+            "start_offset_ns": 8366353833,
+            "end_offset_ns": 9445659250
+          }
+        ],
+        "counters": {
+          "router": {
+            "full_handshakes": 1040,
+            "upstream_connections": 1040,
+            "upstream_requests": 1040,
+            "downstream_connections": 1040,
+            "downstream_requests": 1040,
+            "success_events": {
+              "request": 0,
+              "response": 0
+            },
+            "workers_total_us": 4137617,
+            "workers_runqueue_us": 796360,
+            "worker_timeslices": 4638
+          },
+          "retained": {
+            "full_handshakes": 1040,
+            "upstream_connections": 1040,
+            "upstream_requests": 1040,
+            "downstream_connections": 1040,
+            "downstream_requests": 1040,
+            "success_events": {
+              "request": 1040,
+              "response": 1040
+            },
+            "workers_total_us": 5183316,
+            "workers_runqueue_us": 1174427,
+            "worker_timeslices": 5136
+          }
+        },
+        "comparison": "enforcing"
+      }
+    ],
+    [
+      {
+        "schedule": "switch-leader",
+        "first": "router",
+        "setup_first": "router",
+        "windows": [
+          {
+            "profile": "router",
+            "requests": 256,
+            "p95_ms": 8.681,
+            "start_offset_ns": 10833,
+            "end_offset_ns": 354244333
+          },
+          {
+            "profile": "retained",
+            "requests": 256,
+            "p95_ms": 11.23,
+            "start_offset_ns": 354248250,
+            "end_offset_ns": 775995625
+          },
+          {
+            "profile": "retained",
+            "requests": 256,
+            "p95_ms": 18.845,
+            "start_offset_ns": 775996916,
+            "end_offset_ns": 1225135708
+          },
+          {
+            "profile": "router",
+            "requests": 256,
+            "p95_ms": 10.235,
+            "start_offset_ns": 1225136833,
+            "end_offset_ns": 1590666208
+          },
+          {
+            "profile": "retained",
+            "requests": 256,
+            "p95_ms": 21.495,
+            "start_offset_ns": 1590667791,
+            "end_offset_ns": 2123013083
+          },
+          {
+            "profile": "router",
+            "requests": 256,
+            "p95_ms": 11.649,
+            "start_offset_ns": 2123014583,
+            "end_offset_ns": 2599093666
+          },
+          {
+            "profile": "router",
+            "requests": 256,
+            "p95_ms": 23.775,
+            "start_offset_ns": 2599095500,
+            "end_offset_ns": 3346222083
+          },
+          {
+            "profile": "retained",
+            "requests": 256,
+            "p95_ms": 38.231,
+            "start_offset_ns": 3346225333,
+            "end_offset_ns": 4690392291
+          }
+        ],
+        "counters": {
+          "router": {
+            "full_handshakes": 1040,
+            "upstream_connections": 1040,
+            "upstream_requests": 1040,
+            "downstream_connections": 1040,
+            "downstream_requests": 1040,
+            "success_events": {
+              "request": 0,
+              "response": 0
+            },
+            "workers_total_us": 1954674,
+            "workers_runqueue_us": 230519,
+            "worker_timeslices": 3669
+          },
+          "retained": {
+            "full_handshakes": 1040,
+            "upstream_connections": 1040,
+            "upstream_requests": 1040,
+            "downstream_connections": 1040,
+            "downstream_requests": 1040,
+            "success_events": {
+              "request": 1040,
+              "response": 1040
+            },
+            "workers_total_us": 2778554,
+            "workers_runqueue_us": 729174,
+            "worker_timeslices": 4877
+          }
+        },
+        "comparison": "enforcing"
+      },
+      {
+        "schedule": "switch-leader",
+        "first": "router_a",
+        "setup_first": "router_a",
+        "windows": [
+          {
+            "profile": "router_a",
+            "requests": 256,
+            "p95_ms": 34.601,
+            "start_offset_ns": 20667,
+            "end_offset_ns": 1250914583
+          },
+          {
+            "profile": "router_b",
+            "requests": 256,
+            "p95_ms": 29.878,
+            "start_offset_ns": 1250922167,
+            "end_offset_ns": 2291177000
+          },
+          {
+            "profile": "router_b",
+            "requests": 256,
+            "p95_ms": 29.395,
+            "start_offset_ns": 2291180500,
+            "end_offset_ns": 3225290875
+          },
+          {
+            "profile": "router_a",
+            "requests": 256,
+            "p95_ms": 30.455,
+            "start_offset_ns": 3225294125,
+            "end_offset_ns": 4226752708
+          },
+          {
+            "profile": "router_b",
+            "requests": 256,
+            "p95_ms": 29.173,
+            "start_offset_ns": 4226756583,
+            "end_offset_ns": 5229315458
+          },
+          {
+            "profile": "router_a",
+            "requests": 256,
+            "p95_ms": 31.181,
+            "start_offset_ns": 5229318375,
+            "end_offset_ns": 6249306792
+          },
+          {
+            "profile": "router_a",
+            "requests": 256,
+            "p95_ms": 30.837,
+            "start_offset_ns": 6249310792,
+            "end_offset_ns": 7344138000
+          },
+          {
+            "profile": "router_b",
+            "requests": 256,
+            "p95_ms": 44.546,
+            "start_offset_ns": 7344142500,
+            "end_offset_ns": 8901273417
+          }
+        ],
+        "counters": {
+          "router_a": {
+            "full_handshakes": 1040,
+            "upstream_connections": 1040,
+            "upstream_requests": 1040,
+            "downstream_connections": 1040,
+            "downstream_requests": 1040,
+            "success_events": {
+              "request": 0,
+              "response": 0
+            },
+            "workers_total_us": 4254393,
+            "workers_runqueue_us": 767600,
+            "worker_timeslices": 3963
+          },
+          "router_b": {
+            "full_handshakes": 1040,
+            "upstream_connections": 1040,
+            "upstream_requests": 1040,
+            "downstream_connections": 1040,
+            "downstream_requests": 1040,
+            "success_events": {
+              "request": 0,
+              "response": 0
+            },
+            "workers_total_us": 4371703,
+            "workers_runqueue_us": 760800,
+            "worker_timeslices": 3850
+          }
+        },
+        "comparison": "routers"
+      }
+    ]
+  ]
+}

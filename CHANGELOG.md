@@ -4,6 +4,11 @@ Release history and development changes. Dates use ISO 8601.
 
 ## Unreleased · Phase 2
 
+- Compared VeilGuard and a plain-router control in the same eight rounds.
+  VeilGuard added 8.44 ms at client p95. After matching traffic order and
+  subtracting the control gap, the median was +8.70 ms. Six of 32 direct
+  comparisons met +2 ms. [Results and reproduction](docs/src/phase2-switch-leader-matched.md)
+
 - Repeated the end-to-end traffic-order comparison with two identical plain
   routers. Reversing the leader shifted their signed p95 gap by a median
   +3.67 ms, with a positive shift in all eight rounds.
