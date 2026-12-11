@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Measure the protected request's Wasm header scans at three synthetic field counts."""
+"""Measure the protected request's Wasm header scans as synthetic field counts or value lengths vary."""
 import argparse
 from functools import partial
 import hashlib
@@ -25,6 +25,7 @@ reuse = load("benchmark-connection-reuse")
 wire = load("test-policy-host")
 EXCHANGES = reuse.profile.WARMUP + reuse.profile.COUNT
 WIDTHS = (0, 8, 32)
+VALUE_BYTES = (16, 128, 1024)
 BUILDS = ("two_pass", "single_pass")
 OPS = ("clock_pair", "scope", "representation", "combined")
 PINS = {"two_pass": "c0f727720fa1f1ec1a15d7b02f9c2aa002a1daf3a0437a6ff231a831fb6c6342",
@@ -38,8 +39,9 @@ def round_order(index):
     return [runs[(index + offset) % 6] for offset in (0, 1, 5, 2, 4, 3)]
 
 
-def fields(n):
-    return {f"x-lab-field-{index:02}": "synthetic-canary" for index in range(n)}
+def fields(n, value_bytes=16):
+    value = ("synthetic-canary" * ((value_bytes + 15) // 16))[:value_bytes]
+    return {f"x-lab-field-{index:02}": value for index in range(n)}
 
 
 def parse_logs(raw):
@@ -109,13 +111,12 @@ def collect(lab, port, *, build):
     raise ValueError("Incomplete header timings")
 
 
-def preflight(lab, module):
+def preflight(lab, module, cases):
     policy = reuse.phase2.removal_policy()
     port = reuse.phase2.start_proxy(lab, module, "phase2", reuse.profile.SIZE, policy)
     ctx = lab.tls_client("client")
     original, edited = reuse.phase2.benchmark_messages(reuse.profile.SIZE)
-    for n in WIDTHS:
-        headers = fields(n)
+    for headers in cases.values():
         result = reuse.host.request(port, "/bench-edited?8192", body=original, headers=headers, tls_context=ctx)
         assert result[0] == 200 and result[2] == edited
         before = lab.received()
@@ -135,11 +136,14 @@ def check_widths(block):
                                          "sum": base["sum"] + 2 * EXCHANGES * extra}, "Unexpected snapshot width"
 
 
-def run(modules):
+def run(modules, *, value_study=False):
     if not __debug__:
         raise ValueError("Enable assertions for timing and enforcement checks")
     digests = {name: hashlib.sha256(path.read_bytes()).hexdigest() for name, path in modules.items()}
     map_study = set(modules) == {"request_map"}
+    if value_study and not map_study:
+        raise ValueError("Value-length study requires the request-map module")
+    cases = ({n: fields(8, n) for n in VALUE_BYTES} if value_study else {n: fields(n) for n in WIDTHS})
     if digests != ({"request_map": MAP_PIN} if map_study else PINS):
         raise ValueError("Unexpected header timing module")
     root = reuse.host.ROOT
@@ -155,26 +159,33 @@ def run(modules):
             lab.certificates()
             if index < 0:
                 for module in modules.values():
-                    preflight(lab, module)
-                print("Preflight passed all field widths and final-byte holds.", file=sys.stderr, flush=True)
+                    preflight(lab, module, cases)
+                print("Preflight passed all header cases and final-byte holds.", file=sys.stderr, flush=True)
                 continue
             block = []
-            order = ([(n, "request_map") for n in list(permutations(WIDTHS))[index]]
+            order = ([(n, "request_map") for n in list(permutations(cases))[index]]
                      if map_study else round_order(index))
             for n, build in order:
-                if block:
-                    lab.start_fixture(bench_handling=True)
-                print(f"Round {index + 1}, {build}, {n} additional fields", file=sys.stderr, flush=True)
+                if value_study or block:
+                    lab.start_fixture(bench_handling=True, field_value_bytes=n if value_study else None)
+                unit = "bytes per added field" if value_study else "additional fields"
+                print(f"Round {index + 1}, {build}, {n} {unit}", file=sys.stderr, flush=True)
                 stats = reuse.worker.measure(lab, modules[build], "retained", False, handshake_mode="full",
-                                             request_headers=fields(n), collect=partial(collect, build=build))
+                                             request_headers=cases[n], collect=partial(collect, build=build))
                 assert all(stats[k] == EXCHANGES for k in ("upstream_connections", "upstream_requests",
                                                            "downstream_connections", "downstream_requests"))
-                block.append(dict(build=build, extra_fields=n, operations=stats["operations"],
+                block.append(dict(build=build, extra_fields=len(cases[n]), operations=stats["operations"],
                                   observed_fields=stats["observed_fields"], handshakes=stats["handshakes"],
                                   success_events={"request": EXCHANGES, "response": EXCHANGES}))
                 if map_study:
                     block[-1]["map_operations"] = stats["map_operations"]
-            check_widths(block)
+                if value_study:
+                    block[-1].update(value_bytes=n, fixture_verified_requests=EXCHANGES)
+            if value_study:
+                for row in block:
+                    assert row["observed_fields"] == {"min": 16, "max": 17, "sum": 33 * EXCHANGES}
+            else:
+                check_widths(block)
             rounds.append(block)
         except Exception:
             (lab.temp / "header-timing-failure.log").write_text(traceback.format_exc())
@@ -182,8 +193,12 @@ def run(modules):
         finally:
             lab.close()
     schema = "veilguard.phase2.request-map-timing/1" if map_study else "veilguard.phase2.header-timing/1"
+    settings = {"extra_field_counts": WIDTHS}
+    if value_study:
+        schema = "veilguard.phase2.request-value-timing/1"
+        settings = {"extra_field_counts": [8], "value_lengths_bytes": VALUE_BYTES}
     return {"format": schema, "synthetic_only": True, "envoy_image": image,
-            "wasm_sha256": digests, "extra_field_counts": WIDTHS, "workers": 2, "clients": 4,
+            "wasm_sha256": digests, **settings, "workers": 2, "clients": 4,
             "protocol": "HTTP/1.1", "tls_version": "TLSv1.3", "mtls": True, "handshake_mode": "full",
             "connection_mode": "fresh", "cpu_quota_us": 100000, "cpu_period_us": 100000,
             "memory_limit_mib": 128, "input_bytes": reuse.profile.SIZE, "round_idle_seconds": 20,
@@ -195,7 +210,12 @@ if __name__ == "__main__":
     parser.add_argument("--two-pass", type=Path)
     parser.add_argument("--single-pass", type=Path)
     parser.add_argument("--request-map", type=Path)
-    modules = {name: path for name, path in vars(parser.parse_args()).items() if path is not None}
+    parser.add_argument("--vary-value-bytes", action="store_true", help="keep eight fields and vary their value lengths")
+    options = vars(parser.parse_args())
+    value_study = options.pop("vary_value_bytes")
+    modules = {name: path for name, path in options.items() if path is not None}
+    if value_study and set(modules) != {"request_map"}:
+        parser.error("--vary-value-bytes requires --request-map")
     if set(modules) != set(BUILDS) and set(modules) != {"request_map"}:
         parser.error("Supply --request-map or both --two-pass and --single-pass")
-    print(json.dumps(run(modules), indent=2))
+    print(json.dumps(run(modules, value_study=value_study), indent=2))

@@ -769,29 +769,39 @@ def header_scan_sample(row, snapshots):
                for op in ("scope", "representation", "combined") if expected[op]}}
 
 
-def header_samples(record, builds):
-    widths = [0, 8, 32]
+def header_samples(record, builds, *, value_study=False):
+    widths = [16, 128, 1024] if value_study else [0, 8, 32]
+    dimension = "value_bytes" if value_study else "extra_fields"
     expected = {(n, build) for n in widths for build in builds}
     warmup, timed = record["warmup_per_proxy"], record["timed_per_proxy"]
     exchanges = warmup + timed
     snapshots = 2 * exchanges
     rounds = record["rounds"]
-    if (record["extra_field_counts"] != widths or len(rounds) != 6 or (warmup, timed) != (16, 256)):
+    if value_study and record.get("value_lengths_bytes") != widths:
+        raise ValueError("Unexpected value lengths")
+    if (record["extra_field_counts"] != ([8] if value_study else widths)
+            or len(rounds) != 6 or (warmup, timed) != (16, 256)):
         raise ValueError("Unexpected field counts or run size")
     orders, samples = [], []
     for block in rounds:
-        order = [(r["extra_fields"], r["build"]) for r in block]
+        order = [(r[dimension], r["build"]) for r in block]
         if len(order) != len(expected) or set(order) != expected:
             raise ValueError("Incomplete header comparison")
         orders.append(order)
-        base = block[order.index((0, builds[0]))]["observed_fields"]
+        base = block[order.index((widths[0], builds[0]))]["observed_fields"]
         if not (0 < base["min"] <= base["max"] and base["min"] * snapshots <= base["sum"] <= base["max"] * snapshots):
             raise ValueError("Invalid baseline width")
         sample = {}
         for key, row in zip(order, block):
-            extra, _ = key
-            if row["observed_fields"] != {"min": base["min"] + extra, "max": base["max"] + extra,
-                                          "sum": base["sum"] + extra * snapshots}:
+            extra = row["extra_fields"]
+            if value_study:
+                if extra != 8 or row.get("fixture_verified_requests") != exchanges:
+                    raise ValueError("Incomplete fixed-field fixture checks")
+                observed = {"min": 16, "max": 17, "sum": 33 * exchanges}
+            else:
+                observed = {"min": base["min"] + extra, "max": base["max"] + extra,
+                            "sum": base["sum"] + extra * snapshots}
+            if row["observed_fields"] != observed:
                 raise ValueError("Inconsistent observed width")
             if (row["success_events"] != {"request": exchanges, "response": exchanges}
                     or row["handshakes"] != {"warmup_full": warmup, "timed_full": timed,
@@ -808,12 +818,12 @@ def header_samples(record, builds):
     return orders, samples
 
 
-def summarize_request_map(record):
-    orders, samples = header_samples(record, ("request_map",))
+def summarize_request_map(record, *, value_study=False):
+    orders, samples = header_samples(record, ("request_map",), value_study=value_study)
     # Three distinct widths have exactly six permutations.
     if len(set(tuple(order) for order in orders)) != 6:
         raise ValueError("Repeated request-map run order")
-    widths = record["extra_field_counts"]
+    widths = record["value_lengths_bytes" if value_study else "extra_field_counts"]
     result = {}
     for n in widths:
         rows = [r[n, "request_map"] for r in samples]
@@ -821,8 +831,10 @@ def summarize_request_map(record):
                      for k in ("map_raw_ns", "map_clock_ns", "map_adjusted_ns", "adjusted_ns")}
         gaps = [r["map_adjusted_ns"] - r["adjusted_ns"] for r in rows]
         result[n].update(paired_map_minus_scan_ns=round(median(gaps), 2), map_slower_rounds=sum(v > 0 for v in gaps))
-    growth = [r[32, "request_map"]["map_adjusted_ns"] - r[0, "request_map"]["map_adjusted_ns"] for r in samples]
-    return {"by_extra_fields": result, "paired_map_growth_32_vs_0_ns": round(median(growth), 2),
+    low, high = widths[0], widths[-1]
+    growth = [r[high, "request_map"]["map_adjusted_ns"] - r[low, "request_map"]["map_adjusted_ns"] for r in samples]
+    return {"by_value_bytes" if value_study else "by_extra_fields": result,
+            f"paired_map_growth_{high}_vs_{low}_ns": round(median(growth), 2),
             "map_grew_rounds": sum(v > 0 for v in growth)}
 
 
@@ -849,6 +861,8 @@ def summarize_header_timing(record):
 
 
 def summarize(record):
+    if record["format"] == "veilguard.phase2.request-value-timing/1":
+        return summarize_request_map(record, value_study=True)
     if record["format"] == "veilguard.phase2.request-map-timing/1":
         return summarize_request_map(record)
     if record["format"] == "veilguard.phase2.header-timing/1":

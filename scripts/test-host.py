@@ -87,7 +87,7 @@ class Lab:
         self.docker("network", "create", self.name)
         self.start_fixture(artifact, bench_handling=bench_handling, prestarted=prestarted)
 
-    def start_fixture(self, artifact=None, *, bench_handling=False, prestarted=False):
+    def start_fixture(self, artifact=None, *, bench_handling=False, prestarted=False, field_value_bytes=None):
         name = self.name + "-fixture"
         if name in self.containers:
             self.docker("rm", "-f", name)
@@ -100,7 +100,8 @@ class Lab:
                     *artifact_mount,
                     FIXTURE_IMAGE,
                     "python", "/fixture.py", *(["--bench-handling"] if bench_handling else []),
-                    *(["--prestarted"] if prestarted else []))
+                    *(["--prestarted"] if prestarted else []),
+                    *(["--field-value-bytes", str(field_value_bytes)] if field_value_bytes is not None else []))
         self.fixture_port = self.port(name, 8080)
         self.wait_ready(self.fixture_port, "/stats")
 

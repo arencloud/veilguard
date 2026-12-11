@@ -1,6 +1,8 @@
 """Check the evidence needed to compare two short guest intervals with one."""
+from email.message import Message
 from itertools import permutations
 import unittest
+from fixture import lab_fields_match
 from test_rate_sweep import report, script
 
 bench = script("benchmark-header-timing")
@@ -39,6 +41,18 @@ def map_record():
                 "clock_pair": {"calls": 544, "elapsed_ns": 10 * 544},
                 "map_read": {"calls": 544, "elapsed_ns": (8 + 4 * n) * 544},
             })
+    return data
+
+
+def value_record():
+    data = map_record()
+    data.update(format="veilguard.phase2.request-value-timing/1", extra_field_counts=[8],
+                value_lengths_bytes=list(bench.VALUE_BYTES))
+    sizes = dict(zip(bench.WIDTHS, bench.VALUE_BYTES))
+    for block in data["rounds"]:
+        for row in block:
+            row.update(value_bytes=sizes[row["extra_fields"]], extra_fields=8, fixture_verified_requests=272,
+                       observed_fields={"min": 16, "max": 17, "sum": 33 * 272})
     return data
 
 
@@ -103,3 +117,33 @@ class HeaderTiming(unittest.TestCase):
         for invalid in (b"2 10 2 110 1", b"2 10 1 110 0", b"2 10 2 110 0 field", b"0 0 0 0 0"):
             with self.assertRaises(ValueError):
                 bench.parse_map_logs(prefix + invalid)
+
+    def test_fixed_width_summary_pairs_lengths_and_requires_evidence(self):
+        summary = report.summarize(value_record())
+        self.assertEqual(summary["paired_map_growth_1024_vs_16_ns"], 128)
+        self.assertEqual(summary["by_value_bytes"][16]["map_adjusted_ns"], -2)
+        for change in ({"extra_fields": 7}, {"value_bytes": 64}, {"fixture_verified_requests": 271},
+                       {"observed_fields": {"min": 16, "max": 17, "sum": 8975}}):
+            data = value_record()
+            data["rounds"][0][0].update(change)
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                report.summarize(data)
+
+    def test_fixture_requires_eight_exact_values_and_rejects_duplicate_fields(self):
+        for size in bench.VALUE_BYTES:
+            fields = bench.fields(8, size)
+            expected = sorted(fields.items())
+            self.assertEqual(len(expected), 8)
+            self.assertTrue(all(len(v.encode("ascii")) == size for v in fields.values()))
+            headers = Message()
+            for name, value in reversed(expected):
+                headers[name.upper()] = value
+            headers["Accept"] = "*/*"
+            self.assertTrue(lab_fields_match(headers, expected))
+            name, value = expected[0]
+            headers[name] = value
+            self.assertFalse(lab_fields_match(headers, expected))
+            del headers[name]
+            self.assertFalse(lab_fields_match(headers, expected))
+            headers[name] = value[:-1]
+            self.assertFalse(lab_fields_match(headers, expected))

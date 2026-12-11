@@ -55,6 +55,12 @@ def decoder_messages(case):
     raise ValueError("Unknown decoder fixture")
 
 
+def lab_fields_match(headers, expected):
+    received = sorted((name.lower(), value) for name, value in headers.items()
+                      if name.lower().startswith("x-lab-field-"))
+    return received == expected
+
+
 class Handler(BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
 
@@ -103,6 +109,8 @@ class Handler(BaseHTTPRequestHandler):
             return
         expected = edited if path == "/bench-edited" else original
         valid = self.read_bounded_body(65536) == expected
+        if self.server.expected_lab_fields is not None:
+            valid = valid and lab_fields_match(self.headers, self.server.expected_lab_fields)
         response = original if valid else b"{}"
         if alternate and valid:
             response = original.replace(b'"fixture":true', b'"fixture":null')
@@ -303,6 +311,8 @@ class TimedBenchmarkHandler(Handler):
 
 
 class Server(ThreadingHTTPServer):
+    expected_lab_fields = None
+
     def handle_error(self, *_):
         pass
 
@@ -347,6 +357,8 @@ if __name__ == "__main__":
     mode.add_argument("--prestarted", action="store_true", help="use four prestarted benchmark workers")
     mode.add_argument("--ipv6", action="store_true", help="listen on IPv6 and IPv4")
     parser.add_argument("--bench-handling", action="store_true", help="time tagged synthetic benchmark requests")
+    parser.add_argument("--field-value-bytes", type=int, choices=(16, 128, 1024),
+                        help="verify the eight synthetic fields on each benchmark request")
     args = parser.parse_args()
     server, address = (DualStackServer, "::") if args.ipv6 else (Server, "0.0.0.0")
     if args.prestarted:
@@ -354,4 +366,7 @@ if __name__ == "__main__":
     instance = server((address, 8080), TimedBenchmarkHandler if args.bench_handling else Handler)
     if args.bench_handling:
         instance.handling_ns = [None] * 256
+    if args.field_value_bytes:
+        value = "synthetic-canary" * (args.field_value_bytes // 16)
+        instance.expected_lab_fields = [(f"x-lab-field-{i:02}", value) for i in range(8)]
     instance.serve_forever()
