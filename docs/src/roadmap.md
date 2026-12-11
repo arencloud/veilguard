@@ -346,9 +346,15 @@ remains open. [Alternating plain-router control](phase2-alternating-router-contr
 Under the alternating schedule, two minimal Wasm filters added a median
 2.363 ms to client p95 over their router. VeilGuard added 5.914 ms over
 its minimal-filter control and used more worker CPU in all eight rounds
-(median +409.1 µs per exchange). Next, compare full policy with the
-precomputed edit in the same diagnostic binary under this schedule.
+(median +409.1 µs per exchange).
 [Alternating minimal-filter comparison](phase2-alternating-dispatch.md)
+
+Full policy versus a precomputed edit in the same binary gave a median
++0.698 ms client p95 difference and higher worker CPU in four of eight
+rounds. Identical full-policy proxies differed by a median absolute
+2.756 ms at p95. Next, time full evaluation and fixture lookup directly
+inside the diagnostic Wasm build, including clock-read overhead.
+[Paired full-policy and fixed-edit results](phase2-alternating-fixed-body.md)
 
 **Depends on:** proven callback, blocking, and memory semantics.
 

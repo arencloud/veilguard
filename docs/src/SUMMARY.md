@@ -55,6 +55,7 @@
   - [Alternating traffic between warmed proxies](phase2-alternating-windows.md)
   - [Measuring spread with two plain routers](phase2-alternating-router-control.md)
   - [What two Wasm filters add before enforcement](phase2-alternating-dispatch.md)
+  - [Full policy versus a precomputed edit](phase2-alternating-fixed-body.md)
   - [Allocations when decoding JSON strings](phase2-policy-allocations.md)
   - [CPU cost of two minimal Wasm filters](phase2-dispatch.md)
   - [Calls from Wasm into Envoy](phase2-hostcalls.md)

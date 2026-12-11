@@ -28,12 +28,10 @@ and scheduling differ between the studies. The release reference remains
 window. [Earlier minimal-filter study](phase2-dispatch.md) ·
 [Release reference](phase2-release-windows.md)
 
-The next experiment will use the existing fixed-body control to compare
-full policy evaluation with a precomputed edit in the same Wasm binary
-under this alternating schedule. Both modes hold headers, verify the edit
-and emit decisions. That comparison can narrow how much of the observed
-cost changes when the replacement bytes are already available.
-[Fixed-body control design and checks](phase2-dispatch.md#what-remains-when-the-edit-is-known-in-advance)
+The follow-up compared full policy evaluation with a precomputed edit
+in the same Wasm binary. Two additional full-policy proxies measured
+the spread between identical configurations in each round.
+[Full policy versus a precomputed edit](phase2-alternating-fixed-body.md)
 
 ## How did the controls work?
 

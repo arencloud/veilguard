@@ -4,6 +4,12 @@ Release history and development changes. Dates use ISO 8601.
 
 ## Unreleased · Phase 2
 
+- Compared full policy with a precomputed edit in the same Wasm artifact
+  over eight alternating rounds. Full policy added a median 0.698 ms to
+  client p95 and used more worker CPU in four rounds. Identical full-policy
+  proxies differed by a median absolute 2.756 ms at p95.
+  [Measurements and reproduction](docs/src/phase2-alternating-fixed-body.md)
+
 - Measured two minimal Wasm filters against a plain router on alternating
   windows. They added a median 2.363 ms to client p95. Compared directly
   with the minimal pair, VeilGuard added 5.914 ms and used more worker

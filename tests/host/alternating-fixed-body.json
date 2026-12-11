@@ -1,0 +1,1551 @@
+{
+  "format": "veilguard.phase2.alternating-fixed-body/1",
+  "synthetic_only": true,
+  "wasm_sha256": {
+    "retained": "88486bca7b7b7ebbdabc37afc642a6528c05cfd0daf7f2c49a484dd74f9e08e7",
+    "control": "a18124e2d87ec837eeb43fe702d9b74b141a523bac5cd28191bf1023d86f60db",
+    "fault": "f18854beea536f5a062126707c22f3dec690ee5f5c2f4223f1604c17e5e42b91"
+  },
+  "envoy_image": "envoyproxy/envoy@sha256:8de97e654644827d62afdbf7e1d3dc9fee01a8690d410dd1c63a30dc6b6cecbb",
+  "workers": 2,
+  "clients": 4,
+  "protocol": "HTTP/1.1",
+  "mtls": true,
+  "tls_version": "TLSv1.3",
+  "handshake_mode": "full",
+  "fixture_mode": "per_connection",
+  "connection_mode": "fresh",
+  "load": "sustained",
+  "cpu_quota_us": 100000,
+  "cpu_period_us": 100000,
+  "memory_limit_mib": 128,
+  "input_bytes": 8192,
+  "warmup_per_proxy": 16,
+  "timed_per_proxy": 1024,
+  "window_count": 4,
+  "timed_per_window": 256,
+  "round_idle_seconds": 20,
+  "target_added_p95_ms": 2,
+  "rounds": [
+    [
+      {
+        "comparison": "duplicate",
+        "schedule": "alternating",
+        "first": "full_a",
+        "setup_first": "full_a",
+        "windows": [
+          {
+            "profile": "full_a",
+            "requests": 256,
+            "p95_ms": 23.038,
+            "start_offset_ns": 1708,
+            "end_offset_ns": 624039042
+          },
+          {
+            "profile": "full_b",
+            "requests": 256,
+            "p95_ms": 24.171,
+            "start_offset_ns": 624042000,
+            "end_offset_ns": 1241682292
+          },
+          {
+            "profile": "full_a",
+            "requests": 256,
+            "p95_ms": 36.739,
+            "start_offset_ns": 1241685000,
+            "end_offset_ns": 2179335833
+          },
+          {
+            "profile": "full_b",
+            "requests": 256,
+            "p95_ms": 36.632,
+            "start_offset_ns": 2179338792,
+            "end_offset_ns": 3423800208
+          },
+          {
+            "profile": "full_a",
+            "requests": 256,
+            "p95_ms": 37.682,
+            "start_offset_ns": 3423803167,
+            "end_offset_ns": 4893843333
+          },
+          {
+            "profile": "full_b",
+            "requests": 256,
+            "p95_ms": 35.667,
+            "start_offset_ns": 4893847042,
+            "end_offset_ns": 5985593750
+          },
+          {
+            "profile": "full_a",
+            "requests": 256,
+            "p95_ms": 36.072,
+            "start_offset_ns": 5985596458,
+            "end_offset_ns": 7073161958
+          },
+          {
+            "profile": "full_b",
+            "requests": 256,
+            "p95_ms": 37.085,
+            "start_offset_ns": 7073167042,
+            "end_offset_ns": 8331091542
+          }
+        ],
+        "counters": {
+          "full_a": {
+            "full_handshakes": 1040,
+            "upstream_connections": 1040,
+            "upstream_requests": 1040,
+            "downstream_connections": 1040,
+            "downstream_requests": 1040,
+            "success_events": {
+              "request": 1040,
+              "response": 1040
+            },
+            "workers_total_us": 4067388,
+            "workers_runqueue_us": 1001424,
+            "worker_timeslices": 4570
+          },
+          "full_b": {
+            "full_handshakes": 1040,
+            "upstream_connections": 1040,
+            "upstream_requests": 1040,
+            "downstream_connections": 1040,
+            "downstream_requests": 1040,
+            "success_events": {
+              "request": 1040,
+              "response": 1040
+            },
+            "workers_total_us": 4307498,
+            "workers_runqueue_us": 1364810,
+            "worker_timeslices": 5671
+          }
+        }
+      },
+      {
+        "comparison": "evaluation",
+        "schedule": "alternating",
+        "first": "fixed",
+        "setup_first": "fixed",
+        "windows": [
+          {
+            "profile": "fixed",
+            "requests": 256,
+            "p95_ms": 78.144,
+            "start_offset_ns": 34041,
+            "end_offset_ns": 2057025708
+          },
+          {
+            "profile": "full",
+            "requests": 256,
+            "p95_ms": 37.862,
+            "start_offset_ns": 2057029666,
+            "end_offset_ns": 3400990500
+          },
+          {
+            "profile": "fixed",
+            "requests": 256,
+            "p95_ms": 36.071,
+            "start_offset_ns": 3400996333,
+            "end_offset_ns": 4610407166
+          },
+          {
+            "profile": "full",
+            "requests": 256,
+            "p95_ms": 34.778,
+            "start_offset_ns": 4610410708,
+            "end_offset_ns": 5575292541
+          },
+          {
+            "profile": "fixed",
+            "requests": 256,
+            "p95_ms": 37.055,
+            "start_offset_ns": 5575296833,
+            "end_offset_ns": 6766655416
+          },
+          {
+            "profile": "full",
+            "requests": 256,
+            "p95_ms": 34.369,
+            "start_offset_ns": 6766663083,
+            "end_offset_ns": 7896698791
+          },
+          {
+            "profile": "fixed",
+            "requests": 256,
+            "p95_ms": 38.426,
+            "start_offset_ns": 7896702541,
+            "end_offset_ns": 9063124541
+          },
+          {
+            "profile": "full",
+            "requests": 256,
+            "p95_ms": 34.803,
+            "start_offset_ns": 9063127625,
+            "end_offset_ns": 10159356791
+          }
+        ],
+        "counters": {
+          "fixed": {
+            "full_handshakes": 1040,
+            "upstream_connections": 1040,
+            "upstream_requests": 1040,
+            "downstream_connections": 1040,
+            "downstream_requests": 1040,
+            "success_events": {
+              "request": 1040,
+              "response": 1040
+            },
+            "workers_total_us": 6462350,
+            "workers_runqueue_us": 2541978,
+            "worker_timeslices": 5412
+          },
+          "full": {
+            "full_handshakes": 1040,
+            "upstream_connections": 1040,
+            "upstream_requests": 1040,
+            "downstream_connections": 1040,
+            "downstream_requests": 1040,
+            "success_events": {
+              "request": 1040,
+              "response": 1040
+            },
+            "workers_total_us": 5250098,
+            "workers_runqueue_us": 1796193,
+            "worker_timeslices": 5981
+          }
+        }
+      }
+    ],
+    [
+      {
+        "comparison": "evaluation",
+        "schedule": "alternating",
+        "first": "fixed",
+        "setup_first": "fixed",
+        "windows": [
+          {
+            "profile": "fixed",
+            "requests": 256,
+            "p95_ms": 11.536,
+            "start_offset_ns": 1125,
+            "end_offset_ns": 408363250
+          },
+          {
+            "profile": "full",
+            "requests": 256,
+            "p95_ms": 9.148,
+            "start_offset_ns": 408364459,
+            "end_offset_ns": 817514417
+          },
+          {
+            "profile": "fixed",
+            "requests": 256,
+            "p95_ms": 18.347,
+            "start_offset_ns": 817526209,
+            "end_offset_ns": 1329722250
+          },
+          {
+            "profile": "full",
+            "requests": 256,
+            "p95_ms": 23.137,
+            "start_offset_ns": 1329724000,
+            "end_offset_ns": 1913794417
+          },
+          {
+            "profile": "fixed",
+            "requests": 256,
+            "p95_ms": 24.986,
+            "start_offset_ns": 1913796167,
+            "end_offset_ns": 2581892292
+          },
+          {
+            "profile": "full",
+            "requests": 256,
+            "p95_ms": 31.407,
+            "start_offset_ns": 2581894542,
+            "end_offset_ns": 3624065542
+          },
+          {
+            "profile": "fixed",
+            "requests": 256,
+            "p95_ms": 36.427,
+            "start_offset_ns": 3624070084,
+            "end_offset_ns": 4923794959
+          },
+          {
+            "profile": "full",
+            "requests": 256,
+            "p95_ms": 39.558,
+            "start_offset_ns": 4923798000,
+            "end_offset_ns": 6133996792
+          }
+        ],
+        "counters": {
+          "fixed": {
+            "full_handshakes": 1040,
+            "upstream_connections": 1040,
+            "upstream_requests": 1040,
+            "downstream_connections": 1040,
+            "downstream_requests": 1040,
+            "success_events": {
+              "request": 1040,
+              "response": 1040
+            },
+            "workers_total_us": 3007888,
+            "workers_runqueue_us": 724524,
+            "worker_timeslices": 4479
+          },
+          "full": {
+            "full_handshakes": 1040,
+            "upstream_connections": 1040,
+            "upstream_requests": 1040,
+            "downstream_connections": 1040,
+            "downstream_requests": 1040,
+            "success_events": {
+              "request": 1040,
+              "response": 1040
+            },
+            "workers_total_us": 3328422,
+            "workers_runqueue_us": 998458,
+            "worker_timeslices": 4114
+          }
+        }
+      },
+      {
+        "comparison": "duplicate",
+        "schedule": "alternating",
+        "first": "full_a",
+        "setup_first": "full_a",
+        "windows": [
+          {
+            "profile": "full_a",
+            "requests": 256,
+            "p95_ms": 36.853,
+            "start_offset_ns": 1750,
+            "end_offset_ns": 1244244125
+          },
+          {
+            "profile": "full_b",
+            "requests": 256,
+            "p95_ms": 39.104,
+            "start_offset_ns": 1244248709,
+            "end_offset_ns": 2468716250
+          },
+          {
+            "profile": "full_a",
+            "requests": 256,
+            "p95_ms": 37.255,
+            "start_offset_ns": 2468720125,
+            "end_offset_ns": 3576579667
+          },
+          {
+            "profile": "full_b",
+            "requests": 256,
+            "p95_ms": 39.665,
+            "start_offset_ns": 3576583834,
+            "end_offset_ns": 4756500000
+          },
+          {
+            "profile": "full_a",
+            "requests": 256,
+            "p95_ms": 37.064,
+            "start_offset_ns": 4756502709,
+            "end_offset_ns": 5921687500
+          },
+          {
+            "profile": "full_b",
+            "requests": 256,
+            "p95_ms": 33.989,
+            "start_offset_ns": 5921691417,
+            "end_offset_ns": 7037692167
+          },
+          {
+            "profile": "full_a",
+            "requests": 256,
+            "p95_ms": 31.705,
+            "start_offset_ns": 7037694959,
+            "end_offset_ns": 8109046834
+          },
+          {
+            "profile": "full_b",
+            "requests": 256,
+            "p95_ms": 36.928,
+            "start_offset_ns": 8109049459,
+            "end_offset_ns": 9187929000
+          }
+        ],
+        "counters": {
+          "full_a": {
+            "full_handshakes": 1040,
+            "upstream_connections": 1040,
+            "upstream_requests": 1040,
+            "downstream_connections": 1040,
+            "downstream_requests": 1040,
+            "success_events": {
+              "request": 1040,
+              "response": 1040
+            },
+            "workers_total_us": 4702515,
+            "workers_runqueue_us": 1399576,
+            "worker_timeslices": 5463
+          },
+          "full_b": {
+            "full_handshakes": 1040,
+            "upstream_connections": 1040,
+            "upstream_requests": 1040,
+            "downstream_connections": 1040,
+            "downstream_requests": 1040,
+            "success_events": {
+              "request": 1040,
+              "response": 1040
+            },
+            "workers_total_us": 4699359,
+            "workers_runqueue_us": 1469570,
+            "worker_timeslices": 4906
+          }
+        }
+      }
+    ],
+    [
+      {
+        "comparison": "duplicate",
+        "schedule": "alternating",
+        "first": "full_b",
+        "setup_first": "full_a",
+        "windows": [
+          {
+            "profile": "full_b",
+            "requests": 256,
+            "p95_ms": 21.255,
+            "start_offset_ns": 1750,
+            "end_offset_ns": 435621625
+          },
+          {
+            "profile": "full_a",
+            "requests": 256,
+            "p95_ms": 10.935,
+            "start_offset_ns": 435622917,
+            "end_offset_ns": 853335333
+          },
+          {
+            "profile": "full_b",
+            "requests": 256,
+            "p95_ms": 16.839,
+            "start_offset_ns": 853336292,
+            "end_offset_ns": 1302908875
+          },
+          {
+            "profile": "full_a",
+            "requests": 256,
+            "p95_ms": 22.087,
+            "start_offset_ns": 1302910167,
+            "end_offset_ns": 1802782042
+          },
+          {
+            "profile": "full_b",
+            "requests": 256,
+            "p95_ms": 19.417,
+            "start_offset_ns": 1802783458,
+            "end_offset_ns": 2348152417
+          },
+          {
+            "profile": "full_a",
+            "requests": 256,
+            "p95_ms": 24.203,
+            "start_offset_ns": 2348154542,
+            "end_offset_ns": 2958933708
+          },
+          {
+            "profile": "full_b",
+            "requests": 256,
+            "p95_ms": 31.623,
+            "start_offset_ns": 2958935917,
+            "end_offset_ns": 3825794667
+          },
+          {
+            "profile": "full_a",
+            "requests": 256,
+            "p95_ms": 37.36,
+            "start_offset_ns": 3825799000,
+            "end_offset_ns": 5076647250
+          }
+        ],
+        "counters": {
+          "full_a": {
+            "full_handshakes": 1040,
+            "upstream_connections": 1040,
+            "upstream_requests": 1040,
+            "downstream_connections": 1040,
+            "downstream_requests": 1040,
+            "success_events": {
+              "request": 1040,
+              "response": 1040
+            },
+            "workers_total_us": 2857993,
+            "workers_runqueue_us": 777324,
+            "worker_timeslices": 4285
+          },
+          "full_b": {
+            "full_handshakes": 1040,
+            "upstream_connections": 1040,
+            "upstream_requests": 1040,
+            "downstream_connections": 1040,
+            "downstream_requests": 1040,
+            "success_events": {
+              "request": 1040,
+              "response": 1040
+            },
+            "workers_total_us": 2381787,
+            "workers_runqueue_us": 679762,
+            "worker_timeslices": 4647
+          }
+        }
+      },
+      {
+        "comparison": "evaluation",
+        "schedule": "alternating",
+        "first": "full",
+        "setup_first": "fixed",
+        "windows": [
+          {
+            "profile": "full",
+            "requests": 256,
+            "p95_ms": 35.369,
+            "start_offset_ns": 3042,
+            "end_offset_ns": 1312195583
+          },
+          {
+            "profile": "fixed",
+            "requests": 256,
+            "p95_ms": 33.511,
+            "start_offset_ns": 1312199458,
+            "end_offset_ns": 2433125250
+          },
+          {
+            "profile": "full",
+            "requests": 256,
+            "p95_ms": 36.154,
+            "start_offset_ns": 2433129792,
+            "end_offset_ns": 3754249875
+          },
+          {
+            "profile": "fixed",
+            "requests": 256,
+            "p95_ms": 34.441,
+            "start_offset_ns": 3754254417,
+            "end_offset_ns": 5133326458
+          },
+          {
+            "profile": "full",
+            "requests": 256,
+            "p95_ms": 50.373,
+            "start_offset_ns": 5133329583,
+            "end_offset_ns": 6650459167
+          },
+          {
+            "profile": "fixed",
+            "requests": 256,
+            "p95_ms": 36.859,
+            "start_offset_ns": 6650463292,
+            "end_offset_ns": 7744446500
+          },
+          {
+            "profile": "full",
+            "requests": 256,
+            "p95_ms": 32.466,
+            "start_offset_ns": 7744449000,
+            "end_offset_ns": 8760995250
+          },
+          {
+            "profile": "fixed",
+            "requests": 256,
+            "p95_ms": 33.124,
+            "start_offset_ns": 8760999125,
+            "end_offset_ns": 9779119208
+          }
+        ],
+        "counters": {
+          "fixed": {
+            "full_handshakes": 1040,
+            "upstream_connections": 1040,
+            "upstream_requests": 1040,
+            "downstream_connections": 1040,
+            "downstream_requests": 1040,
+            "success_events": {
+              "request": 1040,
+              "response": 1040
+            },
+            "workers_total_us": 4708857,
+            "workers_runqueue_us": 1397012,
+            "worker_timeslices": 5578
+          },
+          "full": {
+            "full_handshakes": 1040,
+            "upstream_connections": 1040,
+            "upstream_requests": 1040,
+            "downstream_connections": 1040,
+            "downstream_requests": 1040,
+            "success_events": {
+              "request": 1040,
+              "response": 1040
+            },
+            "workers_total_us": 5214480,
+            "workers_runqueue_us": 1404913,
+            "worker_timeslices": 5441
+          }
+        }
+      }
+    ],
+    [
+      {
+        "comparison": "evaluation",
+        "schedule": "alternating",
+        "first": "full",
+        "setup_first": "fixed",
+        "windows": [
+          {
+            "profile": "full",
+            "requests": 256,
+            "p95_ms": 39.692,
+            "start_offset_ns": 5708,
+            "end_offset_ns": 1300658375
+          },
+          {
+            "profile": "fixed",
+            "requests": 256,
+            "p95_ms": 36.325,
+            "start_offset_ns": 1300662417,
+            "end_offset_ns": 2531065958
+          },
+          {
+            "profile": "full",
+            "requests": 256,
+            "p95_ms": 34.128,
+            "start_offset_ns": 2531069000,
+            "end_offset_ns": 3565432208
+          },
+          {
+            "profile": "fixed",
+            "requests": 256,
+            "p95_ms": 34.456,
+            "start_offset_ns": 3565437167,
+            "end_offset_ns": 4680824125
+          },
+          {
+            "profile": "full",
+            "requests": 256,
+            "p95_ms": 38.523,
+            "start_offset_ns": 4680826792,
+            "end_offset_ns": 5865095375
+          },
+          {
+            "profile": "fixed",
+            "requests": 256,
+            "p95_ms": 33.513,
+            "start_offset_ns": 5865098500,
+            "end_offset_ns": 6989954875
+          },
+          {
+            "profile": "full",
+            "requests": 256,
+            "p95_ms": 39.137,
+            "start_offset_ns": 6989958250,
+            "end_offset_ns": 8187144042
+          },
+          {
+            "profile": "fixed",
+            "requests": 256,
+            "p95_ms": 35.227,
+            "start_offset_ns": 8187148417,
+            "end_offset_ns": 9350702083
+          }
+        ],
+        "counters": {
+          "fixed": {
+            "full_handshakes": 1040,
+            "upstream_connections": 1040,
+            "upstream_requests": 1040,
+            "downstream_connections": 1040,
+            "downstream_requests": 1040,
+            "success_events": {
+              "request": 1040,
+              "response": 1040
+            },
+            "workers_total_us": 4776329,
+            "workers_runqueue_us": 1283193,
+            "worker_timeslices": 5704
+          },
+          "full": {
+            "full_handshakes": 1040,
+            "upstream_connections": 1040,
+            "upstream_requests": 1040,
+            "downstream_connections": 1040,
+            "downstream_requests": 1040,
+            "success_events": {
+              "request": 1040,
+              "response": 1040
+            },
+            "workers_total_us": 4869587,
+            "workers_runqueue_us": 1652060,
+            "worker_timeslices": 5275
+          }
+        }
+      },
+      {
+        "comparison": "duplicate",
+        "schedule": "alternating",
+        "first": "full_b",
+        "setup_first": "full_a",
+        "windows": [
+          {
+            "profile": "full_b",
+            "requests": 256,
+            "p95_ms": 47.862,
+            "start_offset_ns": 5208,
+            "end_offset_ns": 1583628083
+          },
+          {
+            "profile": "full_a",
+            "requests": 256,
+            "p95_ms": 31.731,
+            "start_offset_ns": 1583633125,
+            "end_offset_ns": 2583090958
+          },
+          {
+            "profile": "full_b",
+            "requests": 256,
+            "p95_ms": 37.172,
+            "start_offset_ns": 2583094083,
+            "end_offset_ns": 3757893666
+          },
+          {
+            "profile": "full_a",
+            "requests": 256,
+            "p95_ms": 34.467,
+            "start_offset_ns": 3757898083,
+            "end_offset_ns": 4768722458
+          },
+          {
+            "profile": "full_b",
+            "requests": 256,
+            "p95_ms": 35.139,
+            "start_offset_ns": 4768725791,
+            "end_offset_ns": 5834969750
+          },
+          {
+            "profile": "full_a",
+            "requests": 256,
+            "p95_ms": 35.385,
+            "start_offset_ns": 5834973125,
+            "end_offset_ns": 6889666750
+          },
+          {
+            "profile": "full_b",
+            "requests": 256,
+            "p95_ms": 30.882,
+            "start_offset_ns": 6889669666,
+            "end_offset_ns": 7902761875
+          },
+          {
+            "profile": "full_a",
+            "requests": 256,
+            "p95_ms": 39.351,
+            "start_offset_ns": 7902765416,
+            "end_offset_ns": 9257873583
+          }
+        ],
+        "counters": {
+          "full_a": {
+            "full_handshakes": 1040,
+            "upstream_connections": 1040,
+            "upstream_requests": 1040,
+            "downstream_connections": 1040,
+            "downstream_requests": 1040,
+            "success_events": {
+              "request": 1040,
+              "response": 1040
+            },
+            "workers_total_us": 4579242,
+            "workers_runqueue_us": 1302193,
+            "worker_timeslices": 5295
+          },
+          "full_b": {
+            "full_handshakes": 1040,
+            "upstream_connections": 1040,
+            "upstream_requests": 1040,
+            "downstream_connections": 1040,
+            "downstream_requests": 1040,
+            "success_events": {
+              "request": 1040,
+              "response": 1040
+            },
+            "workers_total_us": 4901682,
+            "workers_runqueue_us": 1360047,
+            "worker_timeslices": 5156
+          }
+        }
+      }
+    ],
+    [
+      {
+        "comparison": "duplicate",
+        "schedule": "alternating",
+        "first": "full_a",
+        "setup_first": "full_b",
+        "windows": [
+          {
+            "profile": "full_a",
+            "requests": 256,
+            "p95_ms": 11.497,
+            "start_offset_ns": 7625,
+            "end_offset_ns": 417367167
+          },
+          {
+            "profile": "full_b",
+            "requests": 256,
+            "p95_ms": 13.375,
+            "start_offset_ns": 417368375,
+            "end_offset_ns": 851341542
+          },
+          {
+            "profile": "full_a",
+            "requests": 256,
+            "p95_ms": 10.3,
+            "start_offset_ns": 851342625,
+            "end_offset_ns": 1280669125
+          },
+          {
+            "profile": "full_b",
+            "requests": 256,
+            "p95_ms": 19.805,
+            "start_offset_ns": 1280670417,
+            "end_offset_ns": 1810397083
+          },
+          {
+            "profile": "full_a",
+            "requests": 256,
+            "p95_ms": 23.651,
+            "start_offset_ns": 1810398625,
+            "end_offset_ns": 2366183125
+          },
+          {
+            "profile": "full_b",
+            "requests": 256,
+            "p95_ms": 23.919,
+            "start_offset_ns": 2366184917,
+            "end_offset_ns": 3031979583
+          },
+          {
+            "profile": "full_a",
+            "requests": 256,
+            "p95_ms": 36.002,
+            "start_offset_ns": 3031982083,
+            "end_offset_ns": 4187333583
+          },
+          {
+            "profile": "full_b",
+            "requests": 256,
+            "p95_ms": 36.323,
+            "start_offset_ns": 4187337083,
+            "end_offset_ns": 5479746667
+          }
+        ],
+        "counters": {
+          "full_b": {
+            "full_handshakes": 1040,
+            "upstream_connections": 1040,
+            "upstream_requests": 1040,
+            "downstream_connections": 1040,
+            "downstream_requests": 1040,
+            "success_events": {
+              "request": 1040,
+              "response": 1040
+            },
+            "workers_total_us": 2923852,
+            "workers_runqueue_us": 792769,
+            "worker_timeslices": 4884
+          },
+          "full_a": {
+            "full_handshakes": 1040,
+            "upstream_connections": 1040,
+            "upstream_requests": 1040,
+            "downstream_connections": 1040,
+            "downstream_requests": 1040,
+            "success_events": {
+              "request": 1040,
+              "response": 1040
+            },
+            "workers_total_us": 2645637,
+            "workers_runqueue_us": 757016,
+            "worker_timeslices": 5104
+          }
+        }
+      },
+      {
+        "comparison": "evaluation",
+        "schedule": "alternating",
+        "first": "fixed",
+        "setup_first": "full",
+        "windows": [
+          {
+            "profile": "fixed",
+            "requests": 256,
+            "p95_ms": 35.644,
+            "start_offset_ns": 21292,
+            "end_offset_ns": 1300688625
+          },
+          {
+            "profile": "full",
+            "requests": 256,
+            "p95_ms": 36.895,
+            "start_offset_ns": 1300692459,
+            "end_offset_ns": 2513805625
+          },
+          {
+            "profile": "fixed",
+            "requests": 256,
+            "p95_ms": 33.619,
+            "start_offset_ns": 2513808167,
+            "end_offset_ns": 3618976959
+          },
+          {
+            "profile": "full",
+            "requests": 256,
+            "p95_ms": 35.203,
+            "start_offset_ns": 3618981292,
+            "end_offset_ns": 4716959042
+          },
+          {
+            "profile": "fixed",
+            "requests": 256,
+            "p95_ms": 37.588,
+            "start_offset_ns": 4716961667,
+            "end_offset_ns": 6169832709
+          },
+          {
+            "profile": "full",
+            "requests": 256,
+            "p95_ms": 35.992,
+            "start_offset_ns": 6169838084,
+            "end_offset_ns": 7278933334
+          },
+          {
+            "profile": "fixed",
+            "requests": 256,
+            "p95_ms": 35.293,
+            "start_offset_ns": 7278936084,
+            "end_offset_ns": 8342304084
+          },
+          {
+            "profile": "full",
+            "requests": 256,
+            "p95_ms": 36.185,
+            "start_offset_ns": 8342307584,
+            "end_offset_ns": 9472656875
+          }
+        ],
+        "counters": {
+          "full": {
+            "full_handshakes": 1040,
+            "upstream_connections": 1040,
+            "upstream_requests": 1040,
+            "downstream_connections": 1040,
+            "downstream_requests": 1040,
+            "success_events": {
+              "request": 1040,
+              "response": 1040
+            },
+            "workers_total_us": 4716382,
+            "workers_runqueue_us": 1426623,
+            "worker_timeslices": 5109
+          },
+          "fixed": {
+            "full_handshakes": 1040,
+            "upstream_connections": 1040,
+            "upstream_requests": 1040,
+            "downstream_connections": 1040,
+            "downstream_requests": 1040,
+            "success_events": {
+              "request": 1040,
+              "response": 1040
+            },
+            "workers_total_us": 4943046,
+            "workers_runqueue_us": 1155359,
+            "worker_timeslices": 5637
+          }
+        }
+      }
+    ],
+    [
+      {
+        "comparison": "evaluation",
+        "schedule": "alternating",
+        "first": "fixed",
+        "setup_first": "full",
+        "windows": [
+          {
+            "profile": "fixed",
+            "requests": 256,
+            "p95_ms": 16.647,
+            "start_offset_ns": 13208,
+            "end_offset_ns": 424945500
+          },
+          {
+            "profile": "full",
+            "requests": 256,
+            "p95_ms": 10.683,
+            "start_offset_ns": 424946792,
+            "end_offset_ns": 833814583
+          },
+          {
+            "profile": "fixed",
+            "requests": 256,
+            "p95_ms": 19.03,
+            "start_offset_ns": 833815667,
+            "end_offset_ns": 1377613833
+          },
+          {
+            "profile": "full",
+            "requests": 256,
+            "p95_ms": 29.38,
+            "start_offset_ns": 1377615625,
+            "end_offset_ns": 2042502292
+          },
+          {
+            "profile": "fixed",
+            "requests": 256,
+            "p95_ms": 27.791,
+            "start_offset_ns": 2042504083,
+            "end_offset_ns": 2733112833
+          },
+          {
+            "profile": "full",
+            "requests": 256,
+            "p95_ms": 36.351,
+            "start_offset_ns": 2733115167,
+            "end_offset_ns": 3823707125
+          },
+          {
+            "profile": "fixed",
+            "requests": 256,
+            "p95_ms": 36.731,
+            "start_offset_ns": 3823711000,
+            "end_offset_ns": 5047363458
+          },
+          {
+            "profile": "full",
+            "requests": 256,
+            "p95_ms": 33.127,
+            "start_offset_ns": 5047367208,
+            "end_offset_ns": 6243536375
+          }
+        ],
+        "counters": {
+          "full": {
+            "full_handshakes": 1040,
+            "upstream_connections": 1040,
+            "upstream_requests": 1040,
+            "downstream_connections": 1040,
+            "downstream_requests": 1040,
+            "success_events": {
+              "request": 1040,
+              "response": 1040
+            },
+            "workers_total_us": 3431717,
+            "workers_runqueue_us": 999995,
+            "worker_timeslices": 4243
+          },
+          "fixed": {
+            "full_handshakes": 1040,
+            "upstream_connections": 1040,
+            "upstream_requests": 1040,
+            "downstream_connections": 1040,
+            "downstream_requests": 1040,
+            "success_events": {
+              "request": 1040,
+              "response": 1040
+            },
+            "workers_total_us": 2950194,
+            "workers_runqueue_us": 847345,
+            "worker_timeslices": 4411
+          }
+        }
+      },
+      {
+        "comparison": "duplicate",
+        "schedule": "alternating",
+        "first": "full_a",
+        "setup_first": "full_b",
+        "windows": [
+          {
+            "profile": "full_a",
+            "requests": 256,
+            "p95_ms": 58.619,
+            "start_offset_ns": 27875,
+            "end_offset_ns": 1710693583
+          },
+          {
+            "profile": "full_b",
+            "requests": 256,
+            "p95_ms": 63.4,
+            "start_offset_ns": 1710697750,
+            "end_offset_ns": 3745352375
+          },
+          {
+            "profile": "full_a",
+            "requests": 256,
+            "p95_ms": 35.431,
+            "start_offset_ns": 3745357250,
+            "end_offset_ns": 4941035625
+          },
+          {
+            "profile": "full_b",
+            "requests": 256,
+            "p95_ms": 33.861,
+            "start_offset_ns": 4941038500,
+            "end_offset_ns": 6050368083
+          },
+          {
+            "profile": "full_a",
+            "requests": 256,
+            "p95_ms": 44.274,
+            "start_offset_ns": 6050371708,
+            "end_offset_ns": 7725019250
+          },
+          {
+            "profile": "full_b",
+            "requests": 256,
+            "p95_ms": 34.507,
+            "start_offset_ns": 7725023250,
+            "end_offset_ns": 8999163708
+          },
+          {
+            "profile": "full_a",
+            "requests": 256,
+            "p95_ms": 37.236,
+            "start_offset_ns": 8999167125,
+            "end_offset_ns": 10114690500
+          },
+          {
+            "profile": "full_b",
+            "requests": 256,
+            "p95_ms": 35.338,
+            "start_offset_ns": 10114693458,
+            "end_offset_ns": 11179547042
+          }
+        ],
+        "counters": {
+          "full_b": {
+            "full_handshakes": 1040,
+            "upstream_connections": 1040,
+            "upstream_requests": 1040,
+            "downstream_connections": 1040,
+            "downstream_requests": 1040,
+            "success_events": {
+              "request": 1040,
+              "response": 1040
+            },
+            "workers_total_us": 5231547,
+            "workers_runqueue_us": 1336726,
+            "worker_timeslices": 5694
+          },
+          "full_a": {
+            "full_handshakes": 1040,
+            "upstream_connections": 1040,
+            "upstream_requests": 1040,
+            "downstream_connections": 1040,
+            "downstream_requests": 1040,
+            "success_events": {
+              "request": 1040,
+              "response": 1040
+            },
+            "workers_total_us": 5475993,
+            "workers_runqueue_us": 1274920,
+            "worker_timeslices": 6518
+          }
+        }
+      }
+    ],
+    [
+      {
+        "comparison": "duplicate",
+        "schedule": "alternating",
+        "first": "full_b",
+        "setup_first": "full_b",
+        "windows": [
+          {
+            "profile": "full_b",
+            "requests": 256,
+            "p95_ms": 12.692,
+            "start_offset_ns": 13792,
+            "end_offset_ns": 430593500
+          },
+          {
+            "profile": "full_a",
+            "requests": 256,
+            "p95_ms": 11.147,
+            "start_offset_ns": 430595083,
+            "end_offset_ns": 846521083
+          },
+          {
+            "profile": "full_b",
+            "requests": 256,
+            "p95_ms": 18.033,
+            "start_offset_ns": 846522375,
+            "end_offset_ns": 1361953583
+          },
+          {
+            "profile": "full_a",
+            "requests": 256,
+            "p95_ms": 24.929,
+            "start_offset_ns": 1361955125,
+            "end_offset_ns": 1941625542
+          },
+          {
+            "profile": "full_b",
+            "requests": 256,
+            "p95_ms": 26.378,
+            "start_offset_ns": 1941627000,
+            "end_offset_ns": 2626126458
+          },
+          {
+            "profile": "full_a",
+            "requests": 256,
+            "p95_ms": 34.377,
+            "start_offset_ns": 2626128875,
+            "end_offset_ns": 3682794042
+          },
+          {
+            "profile": "full_b",
+            "requests": 256,
+            "p95_ms": 34.825,
+            "start_offset_ns": 3682797917,
+            "end_offset_ns": 4980300500
+          },
+          {
+            "profile": "full_a",
+            "requests": 256,
+            "p95_ms": 41.337,
+            "start_offset_ns": 4980303833,
+            "end_offset_ns": 6150310583
+          }
+        ],
+        "counters": {
+          "full_b": {
+            "full_handshakes": 1040,
+            "upstream_connections": 1040,
+            "upstream_requests": 1040,
+            "downstream_connections": 1040,
+            "downstream_requests": 1040,
+            "success_events": {
+              "request": 1040,
+              "response": 1040
+            },
+            "workers_total_us": 3012508,
+            "workers_runqueue_us": 757053,
+            "worker_timeslices": 4354
+          },
+          "full_a": {
+            "full_handshakes": 1040,
+            "upstream_connections": 1040,
+            "upstream_requests": 1040,
+            "downstream_connections": 1040,
+            "downstream_requests": 1040,
+            "success_events": {
+              "request": 1040,
+              "response": 1040
+            },
+            "workers_total_us": 3309729,
+            "workers_runqueue_us": 974738,
+            "worker_timeslices": 4230
+          }
+        }
+      },
+      {
+        "comparison": "evaluation",
+        "schedule": "alternating",
+        "first": "full",
+        "setup_first": "full",
+        "windows": [
+          {
+            "profile": "full",
+            "requests": 256,
+            "p95_ms": 35.286,
+            "start_offset_ns": 33917,
+            "end_offset_ns": 1301843334
+          },
+          {
+            "profile": "fixed",
+            "requests": 256,
+            "p95_ms": 39.459,
+            "start_offset_ns": 1301849375,
+            "end_offset_ns": 2556369792
+          },
+          {
+            "profile": "full",
+            "requests": 256,
+            "p95_ms": 36.58,
+            "start_offset_ns": 2556373667,
+            "end_offset_ns": 3698157625
+          },
+          {
+            "profile": "fixed",
+            "requests": 256,
+            "p95_ms": 39.375,
+            "start_offset_ns": 3698161167,
+            "end_offset_ns": 4891242875
+          },
+          {
+            "profile": "full",
+            "requests": 256,
+            "p95_ms": 37.573,
+            "start_offset_ns": 4891245584,
+            "end_offset_ns": 5991799375
+          },
+          {
+            "profile": "fixed",
+            "requests": 256,
+            "p95_ms": 34.012,
+            "start_offset_ns": 5991802959,
+            "end_offset_ns": 7061182209
+          },
+          {
+            "profile": "full",
+            "requests": 256,
+            "p95_ms": 32.603,
+            "start_offset_ns": 7061185167,
+            "end_offset_ns": 8166906750
+          },
+          {
+            "profile": "fixed",
+            "requests": 256,
+            "p95_ms": 39.688,
+            "start_offset_ns": 8166911292,
+            "end_offset_ns": 9558756542
+          }
+        ],
+        "counters": {
+          "full": {
+            "full_handshakes": 1040,
+            "upstream_connections": 1040,
+            "upstream_requests": 1040,
+            "downstream_connections": 1040,
+            "downstream_requests": 1040,
+            "success_events": {
+              "request": 1040,
+              "response": 1040
+            },
+            "workers_total_us": 4841362,
+            "workers_runqueue_us": 1332727,
+            "worker_timeslices": 5192
+          },
+          "fixed": {
+            "full_handshakes": 1040,
+            "upstream_connections": 1040,
+            "upstream_requests": 1040,
+            "downstream_connections": 1040,
+            "downstream_requests": 1040,
+            "success_events": {
+              "request": 1040,
+              "response": 1040
+            },
+            "workers_total_us": 4996286,
+            "workers_runqueue_us": 1372228,
+            "worker_timeslices": 5218
+          }
+        }
+      }
+    ],
+    [
+      {
+        "comparison": "evaluation",
+        "schedule": "alternating",
+        "first": "full",
+        "setup_first": "full",
+        "windows": [
+          {
+            "profile": "full",
+            "requests": 256,
+            "p95_ms": 11.491,
+            "start_offset_ns": 9750,
+            "end_offset_ns": 414028916
+          },
+          {
+            "profile": "fixed",
+            "requests": 256,
+            "p95_ms": 10.988,
+            "start_offset_ns": 414030041,
+            "end_offset_ns": 831131750
+          },
+          {
+            "profile": "full",
+            "requests": 256,
+            "p95_ms": 18.404,
+            "start_offset_ns": 831132958,
+            "end_offset_ns": 1281777916
+          },
+          {
+            "profile": "fixed",
+            "requests": 256,
+            "p95_ms": 19.162,
+            "start_offset_ns": 1281779333,
+            "end_offset_ns": 1774420875
+          },
+          {
+            "profile": "full",
+            "requests": 256,
+            "p95_ms": 20.49,
+            "start_offset_ns": 1774422333,
+            "end_offset_ns": 2334071166
+          },
+          {
+            "profile": "fixed",
+            "requests": 256,
+            "p95_ms": 28.589,
+            "start_offset_ns": 2334073250,
+            "end_offset_ns": 3027506875
+          },
+          {
+            "profile": "full",
+            "requests": 256,
+            "p95_ms": 38.431,
+            "start_offset_ns": 3027510208,
+            "end_offset_ns": 4162325166
+          },
+          {
+            "profile": "fixed",
+            "requests": 256,
+            "p95_ms": 37.141,
+            "start_offset_ns": 4162329625,
+            "end_offset_ns": 5466383958
+          }
+        ],
+        "counters": {
+          "full": {
+            "full_handshakes": 1040,
+            "upstream_connections": 1040,
+            "upstream_requests": 1040,
+            "downstream_connections": 1040,
+            "downstream_requests": 1040,
+            "success_events": {
+              "request": 1040,
+              "response": 1040
+            },
+            "workers_total_us": 2651675,
+            "workers_runqueue_us": 827567,
+            "worker_timeslices": 4514
+          },
+          "fixed": {
+            "full_handshakes": 1040,
+            "upstream_connections": 1040,
+            "upstream_requests": 1040,
+            "downstream_connections": 1040,
+            "downstream_requests": 1040,
+            "success_events": {
+              "request": 1040,
+              "response": 1040
+            },
+            "workers_total_us": 2960339,
+            "workers_runqueue_us": 654602,
+            "worker_timeslices": 4123
+          }
+        }
+      },
+      {
+        "comparison": "duplicate",
+        "schedule": "alternating",
+        "first": "full_b",
+        "setup_first": "full_b",
+        "windows": [
+          {
+            "profile": "full_b",
+            "requests": 256,
+            "p95_ms": 37.952,
+            "start_offset_ns": 21875,
+            "end_offset_ns": 1291616333
+          },
+          {
+            "profile": "full_a",
+            "requests": 256,
+            "p95_ms": 37.78,
+            "start_offset_ns": 1291619250,
+            "end_offset_ns": 2566184208
+          },
+          {
+            "profile": "full_b",
+            "requests": 256,
+            "p95_ms": 34.66,
+            "start_offset_ns": 2566188416,
+            "end_offset_ns": 3670476500
+          },
+          {
+            "profile": "full_a",
+            "requests": 256,
+            "p95_ms": 37.467,
+            "start_offset_ns": 3670479791,
+            "end_offset_ns": 4846044083
+          },
+          {
+            "profile": "full_b",
+            "requests": 256,
+            "p95_ms": 46.44,
+            "start_offset_ns": 4846047208,
+            "end_offset_ns": 6480981750
+          },
+          {
+            "profile": "full_a",
+            "requests": 256,
+            "p95_ms": 44.098,
+            "start_offset_ns": 6480987291,
+            "end_offset_ns": 8026715291
+          },
+          {
+            "profile": "full_b",
+            "requests": 256,
+            "p95_ms": 35.336,
+            "start_offset_ns": 8026719750,
+            "end_offset_ns": 9141897333
+          },
+          {
+            "profile": "full_a",
+            "requests": 256,
+            "p95_ms": 40.173,
+            "start_offset_ns": 9141900833,
+            "end_offset_ns": 10314116791
+          }
+        ],
+        "counters": {
+          "full_b": {
+            "full_handshakes": 1040,
+            "upstream_connections": 1040,
+            "upstream_requests": 1040,
+            "downstream_connections": 1040,
+            "downstream_requests": 1040,
+            "success_events": {
+              "request": 1040,
+              "response": 1040
+            },
+            "workers_total_us": 5039117,
+            "workers_runqueue_us": 1309138,
+            "worker_timeslices": 4967
+          },
+          "full_a": {
+            "full_handshakes": 1040,
+            "upstream_connections": 1040,
+            "upstream_requests": 1040,
+            "downstream_connections": 1040,
+            "downstream_requests": 1040,
+            "success_events": {
+              "request": 1040,
+              "response": 1040
+            },
+            "workers_total_us": 5120092,
+            "workers_runqueue_us": 1487453,
+            "worker_timeslices": 5801
+          }
+        }
+      }
+    ]
+  ]
+}
