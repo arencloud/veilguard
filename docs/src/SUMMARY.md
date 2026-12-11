@@ -62,6 +62,7 @@
   - [Client p95 when the router and filter take turns](phase2-switch-leader-client.md)
   - [Traffic order with two identical plain routers](phase2-switch-leader-routers.md)
   - [Matching router and enforcing pairs in one session](phase2-switch-leader-matched.md)
+  - [Worker wait and CPU throttling in each traffic window](phase2-matched-window-scheduler.md)
   - [Allocations when decoding JSON strings](phase2-policy-allocations.md)
   - [CPU cost of two minimal Wasm filters](phase2-dispatch.md)
   - [Calls from Wasm into Envoy](phase2-hostcalls.md)

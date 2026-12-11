@@ -28,12 +28,11 @@ release reference uses a different schedule and stands at **7/16**
 first-window pairs within target. The Phase 2 latency gate remains open.
 [Release reference](phase2-release-windows.md)
 
-The next measurement will record time that runnable Envoy workers spend
-waiting for a CPU and time that the proxy spends throttled by its CPU
-quota. Reading counters at window boundaries will let us check whether
-either quantity rises with the matched p95 gap at the same position.
-Earlier whole-round measurements found that both increased under
-enforcement. [Earlier scheduler measurements](phase2-worker-cpu.md#does-worker-runnable-wait-track-added-p95)
+Earlier whole-round measurements found that worker wait and CPU throttling
+both increased under enforcement. The follow-up compared those counters
+with the matched p95 gap at each window position.
+[Per-window results](phase2-matched-window-scheduler.md) ·
+[Earlier scheduler measurements](phase2-worker-cpu.md#does-worker-runnable-wait-track-added-p95)
 
 ## How did the pairs share a session?
 

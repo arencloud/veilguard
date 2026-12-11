@@ -386,9 +386,15 @@ With both pairs in the same eight rounds, VeilGuard added a median
 8.44 ms to client p95. Subtracting the router-control gap at each
 position left +8.70 ms across rounds. Switching the traffic leader
 increased that difference in four rounds and reduced it in four.
-Only 6/32 direct enforcing comparisons met +2 ms. Next, measure worker
-run-queue wait and CPU throttling at each window boundary to locate the
-extra delay. [Matched control and enforcing pairs](phase2-switch-leader-matched.md)
+Only 6/32 direct enforcing comparisons met +2 ms.
+[Matched control and enforcing pairs](phase2-switch-leader-matched.md)
+
+With scheduler counters sampled around each window, worker CPU time
+tracked the matched client p95 gap in 38/48 within-round comparisons.
+Worker wait agreed in 30/48 and throttled time in 25/48. Only 1/32
+direct VeilGuard comparisons met +2 ms. Next, profile worker CPU during
+plain routing and enforcement, with sampling-off controls.
+[Per-window scheduler results](phase2-matched-window-scheduler.md)
 
 **Depends on:** proven callback, blocking, and memory semantics.
 

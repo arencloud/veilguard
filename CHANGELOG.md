@@ -4,6 +4,11 @@ Release history and development changes. Dates use ISO 8601.
 
 ## Unreleased · Phase 2
 
+- Measured worker wait and CPU throttling at the boundaries of matched
+  traffic windows. Worker CPU time agreed with client p95 in 38/48
+  within-round comparisons, worker wait in 30/48 and throttled time in
+  25/48. [Measurements and reproduction](docs/src/phase2-matched-window-scheduler.md)
+
 - Compared VeilGuard and a plain-router control in the same eight rounds.
   VeilGuard added 8.44 ms at client p95. After matching traffic order and
   subtracting the control gap, the median was +8.70 ms. Six of 32 direct
