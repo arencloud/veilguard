@@ -769,6 +769,25 @@ def header_scan_sample(row, snapshots):
                for op in ("scope", "representation", "combined") if expected[op]}}
 
 
+def checked_header_sample(row, observed, warmup, timed):
+    exchanges = warmup + timed
+    snapshots = 2 * exchanges
+    if row["observed_fields"] != observed:
+        raise ValueError("Inconsistent observed width")
+    if (row["success_events"] != {"request": exchanges, "response": exchanges}
+            or row["handshakes"] != {"warmup_full": warmup, "timed_full": timed,
+                                     "warmup_resumed": 0, "timed_resumed": 0}):
+        raise ValueError("Incomplete exchanges")
+    sample = header_scan_sample(row, snapshots)
+    if row["build"] == "request_map":
+        ops = row["map_operations"]
+        validate_header_operations(ops, {"clock_pair": snapshots, "map_read": snapshots})
+        sample["map_raw_ns"] = ops["map_read"]["elapsed_ns"] / snapshots
+        sample["map_clock_ns"] = ops["clock_pair"]["elapsed_ns"] / snapshots
+        sample["map_adjusted_ns"] = (ops["map_read"]["elapsed_ns"] - ops["clock_pair"]["elapsed_ns"]) / snapshots
+    return sample
+
+
 def header_samples(record, builds, *, value_study=False):
     widths = [16, 128, 1024] if value_study else [0, 8, 32]
     dimension = "value_bytes" if value_study else "extra_fields"
@@ -801,19 +820,7 @@ def header_samples(record, builds, *, value_study=False):
             else:
                 observed = {"min": base["min"] + extra, "max": base["max"] + extra,
                             "sum": base["sum"] + extra * snapshots}
-            if row["observed_fields"] != observed:
-                raise ValueError("Inconsistent observed width")
-            if (row["success_events"] != {"request": exchanges, "response": exchanges}
-                    or row["handshakes"] != {"warmup_full": warmup, "timed_full": timed,
-                                             "warmup_resumed": 0, "timed_resumed": 0}):
-                raise ValueError("Incomplete exchanges")
-            sample[key] = header_scan_sample(row, snapshots)
-            if row["build"] == "request_map":
-                ops = row["map_operations"]
-                validate_header_operations(ops, {"clock_pair": snapshots, "map_read": snapshots})
-                sample[key]["map_raw_ns"] = ops["map_read"]["elapsed_ns"] / snapshots
-                sample[key]["map_clock_ns"] = ops["clock_pair"]["elapsed_ns"] / snapshots
-                sample[key]["map_adjusted_ns"] = (ops["map_read"]["elapsed_ns"] - ops["clock_pair"]["elapsed_ns"]) / snapshots
+            sample[key] = checked_header_sample(row, observed, warmup, timed)
         samples.append(sample)
     return orders, samples
 
@@ -836,6 +843,50 @@ def summarize_request_map(record, *, value_study=False):
     return {"by_value_bytes" if value_study else "by_extra_fields": result,
             f"paired_map_growth_{high}_vs_{low}_ns": round(median(growth), 2),
             "map_grew_rounds": sum(v > 0 for v in growth)}
+
+
+def summarize_value_controls(record):
+    lengths = {"short": 16, "control_a": 128, "long": 1024, "control_b": 128}
+    if (len(record["rounds"]) != 8 or record["value_lengths_bytes"] != [16, 128, 1024]
+            or record["extra_field_counts"] != [8] or record["warmup_per_proxy"] != 16
+            or record["timed_per_proxy"] != 256 or record["workers"] != 2):
+        raise ValueError("Unexpected control study dimensions")
+    orders, rounds = [], []
+    for block in record["rounds"]:
+        order = [row["lane"] for row in block]
+        if len(order) != 4 or set(order) != set(lengths):
+            raise ValueError("Incomplete control round")
+        orders.append(order)
+        sample = {}
+        for lane, row in zip(order, block):
+            if (row["build"] != "request_map" or row["value_bytes"] != lengths[lane]
+                    or row["extra_fields"] != 8 or row["fixture_verified_requests"] != 272):
+                raise ValueError("Inconsistent control case")
+            times = checked_header_sample(row, {"min": 16, "max": 17, "sum": 8976}, 16, 256)
+            for field in ("workers_total_us", "workers_runqueue_us", "worker_timeslices"):
+                if type(row[field]) is not int or row[field] < (0 if field == "workers_runqueue_us" else 1):
+                    raise ValueError("Invalid worker scheduler counter")
+            sample[lane] = {"map_us": times["map_adjusted_ns"] / 1000, "scans_us": times["adjusted_ns"] / 1000,
+                            "cpu_ms": row["workers_total_us"] / 1000, "wait_ms": row["workers_runqueue_us"] / 1000}
+        rounds.append(sample)
+    for block in (orders[:4], orders[4:]):
+        transitions = {(a, b) for order in block for a, b in zip(order, order[1:])}
+        if len(transitions) != 12 or any(set(position) != set(lengths) for position in zip(*block)):
+            raise ValueError("Unbalanced control order")
+
+    lanes = {lane: {k: round(median(r[lane][k] for r in rounds), 3) for k in rounds[0][lane]} for lane in lengths}
+    differences = {k: [r["control_b"][k] - r["control_a"][k] for r in rounds] for k in rounds[0]["control_a"]}
+    absolute = {k: round(median(abs(x) for x in values), 3) for k, values in differences.items()}
+    both_higher = sum(min(r["control_a"]["map_us"], r["control_b"]["map_us"]) >
+                      max(r["short"]["map_us"], r["long"]["map_us"]) for r in rounds)
+    # Strictly concordant signs. Count ties separately so they cannot imply agreement.
+    directions = {}
+    for k in ("cpu_ms", "wait_ms"):
+        products = [a * b for a, b in zip(differences["map_us"], differences[k])]
+        directions[k] = {"same": sum(v > 0 for v in products), "ties": products.count(0)}
+    return {"by_lane": lanes, "median_absolute_control_gap": absolute,
+            "largest_absolute_control_map_gap_us": round(max(map(abs, differences["map_us"])), 3),
+            "both_controls_above_both_endpoints_rounds": both_higher, "paired_control_directions": directions}
 
 
 def summarize_header_timing(record):
@@ -861,6 +912,8 @@ def summarize_header_timing(record):
 
 
 def summarize(record):
+    if record["format"] == "veilguard.phase2.request-value-controls/1":
+        return summarize_value_controls(record)
     if record["format"] == "veilguard.phase2.request-value-timing/1":
         return summarize_request_map(record, value_study=True)
     if record["format"] == "veilguard.phase2.request-map-timing/1":

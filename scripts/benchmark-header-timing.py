@@ -39,6 +39,14 @@ def round_order(index):
     return [runs[(index + offset) % 6] for offset in (0, 1, 5, 2, 4, 3)]
 
 
+def control_order(index):
+    # Four rotations balance positions and adjacent ordered pairs. Repeat the
+    # rotations in reverse round order for a second complete block.
+    lanes = ((16, "short"), (128, "control_a"), (1024, "long"), (128, "control_b"))
+    rotation = (0, 1, 2, 3, 3, 2, 1, 0)[index]
+    return [lanes[(rotation + offset) % 4] for offset in (0, 1, 3, 2)]
+
+
 def fields(n, value_bytes=16):
     value = ("synthetic-canary" * ((value_bytes + 15) // 16))[:value_bytes]
     return {f"x-lab-field-{index:02}": value for index in range(n)}
@@ -136,7 +144,8 @@ def check_widths(block):
                                          "sum": base["sum"] + 2 * EXCHANGES * extra}, "Unexpected snapshot width"
 
 
-def run(modules, *, value_study=False):
+def run(modules, *, value_study=False, repeat_control=False):
+    value_study = value_study or repeat_control
     if not __debug__:
         raise ValueError("Enable assertions for timing and enforcement checks")
     digests = {name: hashlib.sha256(path.read_bytes()).hexdigest() for name, path in modules.items()}
@@ -150,7 +159,7 @@ def run(modules, *, value_study=False):
     image = json.loads((root / "tests/host/single-pass.json").read_bytes())["envoy_image"]
     (root / "tmp").mkdir(exist_ok=True)
     rounds = []
-    for index in range(-1, 6):
+    for index in range(-1, 8 if repeat_control else 6):
         if index >= 0:
             time.sleep(20)
         lab = reuse.host.Lab(image)
@@ -163,15 +172,19 @@ def run(modules, *, value_study=False):
                 print("Preflight passed all header cases and final-byte holds.", file=sys.stderr, flush=True)
                 continue
             block = []
-            order = ([(n, "request_map") for n in list(permutations(cases))[index]]
-                     if map_study else round_order(index))
-            for n, build in order:
+            if repeat_control:
+                order = [(n, "request_map", label) for n, label in control_order(index)]
+            else:
+                pairs = ([(n, "request_map") for n in list(permutations(cases))[index]]
+                         if map_study else round_order(index))
+                order = [(n, build, None) for n, build in pairs]
+            for n, build, label in order:
                 if value_study or block:
                     lab.start_fixture(bench_handling=True, field_value_bytes=n if value_study else None)
                 unit = "bytes per added field" if value_study else "additional fields"
                 print(f"Round {index + 1}, {build}, {n} {unit}", file=sys.stderr, flush=True)
                 stats = reuse.worker.measure(lab, modules[build], "retained", False, handshake_mode="full",
-                                             request_headers=cases[n], collect=partial(collect, build=build))
+                                             scheduler_wait=repeat_control, request_headers=cases[n], collect=partial(collect, build=build))
                 assert all(stats[k] == EXCHANGES for k in ("upstream_connections", "upstream_requests",
                                                            "downstream_connections", "downstream_requests"))
                 block.append(dict(build=build, extra_fields=len(cases[n]), operations=stats["operations"],
@@ -181,6 +194,10 @@ def run(modules, *, value_study=False):
                     block[-1]["map_operations"] = stats["map_operations"]
                 if value_study:
                     block[-1].update(value_bytes=n, fixture_verified_requests=EXCHANGES)
+                if repeat_control:
+                    block[-1].update(lane=label, workers_total_us=stats["workers_total_us"],
+                                     workers_runqueue_us=stats["workers_runqueue_us"],
+                                     worker_timeslices=stats["worker_timeslices"])
             if value_study:
                 for row in block:
                     assert row["observed_fields"] == {"min": 16, "max": 17, "sum": 33 * EXCHANGES}
@@ -197,6 +214,8 @@ def run(modules, *, value_study=False):
     if value_study:
         schema = "veilguard.phase2.request-value-timing/1"
         settings = {"extra_field_counts": [8], "value_lengths_bytes": VALUE_BYTES}
+    if repeat_control:
+        schema = "veilguard.phase2.request-value-controls/1"
     return {"format": schema, "synthetic_only": True, "envoy_image": image,
             "wasm_sha256": digests, **settings, "workers": 2, "clients": 4,
             "protocol": "HTTP/1.1", "tls_version": "TLSv1.3", "mtls": True, "handshake_mode": "full",
@@ -210,12 +229,15 @@ if __name__ == "__main__":
     parser.add_argument("--two-pass", type=Path)
     parser.add_argument("--single-pass", type=Path)
     parser.add_argument("--request-map", type=Path)
-    parser.add_argument("--vary-value-bytes", action="store_true", help="keep eight fields and vary their value lengths")
+    studies = parser.add_mutually_exclusive_group()
+    studies.add_argument("--repeat-128", action="store_true", help="repeat the 128-byte case and collect worker scheduler totals")
+    studies.add_argument("--vary-value-bytes", action="store_true", help="keep eight fields and vary their value lengths")
     options = vars(parser.parse_args())
+    repeat_control = options.pop("repeat_128")
     value_study = options.pop("vary_value_bytes")
     modules = {name: path for name, path in options.items() if path is not None}
-    if value_study and set(modules) != {"request_map"}:
-        parser.error("--vary-value-bytes requires --request-map")
+    if (value_study or repeat_control) and set(modules) != {"request_map"}:
+        parser.error("Value-length studies require --request-map")
     if set(modules) != set(BUILDS) and set(modules) != {"request_map"}:
         parser.error("Supply --request-map or both --two-pass and --single-pass")
-    print(json.dumps(run(modules, value_study=value_study), indent=2))
+    print(json.dumps(run(modules, value_study=value_study, repeat_control=repeat_control), indent=2))

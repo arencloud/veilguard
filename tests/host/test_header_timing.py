@@ -1,4 +1,5 @@
 """Check the evidence needed to compare two short guest intervals with one."""
+from copy import deepcopy
 from email.message import Message
 from itertools import permutations
 import unittest
@@ -53,6 +54,24 @@ def value_record():
         for row in block:
             row.update(value_bytes=sizes[row["extra_fields"]], extra_fields=8, fixture_verified_requests=272,
                        observed_fields={"min": 16, "max": 17, "sum": 33 * 272})
+    return data
+
+
+def control_record():
+    data = value_record()
+    template = {row["value_bytes"]: row for row in data["rounds"][0]}
+    data.update(format="veilguard.phase2.request-value-controls/1", workers=2, rounds=[])
+    for index in range(8):
+        block = []
+        for n, label in bench.control_order(index):
+            row = deepcopy(template[n])
+            row.update(lane=label, workers_total_us=2200, workers_runqueue_us=1200, worker_timeslices=10)
+            if label == "control_b":
+                row["map_operations"]["map_read"]["elapsed_ns"] += 544 * 1000
+                row["workers_total_us"] -= 50
+                row["workers_runqueue_us"] += 100 if index else 0
+            block.append(row)
+        data["rounds"].append(block)
     return data
 
 
@@ -147,3 +166,23 @@ class HeaderTiming(unittest.TestCase):
             self.assertFalse(lab_fields_match(headers, expected))
             headers[name] = value[:-1]
             self.assertFalse(lab_fields_match(headers, expected))
+
+    def test_control_pairs_keep_cpu_wait_units_and_ties(self):
+        report_data = report.summarize(control_record())
+        gap = report_data["median_absolute_control_gap"]
+        self.assertEqual((gap["map_us"], gap["cpu_ms"], gap["wait_ms"]), (1, 0.05, 0.1))
+        self.assertEqual(report_data["paired_control_directions"],
+                         {"cpu_ms": {"same": 0, "ties": 0}, "wait_ms": {"same": 7, "ties": 1}})
+        self.assertEqual(report_data["both_controls_above_both_endpoints_rounds"], 0)
+
+    def test_control_evidence_requires_balanced_labels_and_valid_scheduler_counters(self):
+        for change in ({"lane": "control_b"}, {"value_bytes": 128}, {"worker_timeslices": 0},
+                       {"workers_total_us": True}, {"workers_runqueue_us": -1}):
+            data = control_record()
+            data["rounds"][0][0].update(change)
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                report.summarize(data)
+        data = control_record()
+        data["rounds"][1] = data["rounds"][0]
+        with self.assertRaises(ValueError):
+            report.summarize(data)
