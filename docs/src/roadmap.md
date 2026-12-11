@@ -334,9 +334,15 @@ The release gate remains open. [Four windows on the same proxy](phase2-release-w
 Alternating 256-exchange windows reduced median midpoint separation from
 4.150 s to 1.073 s. The matched VeilGuard-first minus router-first contrast
 was −0.48 ms under alternation and −10.22 ms under grouping. Alternation
-lowered added p95 in four of eight rounds. Keep the existing release
-reference and use two plain routers to quantify the baseline spread under
-this alternating schedule. [Warmed proxy schedule comparison](phase2-alternating-windows.md)
+lowered added p95 in four of eight rounds.
+[Warmed proxy schedule comparison](phase2-alternating-windows.md)
+
+Two identical alternating routers crossed +2 ms in 5/32 paired windows
+and −2 ms in the other direction in 11/32. The enforcing pair crossed
++2 ms in 28/32. Its position-matched difference exceeded the signed
+router control by a median across rounds of 9.58 ms. The release gate
+remains open. Next, compare minimal Wasm callbacks and retained enforcement
+under this schedule. [Alternating plain-router control](phase2-alternating-router-control.md)
 
 **Depends on:** proven callback, blocking, and memory semantics.
 

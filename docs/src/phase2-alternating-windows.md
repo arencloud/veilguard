@@ -35,12 +35,10 @@ The earlier release comparison used independently started proxy runs and
 retains its first-window scores of 7/16 within target.
 [First-window release reference](phase2-release-windows.md)
 
-**Next measurement.** Run the same alternating 256-exchange schedule
-with two plain routers and rotate which one leads. Their signed and
-absolute p95 differences will show how much apparent overhead the
-shorter pairing interval can produce with identical configurations.
-The earlier router cross-check used 16-request blocks.
-[Earlier router control](phase2-latency.md#how-much-do-two-identical-routers-differ)
+The follow-up ran the alternating 256-exchange schedule with two plain
+routers and a same-session enforcing pair. It measured both the size and
+direction of differences between identical configurations.
+[Alternating plain-router control](phase2-alternating-router-control.md)
 
 ## How did the schedules differ?
 

@@ -4,6 +4,11 @@ Release history and development changes. Dates use ISO 8601.
 
 ## Unreleased · Phase 2
 
+- Measured the alternating 256-exchange schedule with identical routers.
+  Plain router B exceeded A by more than 2 ms in 5/32 paired windows.
+  VeilGuard exceeded its matched router by that margin in 28/32.
+  [Control measurements and reproduction](docs/src/phase2-alternating-router-control.md)
+
 - Compared grouped and alternating 256-exchange windows on warmed router
   and VeilGuard proxies. Alternation reduced median midpoint separation
   from 4.150 s to 1.073 s and lowered added p95 in four of eight rounds.
