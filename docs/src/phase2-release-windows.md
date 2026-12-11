@@ -33,12 +33,9 @@ median change of **−3.88 ms**. VeilGuard p95 fell on **11/16**, with a
 median change of **−2.69 ms**. A lower absolute filter p95 can therefore
 coexist with a larger added p95 as its matched router gets faster.
 
-**Next measurement.** Alternate 256-exchange windows between an already
-warmed router and VeilGuard proxy. Reverse which serves first in matched
-rounds, with only one receiving benchmark traffic at a time. This brings
-the measurements closer together in time and tests whether the order of
-the two runs influences the added p95. Preserve the existing release
-reference for comparison.
+The follow-up alternated 256-exchange windows between a warmed router
+and filter and repeated the grouped schedule under the same conditions.
+[Alternating traffic between warmed proxies](phase2-alternating-windows.md)
 
 ## What stays alive between windows?
 

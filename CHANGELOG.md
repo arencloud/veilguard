@@ -4,6 +4,11 @@ Release history and development changes. Dates use ISO 8601.
 
 ## Unreleased · Phase 2
 
+- Compared grouped and alternating 256-exchange windows on warmed router
+  and VeilGuard proxies. Alternation reduced median midpoint separation
+  from 4.150 s to 1.073 s and lowered added p95 in four of eight rounds.
+  [Order effects, measurements and reproduction](docs/src/phase2-alternating-windows.md)
+
 - Measured four consecutive 256-exchange windows per warmed proxy.
   Seven of 16 matched pairs met the +2 ms target in the release window,
   and one met it in window four. Adjacent windows differed by a median

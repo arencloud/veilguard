@@ -329,9 +329,14 @@ The four-window follow-up passed the +2 ms target in 7/16 matched pairs
 in window 1 and 1/16 in window 4. Adjacent windows differed by a median
 absolute 2.61 ms on routers and 2.19 ms on VeilGuard. Fresh duplicates
 differed by 17.73 and 6.84 ms at their first windows, respectively.
-The release gate remains open. Next, alternate windows between warmed
-router and filter proxies to shorten the time between paired observations.
-[Four windows on the same proxy](phase2-release-windows.md)
+The release gate remains open. [Four windows on the same proxy](phase2-release-windows.md)
+
+Alternating 256-exchange windows reduced median midpoint separation from
+4.150 s to 1.073 s. The matched VeilGuard-first minus router-first contrast
+was −0.48 ms under alternation and −10.22 ms under grouping. Alternation
+lowered added p95 in four of eight rounds. Keep the existing release
+reference and use two plain routers to quantify the baseline spread under
+this alternating schedule. [Warmed proxy schedule comparison](phase2-alternating-windows.md)
 
 **Depends on:** proven callback, blocking, and memory semantics.
 
