@@ -82,10 +82,7 @@ def collect(lab, port, mode):
 
 
 def warmed_order(index):
-    # Two four-round blocks in reverse layout order balance position over time.
-    modes = ("full", "fixed")
-    layout = index if index < 4 else 7 - index
-    return modes[layout // 2], modes[layout % 2]
+    return windows.warmed_order(index, ("full", "fixed"))
 
 
 def run(modules, *, warmed=False, switch_leader=False):

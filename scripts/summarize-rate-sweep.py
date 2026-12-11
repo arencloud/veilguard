@@ -861,28 +861,37 @@ def summarize_fixed_evaluation(record):
     return result
 
 
-def score_leader_switch(rounds, deltas):
+def gaps_by_leader(rounds, deltas, profiles):
     # Compare both leaders on the same pair first, so process-to-process
     # variation does not enter the contrast as it would between groups.
-    gaps = {"full": [], "fixed": []}
+    gaps = {mode: [] for mode in profiles}
     for pair, row in zip(rounds, deltas):
         leaders = [w["profile"] for w in pair["windows"][::2]]
         for mode in gaps:
             gaps[mode].append(median(d for d, lead in zip(row, leaders) if lead == mode))
+    return gaps
+
+
+def score_leader_switch(rounds, deltas):
+    gaps = gaps_by_leader(rounds, deltas, ("full", "fixed"))
     contrasts = [fixed - full for fixed, full in zip(gaps["fixed"], gaps["full"])]
     return {"gap_ns_by_pair_leader": {mode: median(values) for mode, values in gaps.items()},
             "fixed_lead_minus_full_lead_ns_by_round": contrasts, "median_contrast_ns": median(contrasts),
             "positive_rounds": sum(v > 0 for v in contrasts), "tied_rounds": contrasts.count(0)}
 
 
-def summarize_warmed_evaluation(record, *, switch_leader=False):
-    modes = ("full", "fixed")
-    validate_paired_window_profile(record)
-    rounds = record["rounds"]
+def validate_leader_layout(rounds, modes):
     for start in (0, 4):
         layouts = {(p["setup_first"], p["first"]) for p in rounds[start:start+4]}
         if layouts != {(a, b) for a in modes for b in modes}:
             raise ValueError("Incomplete startup and traffic order crossover")
+
+
+def summarize_warmed_evaluation(record, *, switch_leader=False):
+    modes = ("full", "fixed")
+    validate_paired_window_profile(record)
+    rounds = record["rounds"]
+    validate_leader_layout(rounds, modes)
     matched = []
     schedule = "switch-leader" if switch_leader else "alternating"
     for pair in rounds:
@@ -1170,6 +1179,32 @@ def validate_paired_window_profile(record):
         raise ValueError("Unexpected paired measurement profile")
 
 
+def summarize_switch_leader_client(record):
+    profiles = ("router", "retained")
+    validate_paired_window_profile(record)
+    rounds = record["rounds"]
+    validate_leader_layout(rounds, profiles)
+    deltas = []
+    for pair in rounds:
+        if pair["schedule"] != "switch-leader":
+            raise ValueError("Expected the within-pair leader switch")
+        deltas.append([d for d, _ in score_window_schedule(pair, profiles)])
+    gaps = gaps_by_leader(rounds, deltas, profiles)
+    contrasts = [round(router - retained, 4) for router, retained in zip(gaps["router"], gaps["retained"])]
+    target = record["target_added_p95_ms"]
+    within = {p: 0 for p in profiles}
+    for pair, row in zip(rounds, deltas):
+        for window, gap in zip(pair["windows"][::2], row):
+            within[window["profile"]] += gap <= target
+    return {"median_round_added_p95_ms": round(median(map(median, deltas)), 5),
+            "median_added_ms_by_pair_leader": {p: round(median(v), 5) for p, v in gaps.items()},
+            "router_led_minus_retained_led_ms_by_round": contrasts,
+            "median_leader_contrast_ms": round(median(contrasts), 5),
+            "positive_contrast_rounds": sum(c > 0 for c in contrasts), "tied_rounds": contrasts.count(0),
+            "within_target_by_pair_leader": within, "within_target_by_position":
+            [sum(gap <= target for gap in col) for col in zip(*deltas)]}
+
+
 def summarize_alternating_windows(record):
     schedules = ("grouped", "alternating")
     profiles = ("router", "retained")
@@ -1306,6 +1341,8 @@ def summarize_alternating_router_control(record):
 
 
 def summarize(record):
+    if record["format"] == "veilguard.phase2.switch-leader-client/1":
+        return summarize_switch_leader_client(record)
     if record["format"] == "veilguard.phase2.switch-leader-evaluation/1":
         return summarize_warmed_evaluation(record, switch_leader=True)
     if record["format"] == "veilguard.phase2.warmed-evaluation/1":

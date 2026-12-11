@@ -771,6 +771,40 @@ class SustainedRelease(unittest.TestCase):
                 report.summarize(record)
             obj[key] = original
 
+    def test_client_switch_uses_signed_p95_gaps_and_inclusive_target(self):
+        runner = script("benchmark-alternating-windows")
+        source = json.loads(Path(__file__).with_name("alternating-windows.json").read_bytes())
+        counters = source["rounds"][0][0]["counters"]
+        record = dict(source, format="veilguard.phase2.switch-leader-client/1", rounds=[])
+        # These within-round differences have median +1, even though subtracting
+        # the two leader groups' overall medians gives a different answer.
+        for i, effect in enumerate((1, 1, 1, -1, -1, 1, 1, 1)):
+            setup, first = runner.warmed_order(i, runner.PROFILES)
+            windows = []
+            seq = runner.order("switch-leader", first)
+            for pos, mode in enumerate(seq):
+                lead = seq[2 * (pos // 2)]
+                gap = i + (effect if lead == "router" else 0)
+                windows.append(dict(profile=mode, requests=256, p95_ms=10 + (gap if mode == "retained" else 0),
+                                    start_offset_ns=pos*10, end_offset_ns=pos*10+8))
+            record["rounds"].append(dict(schedule="switch-leader", setup_first=setup, first=first,
+                                         counters=counters, windows=windows))
+        result = report.summarize(record)
+        self.assertEqual(result["median_leader_contrast_ms"], 1)
+        self.assertEqual(result["positive_contrast_rounds"], 6)
+        self.assertEqual(result["median_added_ms_by_pair_leader"], {"router": 3, "retained": 3.5})
+        self.assertEqual(result["within_target_by_pair_leader"], {"router": 6, "retained": 6})
+        self.assertEqual(sum(result["within_target_by_position"]), 12)
+        pair = record["rounds"][0]
+        for obj, key, wrong in ((pair, "schedule", "alternating"), (pair, "setup_first", "retained"),
+                                (pair["windows"][2], "profile", "router"),
+                                (counters["router"], "success_events", {"request": 1040, "response": 1040})):
+            original = obj[key]
+            obj[key] = wrong
+            with self.subTest(field=key), self.assertRaises(ValueError):
+                report.summarize(record)
+            obj[key] = original
+
     def test_leader_switch_matches_before_comparing_and_checks_sequence(self):
         runner = script("benchmark-fixed-evaluation")
         record = json.loads(Path(__file__).with_name("warmed-evaluation.json").read_bytes())

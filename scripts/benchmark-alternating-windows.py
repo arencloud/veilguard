@@ -38,6 +38,12 @@ def layout(index):
     return (SCHEDULES[::-1] if index & 1 else SCHEDULES), first, setup
 
 
+def warmed_order(index, profiles):
+    # Reverse the four startup/initial-leader combinations in the second block.
+    position = index if index < 4 else 7 - index
+    return profiles[position // 2], profiles[position % 2]
+
+
 def order(schedule, first, profiles=PROFILES):
     pair = profiles if first == profiles[0] else profiles[::-1]
     if schedule == "alternating":
@@ -119,9 +125,11 @@ def window_settings(pin):
                 "timed_per_window", "round_idle_seconds", "target_added_p95_ms")}
 
 
-def run(module, *, router_control=False, dispatch_dir=None):
+def run(module, *, router_control=False, dispatch_dir=None, switch_leader=False):
     if not __debug__:
         raise ValueError("Enable assertions for timing and enforcement checks")
+    if sum((router_control, dispatch_dir is not None, switch_leader)) > 1:
+        raise ValueError("Select one comparison schedule")
     root = reuse.host.ROOT
     pin = json.loads((root / "tests/host/release-windows.json").read_bytes())
     digest = hashlib.sha256(module.read_bytes()).hexdigest()
@@ -150,6 +158,9 @@ def run(module, *, router_control=False, dispatch_dir=None):
         if dispatch_module is not None:
             comparisons = (("router", "dispatch"), ("dispatch", "retained"))
             cases = [("alternating", p) for p in (comparisons[::-1] if index & 1 else comparisons)]
+        elif switch_leader:
+            setup, first = warmed_order(max(0, index), PROFILES)
+            cases = [("switch-leader", PROFILES)]
         elif router_control:
             cases = [("alternating", ROUTERS if name == "grouped" else PROFILES) for name in schedules]
         else:
@@ -184,9 +195,11 @@ def run(module, *, router_control=False, dispatch_dir=None):
             finally:
                 lab.close()
         if block:
-            rounds.append(block)
+            rounds.append(block[0] if switch_leader else block)
     schema = "alternating-router-control" if router_control else "alternating-windows"
-    if dispatch_module is not None:
+    if switch_leader:
+        schema = "switch-leader-client"
+    elif dispatch_module is not None:
         schema = "alternating-dispatch"
     return dict(format=f"veilguard.phase2.{schema}/1", synthetic_only=True, wasm_sha256=digest,
                 **window_settings(pin), **extra, rounds=rounds)
@@ -197,6 +210,8 @@ if __name__ == "__main__":
     parser.add_argument("--retained", type=Path, required=True)
     studies = parser.add_mutually_exclusive_group()
     studies.add_argument("--dispatch-dir", type=Path, help="directory with the pinned minimal and counted Wasm modules")
+    studies.add_argument("--switch-leader", action="store_true", help="let the router and retained filter each lead twice")
     studies.add_argument("--router-control", action="store_true", help="compare two plain routers with an enforcing pair under alternation")
     args = parser.parse_args()
-    print(json.dumps(run(args.retained, router_control=args.router_control, dispatch_dir=args.dispatch_dir), indent=2))
+    print(json.dumps(run(args.retained, router_control=args.router_control, dispatch_dir=args.dispatch_dir,
+                         switch_leader=args.switch_leader), indent=2))
