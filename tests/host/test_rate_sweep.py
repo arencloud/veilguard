@@ -553,6 +553,53 @@ class SustainedRelease(unittest.TestCase):
         with self.assertRaises(ValueError):
             report.summarize(record)
 
+    def test_successive_windows_warm_once_and_compute_each_percentile(self):
+        runner = script("benchmark-host")
+        clients = [{"warmup": 0, "window": 0} for _ in range(4)]
+
+        def warm(port, client, path, body, expected, count):
+            self.assertEqual(count, 4)
+            client["warmup"] += 1
+            return [1000] * count
+
+        def timed(port, client, path, body, expected, count):
+            self.assertEqual((count, client["warmup"]), (64, 1))
+            client["window"] += 1
+            return [100 * client["window"] + i for i in range(1, count + 1)]
+
+        samples = runner.measure_windows(1, clients, "/", b"", b"", windows=4, batch_fn=warm, timed_batch_fn=timed)
+        self.assertEqual([r["successful_requests"] for r in samples], [256] * 4)
+        self.assertEqual([r["latency_ms"]["p95"] for r in samples], [161, 261, 361, 461])
+        self.assertTrue(all(c == {"warmup": 1, "window": 4} for c in clients))
+
+    def test_release_windows_reserve_first_verdict_and_check_contiguous_counts(self):
+        record = json.loads(Path(__file__).with_name("release-controls.json").read_bytes())
+        record.update(format="veilguard.phase2.release-windows/1", timed_per_proxy=1024, timed_per_window=256,
+                      window_count=4)
+        for block in record["rounds"]:
+            for run in block:
+                retained = run["profile"].startswith("retained")
+                times = [12, 14, 11, 12] if retained else [10] * 4
+                run.update(p95_ms=times[0], windows=[dict(index=i, requests=256, p95_ms=t)
+                                                     for i, t in enumerate(times, 1)])
+                for count in ("upstream_connections", "upstream_requests", "downstream_connections", "downstream_requests"):
+                    run[count] = 1040
+                run["handshakes"]["timed_full"] = 1024
+                run["success_events"] = dict.fromkeys(("request", "response"), 1040 if retained else 0)
+        result = report.summarize(record)
+        self.assertEqual(result["matched"]["retained_a"]["within_target"], 8)
+        comparison = result["window_comparison"]
+        self.assertEqual(comparison["by_family"]["retained"]["median_adjacent_gap_ms"], 2)
+        self.assertEqual(comparison["matched"]["a"]["passes_by_window"], [8, 0, 8, 8])
+        self.assertEqual(comparison["matched"]["b"]["pairs_changing_verdict"], 8)
+        run = record["rounds"][0][0]
+        for field, value in (("index", 2), ("requests", 255), ("p95_ms", 99), ("p95_ms", float("nan"))):
+            original = run["windows"][0][field]
+            run["windows"][0][field] = value
+            with self.subTest(field=field), self.assertRaises(ValueError):
+                report.summarize(record)
+            run["windows"][0][field] = original
+
     def test_double_controls_isolate_router_swaps_and_include_exact_gate(self):
         runner = script("benchmark-sustained-release")
         record = json.loads(Path(__file__).with_name("repeatability.json").read_bytes())

@@ -134,8 +134,9 @@ def run(retained, diagnostic=None, *, trial=None, source_control=None, study="su
     if quota_comparison and (diagnostic is None or trial is not None):
         raise ValueError("Quota comparison requires the retained and diagnostic modules")
     pin = json.loads((reuse.host.ROOT / "tests/host/queue-workers-450.json").read_bytes())
-    exchanges = reuse.profile.WARMUP + reuse.profile.COUNT
-    double_control = study == "release-controls"
+    windows = 4 if study == "release-windows" else 1
+    exchanges = reuse.profile.WARMUP + windows * reuse.profile.COUNT
+    double_control = study in ("release-controls", "release-windows")
     repeat = double_control or study == "repeatability"
     if trial is None and not repeat:
         modules = {"retained": retained, "diagnostic": diagnostic}
@@ -203,8 +204,8 @@ def run(retained, diagnostic=None, *, trial=None, source_control=None, study="su
                 observe = lane == "diagnostic"
                 profile = "router" if lane in ("router", "reference_router", "router_a", "router_b") else "retained"
                 result = reuse.worker.measure(
-                    lab, modules.get(lane, retained), profile, False, workers=2, throttling=True, scheduler_wait=double_control,
-                    collect=collectors.get(lane, reuse.connection_counts),
+                    lab, modules.get(lane, retained), profile, False, workers=2, throttling=True,
+                    scheduler_wait=double_control, windows=windows, collect=collectors.get(lane, reuse.connection_counts),
                     access_log=release.logger(True) if observe else None,
                     cpu_period_us=period, handshake_mode="full" if full_handshake else None,
                 )
@@ -227,7 +228,8 @@ def run(retained, diagnostic=None, *, trial=None, source_control=None, study="su
             **({"lto": {"retained": "thin", "source_control": "thin", "trial": "fat"}} if study == "lto" else {}),
             **diagnostics, "connection_mode": "fresh", "load": "sustained", **cpu,
             "memory_limit_mib": 128, "input_bytes": reuse.profile.SIZE, "warmup_per_proxy": reuse.profile.WARMUP,
-            "timed_per_proxy": reuse.profile.COUNT, "round_idle_seconds": 20, "target_added_p95_ms": 2, "rounds": rounds}
+            "timed_per_proxy": windows * reuse.profile.COUNT,
+            **({"window_count": windows, "timed_per_window": reuse.profile.COUNT} if windows > 1 else {}), "round_idle_seconds": 20, "target_added_p95_ms": 2, "rounds": rounds}
 
 
 if __name__ == "__main__":
@@ -241,6 +243,7 @@ if __name__ == "__main__":
     experiment.add_argument("--single-pass", type=Path, help="Compare one header pass with two runs of the two-pass control")
     experiment.add_argument("--scope-trial", type=Path, help="Compare snapshot admission with two runs of the ordinary same-source build")
     experiment.add_argument("--fat-lto", type=Path, help="Compare fat LTO with two runs of the retained thin-LTO file")
+    experiment.add_argument("--four-windows", action="store_true", help="Run four timed windows after one warmup on each duplicate proxy")
     experiment.add_argument("--repeat-both", action="store_true", help="Run duplicate routers and retained modules with worker scheduler counters")
     experiment.add_argument("--repeat-retained", action="store_true", help="Run the same retained module twice per router")
     parser.add_argument("--quota-comparison", action="store_true", help="Compare queue delivery at 100 and 10 ms quota periods")
@@ -265,6 +268,8 @@ if __name__ == "__main__":
         study = "lto"
     elif args.rule_trial:
         study = "rule-reuse"
+    elif args.four_windows:
+        study = "release-windows"
     elif args.repeat_both:
         study = "release-controls"
     elif args.repeat_retained:

@@ -340,7 +340,9 @@ def summarize_repeatability(record):
             "client_p95": variation(p95_changes), "worker_cpu": variation(cpu_changes)}
 
 
-def summarize_release_controls(record):
+def summarize_release_controls(record, *, windows=False):
+    timed = 1024 if windows else 256
+    exchanges = 16 + timed
     routers = ("router_a", "router_b")
     filters = ("retained_a", "retained_b")
     lanes = routers + filters
@@ -348,7 +350,9 @@ def summarize_release_controls(record):
                          "tls_version": "TLSv1.3", "handshake_mode": "full", "fixture_mode": "per_connection",
                          "connection_mode": "fresh", "load": "sustained", "cpu_quota_us": 100000,
                          "cpu_period_us": 100000, "memory_limit_mib": 128, "input_bytes": 8192,
-                         "warmup_per_proxy": 16, "timed_per_proxy": 256, "target_added_p95_ms": 2}
+                         "warmup_per_proxy": 16, "timed_per_proxy": timed, "target_added_p95_ms": 2}
+    if windows:
+        expected_settings.update(window_count=4, timed_per_window=256)
     if any(record.get(k) != v for k, v in expected_settings.items()):
         raise ValueError("Unexpected release profile")
     pins = record["wasm_sha256"]
@@ -364,10 +368,10 @@ def summarize_release_controls(record):
             raise ValueError("Unbalanced release-control order")
     for row in rounds:
         for lane, run in row.items():
-            decisions = 272 if lane in filters else 0
+            decisions = exchanges if lane in filters else 0
             if (run["success_events"] != dict(request=decisions, response=decisions)
-                    or run["handshakes"] != dict(warmup_full=16, timed_full=256, warmup_resumed=0, timed_resumed=0)
-                    or any(run[k] != 272 for k in ("upstream_connections", "upstream_requests",
+                    or run["handshakes"] != dict(warmup_full=16, timed_full=timed, warmup_resumed=0, timed_resumed=0)
+                    or any(run[k] != exchanges for k in ("upstream_connections", "upstream_requests",
                                                     "downstream_connections", "downstream_requests"))):
                 raise ValueError("Incomplete release-control traffic evidence")
             if (not isfinite(run["p95_ms"]) or run["p95_ms"] <= 0
@@ -397,10 +401,46 @@ def summarize_release_controls(record):
                       "within_target": sum(v <= target for v in values)}
     flips = sum((x <= target) != (y <= target) for f in filters for x, y in zip(*scores[f].values()))
     counts = [sum(v <= target for v in group) for group in zip(*(scores[f][b] for f in filters for b in routers))]
-    return {"by_lane_ms": medians, "duplicate_spread": spreads,
-            "matched": matched, "filter_verdict_flips_on_router_swap": flips,
-            "all_pairings_pass_rounds": counts.count(4), "all_pairings_miss_rounds": counts.count(0),
-            "mixed_pairings_rounds": sum(0 < n < 4 for n in counts)}
+    result = {"by_lane_ms": medians, "duplicate_spread": spreads,
+              "matched": matched, "filter_verdict_flips_on_router_swap": flips,
+              "all_pairings_pass_rounds": counts.count(4), "all_pairings_miss_rounds": counts.count(0),
+              "mixed_pairings_rounds": sum(0 < n < 4 for n in counts)}
+    if windows:
+        result["window_comparison"] = compare_release_windows(rounds, target)
+    return result
+
+
+def compare_release_windows(rounds, target):
+    for row in rounds:
+        for run in row.values():
+            periods = run["windows"]
+            if len(periods) != 4 or any(
+                w["index"] != i or w["requests"] != 256 or type(w["p95_ms"]) not in (int, float)
+                or not isfinite(w["p95_ms"]) or w["p95_ms"] <= 0 for i, w in enumerate(periods, 1)
+            ) or periods[0]["p95_ms"] != run["p95_ms"]:
+                raise ValueError("Invalid sequential window evidence")
+    by_family = {}
+    for family in ("router", "retained"):
+        adjacent, ranges, fresh = [], [], []
+        for row in rounds:
+            a, b = ([w["p95_ms"] for w in row[family + suffix]["windows"]] for suffix in ("_a", "_b"))
+            for values in (a, b):
+                adjacent.extend(abs(y - x) for x, y in zip(values, values[1:]))
+                ranges.append(max(values) - min(values))
+            fresh.append(abs(a[0] - b[0]))
+        by_family[family] = {"median_adjacent_gap_ms": round(median(adjacent), 4),
+                             "median_four_window_range_ms": round(median(ranges), 4),
+                             "median_fresh_first_gap_ms": round(median(fresh), 4)}
+    matched = {}
+    for suffix in ("a", "b"):
+        scores = [[round(f["p95_ms"] - b["p95_ms"], 3)
+                   for f, b in zip(row["retained_" + suffix]["windows"], row["router_" + suffix]["windows"])]
+                  for row in rounds]
+        matched[suffix] = {"median_added_p95_ms_by_window": [median(col) for col in zip(*scores)],
+                           "passes_by_window": [sum(v <= target for v in col) for col in zip(*scores)],
+                           "pairs_changing_verdict": sum(any((v <= target) != (r[0] <= target) for v in r[1:])
+                                                         for r in scores)}
+    return {"by_family": by_family, "matched": matched}
 
 
 def summarize_sustained_trial(record):
@@ -976,6 +1016,8 @@ def summarize_header_timing(record):
 
 
 def summarize(record):
+    if record["format"] == "veilguard.phase2.release-windows/1":
+        return summarize_release_controls(record, windows=True)
     if record["format"] == "veilguard.phase2.release-controls/1":
         return summarize_release_controls(record)
     if record["format"] == "veilguard.phase2.request-value-controls/1":

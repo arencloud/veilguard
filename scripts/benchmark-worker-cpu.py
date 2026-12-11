@@ -83,7 +83,10 @@ def worker_deltas(before, after, *, scheduler_wait):
 def measure(lab, module, profile, guest_timing, *, collect=None, workers=2, throttling=False,
             cpuset=None, expected_cpuset=None, scheduler_wait=False, observer=None, reuse_connections=False, scheduled_rate=None,
             attribute_delay=False, client_timing="ordinary", access_log=None, decoder_case=None, cpu_period_us=None,
-            response_observer=None, cpu_limit=1, handshake_mode=None, request_headers=None):
+            response_observer=None, cpu_limit=1, handshake_mode=None, request_headers=None, windows=1):
+    if windows != 1 and (windows != 4 or handshake_mode != "full" or scheduled_rate is not None
+                         or reuse_connections or observer is not None):
+        raise ValueError("Repeated windows require the sustained fresh full-handshake profile")
     policy = phase2.removal_policy()
     if profile == "marker_only":
         for route in policy["routes"]:
@@ -128,7 +131,11 @@ def measure(lab, module, profile, guest_timing, *, collect=None, workers=2, thro
         with (benchmark.persistent_clients(port, contexts) if reuse_connections else
               nullcontext(batch)) as batch_fn:
             args = (port, contexts, path, original, original if plain else edited)
-            if scheduled_rate is None:
+            if windows > 1:
+                samples = benchmark.measure_windows(*args, windows=windows, batch_fn=batch_fn)
+                assert all(s["successful_requests"] == control.holder.COUNT for s in samples)
+                sample = samples[0]
+            elif scheduled_rate is None:
                 sample = benchmark.measure(*args, batch_fn=batch_fn, timed_batch_fn=timed_batch)
             else:
                 assert scheduled_rate > 0 and not probe
@@ -145,7 +152,8 @@ def measure(lab, module, profile, guest_timing, *, collect=None, workers=2, thro
         end_cpu = control.cpu_counters(lab, port)
         after = worker_clocks(lab, port, workers, expected_cpuset)
     assert sample["successful_requests"] == control.holder.COUNT
-    handshakes = 1 if reuse_connections else (control.holder.COUNT + control.holder.WARMUP) // 4
+    timed_count = windows * control.holder.COUNT
+    handshakes = 1 if reuse_connections else (timed_count + control.holder.WARMUP) // 4
     expected_hits = handshakes - 1 if handshake_mode == "resumed" else 0
     for context in tls_contexts:
         stats = context.session_stats()
@@ -156,13 +164,16 @@ def measure(lab, module, profile, guest_timing, *, collect=None, workers=2, thro
         "cgroup_usage_us": end_cpu["usage_usec"] - cpu["usage_usec"],
         "p95_ms": sample["latency_ms"]["p95"],
     }
+    if windows > 1:
+        result["windows"] = [dict(index=i, requests=s["successful_requests"], p95_ms=s["latency_ms"]["p95"])
+                             for i, s in enumerate(samples, 1)]
     if handshake_mode is not None:
         assert all(client.completed == handshakes for client in contexts)
         hits = sum(ctx.session_stats()["hits"] for ctx in tls_contexts)
         seeds = len(contexts) if handshake_mode == "resumed" else control.holder.WARMUP
         result["handshakes"] = {"warmup_full": seeds, "warmup_resumed": control.holder.WARMUP - seeds,
                                 "timed_resumed": hits - (control.holder.WARMUP - seeds),
-                                "timed_full": control.holder.COUNT if handshake_mode == "full" else 0}
+                                "timed_full": timed_count if handshake_mode == "full" else 0}
     if throttling:
         delta = {key: end_cpu[key] - cpu[key] for key in ("nr_periods", "nr_throttled", "throttled_usec")}
         assert 0 <= delta["nr_throttled"] <= delta["nr_periods"] and delta["throttled_usec"] >= 0

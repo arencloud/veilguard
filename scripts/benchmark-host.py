@@ -255,31 +255,40 @@ def measure_scheduled(port, contexts, path, payload, expected, batch_fn, rate, *
     return sample
 
 
-def measure(port, contexts, path, payload, expected, *, batch_fn=request_batch, timed_batch_fn=None):
+def measure_windows(port, contexts, path, payload, expected, *, windows, batch_fn=request_batch, timed_batch_fn=None):
+    if windows < 1:
+        raise ValueError("Expected at least one timed window")
+
     def batch(index, count, fn):
         return fn(port, contexts[index], path, payload, expected, count)
 
+    results = []
     with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
         list(pool.map(lambda index: batch(index, 4, batch_fn), range(4)))
-        start = time.perf_counter()
-        samples = sorted(
-            x
-            for batch_result in pool.map(
-                lambda index: batch(index, 64, timed_batch_fn or batch_fn), range(4)
+        for _ in range(windows):
+            start = time.perf_counter()
+            samples = sorted(
+                x for batch_result in pool.map(
+                    lambda index: batch(index, 64, timed_batch_fn or batch_fn), range(4)
+                ) for x in batch_result
             )
-            for x in batch_result
-        )
-        elapsed = time.perf_counter() - start
-    return {
-        "successful_requests": len(samples),
-        "elapsed_seconds": round(elapsed, 3),
-        "requests_per_second": round(len(samples) / elapsed, 2),
-        "latency_ms": {
-            "median": round(statistics.median(samples), 3),
-            "p95": round(samples[int(len(samples) * 0.95) - 1], 3),
-            "p99": round(samples[int(len(samples) * 0.99) - 1], 3),
-        },
-    }
+            elapsed = time.perf_counter() - start
+            results.append({
+                "successful_requests": len(samples),
+                "elapsed_seconds": round(elapsed, 3),
+                "requests_per_second": round(len(samples) / elapsed, 2),
+                "latency_ms": {
+                    "median": round(statistics.median(samples), 3),
+                    "p95": round(samples[int(len(samples) * 0.95) - 1], 3),
+                    "p99": round(samples[int(len(samples) * 0.99) - 1], 3),
+                },
+            })
+    return results
+
+
+def measure(port, contexts, path, payload, expected, *, batch_fn=request_batch, timed_batch_fn=None):
+    return measure_windows(port, contexts, path, payload, expected, windows=1, batch_fn=batch_fn,
+                           timed_batch_fn=timed_batch_fn)[0]
 
 
 def main():
