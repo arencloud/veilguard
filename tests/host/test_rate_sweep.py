@@ -672,6 +672,43 @@ class SustainedRelease(unittest.TestCase):
                 report.summarize(record)
             obj[key] = original
 
+    def test_alternating_fixed_body_scores_full_minus_fixed_and_duplicate_spread(self):
+        runner = script("benchmark-alternating-fixed-body")
+        source = json.loads(Path(__file__).with_name("alternating-dispatch.json").read_bytes())
+        baseline = next(p for p in source["rounds"][0] if p["comparison"] == "enforcement")["counters"]["retained"]
+        record = dict(runner.windows.window_settings(source), format="veilguard.phase2.alternating-fixed-body/1",
+                      rounds=[], wasm_sha256={"control": "1" * 64, "fault": "2" * 64, "retained": "3" * 64})
+        for i in range(8):
+            # Keep the direction of subtraction constant when the leading proxy changes.
+            cpu = dict(fixed=200000, full=200000 + (10400 if i < 6 else -5200),
+                       full_a=200000, full_b=200000 + (5200 if i % 2 else -5200))
+            p95 = dict(fixed=10, full=13, full_a=12, full_b=10)
+            block = []
+            for name in (("evaluation", "duplicate") if i % 2 else ("duplicate", "evaluation")):
+                lanes = runner.PAIRS[name]
+                first, setup = lanes[(i >> 1) & 1], lanes[(i >> 2) & 1]
+                windows = [dict(profile=p, requests=256, p95_ms=p95[p], start_offset_ns=pos*10, end_offset_ns=pos*10+8)
+                           for pos, p in enumerate(runner.windows.order("alternating", first, lanes))]
+                counters = {p: dict(baseline, workers_total_us=cpu[p]) for p in lanes}
+                block.append(dict(comparison=name, schedule="alternating", first=first, setup_first=setup,
+                                  counters=counters, windows=windows))
+            record["rounds"].append(block)
+        result = report.summarize(record)
+        evaluation, duplicate = (result["by_comparison"][k] for k in ("evaluation", "duplicate"))
+        self.assertEqual((duplicate["median_signed_ms"], duplicate["below_minus_2"]), (-2, 0))
+        self.assertEqual((duplicate["median_paired_worker_cpu_ms"], duplicate["median_absolute_worker_cpu_ms"]), (0, 5.2))
+        self.assertEqual((evaluation["median_signed_ms"], evaluation["above_plus_2"]), (3, 32))
+        self.assertEqual(evaluation["median_worker_cpu_us_per_exchange"], 10)
+        self.assertEqual(result["rounds_full_cpu_increase_above_duplicate_spread"], 6)
+        pair = record["rounds"][0][1]
+        for obj, key, wrong in ((pair["counters"]["fixed"], "success_events", {"request": 1040, "response": 0}),
+                                (pair, "setup_first", "full"), (record["wasm_sha256"], "control", "2" * 64)):
+            original = obj[key]
+            obj[key] = wrong
+            with self.subTest(field=key), self.assertRaises(ValueError):
+                report.summarize(record)
+            obj[key] = original
+
     def test_successive_windows_warm_once_and_compute_each_percentile(self):
         runner = script("benchmark-host")
         clients = [{"warmup": 0, "window": 0} for _ in range(4)]

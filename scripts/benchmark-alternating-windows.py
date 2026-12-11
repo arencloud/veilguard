@@ -28,6 +28,8 @@ PROFILES = ("router", "retained")
 ROUTERS = ("router_a", "router_b")
 SCHEDULES = ("grouped", "alternating")
 EXCHANGES = 16 + 4 * 256
+PROXY_CONFIG = {"router": "router", "router_a": "router", "router_b": "router", "dispatch": "dispatch",
+                "retained": "phase2", "full": "phase2", "full_a": "phase2", "full_b": "phase2", "fixed": "fixed"}
 
 
 def layout(index):
@@ -51,8 +53,8 @@ def measure_pair(lab, module, schedule, first, setup, *, profiles=PROFILES, disp
     ports, clients, batches = {}, {}, {}
     samples = []
     for p in setup_order:
-        plain = p != "retained"
-        profile = "dispatch" if p == "dispatch" else ("router" if plain else "phase2")
+        profile = PROXY_CONFIG[p]
+        plain = profile in ("router", "dispatch")
         artifact = dispatch_module if p == "dispatch" else module
         port = reuse.phase2.start_proxy(lab, artifact, profile, 8192, policy)
         ports[p] = port
@@ -80,13 +82,21 @@ def measure_pair(lab, module, schedule, first, setup, *, profiles=PROFILES, disp
         for client in clients[p]:
             tls = client.context.session_stats()
             assert client.completed == tls["connect_good"] == EXCHANGES // 4 and tls["hits"] == 0
-        counts = release.collect_events(lab, port, wire=wire, exchanges=EXCHANGES, filter_enabled=p == "retained")
+        counts = release.collect_events(lab, port, wire=wire, exchanges=EXCHANGES,
+                                        filter_enabled=PROXY_CONFIG[p] in ("phase2", "fixed"))
         assert all(counts[k] == EXCHANGES for k in ("upstream_connections", "upstream_requests",
                                                     "downstream_connections", "downstream_requests"))
         counters[p] = dict(full_handshakes=EXCHANGES, **counts, **cpu)
         if p == "dispatch":
             counters[p].update(dispatch_metrics(lab, port, record_ready=True))
     return dict(schedule=schedule, first=first, setup_first=setup, windows=samples, counters=counters)
+
+
+def window_settings(pin):
+    return {k: pin[k] for k in ("envoy_image", "workers", "clients", "protocol", "mtls", "tls_version",
+                "handshake_mode", "fixture_mode", "connection_mode", "load", "cpu_quota_us", "cpu_period_us",
+                "memory_limit_mib", "input_bytes", "warmup_per_proxy", "timed_per_proxy", "window_count",
+                "timed_per_window", "round_idle_seconds", "target_added_p95_ms")}
 
 
 def run(module, *, router_control=False, dispatch_dir=None):
@@ -155,15 +165,11 @@ def run(module, *, router_control=False, dispatch_dir=None):
                 lab.close()
         if block:
             rounds.append(block)
-    settings = {k: pin[k] for k in ("envoy_image", "workers", "clients", "protocol", "mtls", "tls_version",
-                "handshake_mode", "fixture_mode", "connection_mode", "load", "cpu_quota_us", "cpu_period_us",
-                "memory_limit_mib", "input_bytes", "warmup_per_proxy", "timed_per_proxy", "window_count",
-                "timed_per_window", "round_idle_seconds", "target_added_p95_ms")}
     schema = "alternating-router-control" if router_control else "alternating-windows"
     if dispatch_module is not None:
         schema = "alternating-dispatch"
     return dict(format=f"veilguard.phase2.{schema}/1", synthetic_only=True, wasm_sha256=digest,
-                **settings, **extra, rounds=rounds)
+                **window_settings(pin), **extra, rounds=rounds)
 
 
 if __name__ == "__main__":

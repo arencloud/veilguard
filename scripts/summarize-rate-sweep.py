@@ -1025,7 +1025,7 @@ def score_window_schedule(pair, profiles=("router", "retained")):
     if set(pair["counters"]) != set(profiles):
         raise ValueError("Missing proxy evidence")
     for profile, run in pair["counters"].items():
-        n = 1040 if profile == "retained" else 0
+        n = 1040 if profile in ("retained", "fixed", "full", "full_a", "full_b") else 0
         if (run["success_events"] != dict(request=n, response=n)
                 or any(run.get(k) != 1040 for k in ("full_handshakes", "upstream_requests", "downstream_requests",
                                                      "upstream_connections", "downstream_connections"))
@@ -1131,6 +1131,38 @@ def alternating_comparison_scores(record, profiles):
     return rows, out
 
 
+def add_worker_scores(record, profiles, rows, out):
+    cpu = {name: [] for name in profiles}
+    exchanges = record["warmup_per_proxy"] + record["timed_per_proxy"]
+    for block in record["rounds"]:
+        for pair in block:
+            name = pair["comparison"]
+            left, right = profiles[name]
+            counters = pair["counters"]
+            cpu[name].append(counters[right]["workers_total_us"] - counters[left]["workers_total_us"])
+    for name, samples in cpu.items():
+        round_scores = [median(v for v, _ in row) for row in rows[name]]
+        out[name].update(median_round_p95_delta_ms=round(median(round_scores), 4),
+                         rounds_higher_p95=sum(v > 0 for v in round_scores),
+                         median_paired_worker_cpu_ms=round(median(samples) / 1000, 4),
+                         median_worker_cpu_us_per_exchange=round(median(samples) / exchanges, 3),
+                         rounds_higher_worker_cpu=sum(v > 0 for v in samples))
+    return cpu
+
+
+def summarize_alternating_fixed_body(record):
+    profiles = {"duplicate": ("full_a", "full_b"), "evaluation": ("fixed", "full")}
+    rows, out = alternating_comparison_scores(record, profiles)
+    pins = record["wasm_sha256"]
+    if set(pins) != {"retained", "control", "fault"} or len(set(pins.values())) != 3:
+        raise ValueError("Expected distinct control, fault and retained artifacts")
+    cpu = add_worker_scores(record, profiles, rows, out)
+    for name, samples in cpu.items():
+        out[name]["median_absolute_worker_cpu_ms"] = round(median(abs(v) for v in samples) / 1000, 4)
+    return {"by_comparison": out, "rounds_full_cpu_increase_above_duplicate_spread":
+            sum(e > abs(d) for e, d in zip(cpu["evaluation"], cpu["duplicate"]))}
+
+
 def summarize_alternating_dispatch(record):
     profiles = {"callbacks": ("router", "dispatch"), "enforcement": ("dispatch", "retained")}
     rows, out = alternating_comparison_scores(record, profiles)
@@ -1145,21 +1177,12 @@ def summarize_alternating_dispatch(record):
             prefix = f"{role}_{direction}_"
             if counts.get(prefix + "headers") != 272 or counts.get(prefix + "end") != 272 or counts.get(prefix + "body", 0) < 272:
                 raise ValueError("Invalid callback preflight")
-    for name, lanes in profiles.items():
-        cpu = []
-        for block in record["rounds"]:
-            pair = next(p for p in block if p["comparison"] == name)
-            counters = pair["counters"]
-            ready = counters["dispatch"].get("ready", {})
+    for block in record["rounds"]:
+        for pair in block:
+            ready = pair["counters"]["dispatch"].get("ready", {})
             if set(ready) != {"front", "back"} or any(type(v) is not int or v < 1 for v in ready.values()):
                 raise ValueError("Missing scored filter activation")
-            cpu.append(counters[lanes[1]]["workers_total_us"] - counters[lanes[0]]["workers_total_us"])
-        round_scores = [median(v for v, _ in row) for row in rows[name]]
-        out[name].update(median_round_p95_delta_ms=round(median(round_scores), 4),
-                         rounds_higher_p95=sum(v > 0 for v in round_scores),
-                         median_paired_worker_cpu_ms=round(median(cpu) / 1000, 4),
-                         median_worker_cpu_us_per_exchange=round(median(cpu) / 1040, 3),
-                         rounds_higher_worker_cpu=sum(v > 0 for v in cpu))
+    add_worker_scores(record, profiles, rows, out)
     return {"by_comparison": out}
 
 
@@ -1173,6 +1196,8 @@ def summarize_alternating_router_control(record):
 
 
 def summarize(record):
+    if record["format"] == "veilguard.phase2.alternating-fixed-body/1":
+        return summarize_alternating_fixed_body(record)
     if record["format"] == "veilguard.phase2.alternating-dispatch/1":
         return summarize_alternating_dispatch(record)
     if record["format"] == "veilguard.phase2.alternating-router-control/1":
