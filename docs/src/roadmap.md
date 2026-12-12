@@ -406,8 +406,13 @@ shared-library bucket landed in a perf map with a Wasm-entry ancestor.
 The other 30 were additional libc samples. A size-optimized Rust build
 was 15.1% smaller and passed the +2 ms gate in five of eight rounds.
 Its median p95 exceeded the same-round release control mean by 1.39 ms.
-Keep the retained build and resolve generated Wasm functions before
-selecting a guest-code change. [Caller attribution and gate trial](phase2-worker-callers.md)
+The retained build remains the release reference. [Caller attribution and gate trial](phase2-worker-callers.md)
+
+Two local symbolization sessions verified that V8 inlining can attribute a known
+hot loop to its caller. The retained filter resolved 61 of 68 perf-map samples
+across 34 functions. The next step is a longer retained-filter profile to test
+whether the same functions lead across independent runs.
+[Guest function attribution](phase2-guest-symbols.md)
 
 **Depends on:** proven callback, blocking, and memory semantics.
 

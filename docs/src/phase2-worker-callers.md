@@ -67,9 +67,9 @@ per batch**, with a **130.09 ms** median absolute gap between controls.
 
 The trial verified all 8,192 timed exchanges, 8,704 full handshakes
 including warmups and 13,056 expected redaction events. The Phase 2
-latency gate remains open. The next measurement should distinguish
-generated Wasm functions within the 109 perf-map samples, starting
-with an isolated symbolization pilot before choosing a Rust hot path.
+latency gate remains open. The follow-up pilot enabled V8 code maps in fresh proxies and tested
+function-level attribution with a known hot loop.
+[Mapping worker samples to Wasm functions](phase2-guest-symbols.md)
 [Release reference](phase2-release-windows.md)
 
 ## How were the callers identified?

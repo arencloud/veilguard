@@ -1,4 +1,6 @@
 """Preserve conservative V8 code attribution and verify LLD function boundaries."""
+from copy import deepcopy
+import json
 from importlib.util import module_from_spec, spec_from_file_location
 from pathlib import Path
 import unittest
@@ -45,3 +47,30 @@ class GuestSymbols(unittest.TestCase):
         for invalid in (table[:-1]+"f", table.replace(" 3 ", " 2 "), table.splitlines()[0]):
             with self.assertRaises(ValueError):
                 names(binary, invalid)
+
+    def test_summary_rejects_incomplete_aggregate(self):
+        summarize = module(HERE.parents[1] / "scripts/summarize-rate-sweep.py").summarize
+        for filename in ("guest-symbols.json", "guest-symbols-repeat.json"):
+            with self.subTest(filename=filename):
+                session = json.loads((HERE / filename).read_bytes())
+                summary = summarize(session)
+                self.assertEqual(len(summary["runs"]), 4)
+                self.assertEqual(sum(f["samples"] for f in summary["retained_functions"]),
+                                 sum(r["resolved"] for r in summary["runs"][2:]))
+        record = json.loads((HERE / "guest-symbols.json").read_bytes())
+        broken = deepcopy(record)
+        broken["runs"][1]["counters"]["success_events"]["response"] -= 1
+        with self.assertRaises(ValueError):
+            summarize(broken)
+        broken = deepcopy(record)
+        counts = broken["runs"][0]["profile"]["function_samples"]
+        known = str(broken["known_control_index"])
+        other = next(i for i in counts if i != known)
+        counts[other] += counts[known] - 1
+        counts[known] = 1
+        with self.assertRaises(ValueError):
+            summarize(broken)
+        broken = deepcopy(record)
+        broken["runs"][2]["profile"]["worker_samples"][0] += 1
+        with self.assertRaises(ValueError):
+            summarize(broken)

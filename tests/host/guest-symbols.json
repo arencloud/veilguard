@@ -1,0 +1,430 @@
+{
+  "format": "veilguard.phase2.guest-symbols/1",
+  "synthetic_only": true,
+  "wasm_sha256": {
+    "control": "8690b826a770ba51a063c6dd80e6ff65c4d71bb3b1066a0a75fa3ab9a1180553",
+    "retained": "88486bca7b7b7ebbdabc37afc642a6528c05cfd0daf7f2c49a484dd74f9e08e7"
+  },
+  "envoy_image": "envoyproxy/envoy@sha256:8de97e654644827d62afdbf7e1d3dc9fee01a8690d410dd1c63a30dc6b6cecbb",
+  "profiler_image": "sha256:975323bf9f0373dd93ea27a375fbea1720e7b17c1be1e13554d088da10639f5a",
+  "frequency_hz": 199,
+  "known_control_index": 364,
+  "definition_counts": {
+    "control": 729,
+    "retained": 728
+  },
+  "symbols": {
+    "control": [
+      {
+        "index": 123,
+        "name": "<veilguard_wasm::adapter::Http>::headers"
+      },
+      {
+        "index": 148,
+        "name": "<alloc::string::String as core::fmt::Write>::write_str"
+      },
+      {
+        "index": 151,
+        "name": "<veilguard_wasm::adapter::Root as proxy_wasm::traits::RootContext>::create_http_context"
+      },
+      {
+        "index": 363,
+        "name": "<veilguard_policy::Policy>::evaluate"
+      },
+      {
+        "index": 364,
+        "name": "veilguard_policy::body::symbol_pilot_spin"
+      },
+      {
+        "index": 381,
+        "name": "<alloc::collections::btree::map::BTreeMap<alloc::string::String, alloc::collections::btree::set_val::SetValZST>>::insert"
+      },
+      {
+        "index": 385,
+        "name": "<veilguard_policy::body::Parser>::checked_string"
+      },
+      {
+        "index": 430,
+        "name": "<serde_json::read::SliceRead>::skip_to_escape"
+      },
+      {
+        "index": 432,
+        "name": "<serde_json::read::SliceRead as serde_json::read::Read>::ignore_str"
+      },
+      {
+        "index": 466,
+        "name": "proxy_wasm::hostcalls::utils::serialize_property_path"
+      },
+      {
+        "index": 577,
+        "name": "proxy_on_request_body"
+      },
+      {
+        "index": 627,
+        "name": "<dlmalloc::dlmalloc::Dlmalloc<dlmalloc::sys::System>>::malloc"
+      },
+      {
+        "index": 690,
+        "name": "core::str::converts::from_utf8"
+      },
+      {
+        "index": 759,
+        "name": "memcmp"
+      }
+    ],
+    "retained": [
+      {
+        "index": 57,
+        "name": "core::ptr::drop_glue::<veilguard_wasm::adapter::Http>"
+      },
+      {
+        "index": 61,
+        "name": "<alloc::rc::Rc<veilguard_wasm::adapter::Slot>>::drop_slow"
+      },
+      {
+        "index": 123,
+        "name": "<veilguard_wasm::adapter::Http>::headers"
+      },
+      {
+        "index": 125,
+        "name": "veilguard_wasm::wakeup::listen"
+      },
+      {
+        "index": 137,
+        "name": "<veilguard_wasm::adapter::Http as proxy_wasm::traits::HttpContext>::on_http_request_body"
+      },
+      {
+        "index": 139,
+        "name": "<veilguard_wasm::adapter::Http as proxy_wasm::traits::HttpContext>::on_http_request_headers"
+      },
+      {
+        "index": 150,
+        "name": "<veilguard_wasm::adapter::Root as proxy_wasm::traits::RootContext>::on_queue_ready"
+      },
+      {
+        "index": 151,
+        "name": "<veilguard_wasm::adapter::Root as proxy_wasm::traits::RootContext>::create_http_context"
+      },
+      {
+        "index": 363,
+        "name": "<veilguard_policy::Policy>::evaluate"
+      },
+      {
+        "index": 365,
+        "name": "<veilguard_policy::body::Parser>::value"
+      },
+      {
+        "index": 431,
+        "name": "<serde_json::read::SliceRead as serde_json::read::Read>::ignore_str"
+      },
+      {
+        "index": 465,
+        "name": "proxy_wasm::hostcalls::utils::serialize_property_path"
+      },
+      {
+        "index": 564,
+        "name": "proxy_on_done"
+      },
+      {
+        "index": 575,
+        "name": "proxy_on_queue_ready"
+      },
+      {
+        "index": 576,
+        "name": "proxy_on_request_body"
+      },
+      {
+        "index": 626,
+        "name": "<dlmalloc::dlmalloc::Dlmalloc<dlmalloc::sys::System>>::malloc"
+      },
+      {
+        "index": 628,
+        "name": "__rustc::__rdl_dealloc"
+      },
+      {
+        "index": 629,
+        "name": "<dlmalloc::dlmalloc::Dlmalloc<dlmalloc::sys::System>>::free"
+      },
+      {
+        "index": 711,
+        "name": "<core::fmt::Formatter>::pad"
+      },
+      {
+        "index": 714,
+        "name": "<core::str::pattern::StrSearcher>::new"
+      },
+      {
+        "index": 730,
+        "name": "core::slice::memchr::memchr_aligned"
+      },
+      {
+        "index": 758,
+        "name": "memcmp"
+      }
+    ]
+  },
+  "runs": [
+    {
+      "lane": "control",
+      "windows": [
+        {
+          "mode": "off",
+          "p95_ms": 36.145,
+          "exchanges": 256,
+          "workers_total_us": 787189
+        },
+        {
+          "mode": "on",
+          "p95_ms": 38.927,
+          "exchanges": 256,
+          "workers_total_us": 778716
+        },
+        {
+          "mode": "on",
+          "p95_ms": 30.401,
+          "exchanges": 256,
+          "workers_total_us": 768935
+        },
+        {
+          "mode": "off",
+          "p95_ms": 35.312,
+          "exchanges": 256,
+          "workers_total_us": 772057
+        }
+      ],
+      "profile": {
+        "worker_samples": [
+          132,
+          142
+        ],
+        "coverage": {
+          "resolved": 138,
+          "outside_perf_map": 135,
+          "other_v8_code": 1
+        },
+        "function_samples": {
+          "364": 135,
+          "430": 2,
+          "577": 1
+        }
+      },
+      "full_handshakes": 1040,
+      "counters": {
+        "upstream_connections": 1040,
+        "upstream_requests": 1040,
+        "downstream_connections": 1040,
+        "downstream_requests": 1040,
+        "success_events": {
+          "request": 1040,
+          "response": 1040
+        }
+      },
+      "v8_inlining": "disabled"
+    },
+    {
+      "lane": "control",
+      "windows": [
+        {
+          "mode": "on",
+          "p95_ms": 50.646,
+          "exchanges": 256,
+          "workers_total_us": 1454368
+        },
+        {
+          "mode": "off",
+          "p95_ms": 64.285,
+          "exchanges": 256,
+          "workers_total_us": 2448028
+        },
+        {
+          "mode": "off",
+          "p95_ms": 56.982,
+          "exchanges": 256,
+          "workers_total_us": 1575225
+        },
+        {
+          "mode": "on",
+          "p95_ms": 59.275,
+          "exchanges": 256,
+          "workers_total_us": 1725635
+        }
+      ],
+      "profile": {
+        "worker_samples": [
+          283,
+          298
+        ],
+        "coverage": {
+          "resolved": 338,
+          "outside_perf_map": 241,
+          "other_v8_code": 1,
+          "unmapped": 1
+        },
+        "function_samples": {
+          "363": 324,
+          "690": 3,
+          "432": 1,
+          "466": 1,
+          "385": 3,
+          "151": 1,
+          "148": 1,
+          "627": 1,
+          "759": 1,
+          "123": 1,
+          "381": 1
+        }
+      },
+      "full_handshakes": 1040,
+      "counters": {
+        "upstream_connections": 1040,
+        "upstream_requests": 1040,
+        "downstream_connections": 1040,
+        "downstream_requests": 1040,
+        "success_events": {
+          "request": 1040,
+          "response": 1040
+        }
+      },
+      "v8_inlining": "default"
+    },
+    {
+      "lane": "retained",
+      "windows": [
+        {
+          "mode": "off",
+          "p95_ms": 32.264,
+          "exchanges": 256,
+          "workers_total_us": 1250731
+        },
+        {
+          "mode": "on",
+          "p95_ms": 37.438,
+          "exchanges": 256,
+          "workers_total_us": 1312897
+        },
+        {
+          "mode": "on",
+          "p95_ms": 34.47,
+          "exchanges": 256,
+          "workers_total_us": 1040258
+        },
+        {
+          "mode": "off",
+          "p95_ms": 33.667,
+          "exchanges": 256,
+          "workers_total_us": 1039371
+        }
+      ],
+      "profile": {
+        "worker_samples": [
+          190,
+          203
+        ],
+        "coverage": {
+          "outside_perf_map": 379,
+          "resolved": 12,
+          "unmapped": 1,
+          "other_v8_code": 1
+        },
+        "function_samples": {
+          "564": 1,
+          "628": 1,
+          "711": 1,
+          "629": 1,
+          "465": 1,
+          "575": 1,
+          "714": 2,
+          "431": 1,
+          "730": 1,
+          "758": 1,
+          "626": 1
+        }
+      },
+      "full_handshakes": 1040,
+      "counters": {
+        "upstream_connections": 1040,
+        "upstream_requests": 1040,
+        "downstream_connections": 1040,
+        "downstream_requests": 1040,
+        "success_events": {
+          "request": 1040,
+          "response": 1040
+        }
+      },
+      "v8_inlining": "default"
+    },
+    {
+      "lane": "retained",
+      "windows": [
+        {
+          "mode": "on",
+          "p95_ms": 42.661,
+          "exchanges": 256,
+          "workers_total_us": 1468760
+        },
+        {
+          "mode": "off",
+          "p95_ms": 34.738,
+          "exchanges": 256,
+          "workers_total_us": 1184326
+        },
+        {
+          "mode": "off",
+          "p95_ms": 33.316,
+          "exchanges": 256,
+          "workers_total_us": 1067420
+        },
+        {
+          "mode": "on",
+          "p95_ms": 35.442,
+          "exchanges": 256,
+          "workers_total_us": 1051447
+        }
+      ],
+      "profile": {
+        "worker_samples": [
+          201,
+          204
+        ],
+        "coverage": {
+          "outside_perf_map": 385,
+          "resolved": 19,
+          "other_v8_code": 1
+        },
+        "function_samples": {
+          "150": 2,
+          "123": 2,
+          "576": 1,
+          "61": 1,
+          "431": 1,
+          "139": 1,
+          "365": 1,
+          "758": 2,
+          "626": 1,
+          "151": 2,
+          "125": 1,
+          "137": 1,
+          "363": 1,
+          "629": 1,
+          "57": 1
+        }
+      },
+      "full_handshakes": 1040,
+      "counters": {
+        "upstream_connections": 1040,
+        "upstream_requests": 1040,
+        "downstream_connections": 1040,
+        "downstream_requests": 1040,
+        "success_events": {
+          "request": 1040,
+          "response": 1040
+        }
+      },
+      "v8_inlining": "default"
+    }
+  ],
+  "first_defined_index": {
+    "control": 32,
+    "retained": 32
+  }
+}

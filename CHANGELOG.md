@@ -4,6 +4,11 @@ Release history and development changes. Dates use ISO 8601.
 
 ## Unreleased · Phase 2
 
+- Mapped sampled Envoy worker instructions to functions in the exact retained
+  Wasm module. Two local sessions verified the effect of V8 inlining and
+  resolved 61 of 68 retained-filter perf-map samples across 34 functions.
+  [Calibration, results and reproduction](docs/src/phase2-guest-symbols.md)
+
 - Separated libc calls from generated-code mappings in the worker CPU
   profile. Tested a 15.1% smaller Wasm filter against two release controls.
   Five of eight rounds met +2 ms. The retained build stays in place.
