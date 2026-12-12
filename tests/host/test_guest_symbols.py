@@ -74,3 +74,31 @@ class GuestSymbols(unittest.TestCase):
         broken["runs"][2]["profile"]["worker_samples"][0] += 1
         with self.assertRaises(ValueError):
             summarize(broken)
+
+    def test_extended_lead_requires_four_outright_wins(self):
+        summarize = module(HERE.parents[1] / "scripts/summarize-rate-sweep.py").summarize
+        pilot = json.loads((HERE / "guest-symbols-repeat.json").read_bytes())
+        symbols = pilot["symbols"]["retained"][:2]
+        ids = [str(entry["index"]) for entry in symbols]
+        runs = []
+        for i, counts in enumerate(([5, 3], [5, 3], [5, 3], [4, 4], [4, 4], [3, 5])):
+            row = deepcopy(pilot["runs"][2 + i % 2])
+            for w in row["windows"]:
+                w["exchanges"] = 2048
+            row["full_handshakes"] = 8208
+            row["counters"] = {k: 8208 for k in row["counters"] if k != "success_events"}
+            row["counters"]["success_events"] = dict(request=8208, response=8208)
+            row["profile"] = dict(worker_samples=[5, 5], coverage=dict(resolved=8, outside_perf_map=2),
+                                  function_samples=dict(zip(ids, counts)))
+            runs.append(row)
+        record = dict(format="veilguard.phase2.extended-guest-profile/1", synthetic_only=True, frequency_hz=199,
+                      v8_inlining="default", envoy_image=pilot["envoy_image"], profiler_image=pilot["profiler_image"],
+                      wasm_sha256=pilot["wasm_sha256"]["retained"], first_defined_index=pilot["first_defined_index"]["retained"],
+                      definition_count=pilot["definition_counts"]["retained"], symbols=symbols, runs=runs)
+        self.assertIsNone(summarize(record)["selected_index"])
+        self.assertEqual(len(summarize(record)["runs"][3]["leaders"]), 2)
+        runs[3]["profile"]["function_samples"] = dict(zip(ids, [5, 3]))
+        self.assertEqual(summarize(record)["selected_index"], int(ids[0]))
+        runs[3]["windows"][1]["exchanges"] -= 1
+        with self.assertRaises(ValueError):
+            summarize(record)

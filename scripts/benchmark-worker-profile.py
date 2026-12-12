@@ -72,7 +72,7 @@ def sampler(lab, port, image, callers, guest_symbols=False):
             proc.stdout.close()
 
 
-def measure(lab, module, lane, modes, image, callers=False, guest_symbols=False):
+def measure(lab, module, lane, modes, image, callers=False, guest_symbols=False, *, requests_per_client=64):
     plain = lane == "router"
     port = reuse.phase2.start_proxy(lab, module, "router" if plain else "phase2", 8192, reuse.phase2.removal_policy())
     if lab.docker("exec", lab.proxy_names[port], "cat", "/sys/fs/cgroup/cpu.max") != "100000 100000":
@@ -89,11 +89,12 @@ def measure(lab, module, lane, modes, image, callers=False, guest_symbols=False)
             for mode in modes:
                 before = reuse.worker.worker_clocks(lab, port)
                 switch(proc, "enable" if mode == "on" else "disable")
-                timed = bench.timed_window(pool, clients, lambda c, n: batch(c, count=n))
+                timed = bench.timed_window(pool, clients, lambda c, n: batch(c, count=n),
+                                          requests_per_client=requests_per_client)
                 switch(proc, "disable")
                 after = reuse.worker.worker_clocks(lab, port)
-                assert timed["successful_requests"] == 256
-                results.append(dict(mode=mode, p95_ms=timed["latency_ms"]["p95"], exchanges=256,
+                assert timed["successful_requests"] == len(clients) * requests_per_client
+                results.append(dict(mode=mode, p95_ms=timed["latency_ms"]["p95"], exchanges=timed["successful_requests"],
                                     **reuse.worker.worker_deltas(before, after, scheduler_wait=False)))
             proc.stdin.write("finish\n")
             proc.stdin.flush()
@@ -102,11 +103,13 @@ def measure(lab, module, lane, modes, image, callers=False, guest_symbols=False)
                 raise ValueError("Selected helper did not produce call-chain evidence")
             if proc.wait(timeout=10):
                 raise RuntimeError("CPU sampler failed to finish")
+    expected_per_client = 4 + len(modes) * requests_per_client
+    exchanges = expected_per_client * len(clients)
     for client in clients:
         stats = client.context.session_stats()
-        assert client.completed == stats["connect_good"] == 260 and stats["hits"] == 0
-    counters = windows.release.collect_events(lab, port, wire=windows.wire, exchanges=1040, filter_enabled=not plain)
-    return dict(lane=lane, windows=results, profile=profile, full_handshakes=1040, counters=counters)
+        assert client.completed == stats["connect_good"] == expected_per_client and stats["hits"] == 0
+    counters = windows.release.collect_events(lab, port, wire=windows.wire, exchanges=exchanges, filter_enabled=not plain)
+    return dict(lane=lane, windows=results, profile=profile, full_handshakes=exchanges, counters=counters)
 
 
 def run(module, image, callers=False):

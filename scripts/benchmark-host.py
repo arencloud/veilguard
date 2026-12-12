@@ -259,9 +259,9 @@ def warm_clients(pool, contexts, batch):
     list(pool.map(lambda client: batch(client, 4), contexts))
 
 
-def timed_window(pool, contexts, batch):
+def timed_window(pool, contexts, batch, *, requests_per_client=64):
     start = time.perf_counter()
-    samples = sorted(x for group in pool.map(lambda client: batch(client, 64), contexts) for x in group)
+    samples = sorted(x for group in pool.map(lambda client: batch(client, requests_per_client), contexts) for x in group)
     elapsed = time.perf_counter() - start
     return {
         "successful_requests": len(samples),

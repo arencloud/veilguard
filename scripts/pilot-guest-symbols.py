@@ -104,9 +104,41 @@ def run(builds, helper):
                 symbols={k: display_names(v[1], used[k]) for k, v in modules.items()}, runs=runs)
 
 
+def extended_profile(builds, helper):
+    if not __debug__:
+        raise ValueError("Enable traffic assertions")
+    ref = json.loads((ROOT / "tests/host/guest-symbols-repeat.json").read_bytes())
+    digest = ref["wasm_sha256"]["retained"]
+    module, names = checked_module(builds / "retained", digest)
+    helper_id = subprocess.check_output(["docker", "image", "inspect", "--format", "{{.Id}}", helper], text=True).strip()
+    (ROOT / "tmp").mkdir(exist_ok=True)
+    runs, sampled = [], set()
+    for i in range(6):
+        print(f"Starting extended retained-filter run {i + 1}/6", file=sys.stderr, flush=True)
+        modes = ("on", "off", "off", "on") if i % 2 else ("off", "on", "on", "off")
+        lab = ProfileLab(ref["envoy_image"], helper_id, calibration=False)
+        try:
+            lab.start(bench_handling=True)
+            lab.certificates()
+            row = profile.measure(lab, module, "retained", modes, helper_id,
+                                  guest_symbols=True, requests_per_client=512)
+        finally:
+            lab.close()
+        sampled.update(int(idx) for idx in row["profile"]["function_samples"])
+        runs.append(row)
+    record = dict(format="veilguard.phase2.extended-guest-profile/1", synthetic_only=True, wasm_sha256=digest,
+                  envoy_image=ref["envoy_image"], profiler_image=helper_id, frequency_hz=199, v8_inlining="default",
+                  first_defined_index=min(names), definition_count=len(names), symbols=display_names(names, sampled),
+                  runs=runs)
+    profile.windows.script("summarize-rate-sweep").summarize(record)
+    return record
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--builds", type=Path, required=True)
     parser.add_argument("--helper", default="veilguard-lab-cpu-profiler:guest-symbols")
+    parser.add_argument("--extended", action="store_true", help="measure six retained proxies with longer windows")
     args = parser.parse_args()
-    print(json.dumps(run(args.builds, args.helper), indent=2))
+    study = extended_profile if args.extended else run
+    print(json.dumps(study(args.builds, args.helper), indent=2))

@@ -1566,6 +1566,66 @@ def summarize_worker_callers(record):
     return summary
 
 
+def guest_run_counts(run, index, window_exchanges, names):
+    windows = run["windows"]
+    modes = ["on", "off", "off", "on"] if index % 2 else ["off", "on", "on", "off"]
+    if ([w["mode"] for w in windows] != modes or
+            any(w["exchanges"] != window_exchanges or not isfinite(w["p95_ms"]) or w["p95_ms"] <= 0 or
+                w["workers_total_us"] <= 0 for w in windows)):
+        raise ValueError("Incomplete pilot windows")
+    exchanges = 16 + 4 * window_exchanges
+    counters = run["counters"]
+    traffic_counters = ("upstream_connections", "upstream_requests", "downstream_connections", "downstream_requests")
+    if (run["full_handshakes"] != exchanges or
+            counters["success_events"] != {"request": exchanges, "response": exchanges} or
+            any(counters[k] != exchanges for k in traffic_counters)):
+        raise ValueError("Incomplete pilot traffic")
+    profile = run["profile"]
+    workers, coverage, counts = profile["worker_samples"], profile["coverage"], profile["function_samples"]
+    allowed = {"outside_perf_map", "resolved", "changed", "ambiguous", "unmapped", "other_v8_code"}
+    if (len(workers) != 2 or not counts or not counts.keys() <= names.keys() or
+            not coverage.keys() <= allowed or any(type(n) != int or n <= 0
+            for n in [*workers, *counts.values(), *coverage.values()]) or
+            sum(coverage.values()) != sum(workers) or sum(counts.values()) != coverage.get("resolved")):
+        raise ValueError("Inconsistent guest sample totals")
+    return counts, dict(worker_samples=sum(workers), perf_map=sum(workers) - coverage.get("outside_perf_map", 0),
+                        resolved=coverage["resolved"])
+
+
+def summarize_extended_guest(record):
+    reference = json.loads((Path(__file__).resolve().parents[1] / "tests/host/guest-symbols-repeat.json").read_bytes())
+    if (record["synthetic_only"] is not True or record["frequency_hz"] != 199 or record["v8_inlining"] != "default"
+            or record["envoy_image"] != reference["envoy_image"] or record["wasm_sha256"] != reference["wasm_sha256"]["retained"]
+            or not re.fullmatch(r"sha256:[a-f0-9]{64}", record["profiler_image"])
+            or len(record["runs"]) != 6 or any(r["lane"] != "retained" for r in record["runs"])):
+        raise ValueError("Unexpected extended guest experiment")
+    entries = record["symbols"]
+    names = {str(entry["index"]): entry["name"] for entry in entries}
+    first, count = record["first_defined_index"], record["definition_count"]
+    if (len(entries) != len(names) or first != reference["first_defined_index"]["retained"]
+            or count != reference["definition_counts"]["retained"]
+            or any(not first <= e["index"] < first + count for e in entries)):
+        raise ValueError("Mismatched retained guest definitions")
+    totals, wins = Counter(), Counter()
+    rows, counts_by_run = [], []
+    for i, run in enumerate(record["runs"]):
+        counts, row = guest_run_counts(run, i, 2048, names)
+        counts_by_run.append(counts)
+        totals.update(counts)
+        max_count = max(counts.values())
+        leaders = sorted(int(idx) for idx, n in counts.items() if n == max_count)
+        if len(leaders) == 1:
+            wins[leaders[0]] += 1
+        rows.append(dict(**row, leaders=leaders))
+    if totals.keys() != names.keys():
+        raise ValueError("Unexpected unsampled symbol")
+    ranked = [dict(index=int(idx), name=names[idx], samples=n, outright_leads=wins[int(idx)],
+                   per_run=[counts.get(idx, 0) for counts in counts_by_run])
+              for idx, n in sorted(totals.items(), key=lambda item: (-item[1], int(item[0])))]
+    return dict(runs=rows, selected_index=next((idx for idx, n in wins.items() if n >= 4), None),
+                retained_functions=ranked)
+
+
 def summarize_guest_symbols(record):
     roles = [("control", "disabled"), ("control", "default"), ("retained", "default"), ("retained", "default")]
     runs = record["runs"]
@@ -1595,30 +1655,11 @@ def summarize_guest_symbols(record):
     retained = []
     for i, run in enumerate(runs):
         lane = run["lane"]
-        windows = run["windows"]
-        modes = ["on", "off", "off", "on"] if i % 2 else ["off", "on", "on", "off"]
-        if ([w["mode"] for w in windows] != modes or
-                any(w["exchanges"] != 256 or not isfinite(w["p95_ms"]) or w["p95_ms"] <= 0 or
-                    w["workers_total_us"] <= 0 for w in windows)):
-            raise ValueError("Incomplete pilot windows")
-        counters = run["counters"]
-        if (run["full_handshakes"] != 1040 or counters["success_events"] != {"request": 1040, "response": 1040} or
-                any(counters[k] != 1040 for k in ("upstream_connections", "upstream_requests",
-                                                  "downstream_connections", "downstream_requests"))):
-            raise ValueError("Incomplete pilot traffic")
-        profile = run["profile"]
-        workers, coverage, counts = profile["worker_samples"], profile["coverage"], profile["function_samples"]
-        allowed = {"outside_perf_map", "resolved", "changed", "ambiguous", "unmapped", "other_v8_code"}
-        if (len(workers) != 2 or not counts or not counts.keys() <= names[lane].keys() or
-                not coverage.keys() <= allowed or any(type(n) != int or n <= 0
-                for n in [*workers, *counts.values(), *coverage.values()]) or
-                sum(coverage.values()) != sum(workers) or sum(counts.values()) != coverage.get("resolved")):
-            raise ValueError("Inconsistent guest sample totals")
-        if i == 0 and (counts.get(known, 0) < 10 or 2 * counts[known] <= coverage["resolved"]):
+        counts, row = guest_run_counts(run, i, 256, names[lane])
+        if i == 0 and (counts.get(known, 0) < 10 or 2 * counts[known] <= row["resolved"]):
             raise ValueError("Failed known-function calibration")
         seen[lane].update(counts)
-        rows.append(dict(lane=lane, inlining=run["v8_inlining"], worker_samples=sum(workers),
-                         perf_map=sum(workers) - coverage.get("outside_perf_map", 0), resolved=coverage["resolved"]))
+        rows.append(dict(lane=lane, inlining=run["v8_inlining"], **row))
         if lane == "retained":
             retained.append(counts)
 
@@ -1632,6 +1673,8 @@ def summarize_guest_symbols(record):
 
 
 def summarize(record):
+    if record["format"] == "veilguard.phase2.extended-guest-profile/1":
+        return summarize_extended_guest(record)
     if record["format"] == "veilguard.phase2.guest-symbols/1":
         return summarize_guest_symbols(record)
     if record["format"] == "veilguard.phase2.worker-callers/1":
