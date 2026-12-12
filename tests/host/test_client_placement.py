@@ -45,8 +45,29 @@ class ClientPlacement(unittest.TestCase):
         self.assertEqual(summary["shared_minus_other_round_p95_ms"], [2] * 8)
         self.assertNotIn("matched", summary)
         run = record["rounds"][0][0]
-        with patch.dict(run["handshakes"], timed_full=255), self.assertRaisesRegex(ValueError, "plain-router batch"):
+        with patch.dict(run["handshakes"], timed_full=255), self.assertRaisesRegex(ValueError, "placement batch"):
             summarize(record)
         record["rounds"][0].reverse()
         with self.assertRaisesRegex(ValueError, "Unbalanced"):
+            summarize(record)
+
+    def test_matched_effect_uses_each_placements_own_router_in_the_same_round(self):
+        summarize = runpy.run_path(str(ROOT / "scripts/summarize-rate-sweep.py"))["summarize"]
+        record = json.loads((ROOT / "tests/host/vmware-matched-placement.json").read_bytes())
+        shared = [-3, 0, 0, 2, 2, 2, 12, 12]
+        other = [1, 1, 1, 1, 4, 4, 4, 4]
+        for i, block in enumerate(record["rounds"]):
+            latencies = dict(shared_router=12 + i, shared_retained=12 + i + shared[i],
+                             other_router=30 - i, other_retained=30 - i + other[i])
+            for run in block:
+                run["p95_ms"] = latencies[run["profile"]]
+        summary = summarize(record)
+        self.assertEqual(summary["by_placement"]["shared"], dict(added_p95_ms=shared, median_added_p95_ms=2, within_2_ms=6))
+        self.assertEqual(summary["by_placement"]["other"], dict(added_p95_ms=other, median_added_p95_ms=2.5, within_2_ms=4))
+        self.assertEqual(summary["median_shared_minus_other_added_ms"], -1)
+        for run in record["rounds"][0]:
+            expected = 272 if run["profile"].endswith("_retained") else 0
+            with patch.dict(run["success_events"], request=expected + 1), self.assertRaisesRegex(ValueError, "enforcement events"):
+                summarize(record)
+        with patch.dict(record, wasm_sha256="0" * 64), self.assertRaisesRegex(ValueError, "placement profile"):
             summarize(record)

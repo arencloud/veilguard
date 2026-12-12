@@ -212,9 +212,8 @@ identical routers narrowed, while the largest gap grew to **17.75 ms**.
 All 8,192 timed exchanges passed byte checks, with 8,704 full handshakes
 including warmups. The proxy reported zero throttled quota periods across
 the 32 batches. These results establish that placement can move the plain
-router baseline on this guest. To measure how placement affects the added
-cost of enforcement, run a retained filter and a matched router under each
-placement. The Phase 2 release gate remains open.
+router baseline on this guest. The following session measured how placement
+affects the added cost of enforcement. [Matched filter and router results](#how-much-p95-did-enforcement-add-at-each-placement)
 
 ### How was placement controlled?
 
@@ -238,10 +237,62 @@ measures its latency level. The 2 ms margin gives the duplicate gaps a
 scale. The release score still comes from filter/router pairs with
 default placement.
 
+## How much p95 did enforcement add at each placement?
+
+**The retained filter met +2 ms in seven of eight rounds with the client
+on the proxy’s vCPU, and five of eight with the client on the fixture’s
+vCPU.** Each placement had the lower added p95 in four rounds. The
+median paired difference (proxy-sharing minus fixture-sharing) was
+−23.93 ms. The result varied too widely to select a release placement.
+
+| Where the client ran | Median added p95 | Range across eight rounds | Pairs at or below +2 ms |
+| --- | ---: | ---: | ---: |
+| Proxy’s vCPU | −9.35 ms | −106.31 to +2.12 ms | 7 / 8 |
+| Fixture’s vCPU | −0.98 ms | −21.97 to +128.38 ms | 5 / 8 |
+
+![Signed filter-minus-router p95 by placement in all eight rounds. The largest positive score was on the fixture’s vCPU in round six. The largest negative score was on the proxy’s vCPU in round eight.](assets/vmware-matched-placement.svg)
+
+In round eight, the proxy-sharing router recorded a p95 of 125.34 ms
+and its matched filter recorded 19.03 ms. In round six, the fixture-sharing
+router recorded 24.05 ms and its filter reached 152.43 ms. Separate router
+and filter batches can both contribute to a large difference. The proxy
+reported zero throttled quota periods across the 32 batches.
+
+The complete session verified 8,192 timed exchanges, 8,704 full handshakes
+including warmups, and 4,352 redaction events in each direction. **The
+default-placement release gate remains open.** A direct follow-up can
+compare default placement and proxy-sharing in one balanced session, with
+the same bounded log driver and a fresh matched router for each filter.
+
+### How was added latency scored?
+
+Each round used four fresh proxies. The client shared the proxy’s vCPU for
+one plain router and one retained filter, and shared the fixture’s vCPU
+for another router and filter. The balanced schedule varied the order of
+these four runs. Proxy and fixture placement, one-CPU proxy quota, two
+Envoy workers, full mutual TLS handshakes and the synthetic 8 KiB messages
+matched the duplicate-router study.
+
+For each placement, subtract the router’s client p95 from the filter’s
+client p95 **in the same round**. A negative value means the filter
+finished faster in that comparison. To compare placements, subtract the
+fixture-sharing score from the proxy-sharing score in each round and take
+the median of those eight differences. Each p95 comes from 256 timed
+exchanges after 16 warmups.
+
+The first attempt stopped during round seven. With the guest’s default
+journal log driver, the verifier read 262 of the 544 expected decision
+events for one retained proxy. The cause of the missing records was
+undetermined. The complete rerun started from round one and used Docker’s
+`json-file` driver for every proxy, with one 4 MiB file per container.
+The runner checks every event, including its direction and multiplicity.
+Changing the log driver limits comparisons with earlier sessions.
+
 ## Reproduce the comparison
 
-Read the checked-in records on any development machine. The final command
-reports the duplicate gaps and paired placement differences for each round.
+Read the checked-in records on any development machine. The last two
+commands report duplicate-router gaps and matched enforcement costs,
+respectively, for both client placements.
 
 ```sh
 python3 scripts/summarize-rate-sweep.py tests/host/release-controls.json
@@ -250,6 +301,7 @@ python3 scripts/summarize-rate-sweep.py tests/host/vmware-linux-release-controls
 python3 scripts/summarize-rate-sweep.py tests/host/vmware-window-cpu.json
 python3 scripts/summarize-rate-sweep.py tests/host/vmware-component-cpu.json
 python3 scripts/summarize-rate-sweep.py tests/host/vmware-client-placement.json
+python3 scripts/summarize-rate-sweep.py tests/host/vmware-matched-placement.json
 ```
 
 For a fresh measurement, run the client directly on arm64 Linux with a local
@@ -307,4 +359,15 @@ plain-router harness mounts the pinned retained artifact in every container.
   --linux-runner vm --retained "$study/retained/dist/veilguard-wakeup.wasm" \
   > "$study/client-placement.json"
 python3 scripts/summarize-rate-sweep.py "$study/client-placement.json"
+```
+
+For matched enforcement, use the same runner and retained module. The
+benchmark checks the module digest, enforcement and final bytes before
+the eight rounds, then verifies each proxy’s expected decision events.
+
+```sh
+.tools/host-tests/bin/python scripts/benchmark-client-placement.py \
+  --matched --linux-runner vm --retained "$study/retained/dist/veilguard-wakeup.wasm" \
+  > "$study/matched-placement.json"
+python3 scripts/summarize-rate-sweep.py "$study/matched-placement.json"
 ```

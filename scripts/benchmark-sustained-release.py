@@ -53,6 +53,13 @@ def quota_order(index):
     return [lanes[(index + shift) % 6] for shift in (0, 1, 5, 2, 4, 3)]
 
 
+def load_wire_checks():
+    spec = importlib.util.spec_from_file_location("wire", Path(__file__).with_name("test-policy-host.py"))
+    wire = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(wire)
+    return wire
+
+
 def collect_events(lab, port, *, wire, exchanges, filter_enabled):
     counts = reuse.connection_counts(lab, port)
     n = exchanges if filter_enabled else 0
@@ -198,9 +205,7 @@ def run(retained, diagnostic=None, *, trial=None, source_control=None, study="su
             else:
                 pins = {"retained": retained_pin, **TRIAL_PINS[study]}
             modules = {"retained": retained, "source_control": source_control, "trial": trial}
-        spec = importlib.util.spec_from_file_location("wire", Path(__file__).with_name("test-policy-host.py"))
-        wire = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(wire)
+        wire = load_wire_checks()
         collectors = {lane: partial(collect_events, wire=wire, exchanges=exchanges, filter_enabled=lane in modules)
                       for lane in order(0)}
     digests = {name: hashlib.sha256(path.read_bytes()).hexdigest() for name, path in modules.items()}

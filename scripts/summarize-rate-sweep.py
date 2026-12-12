@@ -342,11 +342,12 @@ def summarize_repeatability(record):
             "client_p95": variation(p95_changes), "worker_cpu": variation(cpu_changes)}
 
 
-def summarize_window_cpu(record, rounds, lanes, families=("router", "retained")):
+def summarize_window_cpu(record, rounds, lanes, families=("router", "retained"), copies=("a", "b")):
     hz = record.get("runner", {}).get("clock_ticks_per_second")
     if type(hz) is not int or hz <= 0:
         raise ValueError("Missing Linux tick rate")
-    components = record["format"] in ("veilguard.phase2.linux-component-cpu/1", "veilguard.phase2.client-placement/1")
+    components = record["format"] in ("veilguard.phase2.linux-component-cpu/1", "veilguard.phase2.client-placement/1",
+                                      "veilguard.phase2.matched-placement/1")
     metrics = ["p95_ms", "workers_ms", "outside_workers_ms", "guest_busy_percent"]
     if components:
         metrics.extend(("client_ms", "fixture_ms", "remaining_busy_ms"))
@@ -378,9 +379,9 @@ def summarize_window_cpu(record, rounds, lanes, families=("router", "retained"))
     for family in families:
         pairs[family] = [
             {key: round(b[key] - a[key], 3) for key in metrics}
-            for a, b in zip(by_lane[family + "_a"], by_lane[family + "_b"])
+            for a, b in zip(by_lane[f"{family}_{copies[0]}"], by_lane[f"{family}_{copies[1]}"])
         ]
-    return dict(by_lane=by_lane, b_minus_a_by_round=pairs)
+    return {"by_lane": by_lane, f"{copies[1]}_minus_{copies[0]}_by_round": pairs}
 
 
 def check_control_order(rounds, lanes):
@@ -395,12 +396,18 @@ def check_control_order(rounds, lanes):
 
 def summarize_client_placement(record):
     families = ("shared", "other")
-    lanes = [f"{family}_{copy}" for family in families for copy in ("a", "b")]
+    matched = record["format"] == "veilguard.phase2.matched-placement/1"
+    copies = ("router", "retained") if matched else ("a", "b")
+    lanes = [f"{family}_{copy}" for family in families for copy in copies]
     settings = dict(synthetic_only=True, proxy="plain_router", workers=2, clients=4, warmup_per_proxy=16,
                     timed_per_proxy=256, input_bytes=8192, memory_limit_mib=128, cpu_quota_us=100000,
                     cpu_period_us=100000, handshake_mode="full", mtls=True, tls_version="TLSv1.3",
                     protocol="HTTP/1.1", connection_mode="fresh", fixture_mode="per_connection", load="sustained",
                     round_idle_seconds=20, placement=dict(proxy="first", fixture="second", shared="first", other="second"))
+    if matched:
+        reference = json.loads((Path(__file__).resolve().parents[1] / "tests/host/queue-workers-450.json").read_bytes())
+        settings.update(proxy="retained_and_router", proxy_log_driver="json-file", target_added_p95_ms=2, envoy_image=reference["envoy_image"],
+                        wasm_sha256=reference["wasm_sha256"]["retained"])
     runner = record["runner"]
     if (any(record.get(k) != v for k, v in settings.items()) or runner["os"] != "linux" or runner["arch"] != "arm64"
             or runner["logical_cpus"] != 2 or runner["kind"] not in ("vm", "physical")
@@ -409,14 +416,27 @@ def summarize_client_placement(record):
     rounds = sustained_rounds(record, lanes)
     check_control_order(rounds, lanes)
     for row in rounds:
-        for run in row.values():
+        for lane, run in row.items():
             if (run["handshakes"] != dict(warmup_full=16, timed_full=256, timed_resumed=0, warmup_resumed=0)
                     or any(run[k] != 272 for k in ("upstream_connections", "upstream_requests",
                                                      "downstream_connections", "downstream_requests"))
                     or any(not isfinite(run[k]) or run[k] <= 0 for k in ("p95_ms", "requests_per_second"))):
-                raise ValueError("Incomplete plain-router batch")
-    cpu = summarize_window_cpu(record, rounds, lanes, families)
+                raise ValueError("Incomplete placement batch")
+            if matched:
+                decisions = 272 if lane.endswith("_retained") else 0
+                if run.get("success_events") != dict(request=decisions, response=decisions):
+                    raise ValueError("Incomplete placement enforcement events")
+    cpu = summarize_window_cpu(record, rounds, lanes, families, copies)
     by_placement = {}
+    if matched:
+        for family, pairs in cpu["retained_minus_router_by_round"].items():
+            added = [row["p95_ms"] for row in pairs]
+            by_placement[family] = dict(added_p95_ms=added, median_added_p95_ms=median(added),
+                                        within_2_ms=sum(v <= 2 for v in added))
+        differences = [round(a - b, 3) for a, b in zip(by_placement["shared"]["added_p95_ms"],
+                                                       by_placement["other"]["added_p95_ms"])]
+        return dict(by_placement=by_placement, shared_minus_other_added_p95_ms=differences,
+                    median_shared_minus_other_added_ms=median(differences), scored_window_cpu=cpu)
     round_centers = {}
     for family in families:
         gaps = [abs(pair["p95_ms"]) for pair in cpu["b_minus_a_by_round"][family]]
@@ -1775,7 +1795,7 @@ def summarize_guest_symbols(record):
 
 
 def summarize(record):
-    if record["format"] == "veilguard.phase2.client-placement/1":
+    if record["format"] in ("veilguard.phase2.client-placement/1", "veilguard.phase2.matched-placement/1"):
         return summarize_client_placement(record)
     if record["format"] == "veilguard.phase2.extended-guest-profile/1":
         return summarize_extended_guest(record)

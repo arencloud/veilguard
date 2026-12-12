@@ -64,8 +64,9 @@ def envoy_config(policy, stop_iteration=True):
 
 
 class Lab:
-    def __init__(self, image):
+    def __init__(self, image, *, bounded_proxy_log=False):
         self.image = image
+        self.bounded_proxy_log = bounded_proxy_log
         self.name = "veilguard-host-" + uuid.uuid4().hex[:10]
         self.containers = []
         self.dynamic = {}
@@ -258,6 +259,8 @@ class Lab:
                 bindings = [f"127.0.0.1:{http_slot.getsockname()[1]}:8080",
                             f"127.0.0.1:{admin_slot.getsockname()[1]}:9901"]
         options = ["--network", self.name,
+                   *(["--log-driver", "json-file", "--log-opt", "max-size=4m", "--log-opt", "max-file=1"]
+                     if self.bounded_proxy_log else []),
                    *(["--memory", memory_limit, "--memory-swap", memory_limit] if memory_limit else []),
                    *cpu_args, "-p", bindings[0], "-p", bindings[1],
                    "-v", str(path) + ":/lab/envoy.json:ro",

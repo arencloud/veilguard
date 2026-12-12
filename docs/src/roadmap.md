@@ -428,9 +428,12 @@ passed 11 of 16. In its widest identical-filter gap, the client and fixture
 accounted for 64% of the extra guest CPU outside Envoy workers. Moving the
 client from the router’s vCPU to the fixture’s vCPU then reduced the plain
 router p95 midpoint by a paired median of 3.38 ms. Identical-router gaps
-still reached 17.75 ms. Next, compare a retained filter and its router at
-each placement to measure the effect on added p95.
-[Client placement results](phase2-linux-controls.md#does-client-placement-change-router-repeatability)
+still reached 17.75 ms. In the matched filter/router follow-up, proxy-sharing
+met +2 ms in seven of eight rounds and fixture-sharing in five of eight.
+Each placement had lower added p95 in four rounds. The default-placement
+gate remains open. Compare default placement and proxy-sharing in one
+session with identical log capture.
+[Matched placement results](phase2-linux-controls.md#how-much-p95-did-enforcement-add-at-each-placement)
 
 **Depends on:** proven callback, blocking, and memory semantics.
 

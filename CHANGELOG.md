@@ -4,6 +4,11 @@ Release history and development changes. Dates use ISO 8601.
 
 ## Unreleased · Phase 2
 
+- Added a matched filter/router comparison at both client CPU placements.
+  The retained filter met +2 ms in 7/8 proxy-sharing rounds and 5/8
+  fixture-sharing rounds. Each placement had lower added p95 in four rounds.
+  [Measurements and reproduction](docs/src/phase2-linux-controls.md#how-much-p95-did-enforcement-add-at-each-placement)
+
 - Compared two client CPU placements with duplicate plain routers over eight
   rounds. On the fixture’s vCPU the client measured a 3.38 ms lower paired
   median router p95 midpoint. Duplicate-router gaps reached 17.75 ms there.
