@@ -112,7 +112,8 @@ SNAPSHOT_PINS = {
                     "38c535748045aced2c8c5a07b69a1d5f4e3960e60e9098a333a68758b3c246f6"),
 }
 
-COMPILER_TRIAL_PINS = {
+RETAINED_TRIAL_PINS = {
+    "readback-words": "16f12b51e91601c6bd70803b06e3d1596c3fdd170148043e1911c8eacbc51f35",
     "lto": "ab7483eb7cf1d1a9f8305a08b9158e55a2d5f48a536ce9cc530b082f6341962e",
     "opt-size": "c99cea824cb0460b9ed20793d0c909f77a907ac6eec7d3ad60864cfc5cd0c69f",
 }
@@ -162,10 +163,10 @@ def run(retained, diagnostic=None, *, trial=None, source_control=None, study="su
                 source_control = retained
                 control_pin, trial_pin = SNAPSHOT_PINS[study]
                 pins = {"retained": control_pin, "source_control": control_pin, "trial": trial_pin}
-            elif study in COMPILER_TRIAL_PINS:
+            elif study in RETAINED_TRIAL_PINS:
                 source_control = retained
                 pins = {"retained": retained_pin, "source_control": retained_pin,
-                        "trial": COMPILER_TRIAL_PINS[study]}
+                        "trial": RETAINED_TRIAL_PINS[study]}
             else:
                 pins = {"retained": retained_pin, **TRIAL_PINS[study]}
             modules = {"retained": retained, "source_control": source_control, "trial": trial}
@@ -176,7 +177,7 @@ def run(retained, diagnostic=None, *, trial=None, source_control=None, study="su
                       for lane in order(0)}
     digests = {name: hashlib.sha256(path.read_bytes()).hexdigest() for name, path in modules.items()}
     assert digests == pins, "Unexpected Wasm digest"
-    full_handshake = repeat or study in ("rule-reuse", "lto", "opt-size") or study in SNAPSHOT_PINS
+    full_handshake = repeat or study == "rule-reuse" or study in RETAINED_TRIAL_PINS or study in SNAPSHOT_PINS
     diagnostics = {}
     rounds = []
     (reuse.host.ROOT / "tmp").mkdir(exist_ok=True)
@@ -248,6 +249,7 @@ if __name__ == "__main__":
     experiment.add_argument("--rule-trial", type=Path)
     experiment.add_argument("--single-pass", type=Path, help="Compare one header pass with two runs of the two-pass control")
     experiment.add_argument("--scope-trial", type=Path, help="Compare snapshot admission with two runs of the ordinary same-source build")
+    experiment.add_argument("--readback-words", type=Path, help="Compare exact word-wise body readback with two release controls")
     experiment.add_argument("--opt-size", type=Path, help="Compare size optimization with two runs of the retained build")
     experiment.add_argument("--fat-lto", type=Path, help="Compare fat LTO with two runs of the retained thin-LTO file")
     experiment.add_argument("--four-windows", action="store_true", help="Run four timed windows after one warmup on each duplicate proxy")
@@ -270,6 +272,9 @@ if __name__ == "__main__":
     elif args.scope_trial:
         trial = args.scope_trial
         study = "scope-snapshot"
+    elif args.readback_words:
+        trial = args.readback_words
+        study = "readback-words"
     elif args.opt_size:
         trial = args.opt_size
         study = "opt-size"

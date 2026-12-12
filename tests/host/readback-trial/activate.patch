@@ -1,0 +1,11 @@
+--- a/crates/veilguard-wasm/src/lib.rs
++++ b/crates/veilguard-wasm/src/lib.rs
+@@ -12,0 +13,3 @@
++
++#[cfg(any(test, target_arch = "wasm32"))]
++mod readback;
+--- a/crates/veilguard-wasm/src/adapter.rs
++++ b/crates/veilguard-wasm/src/adapter.rs
+@@ -712 +712 @@
+-                != Some(output)
++                .is_none_or(|actual| !crate::readback::matches(actual, output))

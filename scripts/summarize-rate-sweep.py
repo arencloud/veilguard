@@ -459,7 +459,7 @@ def summarize_sustained_trial(record):
         n = 0 if lane == "router" else exchanges
         if any(run["success_events"] != {"request": n, "response": n} for run in runs):
             raise ValueError("Incomplete event parity evidence")
-        if record["format"] in ("veilguard.phase2.rule-reuse/1", "veilguard.phase2.lto/1", "veilguard.phase2.opt-size/1",
+        if record["format"] in ("veilguard.phase2.readback-words/1", "veilguard.phase2.rule-reuse/1", "veilguard.phase2.lto/1", "veilguard.phase2.opt-size/1",
                                 "veilguard.phase2.scope-snapshot/1", "veilguard.phase2.single-pass/1"):
             full = {"warmup_full": record["warmup_per_proxy"], "warmup_resumed": 0,
                     "timed_full": record["timed_per_proxy"], "timed_resumed": 0}
@@ -491,7 +491,8 @@ def summarize_repeated_control_trial(record):
         raise ValueError("Expected thin controls and a fat trial")
     if record["format"] == "veilguard.phase2.opt-size/1" and record["opt_level"] != {"retained": "3", "source_control": "3", "trial": "s"}:
         raise ValueError("Expected release controls and a size-optimized trial")
-    labels = {"veilguard.phase2.opt-size/1": ("release", "size"),
+    labels = {"veilguard.phase2.readback-words/1": ("release", "word_readback"),
+              "veilguard.phase2.opt-size/1": ("release", "size"),
               "veilguard.phase2.lto/1": ("thin", "fat"),
               "veilguard.phase2.scope-snapshot/1": ("control", "snapshot"),
               "veilguard.phase2.single-pass/1": ("two_pass", "single_pass")}
@@ -1731,7 +1732,7 @@ def summarize(record):
     if record["format"] in ("veilguard.phase2.success-events/1", "veilguard.phase2.borrowed-strings/1",
                             "veilguard.phase2.rule-reuse/1"):
         return summarize_sustained_trial(record)
-    if record["format"] in ("veilguard.phase2.opt-size/1", "veilguard.phase2.lto/1", "veilguard.phase2.scope-snapshot/1", "veilguard.phase2.single-pass/1"):
+    if record["format"] in ("veilguard.phase2.readback-words/1", "veilguard.phase2.opt-size/1", "veilguard.phase2.lto/1", "veilguard.phase2.scope-snapshot/1", "veilguard.phase2.single-pass/1"):
         return summarize_repeated_control_trial(record)
     if record["format"] == "veilguard.phase2.repeatability/1":
         return summarize_repeatability(record)
