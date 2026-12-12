@@ -4,6 +4,12 @@ Release history and development changes. Dates use ISO 8601.
 
 ## Unreleased · Phase 2
 
+- Repeated the default-placement release benchmark with two matched pairs,
+  bounded proxy logs and scored-window CPU sampling disabled. Ten of 16
+  comparisons met +2 ms. Four of the six misses exceeded +2 ms against
+  either same-round router.
+  [Release confirmation and reproduction](docs/src/phase2-linux-controls.md#did-default-placement-repeat-with-two-release-controls)
+
 - Compared matched filter/router pairs with default and pinned CPU placement
   under identical bounded logging. Default placement met +2 ms in all eight
   rounds, with a median added p95 of +0.10 ms. Pinning the client with the

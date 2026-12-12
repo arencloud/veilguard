@@ -168,7 +168,7 @@ def linux_runner_info(kind, fixture_image):
 
 
 def run(retained, diagnostic=None, *, trial=None, source_control=None, study="success-events", quota_comparison=False,
-        linux_runner=None, window_cpu=False, component_cpu=False):
+        linux_runner=None, window_cpu=False, component_cpu=False, bounded_proxy_log=False):
     window_cpu = window_cpu or component_cpu
     if not __debug__:
         raise ValueError("Enable assertions for timing and enforcement checks")
@@ -212,6 +212,8 @@ def run(retained, diagnostic=None, *, trial=None, source_control=None, study="su
     assert digests == pins, "Unexpected Wasm digest"
     full_handshake = repeat or study == "rule-reuse" or study in RETAINED_TRIAL_PINS or study in SNAPSHOT_PINS
     diagnostics = {}
+    if bounded_proxy_log:
+        diagnostics.update(proxy_log_driver="json-file", fixture_image=reuse.host.FIXTURE_IMAGE)
     if window_cpu and not linux_runner:
         raise ValueError("Timed CPU measurement requires a Linux release-control runner")
     if linux_runner is not None:
@@ -233,7 +235,7 @@ def run(retained, diagnostic=None, *, trial=None, source_control=None, study="su
                 if not 0 <= end_idle - idle <= end_total - total or end_total == total:
                     raise ValueError("Invalid Linux idle interval")
                 diagnostics["runner"]["pre_round_idle_percent"].append(round(100 * (end_idle - idle) / (end_total - total), 2))
-        lab = reuse.host.Lab(pin["envoy_image"])
+        lab = reuse.host.Lab(pin["envoy_image"], bounded_proxy_log=bounded_proxy_log)
         try:
             lab.start(bench_handling=full_handshake)
             lab.certificates()
@@ -309,6 +311,7 @@ if __name__ == "__main__":
     experiment.add_argument("--repeat-retained", action="store_true", help="Run the same retained module twice per router")
     parser.add_argument("--window-cpu", action="store_true", help="Measure guest and worker CPU during scored Linux release windows")
     parser.add_argument("--component-cpu", action="store_true", help="Measure guest, worker, client and fixture CPU during scored Linux release windows")
+    parser.add_argument("--bounded-proxy-log", action="store_true", help="Use one 4 MiB json-file log per proxy, including preflight proxies")
     parser.add_argument("--linux-runner", choices=("vm", "physical"), help="Record arm64 Linux environment and pre-round idle CPU with --repeat-both")
     parser.add_argument("--quota-comparison", action="store_true", help="Compare queue delivery at 100 and 10 ms quota periods")
     parser.add_argument("--source-control", type=Path, help="Ordinary module built at the trial revision")
@@ -350,4 +353,5 @@ if __name__ == "__main__":
         study = "repeatability"
     print(json.dumps(run(args.retained, args.diagnostic, trial=trial, source_control=args.source_control,
                          study=study, quota_comparison=args.quota_comparison, linux_runner=args.linux_runner,
-                         window_cpu=args.window_cpu, component_cpu=args.component_cpu), indent=2))
+                         window_cpu=args.window_cpu, component_cpu=args.component_cpu,
+                         bounded_proxy_log=args.bounded_proxy_log), indent=2))

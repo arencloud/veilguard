@@ -312,10 +312,9 @@ placement in that round, the router took 12.164 ms and the filter took
 
 All 8,192 timed exchanges passed byte verification. The runner verified
 8,704 full handshakes including warmups and 4,352 redaction events in each
-direction. Keep default placement. For release confirmation, repeat the
-default-placement comparison with duplicate router/filter pairs and
-scored-window CPU sampling disabled. Retain the same bounded logs and
-event checks so that both pairs can be scored against their assigned routers.
+direction. We kept default placement for the release confirmation and
+repeated the comparison with two independent filter/router pairs.
+[Duplicate-control confirmation](#did-default-placement-repeat-with-two-release-controls)
 
 ### What changed between placements?
 
@@ -332,10 +331,53 @@ warmups, and traffic. For each placement the score is the filter’s p95 minus
 its router’s p95 in the same round. Subtract the default score from the
 proxy-sharing score to get the paired effect of pinning.
 
+## Did default placement repeat with two release controls?
+
+**The earlier 8/8 result did not repeat.** Each filter met +2 ms in five
+of eight rounds against its assigned router. Both passed together in three
+rounds. The Phase 2 latency gate remains open.
+
+| Assigned pair | Median added p95 | Range across eight rounds | At or below +2 ms |
+| --- | ---: | ---: | ---: |
+| Filter A minus router A | +0.457 ms | −7.798 to +57.630 ms | 5 / 8 |
+| Filter B minus router B | +1.297 ms | −5.418 to +37.730 ms | 5 / 8 |
+
+![Assigned and alternate router baselines for both filters in each of eight rounds. Only filter A in rounds one and eight crosses the +2 ms line when the router changes.](assets/vmware-release-confirmation.svg)
+
+Swapping only the router changed two of the 16 verdicts. Four of the six
+misses persisted against either router. The clearest was filter A in round
+four. Its client p95 was 68.566 ms, while routers A and B recorded 10.936
+and 10.057 ms. Across all rounds, the median absolute gap between the
+two identical routers was 0.815 ms. For the identical filters it was
+4.517 ms.
+
+In the four misses that persisted against both routers, the filter used
+a median 559 ms more worker CPU and spent a median 668 ms longer runnable
+and waiting for CPU than its assigned router. Those are sums across both
+workers for a batch including warmups. All 32 proxies recorded zero
+throttled quota periods. A focused next step is to retain the separate
+worker deltas from the existing batch snapshots and check whether the
+excess is concentrated on one worker.
+
+All 8,192 timed exchanges passed byte verification. The runner verified
+8,704 full handshakes including warmups and 4,352 redaction events in each
+direction. The change in pass rate from the preceding session cannot be
+attributed to CPU sampling alone. Both the schedule and session changed.
+
+### How was the confirmation scored?
+
+Each of eight rounds ran two fresh plain routers and two fresh copies of the
+same retained filter. Pair A used router A throughout, and pair B used router B.
+All four inherited default CPU placement and used the same bounded log driver
+as the preceding placement session. The benchmark collected worker and cgroup
+counters around each whole batch. It disabled the extra CPU snapshots around
+the 256 timed exchanges. The client measured p95 and both ends verified the bytes.
+
 ## Reproduce the comparison
 
 Read the checked-in records on any development machine. The final command
-reports the default and proxy-sharing scores and their paired differences.
+reports both prespecified pair scores, the spread between duplicates, and
+how often swapping only the router changed a verdict.
 
 ```sh
 python3 scripts/summarize-rate-sweep.py tests/host/release-controls.json
@@ -346,6 +388,7 @@ python3 scripts/summarize-rate-sweep.py tests/host/vmware-component-cpu.json
 python3 scripts/summarize-rate-sweep.py tests/host/vmware-client-placement.json
 python3 scripts/summarize-rate-sweep.py tests/host/vmware-matched-placement.json
 python3 scripts/summarize-rate-sweep.py tests/host/vmware-default-vs-shared.json
+python3 scripts/summarize-rate-sweep.py tests/host/vmware-release-confirmation.json
 ```
 
 For a fresh measurement, run the client directly on arm64 Linux with a local
@@ -424,4 +467,15 @@ traffic checks, use the same two-vCPU runner and retained module.
   --default-vs-shared --linux-runner vm --retained "$study/retained/dist/veilguard-wakeup.wasm" \
   > "$study/default-vs-shared.json"
 python3 scripts/summarize-rate-sweep.py "$study/default-vs-shared.json"
+```
+
+For the release confirmation, run the duplicate-control benchmark at default
+placement with the bounded proxy log enabled. This command uses ordinary
+client timing and verifies decision events after each batch.
+
+```sh
+.tools/host-tests/bin/python scripts/benchmark-sustained-release.py \
+  --repeat-both --linux-runner vm --bounded-proxy-log \
+  --retained "$study/retained/dist/veilguard-wakeup.wasm" > "$study/confirmation.json"
+python3 scripts/summarize-rate-sweep.py "$study/confirmation.json"
 ```
