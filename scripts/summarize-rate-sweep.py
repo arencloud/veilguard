@@ -1566,7 +1566,74 @@ def summarize_worker_callers(record):
     return summary
 
 
+def summarize_guest_symbols(record):
+    roles = [("control", "disabled"), ("control", "default"), ("retained", "default"), ("retained", "default")]
+    runs = record["runs"]
+    if (record["synthetic_only"] is not True or record["frequency_hz"] != 199 or
+            [(r["lane"], r["v8_inlining"]) for r in runs] != roles):
+        raise ValueError("Unexpected guest pilot design")
+    reference = json.loads((Path(__file__).resolve().parents[1] / "tests/host/worker-profile.json").read_bytes())
+    if (record["wasm_sha256"]["retained"] != reference["wasm_sha256"] or
+            record["envoy_image"] != reference["envoy_image"] or
+            record["wasm_sha256"]["control"] == record["wasm_sha256"]["retained"]):
+        raise ValueError("Mismatched guest pilot artifacts")
+
+    names = {}
+    seen = {"control": set(), "retained": set()}
+    for lane in seen:
+        entries = record["symbols"][lane]
+        names[lane] = {str(entry["index"]): entry["name"] for entry in entries}
+        first = record["first_defined_index"][lane]
+        end = first + record["definition_counts"][lane]
+        if len(entries) != len(names[lane]) or any(not first <= e["index"] < end for e in entries):
+            raise ValueError("Invalid sampled symbol table")
+    known = str(record["known_control_index"])
+    if names["control"].get(known) != "veilguard_policy::body::symbol_pilot_spin":
+        raise ValueError("Invalid calibration symbol")
+
+    rows = []
+    retained = []
+    for i, run in enumerate(runs):
+        lane = run["lane"]
+        windows = run["windows"]
+        modes = ["on", "off", "off", "on"] if i % 2 else ["off", "on", "on", "off"]
+        if ([w["mode"] for w in windows] != modes or
+                any(w["exchanges"] != 256 or not isfinite(w["p95_ms"]) or w["p95_ms"] <= 0 or
+                    w["workers_total_us"] <= 0 for w in windows)):
+            raise ValueError("Incomplete pilot windows")
+        counters = run["counters"]
+        if (run["full_handshakes"] != 1040 or counters["success_events"] != {"request": 1040, "response": 1040} or
+                any(counters[k] != 1040 for k in ("upstream_connections", "upstream_requests",
+                                                  "downstream_connections", "downstream_requests"))):
+            raise ValueError("Incomplete pilot traffic")
+        profile = run["profile"]
+        workers, coverage, counts = profile["worker_samples"], profile["coverage"], profile["function_samples"]
+        allowed = {"outside_perf_map", "resolved", "changed", "ambiguous", "unmapped", "other_v8_code"}
+        if (len(workers) != 2 or not counts or not counts.keys() <= names[lane].keys() or
+                not coverage.keys() <= allowed or any(type(n) != int or n <= 0
+                for n in [*workers, *counts.values(), *coverage.values()]) or
+                sum(coverage.values()) != sum(workers) or sum(counts.values()) != coverage.get("resolved")):
+            raise ValueError("Inconsistent guest sample totals")
+        if i == 0 and (counts.get(known, 0) < 10 or 2 * counts[known] <= coverage["resolved"]):
+            raise ValueError("Failed known-function calibration")
+        seen[lane].update(counts)
+        rows.append(dict(lane=lane, inlining=run["v8_inlining"], worker_samples=sum(workers),
+                         perf_map=sum(workers) - coverage.get("outside_perf_map", 0), resolved=coverage["resolved"]))
+        if lane == "retained":
+            retained.append(counts)
+
+    if any(seen[lane] != names[lane].keys() for lane in seen):
+        raise ValueError("Unexpected unsampled symbol")
+    totals = Counter(retained[0]) + Counter(retained[1])
+    ranked = [dict(index=int(idx), name=names["retained"][idx], samples=n,
+                   per_run=[counts.get(idx, 0) for counts in retained])
+              for idx, n in sorted(totals.items(), key=lambda item: (-item[1], int(item[0])))]
+    return dict(runs=rows, retained_functions=ranked)
+
+
 def summarize(record):
+    if record["format"] == "veilguard.phase2.guest-symbols/1":
+        return summarize_guest_symbols(record)
     if record["format"] == "veilguard.phase2.worker-callers/1":
         return summarize_worker_callers(record)
     if record["format"] == "veilguard.phase2.worker-profile/1":

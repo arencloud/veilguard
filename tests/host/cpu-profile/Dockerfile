@@ -34,4 +34,10 @@ RUN set -eu; dest=/out/usr/lib/aarch64-linux-gnu; mkdir -p "$dest"; \
 
 FROM leaf AS callers
 COPY --from=libc_symbols /out/ /symbols/
+FROM callers AS guest-symbols
+RUN apk add --no-cache gdb binutils
+# Keep only the public V8 flag setter for the startup debugger.
+RUN objcopy --strip-all --keep-symbol=_ZN2v82V818SetFlagsFromStringEPKcm /symbols/usr/local/bin/envoy /v8-launch-symbols \
+    && nm -C /v8-launch-symbols | grep -q 'v8::V8::SetFlagsFromString'
+COPY guest-profile.gdb /guest-profile.gdb
 FROM leaf AS default

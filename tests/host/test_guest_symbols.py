@@ -1,0 +1,47 @@
+"""Preserve conservative V8 code attribution and verify LLD function boundaries."""
+from importlib.util import module_from_spec, spec_from_file_location
+from pathlib import Path
+import unittest
+
+HERE = Path(__file__).resolve().parent
+
+
+def module(path):
+    spec = spec_from_file_location(path.stem, path)
+    result = module_from_spec(spec)
+    spec.loader.exec_module(result)
+    return result
+
+
+join = module(HERE / "cpu-profile/sample.py").join_guest_samples
+names = module(HERE / "guest-symbols/guest_names.py").function_names
+
+
+class GuestSymbols(unittest.TestCase):
+    def test_exact_half_open_ranges_and_changes(self):
+        before = (b"10 10 JS:wasm-function[3]-3-turbofan\n"
+                  b"10 10 JS:wasm-function[3]-3-turbofan\n"
+                  b"18 4 JS:wasm-function[4]-4-turbofan\n"
+                  b"20 2 Builtin:WasmToJs\n")
+        output = "\n".join(f" {tid} {pc:x} (/tmp/perf-1.map)" for tid, pc in
+                           ((4, 16), (4, 24), (4, 31), (5, 32), (5, 34), (5, 64)))
+        result = join(output, ["4", "5"], before, before+b"40 2 JS:wasm-function[5]-5-turbofan\n")
+        self.assertEqual(result["coverage"], dict(resolved=2, ambiguous=1, other_v8_code=1, unmapped=1, changed=1))
+        self.assertEqual(result["function_samples"], {3: 2})
+        for bad in (output+"\nPERF_RECORD_LOST", output.replace(" 5 ", " 7 ")):
+            with self.assertRaises(ValueError):
+                join(bad, ["4", "5"], before, before)
+        with self.assertRaises(ValueError):
+            join(output, ["4", "5"], before, b"")
+
+    def test_index_includes_imports_and_matches_export(self):
+        # One function import and one exported definition with a two-byte body.
+        binary = (b"\0asm\1\0\0\0\x01\x04\x01\x60\0\0"
+                  b"\x02\x09\x01\x03env\x01f\0\0\x03\x02\x01\0"
+                  b"\x07\x05\x01\x01g\0\x01\x0a\x04\x01\x02\0\x0b")
+        offset = len(binary) - 6 + 1
+        table = f" - {offset-1:x} 6 CODE\n - {offset:x} 3                 g"
+        self.assertEqual(names(binary, table), {1: "g"})
+        for invalid in (table[:-1]+"f", table.replace(" 3 ", " 2 "), table.splitlines()[0]):
+            with self.assertRaises(ValueError):
+                names(binary, invalid)

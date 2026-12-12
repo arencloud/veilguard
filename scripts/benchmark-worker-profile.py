@@ -43,13 +43,15 @@ def switch(proc, command):
 
 
 @contextmanager
-def sampler(lab, port, image, callers):
+def sampler(lab, port, image, callers, guest_symbols=False):
     target = lab.proxy_names[port]
     name = target + "-profile"
     cmd = ["docker", "run", "--rm", "-i", "--name", name, "--pid", "container:" + target, "--network", "none",
            "--read-only", "--tmpfs", "/tmp:rw,nosuid,nodev,size=32m", "--env", "HOME=/tmp", "--cap-drop", "ALL",
            "--cap-add", "PERFMON", "--cap-add", "SYS_PTRACE", image]
-    if callers:
+    if guest_symbols:
+        cmd.append("--guest-symbols")
+    elif callers:
         cmd.append("--callers")
     with (lab.temp / "sampler.log").open("ab") as log:
         proc = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=log, text=True)
@@ -70,7 +72,7 @@ def sampler(lab, port, image, callers):
             proc.stdout.close()
 
 
-def measure(lab, module, lane, modes, image, callers=False):
+def measure(lab, module, lane, modes, image, callers=False, guest_symbols=False):
     plain = lane == "router"
     port = reuse.phase2.start_proxy(lab, module, "router" if plain else "phase2", 8192, reuse.phase2.removal_policy())
     if lab.docker("exec", lab.proxy_names[port], "cat", "/sys/fs/cgroup/cpu.max") != "100000 100000":
@@ -83,7 +85,7 @@ def measure(lab, module, lane, modes, image, callers=False):
     results = []
     with ThreadPoolExecutor(max_workers=4) as pool:
         bench.warm_clients(pool, clients, lambda c, n: batch(c, count=n))
-        with sampler(lab, port, image, callers) as proc:
+        with sampler(lab, port, image, callers, guest_symbols) as proc:
             for mode in modes:
                 before = reuse.worker.worker_clocks(lab, port)
                 switch(proc, "enable" if mode == "on" else "disable")

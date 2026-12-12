@@ -1,0 +1,21 @@
+diff --git a/crates/veilguard-policy/src/body.rs b/crates/veilguard-policy/src/body.rs
+--- a/crates/veilguard-policy/src/body.rs
++++ b/crates/veilguard-policy/src/body.rs
+@@ -10,0 +11,9 @@
++// Positive control used only in the archived symbolization fixture.
++#[inline(never)]
++fn symbol_pilot_spin(mut state: u32) -> u32 {
++    for _ in 0..400_000 {
++        state = std::hint::black_box(state.rotate_left(7).wrapping_add(17));
++    }
++    state
++}
++
+@@ -33,6 +42,7 @@
+         media_type: &str,
+         input: &[u8],
+     ) -> Result<Vec<u8>, BlockReason> {
++        std::hint::black_box(symbol_pilot_spin(input.len() as u32));
+         let rule = self
+             .rule(target, direction, media_type)
+             .ok_or(InspectionRejected)?;

@@ -99,6 +99,56 @@ def collect_chains(text, tids):
                               for (lib, leaf, caller, envoy), n in sorted(paths.items())]}
 
 
+GUEST_MAP = Path("/proc/1/root/tmp/perf-1.map")
+
+
+def map_ranges(data):
+    entries = []
+    for line in data.splitlines():
+        address, size, label = line.split(maxsplit=2)
+        start = int(address, 16)
+        match = re.fullmatch(rb"JS:wasm-function\[([0-9]+)\]-([0-9]+)-turbofan", label)
+        idx = int(match[1]) if match and match[1] == match[2] else None
+        entries.append((start, start + int(size, 16), idx))
+    return entries
+
+
+def join_guest_samples(output, tids, before, after):
+    if not before or not before.endswith(b"\n") or not after.startswith(before) or not after.endswith(b"\n"):
+        raise ValueError("Missing or replaced V8 JIT map")
+    initial = map_ranges(before)
+    additions = map_ranges(after[len(before):])
+    workers = dict.fromkeys(tids, 0)
+    indices, coverage = Counter(), Counter()
+    for line in output.splitlines():
+        if not line.strip():
+            continue
+        match = re.fullmatch(r"\s*(\d+)\s+([0-9a-fA-F]+)\s+\(([^()]*)\)\s*", line)
+        if not match or match[1] not in workers:
+            raise ValueError("Unexpected sample or lost-event record")
+        workers[match[1]] += 1
+        if library(match[3]) != "perf_map":
+            coverage["outside_perf_map"] += 1
+            continue
+        pc = int(match[2], 16)
+        hits = {idx for start, end, idx in initial if start <= pc < end}
+        if any(start <= pc < end for start, end, _ in additions):
+            key = "changed"
+        elif not hits:
+            key = "unmapped"
+        elif len(hits) > 1:
+            key = "ambiguous"
+        elif hits == {None}:
+            key = "other_v8_code"
+        else:
+            key = "resolved"
+            indices[hits.pop()] += 1
+        coverage[key] += 1
+    if not all(workers.values()):
+        raise ValueError("Missing worker evidence")
+    return {"worker_samples": sorted(workers.values()), "coverage": coverage, "function_samples": indices}
+
+
 def collect(tids, callers=False):
     output = subprocess.check_output(["perf", "script", "-i", "/tmp/worker.data", "--symfs", "/symbols",
                                       "--show-lost-events", "-F", "tid,ip,sym,dso"], text=True)
@@ -130,6 +180,8 @@ def main():
     cmd = ["perf", "record", "-q", "--no-buildid-cache", "-e", "cpu-clock:u", "-F", "199", "-t", ",".join(tids),
            "-D", "-1", "--control", f"fd:{ctl_read},{ack_write}", "-o", "/tmp/worker.data"]
     callers = sys.argv[1:] == ["--callers"]
+    guest_symbols = sys.argv[1:] == ["--guest-symbols"]
+    before = GUEST_MAP.read_bytes() if guest_symbols else None
     if callers:
         cmd.extend(["--call-graph", "fp,32"])
     proc = subprocess.Popen(cmd, pass_fds=(ctl_read, ack_write))
@@ -152,7 +204,14 @@ def main():
         proc.send_signal(signal.SIGINT)
         if proc.wait(timeout=20) not in (0, 130, -signal.SIGINT):
             raise RuntimeError("Recording failed")
-        print(json.dumps(collect(tids, callers)), flush=True)
+        if guest_symbols:
+            after = GUEST_MAP.read_bytes()
+            output = subprocess.check_output(["perf", "script", "-i", "/tmp/worker.data", "--show-lost-events",
+                                              "-F", "tid,ip,dso"], text=True)
+            result = join_guest_samples(output, tids, before, after)
+        else:
+            result = collect(tids, callers)
+        print(json.dumps(result), flush=True)
     finally:
         os.close(ctl_write)
         if proc.poll() is None:

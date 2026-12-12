@@ -169,6 +169,9 @@ class Lab:
             context.load_cert_chain(self.tls / (name + ".pem"), self.tls / (name + ".key"))
         return context
 
+    def launch_proxy(self, name, options, args):
+        self.docker("run", "-d", "--name", name, *options, "--entrypoint", "/usr/local/bin/envoy", self.image, *args)
+
     def proxy(self, policy, wasm, stop_iteration=True, tls=False, disable_resumption=False,
               dynamic=False, workers=1, code=None, initial_extension=True, fixed_ports=False,
               http_wasm=None, http_filters=None, dynamic_index=0,
@@ -254,16 +257,14 @@ class Lab:
                 admin_slot.bind(("127.0.0.1", 0))
                 bindings = [f"127.0.0.1:{http_slot.getsockname()[1]}:8080",
                             f"127.0.0.1:{admin_slot.getsockname()[1]}:9901"]
-        self.docker("run", "-d", "--name", name, "--network", self.name,
-                    *(["--memory", memory_limit, "--memory-swap", memory_limit] if memory_limit else []),
-                    *cpu_args,
-                    "-p", bindings[0], "-p", bindings[1],
-                    "-v", str(path) + ":/lab/envoy.json:ro",
-                    "-v", str(wasm.resolve()) + ":/lab/module.wasm:ro",
-                    *extra_mounts,
-                    "--entrypoint", "/usr/local/bin/envoy", self.image,
-                    "-c", "/lab/envoy.json", "--concurrency", str(workers), "--log-level", "critical",
-                    *(["--component-log-level", "wasm:info"] if wasm_info else []))
+        options = ["--network", self.name,
+                   *(["--memory", memory_limit, "--memory-swap", memory_limit] if memory_limit else []),
+                   *cpu_args, "-p", bindings[0], "-p", bindings[1],
+                   "-v", str(path) + ":/lab/envoy.json:ro",
+                   "-v", str(wasm.resolve()) + ":/lab/module.wasm:ro", *extra_mounts]
+        args = ["-c", "/lab/envoy.json", "--concurrency", str(workers), "--log-level", "critical",
+                *(["--component-log-level", "wasm:info"] if wasm_info else [])]
+        self.launch_proxy(name, options, args)
         port, admin = self.port(name, 8080), self.port(name, 9901)
         self.admin_ports[port] = admin
         self.proxy_names[port] = name
