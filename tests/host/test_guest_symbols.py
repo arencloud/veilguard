@@ -85,6 +85,7 @@ class GuestSymbols(unittest.TestCase):
             row = deepcopy(pilot["runs"][2 + i % 2])
             for w in row["windows"]:
                 w["exchanges"] = 2048
+            row["discarded_tls_eof_runs"] = 0
             row["full_handshakes"] = 8208
             row["counters"] = {k: 8208 for k in row["counters"] if k != "success_events"}
             row["counters"]["success_events"] = dict(request=8208, response=8208)

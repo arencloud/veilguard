@@ -1609,6 +1609,9 @@ def summarize_extended_guest(record):
     totals, wins = Counter(), Counter()
     rows, counts_by_run = [], []
     for i, run in enumerate(record["runs"]):
+        discarded = run["discarded_tls_eof_runs"]
+        if type(discarded) != int or discarded not in (0, 1):
+            raise ValueError("Invalid count of interrupted runs")
         counts, row = guest_run_counts(run, i, 2048, names)
         counts_by_run.append(counts)
         totals.update(counts)
@@ -1616,7 +1619,7 @@ def summarize_extended_guest(record):
         leaders = sorted(int(idx) for idx, n in counts.items() if n == max_count)
         if len(leaders) == 1:
             wins[leaders[0]] += 1
-        rows.append(dict(**row, leaders=leaders))
+        rows.append(dict(**row, leaders=leaders, discarded_tls_eof_runs=discarded))
     if totals.keys() != names.keys():
         raise ValueError("Unexpected unsampled symbol")
     ranked = [dict(index=int(idx), name=names[idx], samples=n, outright_leads=wins[int(idx)],

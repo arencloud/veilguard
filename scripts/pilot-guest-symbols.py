@@ -7,8 +7,10 @@ import json
 from pathlib import Path
 import re
 import runpy
+import ssl
 import subprocess
 import sys
+import time
 
 ROOT = Path(__file__).resolve().parents[1]
 spec = importlib.util.spec_from_file_location("profile", ROOT / "scripts/benchmark-worker-profile.py")
@@ -116,14 +118,23 @@ def extended_profile(builds, helper):
     for i in range(6):
         print(f"Starting extended retained-filter run {i + 1}/6", file=sys.stderr, flush=True)
         modes = ("on", "off", "off", "on") if i % 2 else ("off", "on", "on", "off")
-        lab = ProfileLab(ref["envoy_image"], helper_id, calibration=False)
-        try:
-            lab.start(bench_handling=True)
-            lab.certificates()
-            row = profile.measure(lab, module, "retained", modes, helper_id,
-                                  guest_symbols=True, requests_per_client=512)
-        finally:
-            lab.close()
+        for attempt in range(2):
+            if i or attempt:
+                time.sleep(20)
+            lab = ProfileLab(ref["envoy_image"], helper_id, calibration=False)
+            try:
+                lab.start(bench_handling=True)
+                lab.certificates()
+                row = profile.measure(lab, module, "retained", modes, helper_id,
+                                      guest_symbols=True, requests_per_client=512)
+                break
+            except ssl.SSLEOFError:
+                print(f"TLS EOF in run {i + 1}, attempt {attempt + 1}", file=sys.stderr, flush=True)
+                if attempt:
+                    raise
+            finally:
+                lab.close()
+        row["discarded_tls_eof_runs"] = attempt
         sampled.update(int(idx) for idx in row["profile"]["function_samples"])
         runs.append(row)
     record = dict(format="veilguard.phase2.extended-guest-profile/1", synthetic_only=True, wasm_sha256=digest,
