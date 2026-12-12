@@ -420,10 +420,12 @@ With the client and Docker Engine together in an arm64 Linux VM, duplicate
 retained filters had a median absolute p95 gap of 18.61 ms and duplicate
 routers had a 10.46 ms gap. Nine of 16 matched enforcement comparisons
 met +2 ms. A second session on a two-vCPU VMware guest also passed nine
-of 16. The median identical-filter gap was 10.14 ms. With pre-round idle
-CPU between 56.51% and 98.65%, the runner now supports guest-wide and worker CPU snapshots
-around each scored window. The eight-round VMware repeat is pending.
-[Linux runner measurements](phase2-linux-controls.md#what-happened-on-the-two-vcpu-vmware-guest)
+of 16. The median identical-filter gap was 10.14 ms. The VMware repeat
+with scored-window CPU counters passed 12 of 16. The slower duplicate
+used more Envoy worker CPU in all eight filter pairs and all eight router
+pairs. The largest filter gap also included 1,018 ms more guest CPU outside
+the workers. Measure client and fixture CPU separately in the next comparison.
+[Scored-window results](phase2-linux-controls.md#how-did-cpu-vary-between-identical-proxies)
 
 **Depends on:** proven callback, blocking, and memory semantics.
 

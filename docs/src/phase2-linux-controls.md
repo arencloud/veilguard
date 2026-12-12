@@ -47,10 +47,10 @@ including warmups, and 8,704 redaction events.
 CPU idle time over the guest’s pre-round pauses ranged from **56.51% to
 98.65%**, with a median of **91.13%**. The fifth round had the lowest idle
 percentage. The last three pauses were at least 98.50% idle, and their
-identical-filter gaps were 0.65, 19.56 and 0.58 ms. Idle time alone does
-not explain the variation. The runner can now collect guest and worker CPU over each scored
-window. The instrumented eight-round VMware comparison is pending.
-[Scored-window protocol](#which-cpu-time-belongs-to-the-scored-window)
+identical-filter gaps were 0.65, 19.56 and 0.58 ms. To see which work
+varied while requests were in flight, we repeated the eight rounds with
+guest and worker CPU counters around each scored window.
+[Scored-window results](#how-did-cpu-vary-between-identical-proxies)
 
 ![Absolute client p95 differences between identical routers and between identical retained filters for eight rounds on Docker Desktop, the four-vCPU Linux VM and the two-vCPU VMware guest. The dashed line marks 2 ms.](assets/linux-release-controls.svg)
 
@@ -114,14 +114,52 @@ emitted 272 expected redaction events in each direction including warmups.
 This check validates collection. The release verdict uses the eight-round
 comparison on the designated runner.
 
+## How did CPU vary between identical proxies?
+
+On the two-vCPU VMware guest, the copy with higher client p95 used more
+Envoy worker CPU in **all 16 duplicate pairs**. This held for plain routers
+as well as for the retained filter. CPU use elsewhere in the guest moved
+in the same direction in 11 pairs.
+
+| Within-round comparison | Median absolute p95 gap | Largest p95 gap | Slower copy used more worker CPU | Slower copy used more CPU outside workers |
+| --- | ---: | ---: | ---: | ---: |
+| Identical plain routers | 0.25 ms | 2.48 ms | 8 / 8 | 5 / 8 |
+| Identical retained filters | 0.70 ms | 20.51 ms | 8 / 8 | 6 / 8 |
+
+![Signed differences between copies B and A over eight rounds. The largest filter gap in client p95, worker CPU and outside-worker CPU occurred in round seven.](assets/vmware-window-cpu.svg)
+
+In round seven, filter B had a p95 of 32.194 ms against filter A’s
+11.681 ms. Across the same 256 exchanges, B accumulated **542 ms more
+worker CPU** and an estimated **1,018 ms more CPU outside those workers**.
+Its throughput fell from A’s 492 to 183 exchanges per second. The longer
+batch accumulated more busy time, while the share of guest CPU busy rose
+by just 1.54 percentage points. At 100 ticks per second, one guest tick
+represents 10 ms. Outside-worker differences smaller than a tick are
+particularly sensitive to rounding at the sampling boundaries.
+
+Against their assigned routers, filter A met +2 ms in **7/8** rounds
+(median +1.084 ms) and filter B in **5/8** (median +1.448 ms). Changing
+only the router flipped three verdicts. The session verified 8,192 timed
+exchanges, 8,704 full TLS handshakes including warmups, and 4,352 redaction
+events in each direction. The earlier session without the counters passed
+9/16 comparisons. The two sessions cannot isolate the effect of sampling.
+The Phase 2 latency gate remains open.
+
+The next comparison should measure the load generator’s process CPU and
+the fixture container’s CPU over these same windows. That would separate
+two contributors to the 1,018 ms residual while preserving the original
+traffic, retained module and +2 ms threshold.
+
 ## Reproduce the comparison
 
-Read the three checked-in records on any development machine.
+Read the four checked-in records on any development machine. The last
+command also reports CPU and client latency differences for each round.
 
 ```sh
 python3 scripts/summarize-rate-sweep.py tests/host/release-controls.json
 python3 scripts/summarize-rate-sweep.py tests/host/arm64-linux-release-controls.json
 python3 scripts/summarize-rate-sweep.py tests/host/vmware-linux-release-controls.json
+python3 scripts/summarize-rate-sweep.py tests/host/vmware-window-cpu.json
 ```
 
 For a fresh measurement, run the client directly on arm64 Linux with a local

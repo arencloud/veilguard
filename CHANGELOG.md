@@ -4,6 +4,11 @@ Release history and development changes. Dates use ISO 8601.
 
 ## Unreleased · Phase 2
 
+- Measured CPU during eight rounds on the two-vCPU VMware guest. Twelve of
+  16 matched filter/router comparisons met the +2 ms p95 target. The slower
+  copy used more Envoy worker CPU in every identical router and filter pair.
+  [Scored-window results and diagram](docs/src/phase2-linux-controls.md#how-did-cpu-vary-between-identical-proxies)
+
 - Added optional guest and Envoy worker CPU accounting for the 256 timed
   exchanges in each Linux release-control window. The summary shows how
   CPU time outside the workers varies between identical proxies.
