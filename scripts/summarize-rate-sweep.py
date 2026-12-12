@@ -342,11 +342,11 @@ def summarize_repeatability(record):
             "client_p95": variation(p95_changes), "worker_cpu": variation(cpu_changes)}
 
 
-def summarize_window_cpu(record, rounds, lanes):
+def summarize_window_cpu(record, rounds, lanes, families=("router", "retained")):
     hz = record.get("runner", {}).get("clock_ticks_per_second")
     if type(hz) is not int or hz <= 0:
         raise ValueError("Missing Linux tick rate")
-    components = record["format"] == "veilguard.phase2.linux-component-cpu/1"
+    components = record["format"] in ("veilguard.phase2.linux-component-cpu/1", "veilguard.phase2.client-placement/1")
     metrics = ["p95_ms", "workers_ms", "outside_workers_ms", "guest_busy_percent"]
     if components:
         metrics.extend(("client_ms", "fixture_ms", "remaining_busy_ms"))
@@ -375,12 +375,60 @@ def summarize_window_cpu(record, rounds, lanes):
             windows.append(window)
         by_lane[lane] = windows
     pairs = {}
-    for family in ("router", "retained"):
+    for family in families:
         pairs[family] = [
             {key: round(b[key] - a[key], 3) for key in metrics}
             for a, b in zip(by_lane[family + "_a"], by_lane[family + "_b"])
         ]
     return dict(by_lane=by_lane, b_minus_a_by_round=pairs)
+
+
+def check_control_order(rounds, lanes):
+    if len(rounds) != 8:
+        raise ValueError("Expected eight release-control rounds")
+    for rotation in (rounds[:4], rounds[4:]):
+        orders = list(map(tuple, rotation))
+        transitions = {(a, b) for order in orders for a, b in zip(order, order[1:])}
+        if len(transitions) != 12 or any(set(pos) != set(lanes) for pos in zip(*orders)):
+            raise ValueError("Unbalanced release-control order")
+
+
+def summarize_client_placement(record):
+    families = ("shared", "other")
+    lanes = [f"{family}_{copy}" for family in families for copy in ("a", "b")]
+    settings = dict(synthetic_only=True, proxy="plain_router", workers=2, clients=4, warmup_per_proxy=16,
+                    timed_per_proxy=256, input_bytes=8192, memory_limit_mib=128, cpu_quota_us=100000,
+                    cpu_period_us=100000, handshake_mode="full", mtls=True, tls_version="TLSv1.3",
+                    protocol="HTTP/1.1", connection_mode="fresh", fixture_mode="per_connection", load="sustained",
+                    round_idle_seconds=20, placement=dict(proxy="first", fixture="second", shared="first", other="second"))
+    runner = record["runner"]
+    if (any(record.get(k) != v for k, v in settings.items()) or runner["os"] != "linux" or runner["arch"] != "arm64"
+            or runner["logical_cpus"] != 2 or runner["kind"] not in ("vm", "physical")
+            or len(runner["pre_round_idle_percent"]) != 8 or not all(0 <= v <= 100 for v in runner["pre_round_idle_percent"])):
+        raise ValueError("Unexpected client placement profile")
+    rounds = sustained_rounds(record, lanes)
+    check_control_order(rounds, lanes)
+    for row in rounds:
+        for run in row.values():
+            if (run["handshakes"] != dict(warmup_full=16, timed_full=256, timed_resumed=0, warmup_resumed=0)
+                    or any(run[k] != 272 for k in ("upstream_connections", "upstream_requests",
+                                                     "downstream_connections", "downstream_requests"))
+                    or any(not isfinite(run[k]) or run[k] <= 0 for k in ("p95_ms", "requests_per_second"))):
+                raise ValueError("Incomplete plain-router batch")
+    cpu = summarize_window_cpu(record, rounds, lanes, families)
+    by_placement = {}
+    round_centers = {}
+    for family in families:
+        gaps = [abs(pair["p95_ms"]) for pair in cpu["b_minus_a_by_round"][family]]
+        pairs = [(r[family + "_a"], r[family + "_b"]) for r in rounds]
+        centers = [median(run["p95_ms"] for run in pair) for pair in pairs]
+        round_centers[family] = centers
+        by_placement[family] = dict(absolute_gap_ms=gaps, median_gap_ms=median(gaps), max_gap_ms=max(gaps),
+                                    pairs_within_2_ms=sum(g <= 2 for g in gaps), median_round_p95_ms=median(centers),
+                                    median_requests_per_second=median(run["requests_per_second"] for p in pairs for run in p))
+    differences = [round(a - b, 4) for a, b in zip(round_centers["shared"], round_centers["other"])]
+    return dict(by_placement=by_placement, shared_minus_other_round_p95_ms=differences,
+                median_shared_minus_other_ms=median(differences), scored_window_cpu=cpu)
 
 
 def summarize_release_controls(record, *, windows=False):
@@ -402,13 +450,7 @@ def summarize_release_controls(record, *, windows=False):
     if set(pins) != set(filters) or pins[filters[0]] != pins[filters[1]]:
         raise ValueError("Expected duplicate retained modules")
     rounds = sustained_rounds(record, lanes)
-    if len(rounds) != 8:
-        raise ValueError("Expected eight release-control rounds")
-    for rotation in (rounds[:4], rounds[4:]):
-        orders = list(map(tuple, rotation))
-        transitions = {(a, b) for order in orders for a, b in zip(order, order[1:])}
-        if len(transitions) != 12 or any(set(pos) != set(lanes) for pos in zip(*orders)):
-            raise ValueError("Unbalanced release-control order")
+    check_control_order(rounds, lanes)
     for row in rounds:
         for lane, run in row.items():
             decisions = exchanges if lane in filters else 0
@@ -1733,6 +1775,8 @@ def summarize_guest_symbols(record):
 
 
 def summarize(record):
+    if record["format"] == "veilguard.phase2.client-placement/1":
+        return summarize_client_placement(record)
     if record["format"] == "veilguard.phase2.extended-guest-profile/1":
         return summarize_extended_guest(record)
     if record["format"] == "veilguard.phase2.guest-symbols/1":

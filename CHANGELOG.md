@@ -4,6 +4,11 @@ Release history and development changes. Dates use ISO 8601.
 
 ## Unreleased · Phase 2
 
+- Compared two client CPU placements with duplicate plain routers over eight
+  rounds. On the fixture’s vCPU the client measured a 3.38 ms lower paired
+  median router p95 midpoint. Duplicate-router gaps reached 17.75 ms there.
+  [Placement results and reproduction](docs/src/phase2-linux-controls.md#does-client-placement-change-router-repeatability)
+
 - Added `--component-cpu` to measure the load generator and fixture over
   each scored Linux window. Eleven of 16 matched comparisons met +2 ms on
   the two-vCPU VMware guest. In the widest identical-filter gap, the client

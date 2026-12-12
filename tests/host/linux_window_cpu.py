@@ -1,7 +1,9 @@
 """Read aggregate Linux and Envoy worker CPU counters around one timed window."""
 
 from contextlib import ExitStack
+import os
 from pathlib import Path
+import threading
 from time import process_time_ns
 
 
@@ -40,8 +42,15 @@ def fixture_usage_us(stream):
     raise ValueError("Missing fixture cgroup CPU usage")
 
 
+def check_client_placement(cpu, clients):
+    # The single-threaded runner warms its fresh pool before entering this window.
+    threads = threading.enumerate()
+    if len(threads) != clients + 1 or any(os.sched_getaffinity(t.native_id) != {cpu} for t in threads):
+        raise ValueError("Expected the benchmark main thread and every client on the selected vCPU")
+
+
 def measure_cpu_window(pool, contexts, batch, *, timed_window, task_dir, workers, stat=Path("/proc/stat"),
-                       fixture_stat=None):
+                       fixture_stat=None, client_cpu=None):
     expected = {f"wrk:worker_{i}" for i in range(workers)}
     with ExitStack() as stack:
         clocks = {}
@@ -58,6 +67,8 @@ def measure_cpu_window(pool, contexts, batch, *, timed_window, task_dir, workers
         if clocks.keys() != expected:
             raise ValueError("Timed window requires the expected live Envoy workers")
         fixture = stack.enter_context(fixture_stat.open()) if fixture_stat is not None else None
+        if client_cpu is not None:
+            check_client_placement(client_cpu, len(contexts))
         busy, _, total = cpu_ticks(stat)
         before = {name: worker_runtime(stream) for name, stream in clocks.items()}
         if fixture is not None:
@@ -71,6 +82,8 @@ def measure_cpu_window(pool, contexts, batch, *, timed_window, task_dir, workers
                 raise ValueError("Invalid client or fixture CPU interval")
         deltas = [worker_runtime(stream) - before[name] for name, stream in clocks.items()]
         end_busy, _, end_total = cpu_ticks(stat)
+        if client_cpu is not None:
+            check_client_placement(client_cpu, len(contexts))
     busy_ticks, total_ticks = end_busy - busy, end_total - total
     if any(ns <= 0 for ns in deltas) or total_ticks <= 0 or not 0 <= busy_ticks <= total_ticks:
         raise ValueError("Invalid timed CPU interval")

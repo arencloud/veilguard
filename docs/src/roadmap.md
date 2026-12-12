@@ -425,9 +425,12 @@ with scored-window CPU counters passed 12 of 16. The slower duplicate
 used more Envoy worker CPU in all eight filter pairs and all eight router
 pairs. A further session measured client and fixture CPU separately. It
 passed 11 of 16. In its widest identical-filter gap, the client and fixture
-accounted for 64% of the extra guest CPU outside Envoy workers. Next, test
-how client CPU placement affects identical-router p95 spread.
-[Client and fixture results](phase2-linux-controls.md#where-did-the-client-and-fixture-spend-cpu)
+accounted for 64% of the extra guest CPU outside Envoy workers. Moving the
+client from the router’s vCPU to the fixture’s vCPU then reduced the plain
+router p95 midpoint by a paired median of 3.38 ms. Identical-router gaps
+still reached 17.75 ms. Next, compare a retained filter and its router at
+each placement to measure the effect on added p95.
+[Client placement results](phase2-linux-controls.md#does-client-placement-change-router-repeatability)
 
 **Depends on:** proven callback, blocking, and memory semantics.
 

@@ -176,10 +176,8 @@ exchanges passed byte checks, with 8,704 full handshakes including warmups
 and 4,352 verified redaction events in each direction. The gate remains open.
 
 The client used more CPU in the slower batch of every plain-router pair.
-A focused next test can use those identical routers to check whether client
-placement changes the p95 spread. Keep proxy and fixture placement fixed,
-then alternate the client between the proxy’s vCPU and the other vCPU.
-Score the release separately on its original placement.
+That observation motivated a controlled comparison of where the client runs.
+[Client placement study](#does-client-placement-change-router-repeatability)
 
 ### How to read the component counters
 
@@ -197,10 +195,53 @@ busy time. This estimate includes other processes, other Envoy threads,
 kernel activity charged separately, and differences between the counters’
 sampling boundaries. It can be negative at the guest clock’s tick resolution.
 
+## Does client placement change router repeatability?
+
+Moving the client from the router’s vCPU to the fixture’s vCPU lowered the
+round’s router p95 midpoint in six of eight rounds. The median paired
+reduction was **3.38 ms**. Repeatability was mixed. The typical gap between
+identical routers narrowed, while the largest gap grew to **17.75 ms**.
+
+| Where the client ran | Median absolute duplicate gap | Largest gap | Pairs within 2 ms | Median round p95 midpoint | Median exchanges/s |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Router’s vCPU | 0.504 ms | 8.958 ms | 7 / 8 | 13.35 ms | 441 |
+| Fixture’s vCPU | 0.258 ms | 17.750 ms | 6 / 8 | 9.74 ms | 586 |
+
+![Absolute duplicate-router gaps and p95 midpoints by round and client placement. The largest duplicate gap occurred in round four with the client on the fixture’s vCPU.](assets/vmware-client-placement.svg)
+
+All 8,192 timed exchanges passed byte checks, with 8,704 full handshakes
+including warmups. The proxy reported zero throttled quota periods across
+the 32 batches. These results establish that placement can move the plain
+router baseline on this guest. To measure how placement affects the added
+cost of enforcement, run a retained filter and a matched router under each
+placement. The Phase 2 release gate remains open.
+
+### How was placement controlled?
+
+The router’s two Envoy workers shared the first vCPU. The upstream fixture
+had the second vCPU. In each of eight rounds, we ran two fresh plain routers
+with the load generator on the router’s vCPU and two with it on the fixture’s
+vCPU. On this two-vCPU guest the client always shared with one of them.
+Every configuration occupied each run position once per four-round block.
+
+The runner checked the proxy’s effective CPU set and both worker masks
+before warmup and after traffic. It checked the fixture’s effective CPU
+set and main thread before and after each batch, and the main client thread
+and four load-generating threads immediately around the timed window.
+Both ends checked the synthetic 8 KiB messages. Every connection used
+a full mutual TLS handshake. The plain-router configuration loaded no
+VeilGuard filter.
+
+Within each round, the absolute p95 gap between two copies measures
+repeatability at a given placement. The midpoint of the two p95 values
+measures its latency level. The 2 ms margin gives the duplicate gaps a
+scale. The release score still comes from filter/router pairs with
+default placement.
+
 ## Reproduce the comparison
 
-Read the checked-in records on any development machine. The last two
-commands also report CPU and client latency differences for each round.
+Read the checked-in records on any development machine. The final command
+reports the duplicate gaps and paired placement differences for each round.
 
 ```sh
 python3 scripts/summarize-rate-sweep.py tests/host/release-controls.json
@@ -208,6 +249,7 @@ python3 scripts/summarize-rate-sweep.py tests/host/arm64-linux-release-controls.
 python3 scripts/summarize-rate-sweep.py tests/host/vmware-linux-release-controls.json
 python3 scripts/summarize-rate-sweep.py tests/host/vmware-window-cpu.json
 python3 scripts/summarize-rate-sweep.py tests/host/vmware-component-cpu.json
+python3 scripts/summarize-rate-sweep.py tests/host/vmware-client-placement.json
 ```
 
 For a fresh measurement, run the client directly on arm64 Linux with a local
@@ -255,3 +297,14 @@ access to the fixture cgroup from the Docker Engine host. It checks that
 the cgroup belongs to the inspected fixture before sampling. The resulting
 `veilguard.phase2.linux-component-cpu/1` record contains aggregate CPU
 deltas for each scored window.
+
+To reproduce the placement comparison, use a two-vCPU arm64 Linux runner
+with both vCPUs eligible for the benchmark and Docker containers. The
+plain-router harness mounts the pinned retained artifact in every container.
+
+```sh
+.tools/host-tests/bin/python scripts/benchmark-client-placement.py \
+  --linux-runner vm --retained "$study/retained/dist/veilguard-wakeup.wasm" \
+  > "$study/client-placement.json"
+python3 scripts/summarize-rate-sweep.py "$study/client-placement.json"
+```

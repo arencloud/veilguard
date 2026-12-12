@@ -88,7 +88,7 @@ def measure(lab, module, profile, guest_timing, *, collect=None, workers=2, thro
             cpuset=None, expected_cpuset=None, scheduler_wait=False, observer=None, reuse_connections=False, scheduled_rate=None,
             attribute_delay=False, client_timing="ordinary", access_log=None, decoder_case=None, cpu_period_us=None,
             response_observer=None, cpu_limit=1, handshake_mode=None, request_headers=None, windows=1, window_cpu=False,
-            component_cpu=False):
+            component_cpu=False, client_cpu=None):
     window_cpu = window_cpu or component_cpu
     if windows != 1 and (windows != 4 or handshake_mode != "full" or scheduled_rate is not None
                          or reuse_connections or observer is not None):
@@ -142,7 +142,8 @@ def measure(lab, module, profile, guest_timing, *, collect=None, workers=2, thro
                                                   lab.name + "-fixture").split()
             fixture_stat = fixture_cpu_stat(Path(f"/proc/{int(fixture_pid)}/cgroup"), container_id)
         window_fn = partial(measure_cpu_window, timed_window=benchmark.timed_window,
-                            task_dir=Path(f"/proc/{pid}/task"), workers=workers, fixture_stat=fixture_stat)
+                            task_dir=Path(f"/proc/{pid}/task"), workers=workers, fixture_stat=fixture_stat,
+                            client_cpu=client_cpu)
     with observer(lab, name) if observer else nullcontext() as probe:
         timed_batch = probe.timed_batch if probe else None
         before = worker_clocks(lab, port, workers, expected_cpuset)
