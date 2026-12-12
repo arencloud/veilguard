@@ -51,6 +51,7 @@
   - [How header value length affects map reads](phase2-request-value-timing.md)
   - [Repeating the 128-byte header case](phase2-request-value-controls.md)
   - [Repeating both release baselines](phase2-release-controls.md)
+  - [Release controls on arm64 Linux](phase2-linux-controls.md)
   - [Four windows on the same proxy](phase2-release-windows.md)
   - [Alternating traffic between warmed proxies](phase2-alternating-windows.md)
   - [Measuring spread with two plain routers](phase2-alternating-router-control.md)

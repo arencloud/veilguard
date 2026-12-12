@@ -413,10 +413,14 @@ hot loop to its caller. The retained filter resolved 61 of 68 perf-map samples
 across 34 functions. In six longer runs, `memcmp` led outright four times.
 A word-wise body readback retained exact-byte verification and met +2 ms
 in five of eight first-window comparisons. Two identical release controls
-differed by a median absolute 13.91 ms. Keep the retained filter and repeat
-the identical-control measurement on a quiet native arm64 runner before
-selecting another small optimization.
+differed by a median absolute 13.91 ms. The retained filter remains the reference.
 [Guest function counts and readback trial](phase2-guest-symbols.md#do-the-same-functions-lead-in-longer-runs)
+
+With the client and Docker Engine together in an arm64 Linux VM, duplicate
+retained filters had a median absolute p95 gap of 18.61 ms and duplicate
+routers had a 10.46 ms gap. Nine of 16 matched enforcement comparisons
+met +2 ms. Use a reserved physical arm64 runner for the next repeatability
+comparison. [Linux runner measurements](phase2-linux-controls.md)
 
 **Depends on:** proven callback, blocking, and memory semantics.
 

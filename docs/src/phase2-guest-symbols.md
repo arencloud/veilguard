@@ -131,9 +131,9 @@ All eight rounds checked the response and upstream request bytes. They verified
 8,192 timed exchanges, 8,704 full handshakes including warmups, and 13,056
 expected redaction events. The changes stay in the trial fixture. The large
 control gap makes another small Rust change difficult to evaluate with this
-setup. The next performance step is to repeat the identical-control comparison
-on a quiet native arm64 Linux runner under the same one-CPU quota and report the
-control gap alongside the +2 ms target.
+setup. The follow-up moved the client and the proxy into an arm64 Linux VM and
+repeated both release controls under the same one-CPU quota.
+[Release controls on arm64 Linux](phase2-linux-controls.md)
 
 ## What counts as evidence in the calibration sessions?
 

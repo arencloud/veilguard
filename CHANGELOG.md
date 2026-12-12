@@ -4,6 +4,11 @@ Release history and development changes. Dates use ISO 8601.
 
 ## Unreleased · Phase 2
 
+- Repeated the release controls with the client and Docker Engine inside an
+  arm64 Linux VM. Two identical retained filters differed by a median absolute
+  18.61 ms at client p95. Nine of 16 matched filter/router pairs met +2 ms.
+  [Results, control gaps and reproduction](docs/src/phase2-linux-controls.md)
+
 - Extended guest profiling to six fresh proxies. `memcmp` led in four.
   Tested exact word-wise body readback against a router and two release
   controls. The trial met the +2 ms target in five of eight rounds. The
