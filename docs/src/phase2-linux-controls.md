@@ -1,17 +1,15 @@
 # How repeatable is the latency gate on an arm64 Linux runner?
 
-**The Linux VM did not resolve differences as small as the +2 ms release
-margin reliably.** The median absolute p95 gap between two copies of the
+**The four-vCPU Linux VM did not resolve differences as small as the +2 ms
+release margin reliably.** The median absolute p95 gap between two copies of the
 retained filter was **18.61 ms**, close to the earlier duplicate-control
-session’s 18.99 ms. Only one of the eight Linux filter pairs finished
+session’s 18.99 ms. Only one of the eight filter pairs on this VM finished
 within 2 ms of each other.
 
-| Pair of identical configurations | Earlier median gap | Linux VM median gap | Largest Linux VM gap | Linux pairs within 2 ms |
+| Pair of identical configurations | Earlier median gap | 4-vCPU VM median gap | Largest 4-vCPU VM gap | 4-vCPU VM pairs within 2 ms |
 | --- | ---: | ---: | ---: | ---: |
 | Plain routers | 9.68 ms | 10.46 ms | 15.94 ms | 3 / 8 |
 | Retained filters | 18.99 ms | 18.61 ms | 82.02 ms | 1 / 8 |
-
-![Absolute p95 gaps for identical plain routers and identical retained filters across all eight rounds on both platforms. Both VM medians exceed the 2 ms reference line.](assets/linux-release-controls.svg)
 
 The within-round gap above measures repeatability. To score enforcement,
 compare each filter with its assigned plain router in the same round. Filter
@@ -26,14 +24,46 @@ Those totals include warmups and cannot establish the cause of an individual
 slow exchange. All 8,192 timed exchanges, 8,704 full handshakes including
 warmups, and 8,704 expected redaction events passed verification.
 
-The next comparison should use a reserved physical arm64 Linux runner with
-the same control protocol. It would provide a reference free of VM host
-scheduling before using a small p95 difference to select a Rust optimization.
+## What happened on the two-vCPU VMware guest?
+
+**The retained-filter gap narrowed to 10.14 ms.** Three of eight identical
+filter pairs finished within 2 ms of each other. The duplicate routers had a
+median gap of 3.81 ms. Their largest gap, 91.11 ms, occurred in the first
+round. All eight rounds count toward the result.
+
+| VMware comparison | Median p95 difference | Rounds meeting the 2 ms criterion |
+| --- | ---: | ---: |
+| Two identical plain routers, absolute gap | 3.81 ms | 3 / 8 |
+| Two identical retained filters, absolute gap | 10.14 ms | 3 / 8 |
+| Filter A minus its assigned router | +1.18 ms | 4 / 8 |
+| Filter B minus its assigned router | +1.43 ms | 5 / 8 |
+
+Both matched medians fell below +2 ms, yet only **9 of 16** individual
+filter/router comparisons passed. Switching only the router changed four
+verdicts. The retained build stays in place and the latency gate remains open.
+The fixture and clients verified 8,192 timed exchanges, 8,704 full handshakes
+including warmups, and 8,704 redaction events.
+
+CPU idle time over the guest’s pre-round pauses ranged from **56.51% to
+98.65%**, with a median of **91.13%**. The fifth round had the lowest idle
+percentage. The last three pauses were at least 98.50% idle, and their
+identical-filter gaps were 0.65, 19.56 and 0.58 ms. Idle time alone does
+not explain the variation. The next repeat on the same guest can
+measure guest CPU usage during each timed window alongside the existing
+Envoy worker counters to see how much CPU time other work consumes.
+
+![Absolute client p95 differences between identical routers and between identical retained filters for eight rounds on Docker Desktop, the four-vCPU Linux VM and the two-vCPU VMware guest. The dashed line marks 2 ms.](assets/linux-release-controls.svg)
+
+The second Linux session used a Fedora 40 arm64 guest with two vCPUs,
+Python 3.12.6 and Moby Engine 24.0.5. The client, fixture and proxy ran
+inside the guest. Differences between sessions include the hypervisor, CPU
+allocation, operating system and engine version. This comparison cannot
+isolate the effect of any one of them.
 
 ## What moved into Linux?
 
 The earlier duplicate-control study used a macOS client and a Docker Desktop
-engine. For this repeat the client, Docker Engine, fixture and Envoy all ran
+engine. For the four-vCPU repeat the client, Docker Engine, fixture and Envoy all ran
 in one fresh Ubuntu 24.04 arm64 VM. The VM used four virtual CPUs, 6 GiB of
 memory and Apple hardware virtualization on the developer Mac. The
 runner verified that the Docker fixture and client shared a kernel. The engine
@@ -56,16 +86,17 @@ this measurement.
 
 ## Reproduce the comparison
 
-Read the two checked-in records on any development machine.
+Read the three checked-in records on any development machine.
 
 ```sh
 python3 scripts/summarize-rate-sweep.py tests/host/release-controls.json
 python3 scripts/summarize-rate-sweep.py tests/host/arm64-linux-release-controls.json
+python3 scripts/summarize-rate-sweep.py tests/host/vmware-linux-release-controls.json
 ```
 
 For a fresh measurement, run the client directly on arm64 Linux with a local
 Docker Engine and the [host-test Python environment](phase1.md#reproduce-locally).
-The measured runner used Python 3.12.3 and Docker Engine 29.1.3. Give this
+The four-vCPU runner used Python 3.12.3 and Docker Engine 29.1.3. Give this
 benchmark an idle runner, pre-pull the two pinned images, and use the exact
 retained Wasm module. The commands below rebuild it from the historical source.
 

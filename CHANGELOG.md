@@ -4,6 +4,11 @@ Release history and development changes. Dates use ISO 8601.
 
 ## Unreleased · Phase 2
 
+- Repeated the release controls on a two-vCPU arm64 VMware guest. Identical
+  filters differed by a median 10.14 ms at client p95. Nine of 16 matched
+  filter/router comparisons met +2 ms.
+  [VMware results and comparison](docs/src/phase2-linux-controls.md#what-happened-on-the-two-vcpu-vmware-guest)
+
 - Repeated the release controls with the client and Docker Engine inside an
   arm64 Linux VM. Two identical retained filters differed by a median absolute
   18.61 ms at client p95. Nine of 16 matched filter/router pairs met +2 ms.

@@ -419,8 +419,11 @@ differed by a median absolute 13.91 ms. The retained filter remains the referenc
 With the client and Docker Engine together in an arm64 Linux VM, duplicate
 retained filters had a median absolute p95 gap of 18.61 ms and duplicate
 routers had a 10.46 ms gap. Nine of 16 matched enforcement comparisons
-met +2 ms. Use a reserved physical arm64 runner for the next repeatability
-comparison. [Linux runner measurements](phase2-linux-controls.md)
+met +2 ms. A second session on a two-vCPU VMware guest also passed nine
+of 16. The median identical-filter gap was 10.14 ms. With pre-round idle
+CPU between 56.51% and 98.65%, the next local measurement should capture
+guest-wide CPU during each scored window alongside the worker counters.
+[Linux runner measurements](phase2-linux-controls.md#what-happened-on-the-two-vcpu-vmware-guest)
 
 **Depends on:** proven callback, blocking, and memory semantics.
 
