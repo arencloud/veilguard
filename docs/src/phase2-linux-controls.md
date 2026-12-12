@@ -48,9 +48,9 @@ CPU idle time over the guest’s pre-round pauses ranged from **56.51% to
 98.65%**, with a median of **91.13%**. The fifth round had the lowest idle
 percentage. The last three pauses were at least 98.50% idle, and their
 identical-filter gaps were 0.65, 19.56 and 0.58 ms. Idle time alone does
-not explain the variation. The next repeat on the same guest can
-measure guest CPU usage during each timed window alongside the existing
-Envoy worker counters to see how much CPU time other work consumes.
+not explain the variation. The runner can now collect guest and worker CPU over each scored
+window. The instrumented eight-round VMware comparison is pending.
+[Scored-window protocol](#which-cpu-time-belongs-to-the-scored-window)
 
 ![Absolute client p95 differences between identical routers and between identical retained filters for eight rounds on Docker Desktop, the four-vCPU Linux VM and the two-vCPU VMware guest. The dashed line marks 2 ms.](assets/linux-release-controls.svg)
 
@@ -83,6 +83,36 @@ by the change in all CPU ticks, counting guest time once. I/O wait is counted
 separately from idle. These observations describe the guest during the pauses.
 Physical-host scheduling and activity during the timed windows were outside
 this measurement.
+
+## Which CPU time belongs to the scored window?
+
+Pass `--window-cpu` to the Linux duplicate-control benchmark to collect two
+snapshots around each 256-exchange window. Collection starts after all 16
+warmups and finishes before event verification. The existing batch counters
+still include warmups. The sampler reads the local Linux kernel directly and
+keeps handles to the same two Envoy worker threads across each window.
+
+| Report field | How to read one proxy’s window |
+| --- | --- |
+| `guest_busy_percent` | Share of aggregate vCPU time spent executing user, nice, kernel, IRQ and softirq work. Idle, I/O wait and steal time contribute only to the denominator. |
+| `guest_busy_ms` | Busy ticks across all vCPUs converted to milliseconds with the guest’s recorded clock tick rate. |
+| `workers_ms` | Sum of the two Envoy workers’ scheduler runtime deltas in milliseconds. |
+| `outside_workers_ms` | Guest busy time minus the two workers’ runtime. This estimate includes client, fixture, other Envoy threads, kernel work and other guest workloads. |
+
+The summary shows each lane in round order, then subtracts A from B for each
+duplicate pair. Compare the signed p95 gap with the worker and outside-worker
+gaps in the same round. The busy-percentage difference is in percentage
+points and helps interpret batches of different durations. Kernel ticks have coarser resolution than worker runtime and the
+snapshots are sequential. The report preserves small negative residuals.
+Attribution to a particular process or to physical-host scheduling requires
+separate evidence. [Linux CPU counters](https://man7.org/linux/man-pages/man5/proc_stat.5.html)
+[Scheduler runtime counters](https://docs.kernel.org/scheduler/sched-stats.html#proc-pid-schedstat)
+
+A local Docker Desktop check exercised one router and one retained filter with
+512 timed exchanges in total. Both verified the bytes, and the enforcing proxy
+emitted 272 expected redaction events in each direction including warmups.
+This check validates collection. The release verdict uses the eight-round
+comparison on the designated runner.
 
 ## Reproduce the comparison
 
@@ -120,3 +150,15 @@ Runner commit `aeff2b2` introduced `--linux-runner`. The operator supplies
 and the shared kernel before collecting measurements. The record contains
 aggregate timing and traffic counters, image and module digests, and guest
 CPU idle percentages.
+
+For the instrumented run, use the same local Linux client, Docker Engine,
+retained module and synthetic traffic as above. The client needs read access
+to the proxy’s worker scheduler counters in the engine host’s PID namespace.
+The output contains aggregate counter deltas and uses a separate record format.
+
+```sh
+.tools/host-tests/bin/python scripts/benchmark-sustained-release.py \
+  --repeat-both --linux-runner vm --window-cpu \
+  --retained "$study/retained/dist/veilguard-wakeup.wasm" > "$study/window-cpu.json"
+python3 scripts/summarize-rate-sweep.py "$study/window-cpu.json"
+```

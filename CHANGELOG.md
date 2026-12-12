@@ -4,6 +4,11 @@ Release history and development changes. Dates use ISO 8601.
 
 ## Unreleased · Phase 2
 
+- Added optional guest and Envoy worker CPU accounting for the 256 timed
+  exchanges in each Linux release-control window. The summary shows how
+  CPU time outside the workers varies between identical proxies.
+  [Measurement and reproduction](docs/src/phase2-linux-controls.md#which-cpu-time-belongs-to-the-scored-window)
+
 - Repeated the release controls on a two-vCPU arm64 VMware guest. Identical
   filters differed by a median 10.14 ms at client p95. Nine of 16 matched
   filter/router comparisons met +2 ms.

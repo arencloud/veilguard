@@ -275,7 +275,8 @@ def timed_window(pool, contexts, batch, *, requests_per_client=64):
     }
 
 
-def measure_windows(port, contexts, path, payload, expected, *, windows, batch_fn=request_batch, timed_batch_fn=None):
+def measure_windows(port, contexts, path, payload, expected, *, windows, batch_fn=request_batch, timed_batch_fn=None,
+                    window_fn=timed_window):
     if windows < 1:
         raise ValueError("Expected at least one timed window")
 
@@ -287,7 +288,7 @@ def measure_windows(port, contexts, path, payload, expected, *, windows, batch_f
 
     with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
         warm_clients(pool, contexts, warm)
-        return [timed_window(pool, contexts, timed) for _ in range(windows)]
+        return [window_fn(pool, contexts, timed) for _ in range(windows)]
 
 
 def measure(port, contexts, path, payload, expected, *, batch_fn=request_batch, timed_batch_fn=None):

@@ -87,10 +87,12 @@ def worker_deltas(before, after, *, scheduler_wait):
 def measure(lab, module, profile, guest_timing, *, collect=None, workers=2, throttling=False,
             cpuset=None, expected_cpuset=None, scheduler_wait=False, observer=None, reuse_connections=False, scheduled_rate=None,
             attribute_delay=False, client_timing="ordinary", access_log=None, decoder_case=None, cpu_period_us=None,
-            response_observer=None, cpu_limit=1, handshake_mode=None, request_headers=None, windows=1):
+            response_observer=None, cpu_limit=1, handshake_mode=None, request_headers=None, windows=1, window_cpu=False):
     if windows != 1 and (windows != 4 or handshake_mode != "full" or scheduled_rate is not None
                          or reuse_connections or observer is not None):
         raise ValueError("Repeated windows require the sustained fresh full-handshake profile")
+    if window_cpu and (windows != 1 or scheduled_rate is not None or observer or reuse_connections or handshake_mode != "full"):
+        raise ValueError("Timed CPU measurement requires a single full-handshake release window")
     policy = phase2.removal_policy()
     if profile == "marker_only":
         for route in policy["routes"]:
@@ -126,17 +128,24 @@ def measure(lab, module, profile, guest_timing, *, collect=None, workers=2, thro
         assert not reuse_connections and scheduled_rate is None
         contexts = [HandshakeClient(ctx, handshake_mode) for ctx in tls_contexts]
         batch = partial(batch, verify_handshake=True)
+    benchmark = phase2.benchmark
+    window_fn = benchmark.timed_window
+    if window_cpu:
+        from linux_window_cpu import measure_cpu_window
+
+        pid = int(lab.docker("inspect", "--format", "{{.State.Pid}}", name))
+        window_fn = partial(measure_cpu_window, timed_window=benchmark.timed_window,
+                            task_dir=Path(f"/proc/{pid}/task"), workers=workers)
     with observer(lab, name) if observer else nullcontext() as probe:
         timed_batch = probe.timed_batch if probe else None
         before = worker_clocks(lab, port, workers, expected_cpuset)
         cpu = control.cpu_counters(lab, port)
-        benchmark = phase2.benchmark
         assert not (reuse_connections and probe), "The timing observer requires fresh connections"
         with (benchmark.persistent_clients(port, contexts) if reuse_connections else
               nullcontext(batch)) as batch_fn:
             args = (port, contexts, path, original, original if plain else edited)
-            if windows > 1:
-                samples = benchmark.measure_windows(*args, windows=windows, batch_fn=batch_fn)
+            if windows > 1 or window_cpu:
+                samples = benchmark.measure_windows(*args, windows=windows, batch_fn=batch_fn, window_fn=window_fn)
                 assert all(s["successful_requests"] == control.holder.COUNT for s in samples)
                 sample = samples[0]
             elif scheduled_rate is None:
@@ -168,6 +177,8 @@ def measure(lab, module, profile, guest_timing, *, collect=None, workers=2, thro
         "cgroup_usage_us": end_cpu["usage_usec"] - cpu["usage_usec"],
         "p95_ms": sample["latency_ms"]["p95"],
     }
+    if window_cpu:
+        result["window_cpu"] = sample["window_cpu"]
     if windows > 1:
         result["windows"] = [dict(index=i, requests=s["successful_requests"], p95_ms=s["latency_ms"]["p95"])
                              for i, s in enumerate(samples, 1)]

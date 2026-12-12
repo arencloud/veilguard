@@ -342,6 +342,35 @@ def summarize_repeatability(record):
             "client_p95": variation(p95_changes), "worker_cpu": variation(cpu_changes)}
 
 
+def summarize_window_cpu(record, rounds, lanes):
+    hz = record.get("runner", {}).get("clock_ticks_per_second")
+    if type(hz) is not int or hz <= 0:
+        raise ValueError("Missing Linux tick rate")
+    by_lane = {}
+    for lane in lanes:
+        windows = []
+        for row in rounds:
+            cpu = row[lane].get("window_cpu", {})
+            busy, total, workers = (cpu.get(k) for k in ("guest_busy_ticks", "guest_total_ticks", "workers_runtime_ns"))
+            if (any(type(n) is not int for n in (busy, total, workers)) or
+                    not 0 <= busy <= total or total <= 0 or
+                    not 0 < workers <= row[lane]["workers_total_us"] * 1000 + 500):
+                raise ValueError("Incomplete scored-window CPU counters")
+            guest_ms = busy * 1000 / hz
+            worker_ms = workers / 1_000_000
+            windows.append(dict(p95_ms=row[lane]["p95_ms"], guest_busy_percent=round(100 * busy / total, 2),
+                                guest_busy_ms=round(guest_ms, 3), workers_ms=round(worker_ms, 3),
+                                outside_workers_ms=round(guest_ms - worker_ms, 3)))
+        by_lane[lane] = windows
+    pairs = {}
+    for family in ("router", "retained"):
+        pairs[family] = [
+            {key: round(b[key] - a[key], 3) for key in ("p95_ms", "workers_ms", "outside_workers_ms", "guest_busy_percent")}
+            for a, b in zip(by_lane[family + "_a"], by_lane[family + "_b"])
+        ]
+    return dict(by_lane=by_lane, b_minus_a_by_round=pairs)
+
+
 def summarize_release_controls(record, *, windows=False):
     timed = 1024 if windows else 256
     exchanges = 16 + timed
@@ -420,6 +449,8 @@ def summarize_release_controls(record, *, windows=False):
                 or any(type(p) not in (int, float) or not 0 <= p <= 100 for p in idle)):
             raise ValueError("Invalid arm64 Linux runner observations")
         result["runner_idle_percent"] = dict(minimum=min(idle), median=median(idle), maximum=max(idle))
+    if record["format"] == "veilguard.phase2.linux-window-cpu/1":
+        result["scored_window_cpu"] = summarize_window_cpu(record, rounds, lanes)
     if windows:
         result["window_comparison"] = compare_release_windows(rounds, target)
     return result
@@ -1722,7 +1753,7 @@ def summarize(record):
         return summarize_alternating_windows(record)
     if record["format"] == "veilguard.phase2.release-windows/1":
         return summarize_release_controls(record, windows=True)
-    if record["format"] == "veilguard.phase2.release-controls/1":
+    if record["format"] in ("veilguard.phase2.release-controls/1", "veilguard.phase2.linux-window-cpu/1"):
         return summarize_release_controls(record)
     if record["format"] == "veilguard.phase2.request-value-controls/1":
         return summarize_value_controls(record)
