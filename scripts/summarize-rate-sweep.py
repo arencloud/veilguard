@@ -347,7 +347,7 @@ def summarize_window_cpu(record, rounds, lanes, families=("router", "retained"),
     if type(hz) is not int or hz <= 0:
         raise ValueError("Missing Linux tick rate")
     components = record["format"] in ("veilguard.phase2.linux-component-cpu/1", "veilguard.phase2.client-placement/1",
-                                      "veilguard.phase2.matched-placement/1")
+                                      "veilguard.phase2.matched-placement/1", "veilguard.phase2.default-vs-shared/1")
     metrics = ["p95_ms", "workers_ms", "outside_workers_ms", "guest_busy_percent"]
     if components:
         metrics.extend(("client_ms", "fixture_ms", "remaining_busy_ms"))
@@ -395,8 +395,10 @@ def check_control_order(rounds, lanes):
 
 
 def summarize_client_placement(record):
-    families = ("shared", "other")
-    matched = record["format"] == "veilguard.phase2.matched-placement/1"
+    default_vs_shared = record["format"] == "veilguard.phase2.default-vs-shared/1"
+    comparison = "default" if default_vs_shared else "other"
+    families = ("shared", comparison)
+    matched = default_vs_shared or record["format"] == "veilguard.phase2.matched-placement/1"
     copies = ("router", "retained") if matched else ("a", "b")
     lanes = [f"{family}_{copy}" for family in families for copy in copies]
     settings = dict(synthetic_only=True, proxy="plain_router", workers=2, clients=4, warmup_per_proxy=16,
@@ -404,6 +406,9 @@ def summarize_client_placement(record):
                     cpu_period_us=100000, handshake_mode="full", mtls=True, tls_version="TLSv1.3",
                     protocol="HTTP/1.1", connection_mode="fresh", fixture_mode="per_connection", load="sustained",
                     round_idle_seconds=20, placement=dict(proxy="first", fixture="second", shared="first", other="second"))
+    if default_vs_shared:
+        settings["placement"] = dict(default=dict(proxy="both", fixture="both", client="both"),
+                                     shared=dict(proxy="first", fixture="second", client="first"))
     if matched:
         reference = json.loads((Path(__file__).resolve().parents[1] / "tests/host/queue-workers-450.json").read_bytes())
         settings.update(proxy="retained_and_router", proxy_log_driver="json-file", target_added_p95_ms=2, envoy_image=reference["envoy_image"],
@@ -434,9 +439,9 @@ def summarize_client_placement(record):
             by_placement[family] = dict(added_p95_ms=added, median_added_p95_ms=median(added),
                                         within_2_ms=sum(v <= 2 for v in added))
         differences = [round(a - b, 3) for a, b in zip(by_placement["shared"]["added_p95_ms"],
-                                                       by_placement["other"]["added_p95_ms"])]
-        return dict(by_placement=by_placement, shared_minus_other_added_p95_ms=differences,
-                    median_shared_minus_other_added_ms=median(differences), scored_window_cpu=cpu)
+                                                       by_placement[comparison]["added_p95_ms"])]
+        return {"by_placement": by_placement, f"shared_minus_{comparison}_added_p95_ms": differences,
+                f"median_shared_minus_{comparison}_added_ms": median(differences), "scored_window_cpu": cpu}
     round_centers = {}
     for family in families:
         gaps = [abs(pair["p95_ms"]) for pair in cpu["b_minus_a_by_round"][family]]
@@ -1795,7 +1800,8 @@ def summarize_guest_symbols(record):
 
 
 def summarize(record):
-    if record["format"] in ("veilguard.phase2.client-placement/1", "veilguard.phase2.matched-placement/1"):
+    if record["format"] in ("veilguard.phase2.client-placement/1", "veilguard.phase2.matched-placement/1",
+                            "veilguard.phase2.default-vs-shared/1"):
         return summarize_client_placement(record)
     if record["format"] == "veilguard.phase2.extended-guest-profile/1":
         return summarize_extended_guest(record)

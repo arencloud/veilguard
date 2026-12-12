@@ -430,10 +430,12 @@ client from the router’s vCPU to the fixture’s vCPU then reduced the plain
 router p95 midpoint by a paired median of 3.38 ms. Identical-router gaps
 still reached 17.75 ms. In the matched filter/router follow-up, proxy-sharing
 met +2 ms in seven of eight rounds and fixture-sharing in five of eight.
-Each placement had lower added p95 in four rounds. The default-placement
-gate remains open. Compare default placement and proxy-sharing in one
-session with identical log capture.
-[Matched placement results](phase2-linux-controls.md#how-much-p95-did-enforcement-add-at-each-placement)
+Each placement had lower added p95 in four rounds. In the direct comparison
+with identical bounded logs, default placement met +2 ms in all eight
+rounds (median +0.10 ms) and proxy-sharing in six (median +1.30 ms).
+Keep default placement and confirm on duplicate release controls with
+scored-window CPU sampling disabled.
+[Default versus pinned results](phase2-linux-controls.md#does-pinning-beat-default-placement)
 
 **Depends on:** proven callback, blocking, and memory semantics.
 

@@ -45,8 +45,9 @@ def fixture_usage_us(stream):
 def check_client_placement(cpu, clients):
     # The single-threaded runner warms its fresh pool before entering this window.
     threads = threading.enumerate()
-    if len(threads) != clients + 1 or any(os.sched_getaffinity(t.native_id) != {cpu} for t in threads):
-        raise ValueError("Expected the benchmark main thread and every client on the selected vCPU")
+    mask = {cpu} if isinstance(cpu, int) else cpu
+    if len(threads) != clients + 1 or any(os.sched_getaffinity(t.native_id) != mask for t in threads):
+        raise ValueError("Expected the benchmark main thread and every client to have the selected CPU mask")
 
 
 def measure_cpu_window(pool, contexts, batch, *, timed_window, task_dir, workers, stat=Path("/proc/stat"),

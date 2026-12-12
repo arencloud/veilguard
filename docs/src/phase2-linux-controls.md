@@ -260,9 +260,9 @@ reported zero throttled quota periods across the 32 batches.
 
 The complete session verified 8,192 timed exchanges, 8,704 full handshakes
 including warmups, and 4,352 redaction events in each direction. **The
-default-placement release gate remains open.** A direct follow-up can
-compare default placement and proxy-sharing in one balanced session, with
-the same bounded log driver and a fresh matched router for each filter.
+default-placement release gate remains open.** The next session compared
+default placement and proxy-sharing directly, with identical bounded
+logging. [Default versus pinned placement](#does-pinning-beat-default-placement)
 
 ### How was added latency scored?
 
@@ -288,11 +288,54 @@ undetermined. The complete rerun started from round one and used Docker’s
 The runner checks every event, including its direction and multiplicity.
 Changing the log driver limits comparisons with earlier sessions.
 
+## Does pinning beat default placement?
+
+**Default placement met the +2 ms target in all eight rounds.** Its largest
+added p95 was +1.723 ms. With the proxy and client pinned together, six of
+eight rounds met the target. Default placement had the lower added p95 in
+five rounds. The median paired difference (pinned minus default) was
++0.512 ms.
+
+| Placement | Median added p95 | Range across eight rounds | Pairs at or below +2 ms |
+| --- | ---: | ---: | ---: |
+| Default | +0.10 ms | −40.202 to +1.723 ms | 8 / 8 |
+| Client pinned with proxy | +1.30 ms | −21.936 to +38.670 ms | 6 / 8 |
+
+![Added client p95 at default and pinned placement. Every default score fell below +2 ms. Pinned placement exceeded the target in rounds four and six.](assets/vmware-default-vs-shared.svg)
+
+The raw p95s help interpret the large differences. In round six at default
+placement, the router took 57.971 ms and the filter took 17.769 ms at p95.
+The −40.202 ms score reflects two separately timed batches. At pinned
+placement in that round, the router took 12.164 ms and the filter took
+24.167 ms. The proxy reported zero throttled quota periods across the
+32 batches.
+
+All 8,192 timed exchanges passed byte verification. The runner verified
+8,704 full handshakes including warmups and 4,352 redaction events in each
+direction. Keep default placement. For release confirmation, repeat the
+default-placement comparison with duplicate router/filter pairs and
+scored-window CPU sampling disabled. Retain the same bounded logs and
+event checks so that both pairs can be scored against their assigned routers.
+
+### What changed between placements?
+
+Under default placement the proxy, fixture and load generator inherited
+access to both vCPUs. Under proxy-sharing, the proxy and client shared one
+vCPU and the fixture had the other. The benchmark checked the effective
+CPU sets and thread masks in both configurations. The one-CPU proxy quota
+and two Envoy workers applied to both. This comparison measures the effect
+of the three placement choices together.
+
+Each round ran a fresh plain router and a fresh retained filter at each
+placement. All four used the same bounded `json-file` logging, images,
+warmups, and traffic. For each placement the score is the filter’s p95 minus
+its router’s p95 in the same round. Subtract the default score from the
+proxy-sharing score to get the paired effect of pinning.
+
 ## Reproduce the comparison
 
-Read the checked-in records on any development machine. The last two
-commands report duplicate-router gaps and matched enforcement costs,
-respectively, for both client placements.
+Read the checked-in records on any development machine. The final command
+reports the default and proxy-sharing scores and their paired differences.
 
 ```sh
 python3 scripts/summarize-rate-sweep.py tests/host/release-controls.json
@@ -302,6 +345,7 @@ python3 scripts/summarize-rate-sweep.py tests/host/vmware-window-cpu.json
 python3 scripts/summarize-rate-sweep.py tests/host/vmware-component-cpu.json
 python3 scripts/summarize-rate-sweep.py tests/host/vmware-client-placement.json
 python3 scripts/summarize-rate-sweep.py tests/host/vmware-matched-placement.json
+python3 scripts/summarize-rate-sweep.py tests/host/vmware-default-vs-shared.json
 ```
 
 For a fresh measurement, run the client directly on arm64 Linux with a local
@@ -370,4 +414,14 @@ the eight rounds, then verifies each proxy’s expected decision events.
   --matched --linux-runner vm --retained "$study/retained/dist/veilguard-wakeup.wasm" \
   > "$study/matched-placement.json"
 python3 scripts/summarize-rate-sweep.py "$study/matched-placement.json"
+```
+
+To pair default placement with proxy-sharing under the same logging and
+traffic checks, use the same two-vCPU runner and retained module.
+
+```sh
+.tools/host-tests/bin/python scripts/benchmark-client-placement.py \
+  --default-vs-shared --linux-runner vm --retained "$study/retained/dist/veilguard-wakeup.wasm" \
+  > "$study/default-vs-shared.json"
+python3 scripts/summarize-rate-sweep.py "$study/default-vs-shared.json"
 ```

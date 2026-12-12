@@ -4,6 +4,12 @@ Release history and development changes. Dates use ISO 8601.
 
 ## Unreleased · Phase 2
 
+- Compared matched filter/router pairs with default and pinned CPU placement
+  under identical bounded logging. Default placement met +2 ms in all eight
+  rounds, with a median added p95 of +0.10 ms. Pinning the client with the
+  proxy met the target in six rounds.
+  [Measurements and reproduction](docs/src/phase2-linux-controls.md#does-pinning-beat-default-placement)
+
 - Added a matched filter/router comparison at both client CPU placements.
   The retained filter met +2 ms in 7/8 proxy-sharing rounds and 5/8
   fixture-sharing rounds. Each placement had lower added p95 in four rounds.
