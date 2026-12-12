@@ -168,7 +168,7 @@ def linux_runner_info(kind, fixture_image):
 
 
 def run(retained, diagnostic=None, *, trial=None, source_control=None, study="success-events", quota_comparison=False,
-        linux_runner=None, window_cpu=False, component_cpu=False, bounded_proxy_log=False):
+        linux_runner=None, window_cpu=False, component_cpu=False, bounded_proxy_log=False, per_worker=False):
     window_cpu = window_cpu or component_cpu
     if not __debug__:
         raise ValueError("Enable assertions for timing and enforcement checks")
@@ -178,6 +178,8 @@ def run(retained, diagnostic=None, *, trial=None, source_control=None, study="su
     windows = 4 if study == "release-windows" else 1
     exchanges = reuse.profile.WARMUP + windows * reuse.profile.COUNT
     double_control = study in ("release-controls", "release-windows")
+    if per_worker and not double_control:
+        raise ValueError("Individual batch counters require duplicate release controls")
     repeat = double_control or study == "repeatability"
     if trial is None and not repeat:
         modules = {"retained": retained, "diagnostic": diagnostic}
@@ -212,6 +214,8 @@ def run(retained, diagnostic=None, *, trial=None, source_control=None, study="su
     assert digests == pins, "Unexpected Wasm digest"
     full_handshake = repeat or study == "rule-reuse" or study in RETAINED_TRIAL_PINS or study in SNAPSHOT_PINS
     diagnostics = {}
+    if per_worker:
+        diagnostics["per_worker_batch_counters"] = True
     if bounded_proxy_log:
         diagnostics.update(proxy_log_driver="json-file", fixture_image=reuse.host.FIXTURE_IMAGE)
     if window_cpu and not linux_runner:
@@ -262,6 +266,7 @@ def run(retained, diagnostic=None, *, trial=None, source_control=None, study="su
                 result = reuse.worker.measure(
                     lab, modules.get(lane, retained), profile, False, workers=2, throttling=True,
                     scheduler_wait=double_control, windows=windows, window_cpu=window_cpu, component_cpu=component_cpu,
+                    per_worker=per_worker,
                     collect=collectors.get(lane, reuse.connection_counts),
                     access_log=release.logger(True) if observe else None,
                     cpu_period_us=period, handshake_mode="full" if full_handshake else None,
@@ -312,10 +317,13 @@ if __name__ == "__main__":
     parser.add_argument("--window-cpu", action="store_true", help="Measure guest and worker CPU during scored Linux release windows")
     parser.add_argument("--component-cpu", action="store_true", help="Measure guest, worker, client and fixture CPU during scored Linux release windows")
     parser.add_argument("--bounded-proxy-log", action="store_true", help="Use one 4 MiB json-file log per proxy, including preflight proxies")
+    parser.add_argument("--per-worker", action="store_true", help="Keep each Envoy worker's CPU and runnable-wait deltas from the whole-batch snapshots")
     parser.add_argument("--linux-runner", choices=("vm", "physical"), help="Record arm64 Linux environment and pre-round idle CPU with --repeat-both")
     parser.add_argument("--quota-comparison", action="store_true", help="Compare queue delivery at 100 and 10 ms quota periods")
     parser.add_argument("--source-control", type=Path, help="Ordinary module built at the trial revision")
     args = parser.parse_args()
+    if args.per_worker and not (args.repeat_both or args.four_windows):
+        parser.error("--per-worker requires --repeat-both or --four-windows")
     if (args.window_cpu or args.component_cpu) and not args.linux_runner:
         parser.error("Scored-window CPU measurement requires --repeat-both and --linux-runner")
     if args.linux_runner and not args.repeat_both:
@@ -354,4 +362,4 @@ if __name__ == "__main__":
     print(json.dumps(run(args.retained, args.diagnostic, trial=trial, source_control=args.source_control,
                          study=study, quota_comparison=args.quota_comparison, linux_runner=args.linux_runner,
                          window_cpu=args.window_cpu, component_cpu=args.component_cpu,
-                         bounded_proxy_log=args.bounded_proxy_log), indent=2))
+                         bounded_proxy_log=args.bounded_proxy_log, per_worker=args.per_worker), indent=2))

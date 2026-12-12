@@ -4,6 +4,12 @@ Release history and development changes. Dates use ISO 8601.
 
 ## Unreleased · Phase 2
 
+- Added `--per-worker` to retain individual CPU and runnable-wait deltas
+  from the existing batch snapshots. Thirteen of 16 matched comparisons
+  met +2 ms. Both workers contributed excess CPU and wait in the two
+  misses that persisted against either router.
+  [Worker results and reproduction](docs/src/phase2-linux-controls.md#did-one-worker-account-for-the-excess)
+
 - Repeated the default-placement release benchmark with two matched pairs,
   bounded proxy logs and scored-window CPU sampling disabled. Ten of 16
   comparisons met +2 ms. Four of the six misses exceeded +2 ms against

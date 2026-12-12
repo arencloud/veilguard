@@ -1,8 +1,11 @@
 """Scheduler deltas must compare the same workers and sum before unit conversion."""
 
 import importlib.util
+import json
 from pathlib import Path
+import runpy
 import unittest
+from unittest.mock import patch
 
 spec = importlib.util.spec_from_file_location(
     "worker", Path(__file__).resolve().parents[2] / "scripts/benchmark-worker-cpu.py"
@@ -31,6 +34,41 @@ class WorkerWait(unittest.TestCase):
         before = {("worker", 1): Stat(1000, 20, 2)}
         after = {("worker", 1): Stat(2000, 20, 4)}
         self.assertEqual(worker.worker_deltas(before, after, scheduler_wait=True)["workers_runqueue_us"], 0)
+
+    def test_batch_detail_keeps_ordinals_and_exact_deltas(self):
+        before = {("wrk:worker_1", 50): Stat(1000, 40, 4), ("wrk:worker_0", 10): Stat(20, 1, 1)}
+        after = {("wrk:worker_0", 10): Stat(1420, 1, 3), ("wrk:worker_1", 50): Stat(2400, 540, 5)}
+        result = worker.worker_deltas(before, after, scheduler_wait=True, per_worker=True)
+        self.assertEqual(result["batch_workers"], {"worker_0": dict(runtime_ns=1400, runqueue_ns=0),
+                                                   "worker_1": dict(runtime_ns=1400, runqueue_ns=500)})
+        self.assertEqual(result["workers_total_us"], 3)
+
+    def test_rank_comparison_is_independent_of_thread_ordinal(self):
+        root = Path(__file__).resolve().parents[2]
+        summarize = runpy.run_path(str(root / "scripts/summarize-rate-sweep.py"))["summarize"]
+        record = json.loads((root / "tests/host/vmware-release-confirmation.json").read_bytes())
+        record["per_worker_batch_counters"] = True
+        for block in record["rounds"]:
+            for run in block:
+                retained = run["profile"].startswith("retained")
+                counters = [(5, 0), (12, 4)] if retained else [(8, 2), (3, 5)]
+                run["batch_workers"] = {f"worker_{i}": dict(runtime_ns=c * 1_000_000, runqueue_ns=w * 1_000_000)
+                                        for i, (c, w) in enumerate(counters)}
+                run["workers_total_us"] = sum(c for c, w in counters) * 1000
+                run["workers_runqueue_us"] = sum(w for c, w in counters) * 1000
+        pairs = summarize(record)["batch_worker_comparisons"]
+        self.assertEqual(len(pairs), 16)
+        self.assertEqual(sum(p["verdict_against_routers"] == "miss_both" for p in pairs), 4)
+        for pair in pairs:
+            self.assertEqual(pair["cpu_added_ms"], dict(lower=2, higher=4))
+            self.assertEqual(pair["runnable_wait_added_ms"], dict(lower=-2, higher=-1))
+        run = record["rounds"][0][0]
+        with patch.dict(run, workers_total_us=1), self.assertRaisesRegex(ValueError, "batch total"):
+            summarize(record)
+        with patch.dict(run, batch_workers={}), self.assertRaisesRegex(ValueError, "worker ordinals"):
+            summarize(record)
+        with patch.dict(record, per_worker_batch_counters=False), self.assertRaisesRegex(ValueError, "worker reporting"):
+            summarize(record)
 
     def test_analysis_uses_matched_differences_in_either_order(self):
         def profile(name, p95, wait, throttled):

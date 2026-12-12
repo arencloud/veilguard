@@ -456,6 +456,39 @@ def summarize_client_placement(record):
                 median_shared_minus_other_ms=median(differences), scored_window_cpu=cpu)
 
 
+def summarize_batch_workers(rounds, scores, target):
+    pairs = []
+    for index, row in enumerate(rounds, 1):
+        for run in row.values():
+            workers = run.get("batch_workers")
+            if not isinstance(workers, dict) or set(workers) != {"worker_0", "worker_1"}:
+                raise ValueError("Expected both Envoy worker ordinals")
+            for worker in workers.values():
+                if (not isinstance(worker, dict) or set(worker) != {"runtime_ns", "runqueue_ns"}
+                        or any(type(n) is not int for n in worker.values())
+                        or worker["runtime_ns"] <= 0 or worker["runqueue_ns"] < 0):
+                    raise ValueError("Invalid individual worker counters")
+            for key, total in (("runtime_ns", "workers_total_us"), ("runqueue_ns", "workers_runqueue_us")):
+                if round(sum(w[key] for w in workers.values()) / 1000) != run[total]:
+                    raise ValueError("Individual worker counters disagree with batch total")
+        for copy in ("a", "b"):
+            lane, baseline = "retained_" + copy, "router_" + copy
+            passed = sum(values[index - 1] <= target for values in scores[lane].values())
+            pair = dict(round=index, pair=copy, added_p95_ms=scores[lane][baseline][index - 1],
+                        verdict_against_routers=("miss_both", "mixed", "pass_both")[passed])
+            # Separate proxies receive different connections. Compare ranks within each
+            # metric rather than assuming worker_0 played the same role in both runs.
+            for key, name in (("runtime_ns", "cpu"), ("runqueue_ns", "runnable_wait")):
+                f = sorted(w[key] for w in row[lane]["batch_workers"].values())
+                r = sorted(w[key] for w in row[baseline]["batch_workers"].values())
+                pair[name + "_added_ms"] = {
+                    rank: round((a - b) / 1_000_000, 6)
+                    for rank, a, b in zip(("lower", "higher"), f, r)
+                }
+            pairs.append(pair)
+    return pairs
+
+
 def summarize_release_controls(record, *, windows=False):
     timed = 1024 if windows else 256
     exchanges = 16 + timed
@@ -476,9 +509,14 @@ def summarize_release_controls(record, *, windows=False):
         raise ValueError("Expected duplicate retained modules")
     rounds = sustained_rounds(record, lanes)
     check_control_order(rounds, lanes)
+    per_worker = record.get("per_worker_batch_counters", False)
+    if type(per_worker) is not bool:
+        raise ValueError("Invalid worker reporting mode")
     for row in rounds:
         for lane, run in row.items():
             decisions = exchanges if lane in filters else 0
+            if ("batch_workers" in run) != per_worker:
+                raise ValueError("Incomplete individual worker reporting")
             if (run["success_events"] != dict(request=decisions, response=decisions)
                     or run["handshakes"] != dict(warmup_full=16, timed_full=timed, warmup_resumed=0, timed_resumed=0)
                     or any(run[k] != exchanges for k in ("upstream_connections", "upstream_requests",
@@ -519,6 +557,8 @@ def summarize_release_controls(record, *, windows=False):
               "matched": matched, "filter_verdict_flips_on_router_swap": flips,
               "all_pairings_pass_rounds": counts.count(4), "all_pairings_miss_rounds": counts.count(0),
               "mixed_pairings_rounds": sum(0 < n < 4 for n in counts)}
+    if per_worker:
+        result["batch_worker_comparisons"] = summarize_batch_workers(rounds, scores, target)
     if "runner" in record:
         runner = record["runner"]
         idle = runner["pre_round_idle_percent"]

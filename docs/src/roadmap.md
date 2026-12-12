@@ -435,10 +435,11 @@ with identical bounded logs, default placement met +2 ms in all eight
 rounds (median +0.10 ms) and proxy-sharing in six (median +1.30 ms).
 At default placement with scored-window CPU sampling disabled and the same
 bounded logs, duplicate matched pairs each passed 5/8. Four of six misses
-persisted against either router. The latency gate remains open. Next, keep
-the individual worker CPU and runnable-wait deltas from the batch
-snapshots to locate the excess seen in those misses.
-[Default-placement confirmation](phase2-linux-controls.md#did-default-placement-repeat-with-two-release-controls)
+persisted against either router. A repeat retaining the individual worker
+deltas passed 13/16. In the two misses against both routers, both workers
+accumulated excess CPU and runnable wait. The latency gate remains open.
+Next, count each worker’s downstream connections to compare cost per
+exchange. [Worker comparison](phase2-linux-controls.md#did-one-worker-account-for-the-excess)
 
 **Depends on:** proven callback, blocking, and memory semantics.
 

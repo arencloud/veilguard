@@ -355,9 +355,8 @@ In the four misses that persisted against both routers, the filter used
 a median 559 ms more worker CPU and spent a median 668 ms longer runnable
 and waiting for CPU than its assigned router. Those are sums across both
 workers for a batch including warmups. All 32 proxies recorded zero
-throttled quota periods. A focused next step is to retain the separate
-worker deltas from the existing batch snapshots and check whether the
-excess is concentrated on one worker.
+throttled quota periods. The next session kept the two worker deltas
+separately. [Individual worker comparison](#did-one-worker-account-for-the-excess)
 
 All 8,192 timed exchanges passed byte verification. The runner verified
 8,704 full handshakes including warmups and 4,352 redaction events in each
@@ -373,11 +372,55 @@ as the preceding placement session. The benchmark collected worker and cgroup
 counters around each whole batch. It disabled the extra CPU snapshots around
 the 256 timed exchanges. The client measured p95 and both ends verified the bytes.
 
+## Did one worker account for the excess?
+
+**Both filter workers contributed in the two misses that exceeded +2 ms
+against either router.** In each case, even the lower filter value was
+higher than the largest value on its assigned router, for both CPU time
+and runnable wait. The busier worker accounted for 54.1% of the filter’s
+CPU time in round 1B and 52.1% in round 3A.
+
+| Round and filter | Added client p95 | Extra CPU, lower / higher rank | Extra runnable wait, lower / higher rank |
+| --- | ---: | ---: | ---: |
+| 1B | +2.051 ms | +27.1 / +50.6 ms | +55.9 / +50.2 ms |
+| 3A | +6.022 ms | +72.3 / +66.8 ms | +61.6 / +72.4 ms |
+
+![Ranked differences in worker CPU and runnable wait for all 16 filter/router pairs. In rounds 1B and 3A both worker ranks show excess CPU and wait.](assets/vmware-worker-balance.svg)
+
+Filter A met the +2 ms target in **6/8** rounds (median +1.030 ms), and
+filter B in **7/8** (median +0.441 ms). Only filter A in round five changed
+verdict when the router was swapped. Higher CPU on both workers also
+occurred in 11 of the 13 comparisons that passed against both routers.
+Batch totals alone cannot identify what delayed an individual exchange.
+
+All 8,192 timed exchanges passed byte verification. The runner verified
+8,704 full handshakes including warmups, 4,352 redaction events in each
+direction and zero throttled quota periods. The latency gate remains open.
+Next, record how many downstream connections each worker handled over
+the same batch, then compare CPU time and runnable wait per connection.
+This workload uses a fresh connection for every exchange.
+
+### How to read the worker differences
+
+The previous record kept only the sum across two workers. To measure the
+split, we repeated the eight rounds with the same retained module, bounded
+logs and default placement. For each proxy, the runner saved CPU time and
+runnable wait for Envoy worker 0 and worker 1 from the existing start and
+end snapshots. The counters cover 16 warmups and 256 timed exchanges. The
+client p95 covers only the timed exchanges.
+
+The raw record preserves each worker’s ordinal. New proxies receive fresh
+connections, so we compare the higher filter value with the higher value on
+its assigned router, and likewise for the lower values. We rank CPU time
+and runnable wait separately. The two differences add up to the total
+excess for that metric. A negative difference means the filter worker
+accumulated less than the router worker at the same rank.
+
 ## Reproduce the comparison
 
 Read the checked-in records on any development machine. The final command
-reports both prespecified pair scores, the spread between duplicates, and
-how often swapping only the router changed a verdict.
+reports each filter’s score against its assigned router, whether it met
+the target against both routers, and the two ranked worker differences.
 
 ```sh
 python3 scripts/summarize-rate-sweep.py tests/host/release-controls.json
@@ -389,6 +432,7 @@ python3 scripts/summarize-rate-sweep.py tests/host/vmware-client-placement.json
 python3 scripts/summarize-rate-sweep.py tests/host/vmware-matched-placement.json
 python3 scripts/summarize-rate-sweep.py tests/host/vmware-default-vs-shared.json
 python3 scripts/summarize-rate-sweep.py tests/host/vmware-release-confirmation.json
+python3 scripts/summarize-rate-sweep.py tests/host/vmware-worker-balance.json
 ```
 
 For a fresh measurement, run the client directly on arm64 Linux with a local
@@ -478,4 +522,14 @@ client timing and verifies decision events after each batch.
   --repeat-both --linux-runner vm --bounded-proxy-log \
   --retained "$study/retained/dist/veilguard-wakeup.wasm" > "$study/confirmation.json"
 python3 scripts/summarize-rate-sweep.py "$study/confirmation.json"
+```
+
+Add `--per-worker` to retain the individual scheduler deltas. This uses
+the same whole-batch snapshots and leaves scored-window CPU sampling off.
+
+```sh
+.tools/host-tests/bin/python scripts/benchmark-sustained-release.py \
+  --repeat-both --linux-runner vm --bounded-proxy-log --per-worker \
+  --retained "$study/retained/dist/veilguard-wakeup.wasm" > "$study/worker-balance.json"
+python3 scripts/summarize-rate-sweep.py "$study/worker-balance.json"
 ```

@@ -64,9 +64,11 @@ def parse_worker_clocks(raw, workers):
     return clocks
 
 
-def worker_deltas(before, after, *, scheduler_wait):
+def worker_deltas(before, after, *, scheduler_wait, per_worker=False):
     assert before and before.keys() == after.keys(), "Worker set changed during batch"
+    assert not per_worker or scheduler_wait
     runtime_ns = delay_ns = slices = 0
+    details = {}
     for worker, start in before.items():
         end = after[worker]
         runtime = end.runtime_ns - start.runtime_ns
@@ -78,9 +80,15 @@ def worker_deltas(before, after, *, scheduler_wait):
             assert wait >= 0 and switches > 0, "Invalid scheduler interval"
             delay_ns += wait
             slices += switches
+            if per_worker:
+                # parse_worker_clocks already verified these Envoy ordinals. Keep TIDs private.
+                name = worker[0].removeprefix("wrk:")
+                details[name] = dict(runtime_ns=runtime, runqueue_ns=wait)
     result = {"workers_total_us": round(runtime_ns / 1000)}
     if scheduler_wait:
         result.update(workers_runqueue_us=round(delay_ns / 1000), worker_timeslices=slices)
+    if per_worker:
+        result["batch_workers"] = details
     return result
 
 
@@ -88,7 +96,7 @@ def measure(lab, module, profile, guest_timing, *, collect=None, workers=2, thro
             cpuset=None, expected_cpuset=None, scheduler_wait=False, observer=None, reuse_connections=False, scheduled_rate=None,
             attribute_delay=False, client_timing="ordinary", access_log=None, decoder_case=None, cpu_period_us=None,
             response_observer=None, cpu_limit=1, handshake_mode=None, request_headers=None, windows=1, window_cpu=False,
-            component_cpu=False, client_cpu=None):
+            component_cpu=False, client_cpu=None, per_worker=False):
     window_cpu = window_cpu or component_cpu
     if windows != 1 and (windows != 4 or handshake_mode != "full" or scheduled_rate is not None
                          or reuse_connections or observer is not None):
@@ -181,7 +189,7 @@ def measure(lab, module, profile, guest_timing, *, collect=None, workers=2, thro
         assert stats["connect_good"] == handshakes
         assert stats["hits"] == expected_hits
     result = {
-        **worker_deltas(before, after, scheduler_wait=scheduler_wait),
+        **worker_deltas(before, after, scheduler_wait=scheduler_wait, per_worker=per_worker),
         "cgroup_usage_us": end_cpu["usage_usec"] - cpu["usage_usec"],
         "p95_ms": sample["latency_ms"]["p95"],
     }
