@@ -438,8 +438,12 @@ bounded logs, duplicate matched pairs each passed 5/8. Four of six misses
 persisted against either router. A repeat retaining the individual worker
 deltas passed 13/16. In the two misses against both routers, both workers
 accumulated excess CPU and runnable wait. The latency gate remains open.
-Next, count each worker’s downstream connections to compare cost per
-exchange. [Worker comparison](phase2-linux-controls.md#did-one-worker-account-for-the-excess)
+With per-worker connection counts, 11/16 matched pairs met +2 ms. In all
+three misses against both routers, both filter workers still used more
+CPU and waited longer per connection. The largest miss was +167.035 ms.
+Next, measure each worker over the scored interval to separate warmup
+cost from the 256 timed exchanges.
+[Cost per connection](phase2-linux-controls.md#what-did-each-connection-cost)
 
 **Depends on:** proven callback, blocking, and memory semantics.
 

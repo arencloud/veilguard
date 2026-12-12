@@ -36,13 +36,8 @@ def fixture_stats(lab):
 
 
 def worker_connections(lab, port):
-    with urllib.request.urlopen(
-        f"http://127.0.0.1:{lab.admin_ports[port]}/stats?format=json", timeout=2
-    ) as response:
-        stats = json.load(response)["stats"]
-    return [next((s["value"] for s in stats
-                  if s.get("name") == f"listener.0.0.0.0_8080.worker_{worker}.downstream_cx_total"), 0)
-            for worker in (0, 1)]
+    counts = lab.worker_connections(port)
+    return [counts.get(f"worker_{i}", 0) for i in (0, 1)]
 
 
 def remote_code(digest, missing=False):

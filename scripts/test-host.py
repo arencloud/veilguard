@@ -17,6 +17,7 @@ import subprocess
 import tempfile
 import time
 import traceback
+import urllib.parse
 import urllib.request
 import uuid
 
@@ -325,6 +326,15 @@ class Lab:
                 return
             time.sleep(0.05)
         raise RuntimeError("Expected ECDS version was not observed")
+
+    def worker_connections(self, port):
+        """Read cumulative downstream accepts on the traffic listener, keyed by worker ordinal."""
+        prefix = "listener.0.0.0.0_8080."
+        suffix = ".downstream_cx_total"
+        query = urllib.parse.urlencode({"format": "json", "filter": r"^listener\.0\.0\.0\.0_8080\.worker_[0-9]+\.downstream_cx_total$"})
+        with urllib.request.urlopen(f"http://127.0.0.1:{self.admin_ports[port]}/stats?{query}", timeout=3) as response:
+            stats = json.load(response)["stats"]
+        return {s["name"].removeprefix(prefix).removesuffix(suffix): s["value"] for s in stats}
 
     def extension_stat(self, port, counter):
         admin = self.dynamic[port]["admin"]

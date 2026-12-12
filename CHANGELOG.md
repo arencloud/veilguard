@@ -4,6 +4,13 @@ Release history and development changes. Dates use ISO 8601.
 
 ## Unreleased · Phase 2
 
+- Added `--worker-connections` to measure Envoy worker CPU and runnable
+  wait per accepted connection. All 8,704 connections reconciled across
+  32 proxies. Eleven of 16 matched pairs passed the +2 ms target. Both
+  workers retained excess cost per connection in all three misses against
+  both routers.
+  [Results, chart and reproduction](docs/src/phase2-linux-controls.md#what-did-each-connection-cost)
+
 - Added `--per-worker` to retain individual CPU and runnable-wait deltas
   from the existing batch snapshots. Thirteen of 16 matched comparisons
   met +2 ms. Both workers contributed excess CPU and wait in the two

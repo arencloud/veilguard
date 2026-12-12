@@ -396,9 +396,8 @@ Batch totals alone cannot identify what delayed an individual exchange.
 All 8,192 timed exchanges passed byte verification. The runner verified
 8,704 full handshakes including warmups, 4,352 redaction events in each
 direction and zero throttled quota periods. The latency gate remains open.
-Next, record how many downstream connections each worker handled over
-the same batch, then compare CPU time and runnable wait per connection.
-This workload uses a fresh connection for every exchange.
+A follow-up counted the fresh connections accepted by each worker.
+[Cost per connection](#what-did-each-connection-cost)
 
 ### How to read the worker differences
 
@@ -415,6 +414,51 @@ its assigned router, and likewise for the lower values. We rank CPU time
 and runnable wait separately. The two differences add up to the total
 excess for that metric. A negative difference means the filter worker
 accumulated less than the router worker at the same rank.
+
+## What did each connection cost?
+
+**All three filter runs that missed +2 ms against both routers still showed
+extra CPU time and runnable wait after accounting for connection counts.**
+In each run, even the lower filter value per connection exceeded the higher
+value on its assigned router for both metrics. The busiest worker on any
+proxy accepted at most 149 of 272 connections (54.8%).
+
+| Filter run | Added client p95 | Filter connections, fewer / more | Router connections, fewer / more | Added CPU per connection, lower / higher rank | Added runnable wait per connection, lower / higher rank |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 4A | +5.684 ms | 132 / 140 | 125 / 147 | +0.69 / +0.70 ms | +0.65 / +0.67 ms |
+| 5A | +7.411 ms | 130 / 142 | 133 / 139 | +1.31 / +1.38 ms | +1.28 / +1.33 ms |
+| 7A | +167.035 ms | 127 / 145 | 132 / 140 | +1.87 / +2.81 ms | +6.81 / +7.01 ms |
+
+![Ranked CPU and runnable-wait differences per connection for all 16 comparisons. Round 7A had the largest excess on both workers.](assets/vmware-worker-connections.svg)
+
+Filter A met the +2 ms target against its assigned router in **5/8**
+rounds (median +0.910 ms), and B in **6/8** (median +1.374 ms). Eleven
+filter runs passed against both routers and two changed verdict when the
+router was swapped. Nine of those eleven passes also showed extra CPU and
+wait at both worker ranks. Higher average cost alone therefore does not
+explain which runs missed. In 7A, the filter reached 195.479 ms client
+p95, compared with 28.444 ms on its assigned router and 18.521 ms on the
+other router. We observed zero throttled quota periods across the session.
+
+### How to read cost per connection
+
+Each of the 32 proxies served 16 warmups and 256 timed exchanges. The
+runner read the traffic listener’s per-worker accept counters before the
+first scheduler snapshot and after the last. Each worker had to accept at
+least one connection, and their deltas had to sum to all 272 exchanges.
+The independent HTTP and TLS counters confirmed 8,704 fresh connections.
+All 8,192 timed exchanges passed byte verification, and the filters emitted
+4,352 verified request decisions and 4,352 verified response decisions.
+
+For each worker, divide its batch CPU time and runnable wait by its own
+connection count. Then rank the two averages separately for each metric
+and subtract the assigned router value at the same rank. Connection counts
+in the table are sorted by volume, so their order can differ from either
+cost ranking. The averages include warmups. Client p95 covers only the
+256 timed exchanges, and a batch average cannot identify which connection
+was delayed. The Phase 2 latency gate remains open. The next comparison
+should isolate the timed exchanges and measure each worker’s CPU, wait and
+connection count over the same interval as client p95.
 
 ## Reproduce the comparison
 
@@ -433,6 +477,7 @@ python3 scripts/summarize-rate-sweep.py tests/host/vmware-matched-placement.json
 python3 scripts/summarize-rate-sweep.py tests/host/vmware-default-vs-shared.json
 python3 scripts/summarize-rate-sweep.py tests/host/vmware-release-confirmation.json
 python3 scripts/summarize-rate-sweep.py tests/host/vmware-worker-balance.json
+python3 scripts/summarize-rate-sweep.py tests/host/vmware-worker-connections.json
 ```
 
 For a fresh measurement, run the client directly on arm64 Linux with a local
@@ -532,4 +577,14 @@ the same whole-batch snapshots and leaves scored-window CPU sampling off.
   --repeat-both --linux-runner vm --bounded-proxy-log --per-worker \
   --retained "$study/retained/dist/veilguard-wakeup.wasm" > "$study/worker-balance.json"
 python3 scripts/summarize-rate-sweep.py "$study/worker-balance.json"
+```
+
+To include the downstream connection count for each worker, run the same
+profile with `--worker-connections`. This also enables `--per-worker`.
+
+```sh
+.tools/host-tests/bin/python scripts/benchmark-sustained-release.py \
+  --repeat-both --linux-runner vm --bounded-proxy-log --worker-connections \
+  --retained "$study/retained/dist/veilguard-wakeup.wasm" > "$study/worker-connections.json"
+python3 scripts/summarize-rate-sweep.py "$study/worker-connections.json"
 ```

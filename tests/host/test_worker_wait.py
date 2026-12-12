@@ -70,6 +70,36 @@ class WorkerWait(unittest.TestCase):
         with patch.dict(record, per_worker_batch_counters=False), self.assertRaisesRegex(ValueError, "worker reporting"):
             summarize(record)
 
+    def test_normalizes_each_worker_before_ranking(self):
+        root = Path(__file__).resolve().parents[2]
+        summarize = runpy.run_path(str(root / "scripts/summarize-rate-sweep.py"))["summarize"]
+        record = json.loads((root / "tests/host/vmware-worker-balance.json").read_bytes())
+        record["per_worker_connection_counts"] = True
+        for block in record["rounds"]:
+            for run in block:
+                retained = run["profile"].startswith("retained")
+                counters = [(5, 0, 68), (12, 4, 204)] if retained else [(8, 2, 204), (3, 5, 68)]
+                run["workers_total_us"] = sum(cpu for cpu, _, _ in counters) * 1000
+                run["workers_runqueue_us"] = sum(wait for _, wait, _ in counters) * 1000
+                for i, (cpu, wait, count) in enumerate(counters):
+                    run["batch_workers"][f"worker_{i}"].update(
+                        runtime_ns=cpu * 1_000_000, runqueue_ns=wait * 1_000_000, downstream_connections=count)
+
+        for pair in summarize(record)["batch_worker_comparisons"]:
+            self.assertEqual(pair["cpu_per_connection_added_ms"],
+                             dict(lower=round((12 - 8) / 204, 6), higher=round((5 - 3) / 68, 6)))
+            self.assertEqual(pair["runnable_wait_per_connection_added_ms"],
+                             dict(lower=round(-2 / 204, 6), higher=round(4 / 204 - 5 / 68, 6)))
+
+        details = record["rounds"][0][0]["batch_workers"]
+        for left, right in ((0, 272), (67, 204), (-1, 273), (68.0, 204)):
+            with self.subTest(counts=(left, right)), patch.dict(details["worker_0"], downstream_connections=left), \
+                    patch.dict(details["worker_1"], downstream_connections=right), self.assertRaises(ValueError):
+                summarize(record)
+        del details["worker_0"]["downstream_connections"]
+        with self.assertRaisesRegex(ValueError, "worker counters"):
+            summarize(record)
+
     def test_analysis_uses_matched_differences_in_either_order(self):
         def profile(name, p95, wait, throttled):
             return dict(profile=name, p95_ms=p95, workers_runqueue_us=wait,

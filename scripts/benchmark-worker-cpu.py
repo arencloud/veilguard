@@ -96,7 +96,7 @@ def measure(lab, module, profile, guest_timing, *, collect=None, workers=2, thro
             cpuset=None, expected_cpuset=None, scheduler_wait=False, observer=None, reuse_connections=False, scheduled_rate=None,
             attribute_delay=False, client_timing="ordinary", access_log=None, decoder_case=None, cpu_period_us=None,
             response_observer=None, cpu_limit=1, handshake_mode=None, request_headers=None, windows=1, window_cpu=False,
-            component_cpu=False, client_cpu=None, per_worker=False):
+            component_cpu=False, client_cpu=None, per_worker=False, worker_connections=False):
     window_cpu = window_cpu or component_cpu
     if windows != 1 and (windows != 4 or handshake_mode != "full" or scheduled_rate is not None
                          or reuse_connections or observer is not None):
@@ -154,6 +154,9 @@ def measure(lab, module, profile, guest_timing, *, collect=None, workers=2, thro
                             client_cpu=client_cpu)
     with observer(lab, name) if observer else nullcontext() as probe:
         timed_batch = probe.timed_batch if probe else None
+        if worker_connections:
+            assert per_worker and handshake_mode == "full" and not reuse_connections
+            accepts_before = lab.worker_connections(port)
         before = worker_clocks(lab, port, workers, expected_cpuset)
         cpu = control.cpu_counters(lab, port)
         assert not (reuse_connections and probe), "The timing observer requires fresh connections"
@@ -180,6 +183,8 @@ def measure(lab, module, profile, guest_timing, *, collect=None, workers=2, thro
                                                      envoy_reader=control.tail.upstream_timings if client_timing == "envoy_timed" else None)
         end_cpu = control.cpu_counters(lab, port)
         after = worker_clocks(lab, port, workers, expected_cpuset)
+        if worker_connections:
+            accepts_after = lab.worker_connections(port)
     assert sample["successful_requests"] == control.holder.COUNT
     timed_count = windows * control.holder.COUNT
     handshakes = 1 if reuse_connections else (timed_count + control.holder.WARMUP) // 4
@@ -193,6 +198,14 @@ def measure(lab, module, profile, guest_timing, *, collect=None, workers=2, thro
         "cgroup_usage_us": end_cpu["usage_usec"] - cpu["usage_usec"],
         "p95_ms": sample["latency_ms"]["p95"],
     }
+    if worker_connections:
+        details = result["batch_workers"]
+        assert details.keys() == accepts_before.keys() == accepts_after.keys(), "Missing worker accept counters"
+        for ordinal, counters in details.items():
+            connections = accepts_after[ordinal] - accepts_before[ordinal]
+            assert connections > 0, "Each worker must accept traffic for normalization"
+            counters["downstream_connections"] = connections
+        assert sum(w["downstream_connections"] for w in details.values()) == timed_count + control.holder.WARMUP
     if window_cpu:
         result["window_cpu"] = sample["window_cpu"]
     if windows > 1:
