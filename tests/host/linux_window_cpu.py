@@ -2,6 +2,7 @@
 
 from contextlib import ExitStack
 from pathlib import Path
+from time import process_time_ns
 
 
 def cpu_ticks(stat=Path("/proc/stat")):
@@ -20,7 +21,27 @@ def worker_runtime(stream):
     return int(stream.readline().split()[0])
 
 
-def measure_cpu_window(pool, contexts, batch, *, timed_window, task_dir, workers, stat=Path("/proc/stat")):
+def fixture_cpu_stat(membership, container_id, root=Path("/sys/fs/cgroup")):
+    # Resolve from the engine host's cgroup namespace before starting the timer.
+    for line in membership.read_text().splitlines():
+        if line.startswith("0::/"):
+            group = Path(line[3:])
+            if ".." not in group.parts and group.name in (container_id, f"docker-{container_id}.scope"):
+                return root / group.relative_to("/") / "cpu.stat"
+    raise ValueError("Expected the fixture container's own cgroup v2 CPU counters")
+
+
+def fixture_usage_us(stream):
+    stream.seek(0)
+    for line in stream:
+        key, value = line.split()
+        if key == "usage_usec":
+            return int(value)
+    raise ValueError("Missing fixture cgroup CPU usage")
+
+
+def measure_cpu_window(pool, contexts, batch, *, timed_window, task_dir, workers, stat=Path("/proc/stat"),
+                       fixture_stat=None):
     expected = {f"wrk:worker_{i}" for i in range(workers)}
     with ExitStack() as stack:
         clocks = {}
@@ -36,9 +57,18 @@ def measure_cpu_window(pool, contexts, batch, *, timed_window, task_dir, workers
                 clocks[name] = stack.enter_context((task / "schedstat").open())
         if clocks.keys() != expected:
             raise ValueError("Timed window requires the expected live Envoy workers")
+        fixture = stack.enter_context(fixture_stat.open()) if fixture_stat is not None else None
         busy, _, total = cpu_ticks(stat)
         before = {name: worker_runtime(stream) for name, stream in clocks.items()}
+        if fixture is not None:
+            fixture_start = fixture_usage_us(fixture)
+            client_start = process_time_ns()
         sample = timed_window(pool, contexts, batch)
+        if fixture is not None:
+            client_ns = process_time_ns() - client_start
+            fixture_us = fixture_usage_us(fixture) - fixture_start
+            if client_ns <= 0 or fixture_us <= 0:
+                raise ValueError("Invalid client or fixture CPU interval")
         deltas = [worker_runtime(stream) - before[name] for name, stream in clocks.items()]
         end_busy, _, end_total = cpu_ticks(stat)
     busy_ticks, total_ticks = end_busy - busy, end_total - total
@@ -46,4 +76,6 @@ def measure_cpu_window(pool, contexts, batch, *, timed_window, task_dir, workers
         raise ValueError("Invalid timed CPU interval")
     sample["window_cpu"] = dict(guest_busy_ticks=busy_ticks, guest_total_ticks=total_ticks,
                                 workers_runtime_ns=sum(deltas))
+    if fixture is not None:
+        sample["window_cpu"].update(client_process_ns=client_ns, fixture_usage_us=fixture_us)
     return sample

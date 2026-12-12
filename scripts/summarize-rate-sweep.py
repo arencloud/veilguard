@@ -346,6 +346,10 @@ def summarize_window_cpu(record, rounds, lanes):
     hz = record.get("runner", {}).get("clock_ticks_per_second")
     if type(hz) is not int or hz <= 0:
         raise ValueError("Missing Linux tick rate")
+    components = record["format"] == "veilguard.phase2.linux-component-cpu/1"
+    metrics = ["p95_ms", "workers_ms", "outside_workers_ms", "guest_busy_percent"]
+    if components:
+        metrics.extend(("client_ms", "fixture_ms", "remaining_busy_ms"))
     by_lane = {}
     for lane in lanes:
         windows = []
@@ -358,14 +362,22 @@ def summarize_window_cpu(record, rounds, lanes):
                 raise ValueError("Incomplete scored-window CPU counters")
             guest_ms = busy * 1000 / hz
             worker_ms = workers / 1_000_000
-            windows.append(dict(p95_ms=row[lane]["p95_ms"], guest_busy_percent=round(100 * busy / total, 2),
-                                guest_busy_ms=round(guest_ms, 3), workers_ms=round(worker_ms, 3),
-                                outside_workers_ms=round(guest_ms - worker_ms, 3)))
+            window = dict(p95_ms=row[lane]["p95_ms"], guest_busy_percent=round(100 * busy / total, 2),
+                          guest_busy_ms=round(guest_ms, 3), workers_ms=round(worker_ms, 3),
+                          outside_workers_ms=round(guest_ms - worker_ms, 3))
+            if components:
+                client_ns, fixture_us = (cpu.get(k) for k in ("client_process_ns", "fixture_usage_us"))
+                if any(type(n) is not int or n <= 0 for n in (client_ns, fixture_us)):
+                    raise ValueError("Incomplete client or fixture CPU counters")
+                client_ms, fixture_ms = client_ns / 1_000_000, fixture_us / 1000
+                window.update(client_ms=round(client_ms, 3), fixture_ms=round(fixture_ms, 3),
+                              remaining_busy_ms=round(guest_ms - worker_ms - client_ms - fixture_ms, 3))
+            windows.append(window)
         by_lane[lane] = windows
     pairs = {}
     for family in ("router", "retained"):
         pairs[family] = [
-            {key: round(b[key] - a[key], 3) for key in ("p95_ms", "workers_ms", "outside_workers_ms", "guest_busy_percent")}
+            {key: round(b[key] - a[key], 3) for key in metrics}
             for a, b in zip(by_lane[family + "_a"], by_lane[family + "_b"])
         ]
     return dict(by_lane=by_lane, b_minus_a_by_round=pairs)
@@ -449,7 +461,7 @@ def summarize_release_controls(record, *, windows=False):
                 or any(type(p) not in (int, float) or not 0 <= p <= 100 for p in idle)):
             raise ValueError("Invalid arm64 Linux runner observations")
         result["runner_idle_percent"] = dict(minimum=min(idle), median=median(idle), maximum=max(idle))
-    if record["format"] == "veilguard.phase2.linux-window-cpu/1":
+    if record["format"] in ("veilguard.phase2.linux-window-cpu/1", "veilguard.phase2.linux-component-cpu/1"):
         result["scored_window_cpu"] = summarize_window_cpu(record, rounds, lanes)
     if windows:
         result["window_comparison"] = compare_release_windows(rounds, target)
@@ -1753,7 +1765,8 @@ def summarize(record):
         return summarize_alternating_windows(record)
     if record["format"] == "veilguard.phase2.release-windows/1":
         return summarize_release_controls(record, windows=True)
-    if record["format"] in ("veilguard.phase2.release-controls/1", "veilguard.phase2.linux-window-cpu/1"):
+    if record["format"] in ("veilguard.phase2.release-controls/1", "veilguard.phase2.linux-window-cpu/1",
+                            "veilguard.phase2.linux-component-cpu/1"):
         return summarize_release_controls(record)
     if record["format"] == "veilguard.phase2.request-value-controls/1":
         return summarize_value_controls(record)

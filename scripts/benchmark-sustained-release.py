@@ -161,7 +161,8 @@ def linux_runner_info(kind, fixture_image):
 
 
 def run(retained, diagnostic=None, *, trial=None, source_control=None, study="success-events", quota_comparison=False,
-        linux_runner=None, window_cpu=False):
+        linux_runner=None, window_cpu=False, component_cpu=False):
+    window_cpu = window_cpu or component_cpu
     if not __debug__:
         raise ValueError("Enable assertions for timing and enforcement checks")
     if quota_comparison and (diagnostic is None or trial is not None):
@@ -253,7 +254,7 @@ def run(retained, diagnostic=None, *, trial=None, source_control=None, study="su
                 profile = "router" if lane in ("router", "reference_router", "router_a", "router_b") else "retained"
                 result = reuse.worker.measure(
                     lab, modules.get(lane, retained), profile, False, workers=2, throttling=True,
-                    scheduler_wait=double_control, windows=windows, window_cpu=window_cpu,
+                    scheduler_wait=double_control, windows=windows, window_cpu=window_cpu, component_cpu=component_cpu,
                     collect=collectors.get(lane, reuse.connection_counts),
                     access_log=release.logger(True) if observe else None,
                     cpu_period_us=period, handshake_mode="full" if full_handshake else None,
@@ -272,6 +273,8 @@ def run(retained, diagnostic=None, *, trial=None, source_control=None, study="su
     cpu = ({"release_period_us": 100000, "cpu_periods_us": [100000, 10000], "cpu_limit_cores": 1}
            if quota_comparison else {"cpu_quota_us": 100000, "cpu_period_us": 100000})
     schema = "linux-window-cpu" if window_cpu else study
+    if component_cpu:
+        schema = "linux-component-cpu"
     return {"format": f"veilguard.phase2.{schema}/1", "synthetic_only": True, "envoy_image": pin["envoy_image"],
             "wasm_sha256": digests, "workers": 2, "clients": 4, "protocol": "HTTP/1.1", "mtls": True,
             **({"tls_version": "TLSv1.3", "handshake_mode": "full", "fixture_mode": "per_connection"} if full_handshake else {}),
@@ -300,12 +303,13 @@ if __name__ == "__main__":
     experiment.add_argument("--repeat-both", action="store_true", help="Run duplicate routers and retained modules with worker scheduler counters")
     experiment.add_argument("--repeat-retained", action="store_true", help="Run the same retained module twice per router")
     parser.add_argument("--window-cpu", action="store_true", help="Measure guest and worker CPU during scored Linux release windows")
+    parser.add_argument("--component-cpu", action="store_true", help="Measure guest, worker, client and fixture CPU during scored Linux release windows")
     parser.add_argument("--linux-runner", choices=("vm", "physical"), help="Record arm64 Linux environment and pre-round idle CPU with --repeat-both")
     parser.add_argument("--quota-comparison", action="store_true", help="Compare queue delivery at 100 and 10 ms quota periods")
     parser.add_argument("--source-control", type=Path, help="Ordinary module built at the trial revision")
     args = parser.parse_args()
-    if args.window_cpu and not args.linux_runner:
-        parser.error("--window-cpu requires --repeat-both and --linux-runner")
+    if (args.window_cpu or args.component_cpu) and not args.linux_runner:
+        parser.error("Scored-window CPU measurement requires --repeat-both and --linux-runner")
     if args.linux_runner and not args.repeat_both:
         parser.error("--linux-runner requires --repeat-both")
     if args.quota_comparison and not args.diagnostic:
@@ -341,4 +345,4 @@ if __name__ == "__main__":
         study = "repeatability"
     print(json.dumps(run(args.retained, args.diagnostic, trial=trial, source_control=args.source_control,
                          study=study, quota_comparison=args.quota_comparison, linux_runner=args.linux_runner,
-                         window_cpu=args.window_cpu), indent=2))
+                         window_cpu=args.window_cpu, component_cpu=args.component_cpu), indent=2))

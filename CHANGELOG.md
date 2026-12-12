@@ -4,6 +4,12 @@ Release history and development changes. Dates use ISO 8601.
 
 ## Unreleased · Phase 2
 
+- Added `--component-cpu` to measure the load generator and fixture over
+  each scored Linux window. Eleven of 16 matched comparisons met +2 ms on
+  the two-vCPU VMware guest. In the widest identical-filter gap, the client
+  and fixture accounted for 64% of the extra CPU outside Envoy workers.
+  [Measurements and reproduction](docs/src/phase2-linux-controls.md#where-did-the-client-and-fixture-spend-cpu)
+
 - Measured CPU during eight rounds on the two-vCPU VMware guest. Twelve of
   16 matched filter/router comparisons met the +2 ms p95 target. The slower
   copy used more Envoy worker CPU in every identical router and filter pair.

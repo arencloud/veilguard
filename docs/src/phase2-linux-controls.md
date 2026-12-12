@@ -145,21 +145,69 @@ events in each direction. The earlier session without the counters passed
 9/16 comparisons. The two sessions cannot isolate the effect of sampling.
 The Phase 2 latency gate remains open.
 
-The next comparison should measure the load generator’s process CPU and
-the fixture container’s CPU over these same windows. That would separate
-two contributors to the 1,018 ms residual while preserving the original
-traffic, retained module and +2 ms threshold.
+The next session measured the load generator and fixture separately over
+the same 256-exchange windows. The earlier session only recorded their
+combined contribution with other guest work.
+[Client and fixture measurements](#where-did-the-client-and-fixture-spend-cpu)
+
+## Where did the client and fixture spend CPU?
+
+**In the widest gap between identical filters, the load generator and
+fixture together accounted for 64% of the extra busy CPU outside Envoy’s
+workers.** Round four’s slower copy had a client p95 of 41.835 ms against
+10.917 ms for the faster copy. Its batch accumulated 1,439 ms more busy
+CPU outside the workers. The client accounted for 730 ms, the fixture
+for 191 ms, and the estimated remainder was 519 ms. Values are rounded
+independently. These counters describe the full batch of 256 exchanges.
+They cannot assign CPU to a particular slow request or retrospectively
+split the 1,018 ms difference from the previous session.
+
+![CPU milliseconds in the faster and slower filter windows of round four. The slower batch accumulated 771 ms more Envoy worker CPU, 730 ms more client CPU, and 191 ms more fixture CPU.](assets/vmware-component-cpu.svg)
+
+| Within-round comparison | Median absolute p95 gap | Slower copy used more worker CPU | Slower copy used more client CPU | Slower copy used more fixture CPU |
+| --- | ---: | ---: | ---: | ---: |
+| Identical plain routers | 3.14 ms | 8 / 8 | 8 / 8 | 8 / 8 |
+| Identical retained filters | 3.34 ms | 7 / 8 | 7 / 8 | 6 / 8 |
+
+Filter A met the +2 ms target against router A in **6/8** rounds (median
++1.30 ms). Filter B met it in **5/8** against router B (median +1.16 ms).
+Swapping the router changed four of the 16 verdicts. All 8,192 timed
+exchanges passed byte checks, with 8,704 full handshakes including warmups
+and 4,352 verified redaction events in each direction. The gate remains open.
+
+The client used more CPU in the slower batch of every plain-router pair.
+A focused next test can use those identical routers to check whether client
+placement changes the p95 spread. Keep proxy and fixture placement fixed,
+then alternate the client between the proxy’s vCPU and the other vCPU.
+Score the release separately on its original placement.
+
+### How to read the component counters
+
+The client process clock covers the four load-generating threads and the
+benchmark’s main thread. The fixture counter covers all tasks in its Docker
+cgroup, including the short-lived threads that serve individual connections.
+The runner opens the fixture’s own cgroup v2 `cpu.stat` before the scored
+window. It reads `usage_usec` and the process clock immediately around the
+256 timed exchanges. Docker inspection, warmups and event verification take
+place outside the window.
+
+The summary reports `client_ms`, `fixture_ms` and `remaining_busy_ms`.
+The last value subtracts client, fixture and Envoy worker CPU from guest
+busy time. This estimate includes other processes, other Envoy threads,
+kernel activity charged separately, and differences between the counters’
+sampling boundaries. It can be negative at the guest clock’s tick resolution.
 
 ## Reproduce the comparison
 
-Read the four checked-in records on any development machine. The last
-command also reports CPU and client latency differences for each round.
+Read the checked-in records on any development machine. The last two
+commands also report CPU and client latency differences for each round.
 
 ```sh
 python3 scripts/summarize-rate-sweep.py tests/host/release-controls.json
 python3 scripts/summarize-rate-sweep.py tests/host/arm64-linux-release-controls.json
 python3 scripts/summarize-rate-sweep.py tests/host/vmware-linux-release-controls.json
 python3 scripts/summarize-rate-sweep.py tests/host/vmware-window-cpu.json
+python3 scripts/summarize-rate-sweep.py tests/host/vmware-component-cpu.json
 ```
 
 For a fresh measurement, run the client directly on arm64 Linux with a local
@@ -200,3 +248,10 @@ The output contains aggregate counter deltas and uses a separate record format.
   --retained "$study/retained/dist/veilguard-wakeup.wasm" > "$study/window-cpu.json"
 python3 scripts/summarize-rate-sweep.py "$study/window-cpu.json"
 ```
+
+For the client and fixture breakdown, use `--component-cpu` in place of
+`--window-cpu` and choose a fresh output file. This mode also needs read
+access to the fixture cgroup from the Docker Engine host. It checks that
+the cgroup belongs to the inspected fixture before sampling. The resulting
+`veilguard.phase2.linux-component-cpu/1` record contains aggregate CPU
+deltas for each scored window.

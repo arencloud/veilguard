@@ -423,9 +423,11 @@ met +2 ms. A second session on a two-vCPU VMware guest also passed nine
 of 16. The median identical-filter gap was 10.14 ms. The VMware repeat
 with scored-window CPU counters passed 12 of 16. The slower duplicate
 used more Envoy worker CPU in all eight filter pairs and all eight router
-pairs. The largest filter gap also included 1,018 ms more guest CPU outside
-the workers. Measure client and fixture CPU separately in the next comparison.
-[Scored-window results](phase2-linux-controls.md#how-did-cpu-vary-between-identical-proxies)
+pairs. A further session measured client and fixture CPU separately. It
+passed 11 of 16. In its widest identical-filter gap, the client and fixture
+accounted for 64% of the extra guest CPU outside Envoy workers. Next, test
+how client CPU placement affects identical-router p95 spread.
+[Client and fixture results](phase2-linux-controls.md#where-did-the-client-and-fixture-spend-cpu)
 
 **Depends on:** proven callback, blocking, and memory semantics.
 
