@@ -1,0 +1,981 @@
+{
+  "format": "veilguard.phase2.extended-guest-profile/1",
+  "synthetic_only": true,
+  "wasm_sha256": "88486bca7b7b7ebbdabc37afc642a6528c05cfd0daf7f2c49a484dd74f9e08e7",
+  "envoy_image": "envoyproxy/envoy@sha256:8de97e654644827d62afdbf7e1d3dc9fee01a8690d410dd1c63a30dc6b6cecbb",
+  "profiler_image": "sha256:3bef2ef60ee73c172e01dffc56ab56f57ee03e6a581e1cfa115af1a8cf02945e",
+  "frequency_hz": 199,
+  "v8_inlining": "default",
+  "first_defined_index": 32,
+  "definition_count": 728,
+  "symbols": [
+    {
+      "index": 38,
+      "name": null
+    },
+    {
+      "index": 43,
+      "name": "<alloc::raw_vec::RawVecInner<_>>::reserve::do_reserve_and_handle::<alloc::alloc::Global>"
+    },
+    {
+      "index": 57,
+      "name": "core::ptr::drop_glue::<veilguard_wasm::adapter::Http>"
+    },
+    {
+      "index": 58,
+      "name": "<veilguard_wasm::adapter::Http as core::ops::drop::Drop>::drop"
+    },
+    {
+      "index": 61,
+      "name": "<alloc::rc::Rc<veilguard_wasm::adapter::Slot>>::drop_slow"
+    },
+    {
+      "index": 66,
+      "name": "<alloc::raw_vec::RawVecInner>::finish_grow"
+    },
+    {
+      "index": 105,
+      "name": null
+    },
+    {
+      "index": 108,
+      "name": "<veilguard_wasm::adapter::Http as proxy_wasm::traits::HttpContext>::on_http_request_headers::{closure#1}"
+    },
+    {
+      "index": 112,
+      "name": "<veilguard_wasm::adapter::Root>::check_pending"
+    },
+    {
+      "index": 113,
+      "name": "veilguard_wasm::adapter::pair_aborted"
+    },
+    {
+      "index": 114,
+      "name": "veilguard_wasm::adapter::pair_matches"
+    },
+    {
+      "index": 116,
+      "name": "veilguard_wasm::adapter::emit_event"
+    },
+    {
+      "index": 117,
+      "name": "<[u8]>::eq_ignore_ascii_case_simple"
+    },
+    {
+      "index": 118,
+      "name": "<veilguard_wasm::adapter::Http>::body"
+    },
+    {
+      "index": 120,
+      "name": "alloc::boxed::box_new_uninit"
+    },
+    {
+      "index": 121,
+      "name": "<veilguard_wasm::pair::Binding>::record"
+    },
+    {
+      "index": 123,
+      "name": "<veilguard_wasm::adapter::Http>::headers"
+    },
+    {
+      "index": 124,
+      "name": "veilguard_wasm::headers::bounded_length"
+    },
+    {
+      "index": 125,
+      "name": "veilguard_wasm::wakeup::listen"
+    },
+    {
+      "index": 133,
+      "name": "<alloc::raw_vec::RawVecInner>::try_allocate_in"
+    },
+    {
+      "index": 135,
+      "name": "veilguard_wasm::identity::is_spiffe_id"
+    },
+    {
+      "index": 137,
+      "name": "<veilguard_wasm::adapter::Http as proxy_wasm::traits::HttpContext>::on_http_request_body"
+    },
+    {
+      "index": 138,
+      "name": "<veilguard_wasm::adapter::Http as proxy_wasm::traits::HttpContext>::on_http_response_body"
+    },
+    {
+      "index": 139,
+      "name": "<veilguard_wasm::adapter::Http as proxy_wasm::traits::HttpContext>::on_http_request_headers"
+    },
+    {
+      "index": 141,
+      "name": "<veilguard_wasm::adapter::Http as proxy_wasm::traits::HttpContext>::on_http_response_headers"
+    },
+    {
+      "index": 148,
+      "name": "<alloc::string::String as core::fmt::Write>::write_str"
+    },
+    {
+      "index": 150,
+      "name": "<veilguard_wasm::adapter::Root as proxy_wasm::traits::RootContext>::on_queue_ready"
+    },
+    {
+      "index": 151,
+      "name": "<veilguard_wasm::adapter::Root as proxy_wasm::traits::RootContext>::create_http_context"
+    },
+    {
+      "index": 152,
+      "name": "<veilguard_wasm::adapter::Root as proxy_wasm::traits::RootContext>::on_tick"
+    },
+    {
+      "index": 153,
+      "name": "<veilguard_wasm::adapter::Root as proxy_wasm::traits::RootContext>::get_type"
+    },
+    {
+      "index": 219,
+      "name": "<veilguard_wasm::adapter::Http as proxy_wasm::traits::HttpContext>::on_log"
+    },
+    {
+      "index": 255,
+      "name": "<veilguard_wasm::adapter::Http as proxy_wasm::traits::Context>::on_done"
+    },
+    {
+      "index": 264,
+      "name": "__rustc::__rust_dealloc"
+    },
+    {
+      "index": 266,
+      "name": "__rustc::__rust_no_alloc_shim_is_unstable_v2"
+    },
+    {
+      "index": 270,
+      "name": "<&serde_json::raw::RawValue as serde_core::de::Deserialize>::deserialize::<&mut serde_json::de::Deserializer<serde_json::read::SliceRead>>"
+    },
+    {
+      "index": 289,
+      "name": "core::ptr::drop_glue::<alloc::collections::btree::set::BTreeSet<alloc::string::String>>"
+    },
+    {
+      "index": 363,
+      "name": "<veilguard_policy::Policy>::evaluate"
+    },
+    {
+      "index": 364,
+      "name": "<veilguard_policy::Policy>::rule"
+    },
+    {
+      "index": 365,
+      "name": "<veilguard_policy::body::Parser>::value"
+    },
+    {
+      "index": 380,
+      "name": "<alloc::collections::btree::map::BTreeMap<alloc::string::String, alloc::collections::btree::set_val::SetValZST>>::insert"
+    },
+    {
+      "index": 384,
+      "name": "<veilguard_policy::body::Parser>::checked_string"
+    },
+    {
+      "index": 386,
+      "name": "<veilguard_policy::body::Parser>::children"
+    },
+    {
+      "index": 387,
+      "name": "<alloc::vec::Vec<u8>>::append_elements"
+    },
+    {
+      "index": 389,
+      "name": "<&str as core::fmt::Display>::fmt"
+    },
+    {
+      "index": 431,
+      "name": "<serde_json::read::SliceRead as serde_json::read::Read>::ignore_str"
+    },
+    {
+      "index": 458,
+      "name": "<proxy_wasm::dispatcher::Dispatcher>::create_http_context"
+    },
+    {
+      "index": 462,
+      "name": "proxy_wasm::hostcalls::get_buffer"
+    },
+    {
+      "index": 464,
+      "name": "proxy_wasm::hostcalls::get_property"
+    },
+    {
+      "index": 465,
+      "name": "proxy_wasm::hostcalls::utils::serialize_property_path"
+    },
+    {
+      "index": 466,
+      "name": "proxy_wasm::hostcalls::set_property"
+    },
+    {
+      "index": 468,
+      "name": "proxy_wasm::hostcalls::get_map_bytes"
+    },
+    {
+      "index": 478,
+      "name": "proxy_wasm::hostcalls::get_current_time"
+    },
+    {
+      "index": 480,
+      "name": "proxy_wasm::hostcalls::remove_map_value"
+    },
+    {
+      "index": 489,
+      "name": "proxy_wasm::hostcalls::get_map_value_bytes"
+    },
+    {
+      "index": 494,
+      "name": "proxy_wasm::hostcalls::enqueue_shared_queue"
+    },
+    {
+      "index": 496,
+      "name": "proxy_wasm::hostcalls::resume_http_response"
+    },
+    {
+      "index": 499,
+      "name": "proxy_wasm::hostcalls::set_effective_context"
+    },
+    {
+      "index": 559,
+      "name": "malloc"
+    },
+    {
+      "index": 562,
+      "name": "proxy_on_context_create"
+    },
+    {
+      "index": 563,
+      "name": "proxy_on_delete"
+    },
+    {
+      "index": 573,
+      "name": "proxy_on_log"
+    },
+    {
+      "index": 575,
+      "name": "proxy_on_queue_ready"
+    },
+    {
+      "index": 576,
+      "name": "proxy_on_request_body"
+    },
+    {
+      "index": 577,
+      "name": "proxy_on_request_headers"
+    },
+    {
+      "index": 579,
+      "name": "proxy_on_response_body"
+    },
+    {
+      "index": 580,
+      "name": "proxy_on_response_headers"
+    },
+    {
+      "index": 582,
+      "name": "proxy_on_tick"
+    },
+    {
+      "index": 624,
+      "name": "__rustc::__rdl_alloc"
+    },
+    {
+      "index": 626,
+      "name": "<dlmalloc::dlmalloc::Dlmalloc<dlmalloc::sys::System>>::malloc"
+    },
+    {
+      "index": 628,
+      "name": "__rustc::__rdl_dealloc"
+    },
+    {
+      "index": 629,
+      "name": "<dlmalloc::dlmalloc::Dlmalloc<dlmalloc::sys::System>>::free"
+    },
+    {
+      "index": 630,
+      "name": "__rustc::__rdl_realloc"
+    },
+    {
+      "index": 636,
+      "name": "<std::time::Instant>::checked_add"
+    },
+    {
+      "index": 665,
+      "name": "<alloc::raw_vec::RawVec<u8>>::grow_one"
+    },
+    {
+      "index": 686,
+      "name": "core::fmt::write"
+    },
+    {
+      "index": 689,
+      "name": "core::str::converts::from_utf8"
+    },
+    {
+      "index": 711,
+      "name": "<core::fmt::Formatter>::pad"
+    },
+    {
+      "index": 714,
+      "name": "<core::str::pattern::StrSearcher>::new"
+    },
+    {
+      "index": 730,
+      "name": "core::slice::memchr::memchr_aligned"
+    },
+    {
+      "index": 758,
+      "name": "memcmp"
+    }
+  ],
+  "runs": [
+    {
+      "lane": "retained",
+      "windows": [
+        {
+          "mode": "off",
+          "p95_ms": 35.488,
+          "exchanges": 2048,
+          "workers_total_us": 8269995
+        },
+        {
+          "mode": "on",
+          "p95_ms": 38.438,
+          "exchanges": 2048,
+          "workers_total_us": 9711330
+        },
+        {
+          "mode": "on",
+          "p95_ms": 36.446,
+          "exchanges": 2048,
+          "workers_total_us": 9856681
+        },
+        {
+          "mode": "off",
+          "p95_ms": 36.372,
+          "exchanges": 2048,
+          "workers_total_us": 10206511
+        }
+      ],
+      "profile": {
+        "worker_samples": [
+          1580,
+          1673
+        ],
+        "coverage": {
+          "outside_perf_map": 3104,
+          "resolved": 137,
+          "other_v8_code": 8,
+          "unmapped": 4
+        },
+        "function_samples": {
+          "711": 1,
+          "431": 12,
+          "686": 2,
+          "384": 9,
+          "758": 19,
+          "43": 1,
+          "626": 5,
+          "730": 9,
+          "458": 2,
+          "139": 3,
+          "364": 3,
+          "153": 2,
+          "489": 1,
+          "137": 1,
+          "499": 1,
+          "380": 2,
+          "629": 3,
+          "123": 4,
+          "57": 1,
+          "630": 6,
+          "689": 10,
+          "636": 1,
+          "714": 2,
+          "255": 1,
+          "61": 1,
+          "124": 1,
+          "562": 5,
+          "580": 1,
+          "465": 3,
+          "118": 1,
+          "113": 1,
+          "363": 1,
+          "577": 2,
+          "264": 2,
+          "365": 4,
+          "150": 2,
+          "148": 2,
+          "624": 1,
+          "112": 1,
+          "468": 1,
+          "38": 2,
+          "579": 1,
+          "387": 1,
+          "135": 1,
+          "582": 1,
+          "105": 1
+        }
+      },
+      "full_handshakes": 8208,
+      "counters": {
+        "upstream_connections": 8208,
+        "upstream_requests": 8208,
+        "downstream_connections": 8208,
+        "downstream_requests": 8208,
+        "success_events": {
+          "request": 8208,
+          "response": 8208
+        }
+      },
+      "discarded_tls_eof_runs": 0
+    },
+    {
+      "lane": "retained",
+      "windows": [
+        {
+          "mode": "on",
+          "p95_ms": 37.879,
+          "exchanges": 2048,
+          "workers_total_us": 10121839
+        },
+        {
+          "mode": "off",
+          "p95_ms": 36.393,
+          "exchanges": 2048,
+          "workers_total_us": 9599571
+        },
+        {
+          "mode": "off",
+          "p95_ms": 35.226,
+          "exchanges": 2048,
+          "workers_total_us": 9533242
+        },
+        {
+          "mode": "on",
+          "p95_ms": 34.751,
+          "exchanges": 2048,
+          "workers_total_us": 9584438
+        }
+      ],
+      "profile": {
+        "worker_samples": [
+          1616,
+          1639
+        ],
+        "coverage": {
+          "outside_perf_map": 3105,
+          "resolved": 133,
+          "other_v8_code": 12,
+          "unmapped": 5
+        },
+        "function_samples": {
+          "384": 17,
+          "758": 9,
+          "123": 6,
+          "133": 1,
+          "576": 2,
+          "113": 2,
+          "38": 2,
+          "629": 3,
+          "148": 3,
+          "431": 7,
+          "380": 3,
+          "139": 2,
+          "462": 1,
+          "266": 1,
+          "135": 1,
+          "575": 3,
+          "730": 7,
+          "118": 3,
+          "689": 9,
+          "152": 1,
+          "270": 2,
+          "458": 1,
+          "364": 1,
+          "116": 2,
+          "665": 2,
+          "714": 1,
+          "120": 1,
+          "494": 1,
+          "579": 1,
+          "626": 4,
+          "150": 1,
+          "57": 1,
+          "121": 2,
+          "582": 2,
+          "365": 5,
+          "151": 1,
+          "468": 2,
+          "562": 1,
+          "363": 1,
+          "563": 1,
+          "630": 1,
+          "141": 2,
+          "153": 1,
+          "686": 2,
+          "105": 1,
+          "125": 1,
+          "386": 1,
+          "112": 1,
+          "255": 1,
+          "137": 1,
+          "465": 1,
+          "43": 1,
+          "478": 1,
+          "114": 1,
+          "628": 1
+        }
+      },
+      "full_handshakes": 8208,
+      "counters": {
+        "upstream_connections": 8208,
+        "upstream_requests": 8208,
+        "downstream_connections": 8208,
+        "downstream_requests": 8208,
+        "success_events": {
+          "request": 8208,
+          "response": 8208
+        }
+      },
+      "discarded_tls_eof_runs": 0
+    },
+    {
+      "lane": "retained",
+      "windows": [
+        {
+          "mode": "off",
+          "p95_ms": 39.493,
+          "exchanges": 2048,
+          "workers_total_us": 10364086
+        },
+        {
+          "mode": "on",
+          "p95_ms": 38.538,
+          "exchanges": 2048,
+          "workers_total_us": 9672225
+        },
+        {
+          "mode": "on",
+          "p95_ms": 38.669,
+          "exchanges": 2048,
+          "workers_total_us": 10392944
+        },
+        {
+          "mode": "off",
+          "p95_ms": 35.432,
+          "exchanges": 2048,
+          "workers_total_us": 9889253
+        }
+      ],
+      "profile": {
+        "worker_samples": [
+          1665,
+          1686
+        ],
+        "coverage": {
+          "outside_perf_map": 3201,
+          "other_v8_code": 14,
+          "resolved": 130,
+          "unmapped": 6
+        },
+        "function_samples": {
+          "714": 2,
+          "125": 1,
+          "629": 7,
+          "563": 1,
+          "365": 4,
+          "123": 6,
+          "58": 3,
+          "579": 1,
+          "466": 1,
+          "152": 1,
+          "468": 1,
+          "151": 1,
+          "758": 19,
+          "66": 2,
+          "689": 7,
+          "626": 7,
+          "139": 3,
+          "630": 2,
+          "150": 1,
+          "730": 1,
+          "580": 4,
+          "389": 1,
+          "384": 11,
+          "138": 3,
+          "499": 1,
+          "628": 4,
+          "148": 1,
+          "114": 4,
+          "386": 1,
+          "112": 2,
+          "665": 1,
+          "465": 2,
+          "431": 4,
+          "137": 1,
+          "264": 2,
+          "133": 1,
+          "255": 1,
+          "141": 1,
+          "116": 1,
+          "289": 1,
+          "575": 1,
+          "105": 2,
+          "573": 1,
+          "118": 2,
+          "124": 1,
+          "576": 1,
+          "219": 1,
+          "270": 1,
+          "582": 1,
+          "624": 1
+        }
+      },
+      "full_handshakes": 8208,
+      "counters": {
+        "upstream_connections": 8208,
+        "upstream_requests": 8208,
+        "downstream_connections": 8208,
+        "downstream_requests": 8208,
+        "success_events": {
+          "request": 8208,
+          "response": 8208
+        }
+      },
+      "discarded_tls_eof_runs": 0
+    },
+    {
+      "lane": "retained",
+      "windows": [
+        {
+          "mode": "on",
+          "p95_ms": 42.028,
+          "exchanges": 2048,
+          "workers_total_us": 11559422
+        },
+        {
+          "mode": "off",
+          "p95_ms": 42.214,
+          "exchanges": 2048,
+          "workers_total_us": 11144818
+        },
+        {
+          "mode": "off",
+          "p95_ms": 40.021,
+          "exchanges": 2048,
+          "workers_total_us": 11267108
+        },
+        {
+          "mode": "on",
+          "p95_ms": 38.724,
+          "exchanges": 2048,
+          "workers_total_us": 11484586
+        }
+      ],
+      "profile": {
+        "worker_samples": [
+          1858,
+          1904
+        ],
+        "coverage": {
+          "outside_perf_map": 3566,
+          "resolved": 171,
+          "unmapped": 11,
+          "other_v8_code": 14
+        },
+        "function_samples": {
+          "150": 4,
+          "365": 7,
+          "384": 16,
+          "576": 3,
+          "363": 4,
+          "689": 11,
+          "114": 2,
+          "758": 13,
+          "289": 2,
+          "270": 4,
+          "730": 5,
+          "582": 2,
+          "624": 2,
+          "465": 7,
+          "626": 10,
+          "562": 4,
+          "575": 2,
+          "494": 1,
+          "66": 1,
+          "431": 4,
+          "630": 8,
+          "133": 1,
+          "714": 6,
+          "629": 3,
+          "468": 5,
+          "266": 2,
+          "559": 2,
+          "108": 1,
+          "117": 1,
+          "139": 1,
+          "148": 2,
+          "58": 1,
+          "573": 3,
+          "123": 2,
+          "105": 2,
+          "464": 2,
+          "563": 1,
+          "380": 2,
+          "153": 2,
+          "61": 1,
+          "364": 1,
+          "628": 2,
+          "120": 1,
+          "121": 2,
+          "489": 2,
+          "499": 2,
+          "152": 1,
+          "264": 1,
+          "219": 1,
+          "579": 1,
+          "118": 2,
+          "389": 1,
+          "711": 1,
+          "151": 1
+        }
+      },
+      "full_handshakes": 8208,
+      "counters": {
+        "upstream_connections": 8208,
+        "upstream_requests": 8208,
+        "downstream_connections": 8208,
+        "downstream_requests": 8208,
+        "success_events": {
+          "request": 8208,
+          "response": 8208
+        }
+      },
+      "discarded_tls_eof_runs": 0
+    },
+    {
+      "lane": "retained",
+      "windows": [
+        {
+          "mode": "off",
+          "p95_ms": 44.412,
+          "exchanges": 2048,
+          "workers_total_us": 12150064
+        },
+        {
+          "mode": "on",
+          "p95_ms": 41.134,
+          "exchanges": 2048,
+          "workers_total_us": 11912118
+        },
+        {
+          "mode": "on",
+          "p95_ms": 40.522,
+          "exchanges": 2048,
+          "workers_total_us": 11267260
+        },
+        {
+          "mode": "off",
+          "p95_ms": 37.814,
+          "exchanges": 2048,
+          "workers_total_us": 11546004
+        }
+      ],
+      "profile": {
+        "worker_samples": [
+          1891,
+          1966
+        ],
+        "coverage": {
+          "outside_perf_map": 3661,
+          "other_v8_code": 16,
+          "resolved": 173,
+          "unmapped": 7
+        },
+        "function_samples": {
+          "689": 5,
+          "758": 17,
+          "123": 4,
+          "626": 6,
+          "148": 2,
+          "270": 6,
+          "380": 7,
+          "431": 8,
+          "465": 6,
+          "730": 6,
+          "264": 3,
+          "124": 3,
+          "480": 2,
+          "152": 3,
+          "363": 2,
+          "66": 1,
+          "365": 11,
+          "57": 1,
+          "711": 3,
+          "255": 1,
+          "562": 4,
+          "714": 2,
+          "135": 2,
+          "575": 2,
+          "559": 4,
+          "629": 8,
+          "139": 3,
+          "499": 4,
+          "116": 1,
+          "384": 7,
+          "105": 3,
+          "113": 3,
+          "573": 1,
+          "150": 2,
+          "458": 3,
+          "138": 1,
+          "153": 1,
+          "120": 1,
+          "478": 2,
+          "686": 1,
+          "468": 2,
+          "151": 1,
+          "494": 1,
+          "582": 2,
+          "118": 1,
+          "580": 2,
+          "389": 1,
+          "386": 1,
+          "108": 2,
+          "266": 1,
+          "464": 2,
+          "38": 1,
+          "133": 1,
+          "576": 1,
+          "364": 1,
+          "630": 1
+        }
+      },
+      "full_handshakes": 8208,
+      "counters": {
+        "upstream_connections": 8208,
+        "upstream_requests": 8208,
+        "downstream_connections": 8208,
+        "downstream_requests": 8208,
+        "success_events": {
+          "request": 8208,
+          "response": 8208
+        }
+      },
+      "discarded_tls_eof_runs": 0
+    },
+    {
+      "lane": "retained",
+      "windows": [
+        {
+          "mode": "on",
+          "p95_ms": 39.334,
+          "exchanges": 2048,
+          "workers_total_us": 11405427
+        },
+        {
+          "mode": "off",
+          "p95_ms": 40.397,
+          "exchanges": 2048,
+          "workers_total_us": 10857155
+        },
+        {
+          "mode": "off",
+          "p95_ms": 38.589,
+          "exchanges": 2048,
+          "workers_total_us": 11105474
+        },
+        {
+          "mode": "on",
+          "p95_ms": 36.898,
+          "exchanges": 2048,
+          "workers_total_us": 10967727
+        }
+      ],
+      "profile": {
+        "worker_samples": [
+          1806,
+          1852
+        ],
+        "coverage": {
+          "outside_perf_map": 3482,
+          "resolved": 158,
+          "other_v8_code": 11,
+          "unmapped": 7
+        },
+        "function_samples": {
+          "758": 12,
+          "363": 1,
+          "116": 2,
+          "689": 9,
+          "496": 2,
+          "365": 5,
+          "562": 4,
+          "629": 8,
+          "626": 5,
+          "464": 2,
+          "582": 1,
+          "289": 4,
+          "270": 3,
+          "431": 6,
+          "630": 3,
+          "384": 7,
+          "386": 1,
+          "152": 3,
+          "117": 3,
+          "628": 2,
+          "494": 2,
+          "730": 4,
+          "139": 2,
+          "141": 3,
+          "686": 3,
+          "118": 1,
+          "468": 4,
+          "559": 1,
+          "120": 2,
+          "153": 6,
+          "714": 1,
+          "389": 1,
+          "114": 2,
+          "465": 4,
+          "711": 1,
+          "458": 2,
+          "112": 1,
+          "135": 2,
+          "123": 11,
+          "573": 1,
+          "137": 2,
+          "387": 1,
+          "462": 1,
+          "499": 2,
+          "57": 2,
+          "579": 1,
+          "113": 1,
+          "380": 2,
+          "151": 2,
+          "489": 1,
+          "124": 1,
+          "580": 1,
+          "61": 1,
+          "148": 2,
+          "121": 1
+        }
+      },
+      "full_handshakes": 8208,
+      "counters": {
+        "upstream_connections": 8208,
+        "upstream_requests": 8208,
+        "downstream_connections": 8208,
+        "downstream_requests": 8208,
+        "success_events": {
+          "request": 8208,
+          "response": 8208
+        }
+      },
+      "discarded_tls_eof_runs": 0
+    }
+  ]
+}

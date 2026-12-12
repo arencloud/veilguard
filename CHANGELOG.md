@@ -4,6 +4,12 @@ Release history and development changes. Dates use ISO 8601.
 
 ## Unreleased · Phase 2
 
+- Extended guest profiling to six fresh proxies. `memcmp` led in four.
+  Tested exact word-wise body readback against a router and two release
+  controls. The trial met the +2 ms target in five of eight rounds. The
+  retained filter remains the release reference.
+  [Function counts, control spread and reproduction](docs/src/phase2-guest-symbols.md#do-the-same-functions-lead-in-longer-runs)
+
 - Mapped sampled Envoy worker instructions to functions in the exact retained
   Wasm module. Two local sessions verified the effect of V8 inlining and
   resolved 61 of 68 retained-filter perf-map samples across 34 functions.

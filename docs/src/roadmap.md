@@ -410,9 +410,13 @@ The retained build remains the release reference. [Caller attribution and gate t
 
 Two local symbolization sessions verified that V8 inlining can attribute a known
 hot loop to its caller. The retained filter resolved 61 of 68 perf-map samples
-across 34 functions. The next step is a longer retained-filter profile to test
-whether the same functions lead across independent runs.
-[Guest function attribution](phase2-guest-symbols.md)
+across 34 functions. In six longer runs, `memcmp` led outright four times.
+A word-wise body readback retained exact-byte verification and met +2 ms
+in five of eight first-window comparisons. Two identical release controls
+differed by a median absolute 13.91 ms. Keep the retained filter and repeat
+the identical-control measurement on a quiet native arm64 runner before
+selecting another small optimization.
+[Guest function counts and readback trial](phase2-guest-symbols.md#do-the-same-functions-lead-in-longer-runs)
 
 **Depends on:** proven callback, blocking, and memory semantics.
 

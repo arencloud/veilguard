@@ -59,14 +59,85 @@ remaining seven landed in other V8 code and one had no matching range.
 The 61 resolved samples spanned 34 compiled functions. The adapter’s `Http::headers`, guest allocator
 `Dlmalloc::free`, and `memcmp` tied for first with five samples each. The two sessions ranked them differently.
 
-The next measurement should extend the sampled windows with the retained
-module and default inlining. Compare the leading functions across independent
-runs before selecting an optimization. A function ranking based on five
-samples is too sensitive to a single observation to justify a code change.
+## Do the same functions lead in longer runs?
 
-## What counts as evidence?
+The follow-up used six fresh proxies with the same retained guest, Envoy build,
+profiler image, default V8 inlining, four clients, one-CPU quota and synthetic
+8 KiB messages. Each window grew from 256 to 2,048 exchanges. Every run had
+two sampled windows and two sampling-off windows. The order reversed at each
+new proxy. The profiler combined the two sampled windows within each run.
 
-Each proxy serves 16 warmups followed by four 256-exchange windows. Two windows
+Before collecting the counts, the study set a rule for choosing a Rust change.
+A compiled function had to lead outright in at least four of six runs. A tie
+gave neither function a win. The rule tests repeatability across fresh proxies.
+The counts describe on-CPU work, so even a repeatable leader would still need
+an uninstrumented comparison against the retained filter and a plain router.
+
+| Compiled guest function | Run 1 | Run 2 | Run 3 | Run 4 | Run 5 | Run 6 | Outright leads |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| `memcmp` | **19** | 9 | **19** | 13 | **17** | **12** | 4 |
+| `Parser::checked_string` | 9 | **17** | 11 | **16** | 7 | 7 | 2 |
+| All resolved guest samples | 137 | 133 | 130 | 171 | 173 | 158 | |
+
+![Guest sample counts by function and run. The two leaders were memcmp in four runs and the JSON parser’s checked_string in two.](assets/extended-guest-profile.svg)
+
+Of 21,136 worker samples, 1,017 landed in V8’s map and 902 resolved across
+80 guest functions. The remaining map samples comprised 75 in other V8 code
+and 40 with no matching range. The profiler assigned 89 resolved samples to
+`memcmp` (9.9%). The runner verified 49,152 timed exchanges, 49,248 full
+handshakes including warmups, and 98,496 expected redaction events. An earlier
+session ended during its second proxy on a TLS EOF. The complete six-run
+session had zero interrupted attempts.
+
+`memcmp` is shared by several comparisons. One concrete use is checking the
+body read back from Envoy against the intended replacement. The 8 KiB fixture
+preserves the large padding field, so this check compares almost the entire
+body in both directions. The function samples identify a place to try a change.
+Attribution to this particular caller is a hypothesis.
+
+### Can a word-wise readback comparison meet the latency gate?
+
+The isolated Rust candidate compares lengths, loads corresponding eight-byte
+words, accumulates every differing bit, and compares the remaining zero to
+seven bytes. Missing readbacks, length mismatches and byte mismatches still
+deny release. Comparing Wasm disassemblies confirmed the body callback’s
+direct `memcmp` call was replaced by a call to a function containing 64-bit
+loads, XORs and ORs.
+
+Two builds from fresh copies of the retained source produced identical
+candidate bytes. Native tests covered every single-byte mismatch for lengths
+up to 65, unaligned subslices, unequal lengths, and differences at selected
+positions in an 8,193-byte buffer. The candidate and its fault-injection
+companion also passed the real Envoy checks for withheld writes, expired
+deadlines, request and response blocking, HTTP/2 recovery, and binary rollback.
+
+**Keep the retained filter.** With profiling disabled, the word-wise
+candidate met the +2 ms added p95 target in five of eight first windows.
+The two byte-identical release controls met it in six and five.
+
+| Uninstrumented filter | Median added p95 over same-round router | Rounds at or below +2 ms |
+| --- | ---: | ---: |
+| Retained release A | −5.37 ms | 6 / 8 |
+| Retained release B | −0.05 ms | 5 / 8 |
+| Word-wise readback | +0.25 ms | 5 / 8 |
+
+The candidate’s median paired p95 difference from the mean of the two release
+controls was **+0.23 ms**. The identical controls differed by a median absolute
+**13.91 ms**. The candidate fell below both controls twice, between them four
+times, and above both twice. Worker CPU time per 256-exchange batch had a median
+paired difference of +163.99 ms and a median absolute control gap of 588.80 ms.
+
+All eight rounds checked the response and upstream request bytes. They verified
+8,192 timed exchanges, 8,704 full handshakes including warmups, and 13,056
+expected redaction events. The changes stay in the trial fixture. The large
+control gap makes another small Rust change difficult to evaluate with this
+setup. The next performance step is to repeat the identical-control comparison
+on a quiet native arm64 Linux runner under the same one-CPU quota and report the
+control gap alongside the +2 ms target.
+
+## What counts as evidence in the calibration sessions?
+
+Each calibration-session proxy serves 16 warmups followed by four 256-exchange windows. Two windows
 enable sampling and two disable it. The order reverses at the next proxy.
 Four clients send the same synthetic 8 KiB JSON over fresh mutual TLS
 connections. The test verifies both request and response bytes, full handshakes
@@ -86,6 +157,8 @@ Read a saved session from the repository root with
 ```sh
 python3 scripts/summarize-rate-sweep.py tests/host/guest-symbols.json
 python3 scripts/summarize-rate-sweep.py tests/host/guest-symbols-repeat.json
+python3 scripts/summarize-rate-sweep.py tests/host/extended-guest-profile.json
+python3 scripts/summarize-rate-sweep.py tests/host/readback-words.json
 ```
 
 For a fresh run, use the [local arm64 Docker profiler setup](phase2-worker-profile.md#reproduce-locally),
@@ -108,4 +181,33 @@ docker build --platform linux/arm64 --target guest-symbols \
 .tools/host-tests/bin/python scripts/pilot-guest-symbols.py \
   --builds "$study/fixtures" > "$study/results.json"
 python3 scripts/summarize-rate-sweep.py "$study/results.json"
+```
+
+To repeat the longer measurement, use runner commit `5c58dc1` or later and
+the same retained fixture and helper image. The runner lets the lab settle for
+20 seconds between proxies. A TLS EOF discards the entire affected run. A
+single retry starts a fresh proxy and records the interruption count. A second
+EOF or a failed integrity check stops the study.
+
+```sh
+.tools/host-tests/bin/python scripts/pilot-guest-symbols.py --extended \
+  --builds "$study/fixtures" > "$study/extended.json"
+python3 scripts/summarize-rate-sweep.py "$study/extended.json"
+```
+
+To test the readback candidate, use the trial runner from `28886fb` with the
+same baseline. The build script copies the pinned source into a new directory,
+applies the isolated change, and builds the ordinary and fault-injection
+modules. On the local Docker fixture run
+
+```sh
+bash tests/host/readback-trial/build.sh "$study/trial"
+retained="$study/fixtures/retained/dist/veilguard-wakeup.wasm"
+candidate="$study/trial/dist/veilguard-wakeup.wasm"
+image=$(python3 -c 'import json; print(json.load(open("tests/host/worker-profile.json"))["envoy_image"])')
+.tools/host-tests/bin/python "$study/trial/scripts/test-policy-host.py" \
+  --variant wakeup --image "$image" --rollback-module "$retained"
+.tools/host-tests/bin/python scripts/benchmark-sustained-release.py \
+  --retained "$retained" --readback-words "$candidate" > "$study/readback.json"
+python3 scripts/summarize-rate-sweep.py "$study/readback.json"
 ```
