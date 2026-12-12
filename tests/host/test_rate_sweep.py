@@ -1036,6 +1036,23 @@ class SustainedRelease(unittest.TestCase):
                 report.summarize(record)
             run["windows"][0][field] = original
 
+    def test_linux_control_idle_and_duplicate_gap_use_all_rounds(self):
+        record = json.loads(Path(__file__).with_name("release-controls.json").read_bytes())
+        idle = [91, 95, 96, 97, 98, 99, 99, 100]
+        record["runner"] = dict(os="linux", arch="arm64", kind="vm", logical_cpus=4, pre_round_idle_percent=idle)
+        offsets = [0, 1, 1.999, 2, 2.001, 3, 4, 5]
+        for offset, block in zip(offsets, record["rounds"]):
+            routers = {r["profile"]: r for r in block}
+            routers["router_b"]["p95_ms"] = routers["router_a"]["p95_ms"] + offset
+        result = report.summarize(record)
+        self.assertEqual(result["runner_idle_percent"], dict(minimum=91, median=97.5, maximum=100))
+        self.assertEqual(result["duplicate_spread"]["router"]["p95"]["within_gate_margin"], 4)
+        self.assertEqual(result["duplicate_spread"]["router"]["p95"]["per_round_ms"], offsets)
+        for invalid in (idle[:-1], [float("nan")] * 8, [-1] * 8):
+            record["runner"]["pre_round_idle_percent"] = invalid
+            with self.assertRaises(ValueError):
+                report.summarize(record)
+
     def test_double_controls_isolate_router_swaps_and_include_exact_gate(self):
         runner = script("benchmark-sustained-release")
         record = json.loads(Path(__file__).with_name("repeatability.json").read_bytes())

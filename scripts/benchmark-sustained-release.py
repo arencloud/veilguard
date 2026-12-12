@@ -7,6 +7,8 @@ import hashlib
 import importlib.util
 import json
 from pathlib import Path
+import platform
+import subprocess
 import sys
 import time
 import traceback
@@ -134,7 +136,32 @@ TRIAL_PINS = {
 }
 
 
-def run(retained, diagnostic=None, *, trial=None, source_control=None, study="success-events", quota_comparison=False):
+def linux_idle_ticks():
+    # /proc/stat includes guest time in the user and nice fields already.
+    fields = Path("/proc/stat").read_text().splitlines()[0].split()
+    if fields[0] != "cpu" or len(fields) < 9:
+        raise ValueError("Missing aggregate Linux CPU counters")
+    ticks = [int(value) for value in fields[1:9]]
+    return ticks[3], sum(ticks)
+
+
+def linux_runner_info(kind, fixture_image):
+    if platform.system() != "Linux" or platform.machine() not in ("aarch64", "arm64"):
+        raise ValueError("Arm64 Linux is required for this comparison")
+    # Ensure client and engine use the same kernel. Never emit the boot identifier.
+    boot_id = Path("/proc/sys/kernel/random/boot_id").read_text().strip()
+    engine_id = subprocess.check_output(["docker", "run", "--rm", "--network", "none", fixture_image,
+                                         "cat", "/proc/sys/kernel/random/boot_id"], text=True).strip()
+    arch = subprocess.check_output(["docker", "image", "inspect", "--format", "{{.Architecture}}", fixture_image],
+                                   text=True).strip()
+    if not boot_id or engine_id != boot_id or arch != "arm64":
+        raise ValueError("Expected a local arm64 engine and fixture")
+    cpu_lines = Path("/proc/stat").read_text().splitlines()
+    cpus = sum(line.startswith("cpu") and line[3:4].isdigit() for line in cpu_lines)
+    return dict(kind=kind, os="linux", arch="arm64", logical_cpus=cpus, pre_round_idle_percent=[])
+
+
+def run(retained, diagnostic=None, *, trial=None, source_control=None, study="success-events", quota_comparison=False, linux_runner=None):
     if not __debug__:
         raise ValueError("Enable assertions for timing and enforcement checks")
     if quota_comparison and (diagnostic is None or trial is not None):
@@ -179,12 +206,23 @@ def run(retained, diagnostic=None, *, trial=None, source_control=None, study="su
     assert digests == pins, "Unexpected Wasm digest"
     full_handshake = repeat or study == "rule-reuse" or study in RETAINED_TRIAL_PINS or study in SNAPSHOT_PINS
     diagnostics = {}
+    if linux_runner is not None:
+        if study != "release-controls" or linux_runner not in ("vm", "physical"):
+            raise ValueError("Select the duplicate-control study and Linux runner type")
+        diagnostics["runner"] = linux_runner_info(linux_runner, reuse.host.FIXTURE_IMAGE)
     rounds = []
     (reuse.host.ROOT / "tmp").mkdir(exist_ok=True)
     round_count = 12 if study == "repeatability" else (6 if quota_comparison else 8)
     for index in range(-1, round_count):
         if index >= 0:
+            if linux_runner:
+                idle, total = linux_idle_ticks()
             time.sleep(20)
+            if linux_runner:
+                end_idle, end_total = linux_idle_ticks()
+                if not 0 <= end_idle - idle <= end_total - total or end_total == total:
+                    raise ValueError("Invalid Linux idle interval")
+                diagnostics["runner"]["pre_round_idle_percent"].append(round(100 * (end_idle - idle) / (end_total - total), 2))
         lab = reuse.host.Lab(pin["envoy_image"])
         try:
             lab.start(bench_handling=full_handshake)
@@ -255,9 +293,12 @@ if __name__ == "__main__":
     experiment.add_argument("--four-windows", action="store_true", help="Run four timed windows after one warmup on each duplicate proxy")
     experiment.add_argument("--repeat-both", action="store_true", help="Run duplicate routers and retained modules with worker scheduler counters")
     experiment.add_argument("--repeat-retained", action="store_true", help="Run the same retained module twice per router")
+    parser.add_argument("--linux-runner", choices=("vm", "physical"), help="Record arm64 Linux environment and pre-round idle CPU with --repeat-both")
     parser.add_argument("--quota-comparison", action="store_true", help="Compare queue delivery at 100 and 10 ms quota periods")
     parser.add_argument("--source-control", type=Path, help="Ordinary module built at the trial revision")
     args = parser.parse_args()
+    if args.linux_runner and not args.repeat_both:
+        parser.error("--linux-runner requires --repeat-both")
     if args.quota_comparison and not args.diagnostic:
         parser.error("--quota-comparison requires --diagnostic")
     trial = args.event_trial or args.decoder_trial or args.rule_trial
@@ -290,4 +331,4 @@ if __name__ == "__main__":
     elif args.repeat_retained:
         study = "repeatability"
     print(json.dumps(run(args.retained, args.diagnostic, trial=trial, source_control=args.source_control,
-                         study=study, quota_comparison=args.quota_comparison), indent=2))
+                         study=study, quota_comparison=args.quota_comparison, linux_runner=args.linux_runner), indent=2))

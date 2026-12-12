@@ -391,6 +391,10 @@ def summarize_release_controls(record, *, windows=False):
         for name, k, divisor in metrics:
             gaps = [abs(r[b][k] - r[a][k]) / divisor for r in rounds]
             spreads[family][name] = {"median_ms": round(median(gaps), 4), "max_ms": round(max(gaps), 3)}
+            if name == "p95":
+                rounded = [round(gap, 3) for gap in gaps]
+                spreads[family][name].update(per_round_ms=rounded,
+                                            within_gate_margin=sum(gap <= record["target_added_p95_ms"] for gap in rounded))
 
     # Score the prespecified A/A and B/B pairs. Crossing the baselines
     # separately shows whether changing only the router changes a verdict.
@@ -407,6 +411,15 @@ def summarize_release_controls(record, *, windows=False):
               "matched": matched, "filter_verdict_flips_on_router_swap": flips,
               "all_pairings_pass_rounds": counts.count(4), "all_pairings_miss_rounds": counts.count(0),
               "mixed_pairings_rounds": sum(0 < n < 4 for n in counts)}
+    if "runner" in record:
+        runner = record["runner"]
+        idle = runner["pre_round_idle_percent"]
+        if (windows or runner["os"] != "linux" or runner["arch"] != "arm64"
+                or runner["kind"] not in ("physical", "vm") or type(runner["logical_cpus"]) is not int
+                or runner["logical_cpus"] < 1 or len(idle) != len(rounds)
+                or any(type(p) not in (int, float) or not 0 <= p <= 100 for p in idle)):
+            raise ValueError("Invalid arm64 Linux runner observations")
+        result["runner_idle_percent"] = dict(minimum=min(idle), median=median(idle), maximum=max(idle))
     if windows:
         result["window_comparison"] = compare_release_windows(rounds, target)
     return result
