@@ -516,9 +516,12 @@ def summarize_workers(rounds, scores, target, *, connections=False, scored=False
     return pairs
 
 
-def summarize_client_tail(rounds, timed, target):
-    phases = ("tcp", "tls", "http")
+def summarize_client_tail(rounds, timed, target, *, split_http=False):
+    http_parts = ("request_write", "wait_for_headers", "read_and_close")
+    phases = ("tcp", "tls", *http_parts) if split_http else ("tcp", "tls", "http")
     fields = {"exchanges", "p95_ns", "minimum_ns", "total_ns", *(phase + "_ns" for phase in phases)}
+    if split_http:
+        fields.add("http_ns")
     cohort = timed - int(timed * 0.95)
     by_round = []
     totals = {role: dict.fromkeys(phases, 0) for role in ("router", "retained")}
@@ -534,6 +537,8 @@ def summarize_client_tail(rounds, timed, target):
                     or tail["minimum_ns"] * cohort > tail["total_ns"]
                     or sum(tail[k + "_ns"] for k in phases) != tail["total_ns"]):
                 raise ValueError("Incomplete or inconsistent client tail phase evidence")
+            if split_http and sum(tail[k + "_ns"] for k in http_parts) != tail["http_ns"]:
+                raise ValueError("HTTP phase durations disagree with the post-handshake total")
             means[role] = {k: round(tail[k + "_ns"] / cohort / 1_000_000, 6) for k in phases}
             for k in phases:
                 totals[role][k] += tail[k + "_ns"]
@@ -558,9 +563,15 @@ def summarize_client_tail(rounds, timed, target):
               for role, values in totals.items()}
     means = {role: {k: round(ns / (cohort * len(rounds)) / 1_000_000, 6) for k, ns in values.items()}
              for role, values in totals.items()}
-    return dict(by_round=by_round, matched=modes, timing_shift=overhead, verdict_changes=changed,
-                median_change_in_added_p95_ms=round(median(r["change_in_added_p95_ms"] for r in by_round), 4),
-                pooled_tail_mean_ms=means, pooled_tail_percent=shares)
+    result = dict(by_round=by_round, matched=modes, timing_shift=overhead, verdict_changes=changed,
+                  median_change_in_added_p95_ms=round(median(r["change_in_added_p95_ms"] for r in by_round), 4),
+                  pooled_tail_mean_ms=means, pooled_tail_percent=shares)
+    if split_http:
+        samples = cohort * len(rounds)
+        result["filter_minus_router_http_mean_ms"] = {
+            k: round((totals["retained"][k] - totals["router"][k]) / samples / 1_000_000, 6) for k in http_parts
+        }
+    return result
 
 
 def summarize_release_controls(record, *, windows=False):
@@ -591,7 +602,8 @@ def summarize_release_controls(record, *, windows=False):
     if type(scored) is not bool or scored and (not connections or record["format"] not in (
             "veilguard.phase2.linux-window-cpu/1", "veilguard.phase2.linux-component-cpu/1")):
         raise ValueError("Invalid scored worker reporting mode")
-    tail_phases = record["format"] == "veilguard.phase2.client-tail-phases/1"
+    split_http = record["format"] == "veilguard.phase2.client-http-tail-phases/1"
+    tail_phases = split_http or record["format"] == "veilguard.phase2.client-tail-phases/1"
     for row in rounds:
         for lane, run in row.items():
             decisions = exchanges if lane in filters else 0
@@ -622,7 +634,7 @@ def summarize_release_controls(record, *, windows=False):
     if tail_phases:
         if not runner_stats or per_worker:
             raise ValueError("Expected ordinary batch counters on a Linux runner")
-        return {**runner_stats, **summarize_client_tail(rounds, timed, record["target_added_p95_ms"])}
+        return {**runner_stats, **summarize_client_tail(rounds, timed, record["target_added_p95_ms"], split_http=split_http)}
 
     metrics = (("p95", "p95_ms", 1), ("worker_cpu", "workers_total_us", 1000),
                ("runqueue_wait", "workers_runqueue_us", 1000))
@@ -1966,7 +1978,8 @@ def summarize(record):
         return summarize_alternating_windows(record)
     if record["format"] == "veilguard.phase2.release-windows/1":
         return summarize_release_controls(record, windows=True)
-    if record["format"] in ("veilguard.phase2.client-tail-phases/1", "veilguard.phase2.release-controls/1", "veilguard.phase2.linux-window-cpu/1",
+    if record["format"] in ("veilguard.phase2.client-http-tail-phases/1", "veilguard.phase2.client-tail-phases/1",
+                            "veilguard.phase2.release-controls/1", "veilguard.phase2.linux-window-cpu/1",
                             "veilguard.phase2.linux-component-cpu/1"):
         return summarize_release_controls(record)
     if record["format"] == "veilguard.phase2.request-value-controls/1":

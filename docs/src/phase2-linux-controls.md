@@ -537,10 +537,8 @@ instrumentation overhead. The Phase 2 latency gate remains open.
 
 All 8,192 timed exchanges passed byte verification. The runner verified
 8,704 full handshakes including warmups, 4,352 redaction decisions in each
-direction and zero throttled quota periods. The next comparison should
-split post-handshake HTTP into request write, wait for response headers,
-and body read and close for the same tail exchanges, retaining the
-ordinary client as the release control.
+direction and zero throttled quota periods. A follow-up measured each part
+of the post-handshake interval. [HTTP tail breakdown](#which-part-of-http-took-longest)
 
 ### How the phases were measured
 
@@ -563,6 +561,64 @@ This kept each exchange intact when calculating its contribution. The
 record contains aggregate durations in nanoseconds. The chart divides
 each sum by 13 to show mean milliseconds per tail exchange.
 
+## Which part of HTTP took longest?
+
+**Waiting for complete response headers accounted for the extra
+post-handshake time.** On the 13 slowest exchanges per instrumented proxy,
+the filter’s header wait exceeded its paired router’s in all eight rounds.
+Across 104 tail exchanges per role, the wait averaged **6.262 ms** with
+VeilGuard and **4.570 ms** on the router. It took 92.5% of the filter’s
+post-handshake HTTP time and 87.3% of the router’s.
+
+| Mean per tail exchange | Router | VeilGuard | VeilGuard minus router |
+| --- | ---: | ---: | ---: |
+| Request write | 0.160 ms | 0.129 ms | −0.032 ms |
+| Wait for response headers | 4.570 ms | 6.262 ms | +1.692 ms |
+| Body read and close | 0.503 ms | 0.376 ms | −0.127 ms |
+| Post-handshake HTTP total | 5.233 ms | 6.767 ms | +1.534 ms |
+
+Differences use unrounded durations. The largest paired header-wait
+difference occurred in round seven (+4.254 ms). That round also had the
+only instrumented miss, at +3.006 ms added p95. The ordinary client
+measured −1.486 ms in the same round.
+
+![Mean write, header wait and body read times on the slowest exchanges, with ordinary and instrumented added p95 for each round. Header wait dominates on both proxies.](assets/vmware-http-tail-phases.svg)
+
+**The ordinary release control met +2 ms in 7/8 rounds** with median
+added p95 of +0.962 ms. Its miss was +9.971 ms in round two. The
+instrumented pair passed that round (+0.776 ms), and passed 7/8 overall
+with median +0.810 ms. The two pairs used separate fresh proxies.
+The instrumented data locates a repeatable header-wait difference and
+leaves the cause of the ordinary miss unresolved.
+
+All 8,192 timed exchanges passed byte verification. The runner verified
+8,704 full handshakes including warmups, 4,352 redaction decisions in each
+direction and zero throttled quota periods. The Phase 2 latency gate remains
+open. Next, match the slow clients’ header waits to Envoy’s request
+forwarding, upstream response and downstream response timings on this
+runner. The earlier sustained experiment provides the same-exchange matching
+method. [Envoy interval definitions](phase2-client-spans.md)
+
+### What the client measured
+
+The ordinary A pair and instrumented B pair each ran on fresh proxies in
+every round, using the same filter build and full TLS handshake checks.
+Only the B clients recorded the two additional HTTP timestamps during their
+256 scored exchanges. The 16 warmups used ordinary timing throughout.
+
+| Interval | Starts | Ends |
+| --- | --- | --- |
+| Request write | The verified TLS wrap returns | The client finishes writing the request |
+| Wait for headers | The request write returns | The client has parsed the status and complete response headers |
+| Body read and close | Response headers are available | The client has collected the headers, read the body, checked the TLS session ticket and closed the connection |
+
+Each instrumented proxy contributed the 13 slowest exchanges ranked by
+end-to-end time, including TCP and TLS. For those same exchanges, the
+runner saved aggregate durations only. The three HTTP durations sum to the
+post-handshake interval, and adding TCP setup and TLS recovers the full
+client duration. The header wait includes transport, scheduling, proxy and
+upstream work. Its boundaries alone cannot attribute time to the Rust filter.
+
 ## Reproduce the comparison
 
 Read the checked-in records on any development machine. The final command
@@ -583,6 +639,7 @@ python3 scripts/summarize-rate-sweep.py tests/host/vmware-worker-balance.json
 python3 scripts/summarize-rate-sweep.py tests/host/vmware-worker-connections.json
 python3 scripts/summarize-rate-sweep.py tests/host/vmware-scored-workers.json
 python3 scripts/summarize-rate-sweep.py tests/host/vmware-client-tail-phases.json
+python3 scripts/summarize-rate-sweep.py tests/host/vmware-http-tail-phases.json
 ```
 
 For a fresh measurement, run the client directly on arm64 Linux with a local
@@ -713,4 +770,14 @@ round, run the duplicate-control benchmark with `--tail-phases`.
   --repeat-both --linux-runner vm --bounded-proxy-log --tail-phases \
   --retained "$study/retained/dist/veilguard-wakeup.wasm" > "$study/client-tail-phases.json"
 python3 scripts/summarize-rate-sweep.py "$study/client-tail-phases.json"
+```
+
+To split the instrumented HTTP interval while keeping the ordinary client
+as the release control, run the same comparison with `--http-tail-phases`.
+
+```sh
+.tools/host-tests/bin/python scripts/benchmark-sustained-release.py \
+  --repeat-both --linux-runner vm --bounded-proxy-log --http-tail-phases \
+  --retained "$study/retained/dist/veilguard-wakeup.wasm" > "$study/http-tail-phases.json"
+python3 scripts/summarize-rate-sweep.py "$study/http-tail-phases.json"
 ```

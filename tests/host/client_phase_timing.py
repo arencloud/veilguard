@@ -20,19 +20,27 @@ class TimedHandshake:
         return sock
 
 
-def timed_phase_batch(port, client, path, payload, expected, count, *, batch, observations):
+def timed_phase_batch(port, client, path, payload, expected, count, *, batch, observations, split_http=False):
     handshake = TimedHandshake(client)
     intervals = []
-    latencies = batch(port, handshake, path, payload, expected, count, intervals=intervals, verify_handshake=True)
+    marks = {"http_boundaries": intervals} if split_http else {"intervals": intervals}
+    latencies = batch(port, handshake, path, payload, expected, count, verify_handshake=True, **marks)
     rows = observations[client]
-    for (start, end), (secure_start, secure_end) in zip(intervals, handshake.intervals, strict=True):
-        if not start <= secure_start <= secure_end <= end:
-            raise ValueError("TLS interval exceeds the client exchange")
-        rows.append((secure_start - start, secure_end - secure_start, end - secure_end))
+    for interval, (secure_start, secure_end) in zip(intervals, handshake.intervals, strict=True):
+        if split_http:
+            start, written, headers, end = interval
+            boundaries = (start, secure_start, secure_end, written, headers, end)
+        else:
+            start, end = interval
+            boundaries = (start, secure_start, secure_end, end)
+        durations = tuple(right - left for left, right in zip(boundaries, boundaries[1:]))
+        if min(durations) < 0:
+            raise ValueError("Phase boundaries out of order within the client exchange")
+        rows.append(durations)
     return latencies
 
 
-def slowest_phases(observations, count, p95_ms):
+def slowest_phases(observations, count, p95_ms, *, split_http=False):
     ordered = sorted((row for rows in observations.values() for row in rows), key=sum)
     if len(ordered) != count:
         raise ValueError("Expected a phase interval for every timed exchange")
@@ -41,6 +49,10 @@ def slowest_phases(observations, count, p95_ms):
     if round(p95_ns / 1_000_000, 3) != p95_ms:
         raise ValueError("Phase intervals disagree with scored p95")
     tail = ordered[split:]
-    tcp, tls, http = map(sum, zip(*tail, strict=True))
-    return dict(exchanges=len(tail), p95_ns=p95_ns, minimum_ns=sum(tail[0]), total_ns=tcp + tls + http,
-                tcp_ns=tcp, tls_ns=tls, http_ns=http)
+    http = ("request_write_ns", "wait_for_headers_ns", "read_and_close_ns") if split_http else ("http_ns",)
+    names = ("tcp_ns", "tls_ns", *http)
+    durations = dict(zip(names, map(sum, zip(*tail, strict=True)), strict=True))
+    total = sum(durations.values())
+    if split_http:
+        durations["http_ns"] = total - durations["tcp_ns"] - durations["tls_ns"]
+    return dict(exchanges=len(tail), p95_ns=p95_ns, minimum_ns=sum(tail[0]), total_ns=total, **durations)

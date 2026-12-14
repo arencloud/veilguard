@@ -447,9 +447,11 @@ workers still accumulated excess CPU and runnable wait per timed connection.
 A client phase breakdown measured 1.619 ms more post-handshake HTTP time
 per filter tail exchange than per router tail exchange. Ordinary and
 instrumented timing each passed 7/8, with different rounds missing +2 ms.
-Next, split the HTTP interval at request write and response headers while
-retaining ordinary timing for release decisions.
-[Client tail phases](phase2-linux-controls.md#where-did-the-slowest-exchanges-spend-time)
+A follow-up found longer waits for complete response headers on the filter
+in all eight rounds (+1.692 ms per tail exchange overall). Ordinary timing
+passed 7/8, with a +9.971 ms miss in round two. Next, match those client
+intervals to Envoy forwarding and upstream timings on the same exchanges.
+[HTTP tail breakdown](phase2-linux-controls.md#which-part-of-http-took-longest)
 
 **Depends on:** proven callback, blocking, and memory semantics.
 

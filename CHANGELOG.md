@@ -4,6 +4,12 @@ Release history and development changes. Dates use ISO 8601.
 
 ## Unreleased · Phase 2
 
+- Added `--http-tail-phases` to split post-handshake HTTP time into request
+  write, wait for complete response headers, and body read and close. On
+  the slowest exchanges, VeilGuard waited 1.692 ms longer for headers on
+  average. The ordinary release control met +2 ms in seven of eight rounds.
+  [Results, chart and reproduction](docs/src/phase2-linux-controls.md#which-part-of-http-took-longest)
+
 - Added `--tail-phases` to compare TCP, TLS and HTTP time for the 13
   slowest scored exchanges on each instrumented proxy. HTTP and close
   accounted for 1.619 ms more per filter tail exchange than on the router.
