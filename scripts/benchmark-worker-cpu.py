@@ -97,7 +97,8 @@ def measure(lab, module, profile, guest_timing, *, collect=None, workers=2, thro
             attribute_delay=False, client_timing="ordinary", access_log=None, decoder_case=None, cpu_period_us=None,
             response_observer=None, cpu_limit=1, handshake_mode=None, request_headers=None, windows=1, window_cpu=False,
             component_cpu=False, client_cpu=None, per_worker=False, worker_connections=False, scored_workers=False, tail_phases=False,
-            split_http=False):
+            split_http=False, span_groups=None):
+    split_http = split_http or span_groups is not None
     tail_phases = tail_phases or split_http
     if tail_phases and (windows != 1 or handshake_mode != "full" or observer or scheduled_rate is not None or request_headers):
         raise ValueError("Tail phases require the ordinary fresh full-handshake release profile")
@@ -164,8 +165,11 @@ def measure(lab, module, profile, guest_timing, *, collect=None, workers=2, thro
         if tail_phases:
             from client_phase_timing import slowest_phases, timed_phase_batch
             observations = {client: [] for client in contexts}
+            first_slots = None
+            if span_groups is not None:
+                first_slots = {client: i * (control.holder.COUNT // len(contexts)) for i, client in enumerate(contexts)}
             timed_batch = partial(timed_phase_batch, batch=benchmark.request_batch, observations=observations,
-                                  split_http=split_http)
+                                  split_http=split_http, first_slots=first_slots)
         if worker_connections:
             assert per_worker and handshake_mode == "full" and not reuse_connections
             accepts_before = lab.worker_connections(port)
@@ -211,7 +215,8 @@ def measure(lab, module, profile, guest_timing, *, collect=None, workers=2, thro
         "p95_ms": sample["latency_ms"]["p95"],
     }
     if tail_phases:
-        result["slowest_phases"] = slowest_phases(observations, timed_count, result["p95_ms"], split_http=split_http)
+        result["slowest_phases"] = slowest_phases(observations, timed_count, result["p95_ms"], split_http=split_http,
+                                                span_groups=span_groups)
     if worker_connections:
         details = result["batch_workers"]
         assert details.keys() == accepts_before.keys() == accepts_after.keys(), "Missing worker accept counters"

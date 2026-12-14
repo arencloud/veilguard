@@ -30,12 +30,13 @@ TLS_PHASES = ("tcp", "tls", "http")
 HTTP_PHASES = ("setup_and_write", "wait_for_headers", "read_and_close")
 
 
-def request_batch(port, context, path, payload, expected, count, *, intervals=None, http_boundaries=None, observe_response=None, verify_handshake=False, headers=None):
+def request_batch(port, context, path, payload, expected, count, *, intervals=None, http_boundaries=None, observe_response=None, verify_handshake=False, headers=None, first_slot=None):
     samples = []
-    for _ in range(count):
+    for index in range(count):
+        request_headers = headers if first_slot is None else {**(headers or {}), "x-veilguard-lab-slot": str(first_slot + index)}
         marks = [] if http_boundaries is not None else None
         start = time.perf_counter_ns()
-        response = host.request(port, path, body=payload, headers=headers, tls_context=context, http_marks=marks,
+        response = host.request(port, path, body=payload, headers=request_headers, tls_context=context, http_marks=marks,
                                 preserve_headers=observe_response is not None,
                                 after_response=context.finish if verify_handshake else None)
         end = time.perf_counter_ns()

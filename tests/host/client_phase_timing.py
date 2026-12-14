@@ -20,10 +20,12 @@ class TimedHandshake:
         return sock
 
 
-def timed_phase_batch(port, client, path, payload, expected, count, *, batch, observations, split_http=False):
+def timed_phase_batch(port, client, path, payload, expected, count, *, batch, observations, split_http=False, first_slots=None):
     handshake = TimedHandshake(client)
     intervals = []
     marks = {"http_boundaries": intervals} if split_http else {"intervals": intervals}
+    if first_slots is not None:
+        marks["first_slot"] = first_slots[client]
     latencies = batch(port, handshake, path, payload, expected, count, verify_handshake=True, **marks)
     rows = observations[client]
     for interval, (secure_start, secure_end) in zip(intervals, handshake.intervals, strict=True):
@@ -40,8 +42,11 @@ def timed_phase_batch(port, client, path, payload, expected, count, *, batch, ob
     return latencies
 
 
-def slowest_phases(observations, count, p95_ms, *, split_http=False):
-    ordered = sorted((row for rows in observations.values() for row in rows), key=sum)
+def slowest_phases(observations, count, p95_ms, *, split_http=False, span_groups=None):
+    rows = [row for client_rows in observations.values() for row in client_rows]
+    # The client order and within-client index give the transmitted synthetic slot.
+    order = sorted(range(len(rows)), key=lambda slot: sum(rows[slot]))
+    ordered = [rows[slot] for slot in order]
     if len(ordered) != count:
         raise ValueError("Expected a phase interval for every timed exchange")
     split = int(count * 0.95)
@@ -49,6 +54,10 @@ def slowest_phases(observations, count, p95_ms, *, split_http=False):
     if round(p95_ns / 1_000_000, 3) != p95_ms:
         raise ValueError("Phase intervals disagree with scored p95")
     tail = ordered[split:]
+    if span_groups is not None:
+        if any(len(group) * len(observations) != count for group in observations.values()):
+            raise ValueError("Incomplete client slot range")
+        span_groups.update(slow_client=order[split:], other_clients=order[:split])
     http = ("request_write_ns", "wait_for_headers_ns", "read_and_close_ns") if split_http else ("http_ns",)
     names = ("tcp_ns", "tls_ns", *http)
     durations = dict(zip(names, map(sum, zip(*tail, strict=True)), strict=True))

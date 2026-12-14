@@ -132,6 +132,53 @@ def completion_row(line, body_end):
     return values
 
 
+def join_client_spans(data, expected, groups, *, fixture_ns=None):
+    timed, warmups = profile.COUNT, profile.WARMUP
+    slots = [slot for group in groups.values() for slot in group]
+    if expected != timed + warmups or sorted(slots) != list(range(timed)):
+        raise ValueError("Incomplete client sample")
+    fields = (*COMPLETION_SPANS, *BODY_SPANS, "forward_during_receipt", "forward_after_receipt")
+    if fixture_ns is not None:
+        if (not isinstance(fixture_ns, list) or len(fixture_ns) != timed
+                or any(type(v) is not int or v < 0 for v in fixture_ns)):
+            raise ValueError("Invalid or incomplete fixture handling sample")
+        fields += tuple(UPSTREAM_SPANS)
+    spans = {}
+    untagged = 0
+    for line in data.splitlines():
+        token, _, timings = line.partition(b" ")
+        extra = ()
+        if fixture_ns is not None:
+            parts = timings.rsplit(b" ", 2)
+            if len(parts) != 3 or any(not re.fullmatch(rb"[0-9]{1,8}", v) for v in parts[1:]):
+                raise ValueError("Invalid upstream request timings")
+            timings = parts[0]
+            extra = tuple(map(int, parts[1:]))
+        # Keep the component durations and omit the derived signed gap.
+        values = completion_row(timings, body_end=True)[:-1]
+        if extra and not 0 <= values[1] - sum(extra) <= 1:
+            raise ValueError("Upstream request timings do not reconcile")
+        values += extra
+        if token == b"-":
+            untagged += 1
+            continue
+        if not re.fullmatch(rb"0|[1-9][0-9]{0,2}", token):
+            raise ValueError("Invalid lab slot")
+        slot = int(token)
+        if slot >= timed or slot in spans:
+            raise ValueError("Unexpected or duplicate lab slot")
+        spans[slot] = values
+    if untagged != warmups or len(spans) != timed:
+        raise ValueError("Incomplete downstream timing sample")
+    result = {}
+    for name, slots in groups.items():
+        totals = {field + "_us": sum(spans[s][i] for s in slots) for i, field in enumerate(fields)}
+        if fixture_ns is not None:
+            totals["fixture_handling_ns"] = sum(fixture_ns[s] for s in slots)
+        result[name] = {"exchanges": len(slots), **totals}
+    return result
+
+
 def completion_stats(data, expected, body_end=False):
     lines = data.splitlines()
     if not expected or len(lines) != expected:

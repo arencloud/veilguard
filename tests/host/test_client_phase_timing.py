@@ -64,6 +64,74 @@ class ClientPhaseTiming(unittest.TestCase):
                               request_write_ns=130, wait_for_headers_ns=65, read_and_close_ns=65,
                               http_ns=260, total_ns=1950))
 
+    def test_join_tracks_transmitted_slots_across_clients_and_log_order(self):
+        root = Path(__file__).resolve().parents[2]
+        bench = runpy.run_path(str(root / "scripts/benchmark-host.py"))
+        join = runpy.run_path(str(root / "scripts/benchmark-connection-reuse.py"))["join_client_spans"]
+        clients = [Mock() for _ in range(4)]
+        rows = {c: [] for c in clients}
+        first_slots = {c: 64 * i for i, c in enumerate(clients)}
+        seen = []
+
+        def exchange(_port, _path, *, body, headers, tls_context, http_marks, after_response, **_):
+            slot = int(headers["x-veilguard-lab-slot"])
+            seen.append(slot)
+            tls_context.wrap_socket("raw", server_hostname="localhost")
+            http_marks.extend((40, 50))
+            after_response()
+            return 200, {}, body
+
+        with patch.object(bench["host"], "request", side_effect=exchange):
+            for client in reversed(clients):
+                first = first_slots[client]
+                # The longest exchanges use the lowest slots. TCP/TLS and header wait are tied.
+                clock = [value for slot in range(first, first + 64) for value in (0, 1000 * (256 - slot))]
+                with patch("client_phase_timing.perf_counter_ns", side_effect=[10, 20] * 64), \
+                        patch("time.perf_counter_ns", side_effect=clock):
+                    timed_phase_batch(0, client, "/", b"", b"", 64, batch=bench["request_batch"],
+                                      observations=rows, first_slots=first_slots, split_http=True)
+        self.assertEqual(seen, [slot for first in (192, 128, 64, 0) for slot in range(first, first + 64)])
+        groups = {}
+        tail = slowest_phases(rows, 256, .243, split_http=True, span_groups=groups)
+        self.assertEqual(tail["wait_for_headers_ns"], 13 * 10)
+        self.assertEqual(set(groups["slow_client"]), set(range(13)))
+        lines = [b"- 5000 0 0 5000 0 5000"] * 16
+        lines += [f"{i} {i} 0 0 {i} 0 {i}".encode() for i in reversed(range(256))]
+        self.assertEqual(join(b"\n".join(lines), 272, groups)["slow_client"]["before_forward_us"], sum(range(13)))
+        groups["other_clients"][0] = groups["slow_client"][0]
+        with self.assertRaisesRegex(ValueError, "Incomplete client sample"):
+            join(b"\n".join(lines), 272, groups)
+
+    def test_span_summary_requires_both_reconciled_cohorts_and_ordinary_controls(self):
+        root = Path(__file__).resolve().parents[2]
+        summarize = runpy.run_path(str(root / "scripts/summarize-rate-sweep.py"))["summarize"]
+        record = json.loads((root / "tests/host/vmware-http-tail-phases.json").read_bytes())
+        baseline = summarize(record)
+        record["format"] = "veilguard.phase2.client-header-spans/1"
+        with self.assertRaisesRegex(ValueError, "Envoy span reporting"):
+            summarize(record)
+        for block in record["rounds"]:
+            for run in block:
+                if not run["profile"].endswith("_b"):
+                    continue
+                groups = run["completion"] = {}
+                for group, n in (("slow_client", 13), ("other_clients", 243)):
+                    before = n * (4 if run["profile"] == "retained_b" else 2)
+                    groups[group] = dict(exchanges=n, before_forward_us=before, upstream_first_byte_us=8*n,
+                                         response_forward_us=3*n, to_downstream_first_byte_us=before+11*n,
+                                         upstream_receipt_us=n, to_last_upstream_us=before+9*n,
+                                         forward_during_receipt_us=n, forward_after_receipt_us=2*n)
+        summary = summarize(record)
+        self.assertEqual(summary["matched"], baseline["matched"])
+        self.assertEqual(summary["joined_envoy_ms"]["slow_client"]["before_forward"],
+                         dict(router_mean_ms=.002, retained_mean_ms=.004, median_paired_mean_delta_ms=.002, higher_on_retained=8))
+        with patch.dict(groups["other_clients"], exchanges=13), self.assertRaisesRegex(ValueError, "reconcile"):
+            summarize(record)
+        with patch.dict(groups["slow_client"], to_downstream_first_byte_us=0), self.assertRaisesRegex(ValueError, "reconcile"):
+            summarize(record)
+        with patch.dict(record, format="veilguard.phase2.client-http-tail-phases/1"), self.assertRaisesRegex(ValueError, "Envoy span reporting"):
+            summarize(record)
+
     def test_summary_checks_the_cohort_and_scores_against_the_same_timing_mode(self):
         root = Path(__file__).resolve().parents[2]
         summarize = runpy.run_path(str(root / "scripts/summarize-rate-sweep.py"))["summarize"]

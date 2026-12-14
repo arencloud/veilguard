@@ -4,6 +4,12 @@ Release history and development changes. Dates use ISO 8601.
 
 ## Unreleased · Phase 2
 
+- Added `--header-spans` to match client header waits with Envoy forwarding
+  and response timings. All 4,096 instrumented exchanges matched. Time
+  before request forwarding increased by 1.068 ms per tail exchange on
+  average. The ordinary release control met +2 ms in four of eight rounds.
+  [Results, chart and reproduction](docs/src/phase2-linux-controls.md#where-did-envoy-spend-time-on-those-exchanges)
+
 - Added `--http-tail-phases` to split post-handshake HTTP time into request
   write, wait for complete response headers, and body read and close. On
   the slowest exchanges, VeilGuard waited 1.692 ms longer for headers on

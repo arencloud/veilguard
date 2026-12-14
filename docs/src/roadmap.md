@@ -449,9 +449,12 @@ per filter tail exchange than per router tail exchange. Ordinary and
 instrumented timing each passed 7/8, with different rounds missing +2 ms.
 A follow-up found longer waits for complete response headers on the filter
 in all eight rounds (+1.692 ms per tail exchange overall). Ordinary timing
-passed 7/8, with a +9.971 ms miss in round two. Next, match those client
-intervals to Envoy forwarding and upstream timings on the same exchanges.
-[HTTP tail breakdown](phase2-linux-controls.md#which-part-of-http-took-longest)
+passed 7/8, with a +9.971 ms miss in round two. Matching client exchanges
+to Envoy records showed that the largest increase occurred before request
+forwarding (+1.068 ms per tail exchange). Ordinary timing passed 4/8 and
+instrumented timing passed 8/8. Next, split the interval before forwarding
+at receipt of the final downstream request byte.
+[Matched header waits](phase2-linux-controls.md#where-did-envoy-spend-time-on-those-exchanges)
 
 **Depends on:** proven callback, blocking, and memory semantics.
 

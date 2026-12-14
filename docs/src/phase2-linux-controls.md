@@ -594,10 +594,8 @@ leaves the cause of the ordinary miss unresolved.
 All 8,192 timed exchanges passed byte verification. The runner verified
 8,704 full handshakes including warmups, 4,352 redaction decisions in each
 direction and zero throttled quota periods. The Phase 2 latency gate remains
-open. Next, match the slow clients’ header waits to Envoy’s request
-forwarding, upstream response and downstream response timings on this
-runner. The earlier sustained experiment provides the same-exchange matching
-method. [Envoy interval definitions](phase2-client-spans.md)
+open. The next session matched Envoy intervals to each client exchange.
+[Matched header waits](#where-did-envoy-spend-time-on-those-exchanges)
 
 ### What the client measured
 
@@ -619,11 +617,79 @@ post-handshake interval, and adding TCP setup and TLS recovers the full
 client duration. The header wait includes transport, scheduling, proxy and
 upstream work. Its boundaries alone cannot attribute time to the Rust filter.
 
+## Where did Envoy spend time on those exchanges?
+
+**The largest average increase occurred before Envoy sent the first
+upstream request byte.** On the 13 slowest client exchanges per
+instrumented proxy, this interval averaged **1.528 ms with VeilGuard**
+and **0.460 ms on the plain router**. The increase appeared in every round.
+Response forwarding also took longer in every round. The upstream
+first-byte interval took less time with VeilGuard in seven of eight.
+
+| Mean duration on matched tail exchanges | Router | VeilGuard | VeilGuard minus router | Rounds higher with VeilGuard |
+| --- | ---: | ---: | ---: | ---: |
+| Envoy before forwarding the request | 0.460 ms | 1.528 ms | +1.068 ms | 8/8 |
+| Envoy upstream request to first response byte | 2.037 ms | 1.646 ms | −0.392 ms | 1/8 |
+| Envoy forwarding the response | 0.009 ms | 0.714 ms | +0.706 ms | 8/8 |
+| Envoy total through first downstream response byte | 2.507 ms | 3.889 ms | +1.382 ms | 8/8 |
+| Client wait for complete response headers | 5.055 ms | 6.186 ms | +1.131 ms | 8/8 |
+
+Each mean covers 104 tail exchanges per role. Among the remaining 1,944
+scored exchanges per role, the time before forwarding averaged 0.757 ms
+with VeilGuard and 0.393 ms on the router. The difference was present
+outside the tail and larger within it.
+
+![Mean Envoy request-forwarding, upstream and response-forwarding durations on each round’s slowest exchanges, alongside client header wait for the same requests.](assets/vmware-header-spans.svg)
+
+**The ordinary release control met +2 ms in 4/8 rounds**, with median
+added p95 of +1.662 ms. Its largest miss was +6.106 ms in round two.
+The instrumented pair met the target in 8/8 rounds, with a median of
++0.991 ms. Each of the four ordinary misses therefore occurred on a
+different proxy from the one providing the Envoy measurements. These
+intervals identify where to investigate, while the Phase 2 latency gate
+remains open.
+
+All 8,192 timed exchanges passed byte verification. The runner verified
+8,704 full handshakes including warmups, matched 4,096 scored client
+exchanges to Envoy records, verified 4,352 redaction decisions in each
+direction, and observed zero throttled quota periods. Next, measure when
+Envoy receives the final request-body byte relative to its first upstream
+write. This separates time spent receiving the request from any subsequent
+wait before forwarding.
+
+### How the client and Envoy records were matched
+
+Each of the four instrumented clients used a distinct range of 64
+synthetic request numbers. The client ranked its proxy’s 256 scored
+exchanges by full end-to-end duration. Envoy recorded the request number
+and elapsed durations in a temporary local log. After traffic completed,
+the runner checked for exactly one Envoy record per scored request and
+16 unnumbered warmups. It used the client’s ranking to sum the Envoy
+intervals for the slowest 13 exchanges and the remaining 243 separately.
+Only the aggregate durations and counts are retained in the benchmark record.
+The ordinary pair used untagged traffic and had the Envoy timing log off.
+The comparison between timing modes includes the extra header, logging
+and the fixture’s processing of numbered requests, as well as variation
+between fresh proxies.
+
+| Interval | Starts | Ends |
+| --- | --- | --- |
+| Before forwarding | Envoy receives the first downstream request byte | Envoy sends the first upstream request byte |
+| Upstream to first byte | Envoy sends the first upstream request byte | Envoy receives the first upstream response byte |
+| Response forwarding | Envoy receives the first upstream response byte | Envoy sends the first downstream response byte |
+| Client header wait | The client returns from its request write | The client finishes parsing the response headers |
+
+The three Envoy intervals sum to its time through the first downstream
+response byte, within the log formatter’s microsecond precision. The
+client and Envoy use different start and end events. Subtracting these
+durations cannot isolate network transit time.
+[Envoy interval definitions](phase2-client-spans.md)
+
 ## Reproduce the comparison
 
 Read the checked-in records on any development machine. The final command
-reports the phase breakdown, both matched latency scores and the change
-in p95 when client phase timing was enabled.
+reports client phases, matched Envoy intervals for both groups of
+exchanges, and the ordinary and instrumented p95 scores.
 
 ```sh
 python3 scripts/summarize-rate-sweep.py tests/host/release-controls.json
@@ -640,6 +706,7 @@ python3 scripts/summarize-rate-sweep.py tests/host/vmware-worker-connections.jso
 python3 scripts/summarize-rate-sweep.py tests/host/vmware-scored-workers.json
 python3 scripts/summarize-rate-sweep.py tests/host/vmware-client-tail-phases.json
 python3 scripts/summarize-rate-sweep.py tests/host/vmware-http-tail-phases.json
+python3 scripts/summarize-rate-sweep.py tests/host/vmware-header-spans.json
 ```
 
 For a fresh measurement, run the client directly on arm64 Linux with a local
@@ -780,4 +847,14 @@ as the release control, run the same comparison with `--http-tail-phases`.
   --repeat-both --linux-runner vm --bounded-proxy-log --http-tail-phases \
   --retained "$study/retained/dist/veilguard-wakeup.wasm" > "$study/http-tail-phases.json"
 python3 scripts/summarize-rate-sweep.py "$study/http-tail-phases.json"
+```
+
+To match client waits with Envoy intervals, run the duplicate-control
+comparison with `--header-spans`. The A pair uses ordinary client timing.
+
+```sh
+.tools/host-tests/bin/python scripts/benchmark-sustained-release.py \
+  --repeat-both --linux-runner vm --bounded-proxy-log --header-spans \
+  --retained "$study/retained/dist/veilguard-wakeup.wasm" > "$study/header-spans.json"
+python3 scripts/summarize-rate-sweep.py "$study/header-spans.json"
 ```

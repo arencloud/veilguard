@@ -602,11 +602,14 @@ def summarize_release_controls(record, *, windows=False):
     if type(scored) is not bool or scored and (not connections or record["format"] not in (
             "veilguard.phase2.linux-window-cpu/1", "veilguard.phase2.linux-component-cpu/1")):
         raise ValueError("Invalid scored worker reporting mode")
-    split_http = record["format"] == "veilguard.phase2.client-http-tail-phases/1"
+    header_spans = record["format"] == "veilguard.phase2.client-header-spans/1"
+    split_http = header_spans or record["format"] == "veilguard.phase2.client-http-tail-phases/1"
     tail_phases = split_http or record["format"] == "veilguard.phase2.client-tail-phases/1"
     for row in rounds:
         for lane, run in row.items():
             decisions = exchanges if lane in filters else 0
+            if tail_phases and ("completion" in run) != (header_spans and lane.endswith("_b")):
+                raise ValueError("Unexpected Envoy span reporting mode")
             if ("slowest_phases" in run) != (tail_phases and lane.endswith("_b")):
                 raise ValueError("Unexpected client tail phase reporting mode")
             if ("batch_workers" in run) != per_worker or ("scored_workers" in run) != scored:
@@ -634,7 +637,10 @@ def summarize_release_controls(record, *, windows=False):
     if tail_phases:
         if not runner_stats or per_worker:
             raise ValueError("Expected ordinary batch counters on a Linux runner")
-        return {**runner_stats, **summarize_client_tail(rounds, timed, record["target_added_p95_ms"], split_http=split_http)}
+        result = summarize_client_tail(rounds, timed, record["target_added_p95_ms"], split_http=split_http)
+        if header_spans:
+            result["joined_envoy_ms"] = summarize_joined_envoy(rounds, timed)
+        return {**runner_stats, **result}
 
     metrics = (("p95", "p95_ms", 1), ("worker_cpu", "workers_total_us", 1000),
                ("runqueue_wait", "workers_runqueue_us", 1000))
@@ -909,6 +915,28 @@ def paired_cohort_means(by_profile, field, n, units_per_ms):
              for profile, rows in by_profile.items()}
     stats.update(median_paired_mean_delta_ms=round(median(diffs), 4), higher_on_retained=sum(d > 0 for d in diffs))
     return stats
+
+
+def summarize_joined_envoy(rounds, timed):
+    fast = timed * 95 // 100
+    sizes = {"slow_client": timed - fast, "other_clients": fast}
+    fields = {"exchanges", *(name + "_us" for name in ENVOY_SPANS)}
+    result = {}
+    for group, n in sizes.items():
+        by_role = {"router": [], "retained": []}
+        for row in rounds:
+            for role, cohorts in by_role.items():
+                run = row[role + "_b"]
+                completion = run["completion"]
+                if not isinstance(completion, dict) or completion.keys() != sizes.keys():
+                    raise ValueError("Incomplete matched Envoy cohorts")
+                values = completion[group]
+                if not isinstance(values, dict) or set(values) != fields:
+                    raise ValueError("Incomplete matched Envoy intervals")
+                validate_client_spans(values, n)
+                cohorts.append(values)
+        result[group] = {key: paired_cohort_means(by_role, key + "_us", n, 1000) for key in ENVOY_SPANS}
+    return result
 
 
 def mean_slow_post_send_ms(run):
@@ -1978,7 +2006,8 @@ def summarize(record):
         return summarize_alternating_windows(record)
     if record["format"] == "veilguard.phase2.release-windows/1":
         return summarize_release_controls(record, windows=True)
-    if record["format"] in ("veilguard.phase2.client-http-tail-phases/1", "veilguard.phase2.client-tail-phases/1",
+    if record["format"] in ("veilguard.phase2.client-header-spans/1", "veilguard.phase2.client-http-tail-phases/1",
+                            "veilguard.phase2.client-tail-phases/1",
                             "veilguard.phase2.release-controls/1", "veilguard.phase2.linux-window-cpu/1",
                             "veilguard.phase2.linux-component-cpu/1"):
         return summarize_release_controls(record)
