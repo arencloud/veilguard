@@ -4,6 +4,12 @@ Release history and development changes. Dates use ISO 8601.
 
 ## Unreleased · Phase 2
 
+- Added `--upstream-connect` to measure when Envoy opens a fresh upstream
+  connection relative to final request receipt and first forwarding. On
+  the slowest exchanges, 75% of VeilGuard’s additional post-receipt time
+  fell before TCP setup. The ordinary +2 ms release control passed 7/8 rounds.
+  [Results, chart and reproduction](docs/src/phase2-linux-controls.md#how-much-of-the-post-receipt-wait-overlapped-tcp-setup)
+
 - Added `--request-receipt` to measure the final downstream request byte
   relative to the first upstream write. All 2,048 instrumented filter
   exchanges began forwarding after receipt. The additional post-receipt

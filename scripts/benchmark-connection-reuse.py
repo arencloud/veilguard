@@ -102,13 +102,17 @@ BODY_SPANS = {"upstream_receipt": ("US_RX_BEG", "US_RX_END"), "to_last_upstream"
 UPSTREAM_SPANS = {"upstream_send": ("US_TX_BEG", "US_TX_END"), "after_upstream_send": ("US_TX_END", "US_RX_BEG")}
 
 
-def completion_logger(body_end=False, *, lab_slots=False, upstream_split=False, request_receipt=False):
+def completion_logger(body_end=False, *, lab_slots=False, upstream_split=False, request_receipt=False, upstream_connect=False):
+    request_receipt = request_receipt or upstream_connect
     spans = COMPLETION_SPANS | BODY_SPANS if body_end else COMPLETION_SPANS
     if upstream_split:
         spans = spans | UPSTREAM_SPANS
     fields = [f"%COMMON_DURATION({begin}:{end}:us)%" for begin, end in spans.values()]
     if request_receipt:
         fields.extend(("%COMMON_DURATION(DS_RX_BEG:DS_RX_END:ns)%", "%COMMON_DURATION(DS_RX_BEG:US_TX_BEG:ns)%"))
+    if upstream_connect:
+        fields.extend(("%COMMON_DURATION(DS_RX_BEG:US_CX_BEG:ns)%", "%COMMON_DURATION(DS_RX_BEG:US_CX_END:ns)%",
+                       "%COMMON_DURATION(US_CX_BEG:US_CX_END:ns)%"))
     if lab_slots:
         fields.insert(0, "%REQ(X-VEILGUARD-LAB-SLOT)%")
     return {"name": "envoy.access_loggers.file", "typed_config": {
@@ -142,7 +146,19 @@ def split_request_receipt(receipt_ns, first_write_ns, before_forward_us):
             int(first_write_ns == receipt_ns), int(first_write_ns > receipt_ns))
 
 
-def join_client_spans(data, expected, groups, *, fixture_ns=None, request_receipt=False):
+def split_upstream_connect(receipt, first_write, connect_start, connect_end, connect_duration):
+    if connect_duration < 0 or connect_end - connect_start != connect_duration:
+        raise ValueError("Upstream TCP connection clocks do not reconcile")
+    # Clip each boundary to the post-receipt window. An early write makes the window empty.
+    end = max(receipt, first_write)
+    start_clip = min(end, max(receipt, connect_start))
+    end_clip = min(end, max(receipt, connect_end))
+    overlap = end_clip - start_clip
+    return (connect_duration, start_clip - receipt, overlap, end - end_clip, int(overlap > 0))
+
+
+def join_client_spans(data, expected, groups, *, fixture_ns=None, request_receipt=False, upstream_connect=False):
+    request_receipt = request_receipt or upstream_connect
     timed, warmups = profile.COUNT, profile.WARMUP
     slots = [slot for group in groups.values() for slot in group]
     if expected != timed + warmups or sorted(slots) != list(range(timed)):
@@ -157,10 +173,19 @@ def join_client_spans(data, expected, groups, *, fixture_ns=None, request_receip
     if request_receipt:
         keys.extend(("request_receipt_ns", "before_forward_during_receipt_ns", "before_forward_after_receipt_ns",
                      "write_before_receipt_end", "write_at_receipt_end", "write_after_receipt_end"))
+    if upstream_connect:
+        keys.extend(("upstream_connect_ns", "post_receipt_before_connect_ns", "post_receipt_connect_overlap_ns",
+                     "post_receipt_after_connect_ns", "connect_overlap_exchanges"))
     spans = {}
     untagged = 0
     for line in data.splitlines():
         token, _, timings = line.partition(b" ")
+        if upstream_connect:
+            parts = timings.rsplit(b" ", 3)
+            if len(parts) != 4 or any(not re.fullmatch(rb"-?[0-9]{1,14}", v) for v in parts[1:]):
+                raise ValueError("Invalid upstream TCP timing")
+            timings = parts[0]
+            connect_start, connect_end, connect_duration = map(int, parts[1:])
         if request_receipt:
             parts = timings.rsplit(b" ", 2)
             if len(parts) != 3 or any(not re.fullmatch(rb"[0-9]{1,14}", v) for v in parts[1:]):
@@ -179,7 +204,10 @@ def join_client_spans(data, expected, groups, *, fixture_ns=None, request_receip
             raise ValueError("Upstream request timings do not reconcile")
         values += extra
         if request_receipt:
-            values += split_request_receipt(int(receipt), int(first_write), values[0])
+            receipt_ns, write_ns = int(receipt), int(first_write)
+            values += split_request_receipt(receipt_ns, write_ns, values[0])
+            if upstream_connect:
+                values += split_upstream_connect(receipt_ns, write_ns, connect_start, connect_end, connect_duration)
         if token == b"-":
             untagged += 1
             continue

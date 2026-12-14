@@ -1,0 +1,1886 @@
+{
+  "format": "veilguard.phase2.upstream-connect/1",
+  "synthetic_only": true,
+  "envoy_image": "envoyproxy/envoy@sha256:8de97e654644827d62afdbf7e1d3dc9fee01a8690d410dd1c63a30dc6b6cecbb",
+  "wasm_sha256": {
+    "retained_a": "88486bca7b7b7ebbdabc37afc642a6528c05cfd0daf7f2c49a484dd74f9e08e7",
+    "retained_b": "88486bca7b7b7ebbdabc37afc642a6528c05cfd0daf7f2c49a484dd74f9e08e7"
+  },
+  "workers": 2,
+  "clients": 4,
+  "protocol": "HTTP/1.1",
+  "mtls": true,
+  "tls_version": "TLSv1.3",
+  "handshake_mode": "full",
+  "fixture_mode": "per_connection",
+  "proxy_log_driver": "json-file",
+  "fixture_image": "python:3.13-alpine@sha256:9ef1a599f863231c3d91e941389bfdc4a2d6070557243d54df1a4e57015b960e",
+  "runner": {
+    "kind": "vm",
+    "os": "linux",
+    "arch": "arm64",
+    "logical_cpus": 2,
+    "pre_round_idle_percent": [
+      99.12,
+      98.9,
+      98.85,
+      98.95,
+      98.87,
+      98.82,
+      99.02,
+      98.7
+    ]
+  },
+  "connection_mode": "fresh",
+  "load": "sustained",
+  "cpu_quota_us": 100000,
+  "cpu_period_us": 100000,
+  "memory_limit_mib": 128,
+  "input_bytes": 8192,
+  "warmup_per_proxy": 16,
+  "timed_per_proxy": 256,
+  "round_idle_seconds": 20,
+  "target_added_p95_ms": 2,
+  "rounds": [
+    [
+      {
+        "profile": "router_a",
+        "workers_total_us": 271144,
+        "workers_runqueue_us": 249743,
+        "worker_timeslices": 2217,
+        "cgroup_usage_us": 276449,
+        "p95_ms": 9.566,
+        "handshakes": {
+          "warmup_full": 16,
+          "warmup_resumed": 0,
+          "timed_resumed": 0,
+          "timed_full": 256
+        },
+        "cpu_throttling": {
+          "nr_periods": 4,
+          "nr_throttled": 0,
+          "throttled_usec": 0
+        },
+        "requests_per_second": 607.92,
+        "upstream_connections": 272,
+        "upstream_requests": 272,
+        "downstream_connections": 272,
+        "downstream_requests": 272,
+        "success_events": {
+          "request": 0,
+          "response": 0
+        }
+      },
+      {
+        "profile": "retained_a",
+        "workers_total_us": 343788,
+        "workers_runqueue_us": 293595,
+        "worker_timeslices": 3158,
+        "cgroup_usage_us": 349922,
+        "p95_ms": 11.553,
+        "handshakes": {
+          "warmup_full": 16,
+          "warmup_resumed": 0,
+          "timed_resumed": 0,
+          "timed_full": 256
+        },
+        "cpu_throttling": {
+          "nr_periods": 5,
+          "nr_throttled": 0,
+          "throttled_usec": 0
+        },
+        "requests_per_second": 517.9,
+        "upstream_connections": 272,
+        "upstream_requests": 272,
+        "downstream_connections": 272,
+        "downstream_requests": 272,
+        "success_events": {
+          "request": 272,
+          "response": 272
+        }
+      },
+      {
+        "profile": "retained_b",
+        "workers_total_us": 327579,
+        "workers_runqueue_us": 279865,
+        "worker_timeslices": 3045,
+        "cgroup_usage_us": 333656,
+        "p95_ms": 10.75,
+        "slowest_phases": {
+          "exchanges": 13,
+          "p95_ns": 10750467,
+          "minimum_ns": 10756677,
+          "total_ns": 156588637,
+          "tcp_ns": 4940296,
+          "tls_ns": 65593850,
+          "request_write_ns": 444375,
+          "wait_for_headers_ns": 81418863,
+          "read_and_close_ns": 4191253,
+          "http_ns": 86054491
+        },
+        "handshakes": {
+          "warmup_full": 16,
+          "warmup_resumed": 0,
+          "timed_resumed": 0,
+          "timed_full": 256
+        },
+        "cpu_throttling": {
+          "nr_periods": 5,
+          "nr_throttled": 0,
+          "throttled_usec": 0
+        },
+        "requests_per_second": 555.19,
+        "upstream_connections": 272,
+        "upstream_requests": 272,
+        "downstream_connections": 272,
+        "downstream_requests": 272,
+        "completion": {
+          "slow_client": {
+            "exchanges": 13,
+            "before_forward_us": 22831,
+            "upstream_first_byte_us": 17727,
+            "response_forward_us": 9133,
+            "to_downstream_first_byte_us": 49705,
+            "upstream_receipt_us": 4409,
+            "to_last_upstream_us": 44980,
+            "forward_during_receipt_us": 4409,
+            "forward_after_receipt_us": 4724,
+            "request_receipt_ns": 1132084,
+            "before_forward_during_receipt_ns": 1132084,
+            "before_forward_after_receipt_ns": 21704310,
+            "write_before_receipt_end": 0,
+            "write_at_receipt_end": 0,
+            "write_after_receipt_end": 13,
+            "upstream_connect_ns": 14000639,
+            "post_receipt_before_connect_ns": 7542296,
+            "post_receipt_connect_overlap_ns": 14000639,
+            "post_receipt_after_connect_ns": 161375,
+            "connect_overlap_exchanges": 13
+          },
+          "other_clients": {
+            "exchanges": 243,
+            "before_forward_us": 165037,
+            "upstream_first_byte_us": 193397,
+            "response_forward_us": 66350,
+            "to_downstream_first_byte_us": 425030,
+            "upstream_receipt_us": 20772,
+            "to_last_upstream_us": 379448,
+            "forward_during_receipt_us": 20772,
+            "forward_after_receipt_us": 45578,
+            "request_receipt_ns": 29724577,
+            "before_forward_during_receipt_ns": 29724577,
+            "before_forward_after_receipt_ns": 135435668,
+            "write_before_receipt_end": 0,
+            "write_at_receipt_end": 0,
+            "write_after_receipt_end": 243,
+            "upstream_connect_ns": 49430798,
+            "post_receipt_before_connect_ns": 82942119,
+            "post_receipt_connect_overlap_ns": 49430798,
+            "post_receipt_after_connect_ns": 3062751,
+            "connect_overlap_exchanges": 243
+          }
+        },
+        "success_events": {
+          "request": 272,
+          "response": 272
+        }
+      },
+      {
+        "profile": "router_b",
+        "workers_total_us": 279768,
+        "workers_runqueue_us": 247906,
+        "worker_timeslices": 2384,
+        "cgroup_usage_us": 285336,
+        "p95_ms": 10.617,
+        "slowest_phases": {
+          "exchanges": 13,
+          "p95_ns": 10617301,
+          "minimum_ns": 10673426,
+          "total_ns": 147732001,
+          "tcp_ns": 5935044,
+          "tls_ns": 65230974,
+          "request_write_ns": 765460,
+          "wait_for_headers_ns": 61755054,
+          "read_and_close_ns": 14045469,
+          "http_ns": 76565983
+        },
+        "handshakes": {
+          "warmup_full": 16,
+          "warmup_resumed": 0,
+          "timed_resumed": 0,
+          "timed_full": 256
+        },
+        "cpu_throttling": {
+          "nr_periods": 5,
+          "nr_throttled": 0,
+          "throttled_usec": 0
+        },
+        "requests_per_second": 580.94,
+        "upstream_connections": 272,
+        "upstream_requests": 272,
+        "downstream_connections": 272,
+        "downstream_requests": 272,
+        "completion": {
+          "slow_client": {
+            "exchanges": 13,
+            "before_forward_us": 5605,
+            "upstream_first_byte_us": 24925,
+            "response_forward_us": 127,
+            "to_downstream_first_byte_us": 30668,
+            "upstream_receipt_us": 4015,
+            "to_last_upstream_us": 34555,
+            "forward_during_receipt_us": 127,
+            "forward_after_receipt_us": 0,
+            "request_receipt_ns": 1231627,
+            "before_forward_during_receipt_ns": 1231627,
+            "before_forward_after_receipt_ns": 4378545,
+            "write_before_receipt_end": 0,
+            "write_at_receipt_end": 0,
+            "write_after_receipt_end": 13,
+            "upstream_connect_ns": 4264962,
+            "post_receipt_before_connect_ns": 0,
+            "post_receipt_connect_overlap_ns": 4171836,
+            "post_receipt_after_connect_ns": 206709,
+            "connect_overlap_exchanges": 13
+          },
+          "other_clients": {
+            "exchanges": 243,
+            "before_forward_us": 84835,
+            "upstream_first_byte_us": 236660,
+            "response_forward_us": 2933,
+            "to_downstream_first_byte_us": 324665,
+            "upstream_receipt_us": 22779,
+            "to_last_upstream_us": 344510,
+            "forward_during_receipt_us": 2933,
+            "forward_after_receipt_us": 0,
+            "request_receipt_ns": 49568755,
+            "before_forward_during_receipt_ns": 40600999,
+            "before_forward_after_receipt_ns": 44349330,
+            "write_before_receipt_end": 17,
+            "write_at_receipt_end": 0,
+            "write_after_receipt_end": 226,
+            "upstream_connect_ns": 47317424,
+            "post_receipt_before_connect_ns": 0,
+            "post_receipt_connect_overlap_ns": 41645708,
+            "post_receipt_after_connect_ns": 2703622,
+            "connect_overlap_exchanges": 226
+          }
+        },
+        "success_events": {
+          "request": 0,
+          "response": 0
+        }
+      }
+    ],
+    [
+      {
+        "profile": "retained_a",
+        "workers_total_us": 319797,
+        "workers_runqueue_us": 305434,
+        "worker_timeslices": 2956,
+        "cgroup_usage_us": 325682,
+        "p95_ms": 10.272,
+        "handshakes": {
+          "warmup_full": 16,
+          "warmup_resumed": 0,
+          "timed_resumed": 0,
+          "timed_full": 256
+        },
+        "cpu_throttling": {
+          "nr_periods": 5,
+          "nr_throttled": 0,
+          "throttled_usec": 0
+        },
+        "requests_per_second": 573.57,
+        "upstream_connections": 272,
+        "upstream_requests": 272,
+        "downstream_connections": 272,
+        "downstream_requests": 272,
+        "success_events": {
+          "request": 272,
+          "response": 272
+        }
+      },
+      {
+        "profile": "router_b",
+        "workers_total_us": 282668,
+        "workers_runqueue_us": 243672,
+        "worker_timeslices": 2246,
+        "cgroup_usage_us": 288362,
+        "p95_ms": 9.781,
+        "slowest_phases": {
+          "exchanges": 13,
+          "p95_ns": 9780579,
+          "minimum_ns": 9798912,
+          "total_ns": 141666436,
+          "tcp_ns": 2210417,
+          "tls_ns": 67309924,
+          "request_write_ns": 2509460,
+          "wait_for_headers_ns": 64206140,
+          "read_and_close_ns": 5430495,
+          "http_ns": 72146095
+        },
+        "handshakes": {
+          "warmup_full": 16,
+          "warmup_resumed": 0,
+          "timed_resumed": 0,
+          "timed_full": 256
+        },
+        "cpu_throttling": {
+          "nr_periods": 5,
+          "nr_throttled": 0,
+          "throttled_usec": 0
+        },
+        "requests_per_second": 581.91,
+        "upstream_connections": 272,
+        "upstream_requests": 272,
+        "downstream_connections": 272,
+        "downstream_requests": 272,
+        "completion": {
+          "slow_client": {
+            "exchanges": 13,
+            "before_forward_us": 6932,
+            "upstream_first_byte_us": 27037,
+            "response_forward_us": 727,
+            "to_downstream_first_byte_us": 34707,
+            "upstream_receipt_us": 883,
+            "to_last_upstream_us": 34864,
+            "forward_during_receipt_us": 727,
+            "forward_after_receipt_us": 0,
+            "request_receipt_ns": 5104456,
+            "before_forward_during_receipt_ns": 2101707,
+            "before_forward_after_receipt_ns": 4835704,
+            "write_before_receipt_end": 2,
+            "write_at_receipt_end": 0,
+            "write_after_receipt_end": 11,
+            "upstream_connect_ns": 4841873,
+            "post_receipt_before_connect_ns": 0,
+            "post_receipt_connect_overlap_ns": 4722497,
+            "post_receipt_after_connect_ns": 113207,
+            "connect_overlap_exchanges": 11
+          },
+          "other_clients": {
+            "exchanges": 243,
+            "before_forward_us": 78733,
+            "upstream_first_byte_us": 229785,
+            "response_forward_us": 2009,
+            "to_downstream_first_byte_us": 310749,
+            "upstream_receipt_us": 14687,
+            "to_last_upstream_us": 323446,
+            "forward_during_receipt_us": 2009,
+            "forward_after_receipt_us": 0,
+            "request_receipt_ns": 48779549,
+            "before_forward_during_receipt_ns": 38925974,
+            "before_forward_after_receipt_ns": 39929580,
+            "write_before_receipt_end": 16,
+            "write_at_receipt_end": 0,
+            "write_after_receipt_end": 227,
+            "upstream_connect_ns": 41921440,
+            "post_receipt_before_connect_ns": 0,
+            "post_receipt_connect_overlap_ns": 36668747,
+            "post_receipt_after_connect_ns": 3260833,
+            "connect_overlap_exchanges": 227
+          }
+        },
+        "success_events": {
+          "request": 0,
+          "response": 0
+        }
+      },
+      {
+        "profile": "router_a",
+        "workers_total_us": 272878,
+        "workers_runqueue_us": 219951,
+        "worker_timeslices": 2501,
+        "cgroup_usage_us": 278111,
+        "p95_ms": 8.891,
+        "handshakes": {
+          "warmup_full": 16,
+          "warmup_resumed": 0,
+          "timed_resumed": 0,
+          "timed_full": 256
+        },
+        "cpu_throttling": {
+          "nr_periods": 5,
+          "nr_throttled": 0,
+          "throttled_usec": 0
+        },
+        "requests_per_second": 620.62,
+        "upstream_connections": 272,
+        "upstream_requests": 272,
+        "downstream_connections": 272,
+        "downstream_requests": 272,
+        "success_events": {
+          "request": 0,
+          "response": 0
+        }
+      },
+      {
+        "profile": "retained_b",
+        "workers_total_us": 324989,
+        "workers_runqueue_us": 299686,
+        "worker_timeslices": 3209,
+        "cgroup_usage_us": 331019,
+        "p95_ms": 10.6,
+        "slowest_phases": {
+          "exchanges": 13,
+          "p95_ns": 10600495,
+          "minimum_ns": 10700995,
+          "total_ns": 148868849,
+          "tcp_ns": 2314331,
+          "tls_ns": 72817843,
+          "request_write_ns": 1780584,
+          "wait_for_headers_ns": 70250464,
+          "read_and_close_ns": 1705627,
+          "http_ns": 73736675
+        },
+        "handshakes": {
+          "warmup_full": 16,
+          "warmup_resumed": 0,
+          "timed_resumed": 0,
+          "timed_full": 256
+        },
+        "cpu_throttling": {
+          "nr_periods": 6,
+          "nr_throttled": 0,
+          "throttled_usec": 0
+        },
+        "requests_per_second": 533.82,
+        "upstream_connections": 272,
+        "upstream_requests": 272,
+        "downstream_connections": 272,
+        "downstream_requests": 272,
+        "completion": {
+          "slow_client": {
+            "exchanges": 13,
+            "before_forward_us": 18613,
+            "upstream_first_byte_us": 18042,
+            "response_forward_us": 4133,
+            "to_downstream_first_byte_us": 40802,
+            "upstream_receipt_us": 473,
+            "to_last_upstream_us": 37139,
+            "forward_during_receipt_us": 473,
+            "forward_after_receipt_us": 3660,
+            "request_receipt_ns": 3851708,
+            "before_forward_during_receipt_ns": 3851708,
+            "before_forward_after_receipt_ns": 14767742,
+            "write_before_receipt_end": 0,
+            "write_at_receipt_end": 0,
+            "write_after_receipt_end": 13,
+            "upstream_connect_ns": 9498660,
+            "post_receipt_before_connect_ns": 5123874,
+            "post_receipt_connect_overlap_ns": 9498660,
+            "post_receipt_after_connect_ns": 145208,
+            "connect_overlap_exchanges": 13
+          },
+          "other_clients": {
+            "exchanges": 243,
+            "before_forward_us": 166138,
+            "upstream_first_byte_us": 200199,
+            "response_forward_us": 77473,
+            "to_downstream_first_byte_us": 444050,
+            "upstream_receipt_us": 29255,
+            "to_last_upstream_us": 395832,
+            "forward_during_receipt_us": 29255,
+            "forward_after_receipt_us": 48218,
+            "request_receipt_ns": 25764488,
+            "before_forward_during_receipt_ns": 25764488,
+            "before_forward_after_receipt_ns": 140493188,
+            "write_before_receipt_end": 0,
+            "write_at_receipt_end": 0,
+            "write_after_receipt_end": 243,
+            "upstream_connect_ns": 53345182,
+            "post_receipt_before_connect_ns": 84165796,
+            "post_receipt_connect_overlap_ns": 53345182,
+            "post_receipt_after_connect_ns": 2982210,
+            "connect_overlap_exchanges": 243
+          }
+        },
+        "success_events": {
+          "request": 272,
+          "response": 272
+        }
+      }
+    ],
+    [
+      {
+        "profile": "router_b",
+        "workers_total_us": 269812,
+        "workers_runqueue_us": 219492,
+        "worker_timeslices": 2320,
+        "cgroup_usage_us": 275476,
+        "p95_ms": 9.262,
+        "slowest_phases": {
+          "exchanges": 13,
+          "p95_ns": 9261704,
+          "minimum_ns": 9315412,
+          "total_ns": 130004063,
+          "tcp_ns": 5765663,
+          "tls_ns": 65747804,
+          "request_write_ns": 2212499,
+          "wait_for_headers_ns": 52906724,
+          "read_and_close_ns": 3371373,
+          "http_ns": 58490596
+        },
+        "handshakes": {
+          "warmup_full": 16,
+          "warmup_resumed": 0,
+          "timed_resumed": 0,
+          "timed_full": 256
+        },
+        "cpu_throttling": {
+          "nr_periods": 5,
+          "nr_throttled": 0,
+          "throttled_usec": 0
+        },
+        "requests_per_second": 616.83,
+        "upstream_connections": 272,
+        "upstream_requests": 272,
+        "downstream_connections": 272,
+        "downstream_requests": 272,
+        "completion": {
+          "slow_client": {
+            "exchanges": 13,
+            "before_forward_us": 4502,
+            "upstream_first_byte_us": 14985,
+            "response_forward_us": 69,
+            "to_downstream_first_byte_us": 19571,
+            "upstream_receipt_us": 176,
+            "to_last_upstream_us": 19674,
+            "forward_during_receipt_us": 69,
+            "forward_after_receipt_us": 0,
+            "request_receipt_ns": 2273543,
+            "before_forward_during_receipt_ns": 2273543,
+            "before_forward_after_receipt_ns": 2235835,
+            "write_before_receipt_end": 0,
+            "write_at_receipt_end": 0,
+            "write_after_receipt_end": 13,
+            "upstream_connect_ns": 2182916,
+            "post_receipt_before_connect_ns": 0,
+            "post_receipt_connect_overlap_ns": 2072666,
+            "post_receipt_after_connect_ns": 163169,
+            "connect_overlap_exchanges": 13
+          },
+          "other_clients": {
+            "exchanges": 243,
+            "before_forward_us": 78919,
+            "upstream_first_byte_us": 198104,
+            "response_forward_us": 1916,
+            "to_downstream_first_byte_us": 279162,
+            "upstream_receipt_us": 12691,
+            "to_last_upstream_us": 289945,
+            "forward_during_receipt_us": 1916,
+            "forward_after_receipt_us": 0,
+            "request_receipt_ns": 41716311,
+            "before_forward_during_receipt_ns": 36227315,
+            "before_forward_after_receipt_ns": 42809188,
+            "write_before_receipt_end": 15,
+            "write_at_receipt_end": 0,
+            "write_after_receipt_end": 228,
+            "upstream_connect_ns": 42765983,
+            "post_receipt_before_connect_ns": 0,
+            "post_receipt_connect_overlap_ns": 40722234,
+            "post_receipt_after_connect_ns": 2086954,
+            "connect_overlap_exchanges": 228
+          }
+        },
+        "success_events": {
+          "request": 0,
+          "response": 0
+        }
+      },
+      {
+        "profile": "retained_b",
+        "workers_total_us": 646049,
+        "workers_runqueue_us": 811037,
+        "worker_timeslices": 3218,
+        "cgroup_usage_us": 656223,
+        "p95_ms": 36.499,
+        "slowest_phases": {
+          "exchanges": 13,
+          "p95_ns": 36498650,
+          "minimum_ns": 37274607,
+          "total_ns": 1724014080,
+          "tcp_ns": 7531454,
+          "tls_ns": 724958831,
+          "request_write_ns": 500751,
+          "wait_for_headers_ns": 884484218,
+          "read_and_close_ns": 106538826,
+          "http_ns": 991523795
+        },
+        "handshakes": {
+          "warmup_full": 16,
+          "warmup_resumed": 0,
+          "timed_resumed": 0,
+          "timed_full": 256
+        },
+        "cpu_throttling": {
+          "nr_periods": 10,
+          "nr_throttled": 0,
+          "throttled_usec": 0
+        },
+        "requests_per_second": 253.94,
+        "upstream_connections": 272,
+        "upstream_requests": 272,
+        "downstream_connections": 272,
+        "downstream_requests": 272,
+        "completion": {
+          "slow_client": {
+            "exchanges": 13,
+            "before_forward_us": 244663,
+            "upstream_first_byte_us": 457323,
+            "response_forward_us": 20601,
+            "to_downstream_first_byte_us": 722598,
+            "upstream_receipt_us": 14715,
+            "to_last_upstream_us": 716711,
+            "forward_during_receipt_us": 14715,
+            "forward_after_receipt_us": 5886,
+            "request_receipt_ns": 5184289,
+            "before_forward_during_receipt_ns": 5184289,
+            "before_forward_after_receipt_ns": 239483806,
+            "write_before_receipt_end": 0,
+            "write_at_receipt_end": 0,
+            "write_after_receipt_end": 13,
+            "upstream_connect_ns": 45355687,
+            "post_receipt_before_connect_ns": 193830993,
+            "post_receipt_connect_overlap_ns": 45355687,
+            "post_receipt_after_connect_ns": 297126,
+            "connect_overlap_exchanges": 13
+          },
+          "other_clients": {
+            "exchanges": 243,
+            "before_forward_us": 254908,
+            "upstream_first_byte_us": 256117,
+            "response_forward_us": 102854,
+            "to_downstream_first_byte_us": 614099,
+            "upstream_receipt_us": 39549,
+            "to_last_upstream_us": 550807,
+            "forward_during_receipt_us": 39549,
+            "forward_after_receipt_us": 63305,
+            "request_receipt_ns": 58128437,
+            "before_forward_during_receipt_ns": 58128437,
+            "before_forward_after_receipt_ns": 196886575,
+            "write_before_receipt_end": 0,
+            "write_at_receipt_end": 0,
+            "write_after_receipt_end": 243,
+            "upstream_connect_ns": 71134297,
+            "post_receipt_before_connect_ns": 121513365,
+            "post_receipt_connect_overlap_ns": 71134297,
+            "post_receipt_after_connect_ns": 4238913,
+            "connect_overlap_exchanges": 243
+          }
+        },
+        "success_events": {
+          "request": 272,
+          "response": 272
+        }
+      },
+      {
+        "profile": "retained_a",
+        "workers_total_us": 380604,
+        "workers_runqueue_us": 346059,
+        "worker_timeslices": 3436,
+        "cgroup_usage_us": 387752,
+        "p95_ms": 12.712,
+        "handshakes": {
+          "warmup_full": 16,
+          "warmup_resumed": 0,
+          "timed_resumed": 0,
+          "timed_full": 256
+        },
+        "cpu_throttling": {
+          "nr_periods": 6,
+          "nr_throttled": 0,
+          "throttled_usec": 0
+        },
+        "requests_per_second": 456.56,
+        "upstream_connections": 272,
+        "upstream_requests": 272,
+        "downstream_connections": 272,
+        "downstream_requests": 272,
+        "success_events": {
+          "request": 272,
+          "response": 272
+        }
+      },
+      {
+        "profile": "router_a",
+        "workers_total_us": 315436,
+        "workers_runqueue_us": 283922,
+        "worker_timeslices": 2319,
+        "cgroup_usage_us": 320892,
+        "p95_ms": 11.351,
+        "handshakes": {
+          "warmup_full": 16,
+          "warmup_resumed": 0,
+          "timed_resumed": 0,
+          "timed_full": 256
+        },
+        "cpu_throttling": {
+          "nr_periods": 6,
+          "nr_throttled": 0,
+          "throttled_usec": 0
+        },
+        "requests_per_second": 515.25,
+        "upstream_connections": 272,
+        "upstream_requests": 272,
+        "downstream_connections": 272,
+        "downstream_requests": 272,
+        "success_events": {
+          "request": 0,
+          "response": 0
+        }
+      }
+    ],
+    [
+      {
+        "profile": "retained_b",
+        "workers_total_us": 329976,
+        "workers_runqueue_us": 289329,
+        "worker_timeslices": 3215,
+        "cgroup_usage_us": 335768,
+        "p95_ms": 10.131,
+        "slowest_phases": {
+          "exchanges": 13,
+          "p95_ns": 10130600,
+          "minimum_ns": 10142266,
+          "total_ns": 145255060,
+          "tcp_ns": 3214837,
+          "tls_ns": 67396854,
+          "request_write_ns": 3150505,
+          "wait_for_headers_ns": 69210692,
+          "read_and_close_ns": 2282172,
+          "http_ns": 74643369
+        },
+        "handshakes": {
+          "warmup_full": 16,
+          "warmup_resumed": 0,
+          "timed_resumed": 0,
+          "timed_full": 256
+        },
+        "cpu_throttling": {
+          "nr_periods": 5,
+          "nr_throttled": 0,
+          "throttled_usec": 0
+        },
+        "requests_per_second": 538.71,
+        "upstream_connections": 272,
+        "upstream_requests": 272,
+        "downstream_connections": 272,
+        "downstream_requests": 272,
+        "completion": {
+          "slow_client": {
+            "exchanges": 13,
+            "before_forward_us": 18583,
+            "upstream_first_byte_us": 19827,
+            "response_forward_us": 5333,
+            "to_downstream_first_byte_us": 43756,
+            "upstream_receipt_us": 1246,
+            "to_last_upstream_us": 39668,
+            "forward_during_receipt_us": 1246,
+            "forward_after_receipt_us": 4087,
+            "request_receipt_ns": 1051751,
+            "before_forward_during_receipt_ns": 1051751,
+            "before_forward_after_receipt_ns": 17536860,
+            "write_before_receipt_end": 0,
+            "write_at_receipt_end": 0,
+            "write_after_receipt_end": 13,
+            "upstream_connect_ns": 6744845,
+            "post_receipt_before_connect_ns": 10656432,
+            "post_receipt_connect_overlap_ns": 6744845,
+            "post_receipt_after_connect_ns": 135583,
+            "connect_overlap_exchanges": 13
+          },
+          "other_clients": {
+            "exchanges": 243,
+            "before_forward_us": 176784,
+            "upstream_first_byte_us": 216895,
+            "response_forward_us": 84068,
+            "to_downstream_first_byte_us": 477978,
+            "upstream_receipt_us": 26361,
+            "to_last_upstream_us": 420254,
+            "forward_during_receipt_us": 26361,
+            "forward_after_receipt_us": 57707,
+            "request_receipt_ns": 28628466,
+            "before_forward_during_receipt_ns": 28628466,
+            "before_forward_after_receipt_ns": 148265612,
+            "write_before_receipt_end": 0,
+            "write_at_receipt_end": 0,
+            "write_after_receipt_end": 243,
+            "upstream_connect_ns": 53342625,
+            "post_receipt_before_connect_ns": 89462802,
+            "post_receipt_connect_overlap_ns": 53342625,
+            "post_receipt_after_connect_ns": 5460185,
+            "connect_overlap_exchanges": 243
+          }
+        },
+        "success_events": {
+          "request": 272,
+          "response": 272
+        }
+      },
+      {
+        "profile": "router_a",
+        "workers_total_us": 273906,
+        "workers_runqueue_us": 239320,
+        "worker_timeslices": 2348,
+        "cgroup_usage_us": 279268,
+        "p95_ms": 9.774,
+        "handshakes": {
+          "warmup_full": 16,
+          "warmup_resumed": 0,
+          "timed_resumed": 0,
+          "timed_full": 256
+        },
+        "cpu_throttling": {
+          "nr_periods": 5,
+          "nr_throttled": 0,
+          "throttled_usec": 0
+        },
+        "requests_per_second": 601.8,
+        "upstream_connections": 272,
+        "upstream_requests": 272,
+        "downstream_connections": 272,
+        "downstream_requests": 272,
+        "success_events": {
+          "request": 0,
+          "response": 0
+        }
+      },
+      {
+        "profile": "router_b",
+        "workers_total_us": 271887,
+        "workers_runqueue_us": 238642,
+        "worker_timeslices": 2254,
+        "cgroup_usage_us": 277372,
+        "p95_ms": 9.445,
+        "slowest_phases": {
+          "exchanges": 13,
+          "p95_ns": 9444681,
+          "minimum_ns": 9508181,
+          "total_ns": 133512625,
+          "tcp_ns": 2746006,
+          "tls_ns": 66591271,
+          "request_write_ns": 408207,
+          "wait_for_headers_ns": 59608219,
+          "read_and_close_ns": 4158922,
+          "http_ns": 64175348
+        },
+        "handshakes": {
+          "warmup_full": 16,
+          "warmup_resumed": 0,
+          "timed_resumed": 0,
+          "timed_full": 256
+        },
+        "cpu_throttling": {
+          "nr_periods": 5,
+          "nr_throttled": 0,
+          "throttled_usec": 0
+        },
+        "requests_per_second": 611.79,
+        "upstream_connections": 272,
+        "upstream_requests": 272,
+        "downstream_connections": 272,
+        "downstream_requests": 272,
+        "completion": {
+          "slow_client": {
+            "exchanges": 13,
+            "before_forward_us": 7856,
+            "upstream_first_byte_us": 20733,
+            "response_forward_us": 82,
+            "to_downstream_first_byte_us": 28686,
+            "upstream_receipt_us": 218,
+            "to_last_upstream_us": 28821,
+            "forward_during_receipt_us": 82,
+            "forward_after_receipt_us": 0,
+            "request_receipt_ns": 4563174,
+            "before_forward_during_receipt_ns": 4542674,
+            "before_forward_after_receipt_ns": 3320130,
+            "write_before_receipt_end": 1,
+            "write_at_receipt_end": 0,
+            "write_after_receipt_end": 12,
+            "upstream_connect_ns": 4208299,
+            "post_receipt_before_connect_ns": 0,
+            "post_receipt_connect_overlap_ns": 3142006,
+            "post_receipt_after_connect_ns": 178124,
+            "connect_overlap_exchanges": 12
+          },
+          "other_clients": {
+            "exchanges": 243,
+            "before_forward_us": 74496,
+            "upstream_first_byte_us": 197889,
+            "response_forward_us": 2874,
+            "to_downstream_first_byte_us": 275502,
+            "upstream_receipt_us": 15912,
+            "to_last_upstream_us": 288538,
+            "forward_during_receipt_us": 2874,
+            "forward_after_receipt_us": 0,
+            "request_receipt_ns": 40559561,
+            "before_forward_during_receipt_ns": 34883508,
+            "before_forward_after_receipt_ns": 39724854,
+            "write_before_receipt_end": 20,
+            "write_at_receipt_end": 0,
+            "write_after_receipt_end": 223,
+            "upstream_connect_ns": 40507486,
+            "post_receipt_before_connect_ns": 0,
+            "post_receipt_connect_overlap_ns": 37757515,
+            "post_receipt_after_connect_ns": 1967339,
+            "connect_overlap_exchanges": 223
+          }
+        },
+        "success_events": {
+          "request": 0,
+          "response": 0
+        }
+      },
+      {
+        "profile": "retained_a",
+        "workers_total_us": 318598,
+        "workers_runqueue_us": 278158,
+        "worker_timeslices": 3241,
+        "cgroup_usage_us": 324517,
+        "p95_ms": 9.873,
+        "handshakes": {
+          "warmup_full": 16,
+          "warmup_resumed": 0,
+          "timed_resumed": 0,
+          "timed_full": 256
+        },
+        "cpu_throttling": {
+          "nr_periods": 5,
+          "nr_throttled": 0,
+          "throttled_usec": 0
+        },
+        "requests_per_second": 555.68,
+        "upstream_connections": 272,
+        "upstream_requests": 272,
+        "downstream_connections": 272,
+        "downstream_requests": 272,
+        "success_events": {
+          "request": 272,
+          "response": 272
+        }
+      }
+    ],
+    [
+      {
+        "profile": "retained_b",
+        "workers_total_us": 359723,
+        "workers_runqueue_us": 352316,
+        "worker_timeslices": 3245,
+        "cgroup_usage_us": 366360,
+        "p95_ms": 11.293,
+        "slowest_phases": {
+          "exchanges": 13,
+          "p95_ns": 11293018,
+          "minimum_ns": 11460143,
+          "total_ns": 158978414,
+          "tcp_ns": 2803547,
+          "tls_ns": 68766065,
+          "request_write_ns": 2749170,
+          "wait_for_headers_ns": 77152537,
+          "read_and_close_ns": 7507095,
+          "http_ns": 87408802
+        },
+        "handshakes": {
+          "warmup_full": 16,
+          "warmup_resumed": 0,
+          "timed_resumed": 0,
+          "timed_full": 256
+        },
+        "cpu_throttling": {
+          "nr_periods": 6,
+          "nr_throttled": 0,
+          "throttled_usec": 0
+        },
+        "requests_per_second": 489.42,
+        "upstream_connections": 272,
+        "upstream_requests": 272,
+        "downstream_connections": 272,
+        "downstream_requests": 272,
+        "completion": {
+          "slow_client": {
+            "exchanges": 13,
+            "before_forward_us": 20620,
+            "upstream_first_byte_us": 23986,
+            "response_forward_us": 8932,
+            "to_downstream_first_byte_us": 53552,
+            "upstream_receipt_us": 4405,
+            "to_last_upstream_us": 49024,
+            "forward_during_receipt_us": 4405,
+            "forward_after_receipt_us": 4527,
+            "request_receipt_ns": 4231756,
+            "before_forward_during_receipt_ns": 4231756,
+            "before_forward_after_receipt_ns": 16395402,
+            "write_before_receipt_end": 0,
+            "write_at_receipt_end": 0,
+            "write_after_receipt_end": 13,
+            "upstream_connect_ns": 9708723,
+            "post_receipt_before_connect_ns": 6490512,
+            "post_receipt_connect_overlap_ns": 9708723,
+            "post_receipt_after_connect_ns": 196167,
+            "connect_overlap_exchanges": 13
+          },
+          "other_clients": {
+            "exchanges": 243,
+            "before_forward_us": 213131,
+            "upstream_first_byte_us": 225750,
+            "response_forward_us": 87520,
+            "to_downstream_first_byte_us": 526616,
+            "upstream_receipt_us": 30586,
+            "to_last_upstream_us": 469674,
+            "forward_during_receipt_us": 30586,
+            "forward_after_receipt_us": 56934,
+            "request_receipt_ns": 38238433,
+            "before_forward_during_receipt_ns": 38238433,
+            "before_forward_after_receipt_ns": 175005021,
+            "write_before_receipt_end": 0,
+            "write_at_receipt_end": 0,
+            "write_after_receipt_end": 243,
+            "upstream_connect_ns": 60876512,
+            "post_receipt_before_connect_ns": 109701878,
+            "post_receipt_connect_overlap_ns": 60876512,
+            "post_receipt_after_connect_ns": 4426631,
+            "connect_overlap_exchanges": 243
+          }
+        },
+        "success_events": {
+          "request": 272,
+          "response": 272
+        }
+      },
+      {
+        "profile": "router_a",
+        "workers_total_us": 294614,
+        "workers_runqueue_us": 242043,
+        "worker_timeslices": 2365,
+        "cgroup_usage_us": 299888,
+        "p95_ms": 10.149,
+        "handshakes": {
+          "warmup_full": 16,
+          "warmup_resumed": 0,
+          "timed_resumed": 0,
+          "timed_full": 256
+        },
+        "cpu_throttling": {
+          "nr_periods": 5,
+          "nr_throttled": 0,
+          "throttled_usec": 0
+        },
+        "requests_per_second": 580.83,
+        "upstream_connections": 272,
+        "upstream_requests": 272,
+        "downstream_connections": 272,
+        "downstream_requests": 272,
+        "success_events": {
+          "request": 0,
+          "response": 0
+        }
+      },
+      {
+        "profile": "router_b",
+        "workers_total_us": 270990,
+        "workers_runqueue_us": 228258,
+        "worker_timeslices": 2611,
+        "cgroup_usage_us": 276271,
+        "p95_ms": 9.069,
+        "slowest_phases": {
+          "exchanges": 13,
+          "p95_ns": 9068598,
+          "minimum_ns": 9077847,
+          "total_ns": 124685530,
+          "tcp_ns": 2800171,
+          "tls_ns": 61418471,
+          "request_write_ns": 1117711,
+          "wait_for_headers_ns": 51704914,
+          "read_and_close_ns": 7644263,
+          "http_ns": 60466888
+        },
+        "handshakes": {
+          "warmup_full": 16,
+          "warmup_resumed": 0,
+          "timed_resumed": 0,
+          "timed_full": 256
+        },
+        "cpu_throttling": {
+          "nr_periods": 4,
+          "nr_throttled": 0,
+          "throttled_usec": 0
+        },
+        "requests_per_second": 646.92,
+        "upstream_connections": 272,
+        "upstream_requests": 272,
+        "downstream_connections": 272,
+        "downstream_requests": 272,
+        "completion": {
+          "slow_client": {
+            "exchanges": 13,
+            "before_forward_us": 4215,
+            "upstream_first_byte_us": 18878,
+            "response_forward_us": 85,
+            "to_downstream_first_byte_us": 23195,
+            "upstream_receipt_us": 3033,
+            "to_last_upstream_us": 26141,
+            "forward_during_receipt_us": 85,
+            "forward_after_receipt_us": 0,
+            "request_receipt_ns": 1451128,
+            "before_forward_during_receipt_ns": 1142210,
+            "before_forward_after_receipt_ns": 3079836,
+            "write_before_receipt_end": 1,
+            "write_at_receipt_end": 0,
+            "write_after_receipt_end": 12,
+            "upstream_connect_ns": 3087129,
+            "post_receipt_before_connect_ns": 0,
+            "post_receipt_connect_overlap_ns": 3008795,
+            "post_receipt_after_connect_ns": 71041,
+            "connect_overlap_exchanges": 12
+          },
+          "other_clients": {
+            "exchanges": 243,
+            "before_forward_us": 75227,
+            "upstream_first_byte_us": 177262,
+            "response_forward_us": 1529,
+            "to_downstream_first_byte_us": 254239,
+            "upstream_receipt_us": 10682,
+            "to_last_upstream_us": 263402,
+            "forward_during_receipt_us": 1529,
+            "forward_after_receipt_us": 0,
+            "request_receipt_ns": 47480861,
+            "before_forward_during_receipt_ns": 36696595,
+            "before_forward_after_receipt_ns": 38646271,
+            "write_before_receipt_end": 18,
+            "write_at_receipt_end": 0,
+            "write_after_receipt_end": 225,
+            "upstream_connect_ns": 38950766,
+            "post_receipt_before_connect_ns": 0,
+            "post_receipt_connect_overlap_ns": 35305431,
+            "post_receipt_after_connect_ns": 3340840,
+            "connect_overlap_exchanges": 225
+          }
+        },
+        "success_events": {
+          "request": 0,
+          "response": 0
+        }
+      },
+      {
+        "profile": "retained_a",
+        "workers_total_us": 317939,
+        "workers_runqueue_us": 265059,
+        "worker_timeslices": 3321,
+        "cgroup_usage_us": 323661,
+        "p95_ms": 10.15,
+        "handshakes": {
+          "warmup_full": 16,
+          "warmup_resumed": 0,
+          "timed_resumed": 0,
+          "timed_full": 256
+        },
+        "cpu_throttling": {
+          "nr_periods": 5,
+          "nr_throttled": 0,
+          "throttled_usec": 0
+        },
+        "requests_per_second": 572.44,
+        "upstream_connections": 272,
+        "upstream_requests": 272,
+        "downstream_connections": 272,
+        "downstream_requests": 272,
+        "success_events": {
+          "request": 272,
+          "response": 272
+        }
+      }
+    ],
+    [
+      {
+        "profile": "router_b",
+        "workers_total_us": 277364,
+        "workers_runqueue_us": 241942,
+        "worker_timeslices": 2323,
+        "cgroup_usage_us": 282934,
+        "p95_ms": 9.472,
+        "slowest_phases": {
+          "exchanges": 13,
+          "p95_ns": 9472223,
+          "minimum_ns": 9568015,
+          "total_ns": 133328957,
+          "tcp_ns": 2431042,
+          "tls_ns": 76489204,
+          "request_write_ns": 946210,
+          "wait_for_headers_ns": 51819748,
+          "read_and_close_ns": 1642753,
+          "http_ns": 54408711
+        },
+        "handshakes": {
+          "warmup_full": 16,
+          "warmup_resumed": 0,
+          "timed_resumed": 0,
+          "timed_full": 256
+        },
+        "cpu_throttling": {
+          "nr_periods": 4,
+          "nr_throttled": 0,
+          "throttled_usec": 0
+        },
+        "requests_per_second": 613.0,
+        "upstream_connections": 272,
+        "upstream_requests": 272,
+        "downstream_connections": 272,
+        "downstream_requests": 272,
+        "completion": {
+          "slow_client": {
+            "exchanges": 13,
+            "before_forward_us": 8783,
+            "upstream_first_byte_us": 20176,
+            "response_forward_us": 85,
+            "to_downstream_first_byte_us": 29056,
+            "upstream_receipt_us": 1001,
+            "to_last_upstream_us": 29970,
+            "forward_during_receipt_us": 85,
+            "forward_after_receipt_us": 0,
+            "request_receipt_ns": 3229297,
+            "before_forward_during_receipt_ns": 2206921,
+            "before_forward_after_receipt_ns": 6581259,
+            "write_before_receipt_end": 2,
+            "write_at_receipt_end": 0,
+            "write_after_receipt_end": 11,
+            "upstream_connect_ns": 6590887,
+            "post_receipt_before_connect_ns": 0,
+            "post_receipt_connect_overlap_ns": 6501343,
+            "post_receipt_after_connect_ns": 79916,
+            "connect_overlap_exchanges": 11
+          },
+          "other_clients": {
+            "exchanges": 243,
+            "before_forward_us": 82892,
+            "upstream_first_byte_us": 209069,
+            "response_forward_us": 2949,
+            "to_downstream_first_byte_us": 295137,
+            "upstream_receipt_us": 17623,
+            "to_last_upstream_us": 309822,
+            "forward_during_receipt_us": 2949,
+            "forward_after_receipt_us": 0,
+            "request_receipt_ns": 47312276,
+            "before_forward_during_receipt_ns": 35568427,
+            "before_forward_after_receipt_ns": 47440112,
+            "write_before_receipt_end": 26,
+            "write_at_receipt_end": 0,
+            "write_after_receipt_end": 217,
+            "upstream_connect_ns": 47006902,
+            "post_receipt_before_connect_ns": 0,
+            "post_receipt_connect_overlap_ns": 43715606,
+            "post_receipt_after_connect_ns": 3724506,
+            "connect_overlap_exchanges": 217
+          }
+        },
+        "success_events": {
+          "request": 0,
+          "response": 0
+        }
+      },
+      {
+        "profile": "retained_b",
+        "workers_total_us": 330132,
+        "workers_runqueue_us": 309589,
+        "worker_timeslices": 3277,
+        "cgroup_usage_us": 336158,
+        "p95_ms": 10.844,
+        "slowest_phases": {
+          "exchanges": 13,
+          "p95_ns": 10844267,
+          "minimum_ns": 10999726,
+          "total_ns": 153200614,
+          "tcp_ns": 4401297,
+          "tls_ns": 71394486,
+          "request_write_ns": 813419,
+          "wait_for_headers_ns": 74738534,
+          "read_and_close_ns": 1852878,
+          "http_ns": 77404831
+        },
+        "handshakes": {
+          "warmup_full": 16,
+          "warmup_resumed": 0,
+          "timed_resumed": 0,
+          "timed_full": 256
+        },
+        "cpu_throttling": {
+          "nr_periods": 5,
+          "nr_throttled": 0,
+          "throttled_usec": 0
+        },
+        "requests_per_second": 539.89,
+        "upstream_connections": 272,
+        "upstream_requests": 272,
+        "downstream_connections": 272,
+        "downstream_requests": 272,
+        "completion": {
+          "slow_client": {
+            "exchanges": 13,
+            "before_forward_us": 18173,
+            "upstream_first_byte_us": 20416,
+            "response_forward_us": 5464,
+            "to_downstream_first_byte_us": 44065,
+            "upstream_receipt_us": 453,
+            "to_last_upstream_us": 39053,
+            "forward_during_receipt_us": 453,
+            "forward_after_receipt_us": 5011,
+            "request_receipt_ns": 2346379,
+            "before_forward_during_receipt_ns": 2346379,
+            "before_forward_after_receipt_ns": 15833481,
+            "write_before_receipt_end": 0,
+            "write_at_receipt_end": 0,
+            "write_after_receipt_end": 13,
+            "upstream_connect_ns": 8552599,
+            "post_receipt_before_connect_ns": 6950050,
+            "post_receipt_connect_overlap_ns": 8552599,
+            "post_receipt_after_connect_ns": 330832,
+            "connect_overlap_exchanges": 13
+          },
+          "other_clients": {
+            "exchanges": 243,
+            "before_forward_us": 155734,
+            "upstream_first_byte_us": 214138,
+            "response_forward_us": 70606,
+            "to_downstream_first_byte_us": 440705,
+            "upstream_receipt_us": 21944,
+            "to_last_upstream_us": 392056,
+            "forward_during_receipt_us": 21944,
+            "forward_after_receipt_us": 48662,
+            "request_receipt_ns": 27480751,
+            "before_forward_during_receipt_ns": 27480751,
+            "before_forward_after_receipt_ns": 128369581,
+            "write_before_receipt_end": 0,
+            "write_at_receipt_end": 0,
+            "write_after_receipt_end": 243,
+            "upstream_connect_ns": 43704978,
+            "post_receipt_before_connect_ns": 82297376,
+            "post_receipt_connect_overlap_ns": 43704978,
+            "post_receipt_after_connect_ns": 2367227,
+            "connect_overlap_exchanges": 243
+          }
+        },
+        "success_events": {
+          "request": 272,
+          "response": 272
+        }
+      },
+      {
+        "profile": "retained_a",
+        "workers_total_us": 369045,
+        "workers_runqueue_us": 383502,
+        "worker_timeslices": 3047,
+        "cgroup_usage_us": 375863,
+        "p95_ms": 12.048,
+        "handshakes": {
+          "warmup_full": 16,
+          "warmup_resumed": 0,
+          "timed_resumed": 0,
+          "timed_full": 256
+        },
+        "cpu_throttling": {
+          "nr_periods": 6,
+          "nr_throttled": 0,
+          "throttled_usec": 0
+        },
+        "requests_per_second": 469.97,
+        "upstream_connections": 272,
+        "upstream_requests": 272,
+        "downstream_connections": 272,
+        "downstream_requests": 272,
+        "success_events": {
+          "request": 272,
+          "response": 272
+        }
+      },
+      {
+        "profile": "router_a",
+        "workers_total_us": 293278,
+        "workers_runqueue_us": 282801,
+        "worker_timeslices": 2438,
+        "cgroup_usage_us": 298815,
+        "p95_ms": 9.876,
+        "handshakes": {
+          "warmup_full": 16,
+          "warmup_resumed": 0,
+          "timed_resumed": 0,
+          "timed_full": 256
+        },
+        "cpu_throttling": {
+          "nr_periods": 5,
+          "nr_throttled": 0,
+          "throttled_usec": 0
+        },
+        "requests_per_second": 571.81,
+        "upstream_connections": 272,
+        "upstream_requests": 272,
+        "downstream_connections": 272,
+        "downstream_requests": 272,
+        "success_events": {
+          "request": 0,
+          "response": 0
+        }
+      }
+    ],
+    [
+      {
+        "profile": "retained_a",
+        "workers_total_us": 321070,
+        "workers_runqueue_us": 299372,
+        "worker_timeslices": 3077,
+        "cgroup_usage_us": 326771,
+        "p95_ms": 10.636,
+        "handshakes": {
+          "warmup_full": 16,
+          "warmup_resumed": 0,
+          "timed_resumed": 0,
+          "timed_full": 256
+        },
+        "cpu_throttling": {
+          "nr_periods": 5,
+          "nr_throttled": 0,
+          "throttled_usec": 0
+        },
+        "requests_per_second": 542.45,
+        "upstream_connections": 272,
+        "upstream_requests": 272,
+        "downstream_connections": 272,
+        "downstream_requests": 272,
+        "success_events": {
+          "request": 272,
+          "response": 272
+        }
+      },
+      {
+        "profile": "router_b",
+        "workers_total_us": 296453,
+        "workers_runqueue_us": 247833,
+        "worker_timeslices": 2291,
+        "cgroup_usage_us": 301954,
+        "p95_ms": 10.412,
+        "slowest_phases": {
+          "exchanges": 13,
+          "p95_ns": 10411558,
+          "minimum_ns": 10505808,
+          "total_ns": 151911197,
+          "tcp_ns": 4662591,
+          "tls_ns": 71044777,
+          "request_write_ns": 552377,
+          "wait_for_headers_ns": 67112979,
+          "read_and_close_ns": 8538473,
+          "http_ns": 76203829
+        },
+        "handshakes": {
+          "warmup_full": 16,
+          "warmup_resumed": 0,
+          "timed_resumed": 0,
+          "timed_full": 256
+        },
+        "cpu_throttling": {
+          "nr_periods": 6,
+          "nr_throttled": 0,
+          "throttled_usec": 0
+        },
+        "requests_per_second": 568.4,
+        "upstream_connections": 272,
+        "upstream_requests": 272,
+        "downstream_connections": 272,
+        "downstream_requests": 272,
+        "completion": {
+          "slow_client": {
+            "exchanges": 13,
+            "before_forward_us": 8657,
+            "upstream_first_byte_us": 32372,
+            "response_forward_us": 266,
+            "to_downstream_first_byte_us": 41306,
+            "upstream_receipt_us": 1167,
+            "to_last_upstream_us": 42208,
+            "forward_during_receipt_us": 266,
+            "forward_after_receipt_us": 0,
+            "request_receipt_ns": 2573379,
+            "before_forward_during_receipt_ns": 2573379,
+            "before_forward_after_receipt_ns": 6090967,
+            "write_before_receipt_end": 0,
+            "write_at_receipt_end": 0,
+            "write_after_receipt_end": 13,
+            "upstream_connect_ns": 6024719,
+            "post_receipt_before_connect_ns": 0,
+            "post_receipt_connect_overlap_ns": 5868927,
+            "post_receipt_after_connect_ns": 222040,
+            "connect_overlap_exchanges": 13
+          },
+          "other_clients": {
+            "exchanges": 243,
+            "before_forward_us": 86750,
+            "upstream_first_byte_us": 228814,
+            "response_forward_us": 4132,
+            "to_downstream_first_byte_us": 319938,
+            "upstream_receipt_us": 28637,
+            "to_last_upstream_us": 344449,
+            "forward_during_receipt_us": 4132,
+            "forward_after_receipt_us": 0,
+            "request_receipt_ns": 40716648,
+            "before_forward_during_receipt_ns": 36110601,
+            "before_forward_after_receipt_ns": 50757240,
+            "write_before_receipt_end": 13,
+            "write_at_receipt_end": 0,
+            "write_after_receipt_end": 230,
+            "upstream_connect_ns": 49498746,
+            "post_receipt_before_connect_ns": 0,
+            "post_receipt_connect_overlap_ns": 47339362,
+            "post_receipt_after_connect_ns": 3417878,
+            "connect_overlap_exchanges": 230
+          }
+        },
+        "success_events": {
+          "request": 0,
+          "response": 0
+        }
+      },
+      {
+        "profile": "router_a",
+        "workers_total_us": 272248,
+        "workers_runqueue_us": 221714,
+        "worker_timeslices": 2404,
+        "cgroup_usage_us": 277824,
+        "p95_ms": 9.184,
+        "handshakes": {
+          "warmup_full": 16,
+          "warmup_resumed": 0,
+          "timed_resumed": 0,
+          "timed_full": 256
+        },
+        "cpu_throttling": {
+          "nr_periods": 4,
+          "nr_throttled": 0,
+          "throttled_usec": 0
+        },
+        "requests_per_second": 627.99,
+        "upstream_connections": 272,
+        "upstream_requests": 272,
+        "downstream_connections": 272,
+        "downstream_requests": 272,
+        "success_events": {
+          "request": 0,
+          "response": 0
+        }
+      },
+      {
+        "profile": "retained_b",
+        "workers_total_us": 347056,
+        "workers_runqueue_us": 318373,
+        "worker_timeslices": 3323,
+        "cgroup_usage_us": 352809,
+        "p95_ms": 10.609,
+        "slowest_phases": {
+          "exchanges": 13,
+          "p95_ns": 10609183,
+          "minimum_ns": 10981017,
+          "total_ns": 209357952,
+          "tcp_ns": 2957962,
+          "tls_ns": 82811255,
+          "request_write_ns": 799419,
+          "wait_for_headers_ns": 119846352,
+          "read_and_close_ns": 2942964,
+          "http_ns": 123588735
+        },
+        "handshakes": {
+          "warmup_full": 16,
+          "warmup_resumed": 0,
+          "timed_resumed": 0,
+          "timed_full": 256
+        },
+        "cpu_throttling": {
+          "nr_periods": 5,
+          "nr_throttled": 0,
+          "throttled_usec": 0
+        },
+        "requests_per_second": 521.87,
+        "upstream_connections": 272,
+        "upstream_requests": 272,
+        "downstream_connections": 272,
+        "downstream_requests": 272,
+        "completion": {
+          "slow_client": {
+            "exchanges": 13,
+            "before_forward_us": 23534,
+            "upstream_first_byte_us": 29969,
+            "response_forward_us": 11253,
+            "to_downstream_first_byte_us": 64770,
+            "upstream_receipt_us": 3309,
+            "to_last_upstream_us": 56826,
+            "forward_during_receipt_us": 3309,
+            "forward_after_receipt_us": 7944,
+            "request_receipt_ns": 4785173,
+            "before_forward_during_receipt_ns": 4785173,
+            "before_forward_after_receipt_ns": 18756488,
+            "write_before_receipt_end": 0,
+            "write_at_receipt_end": 0,
+            "write_after_receipt_end": 13,
+            "upstream_connect_ns": 6202009,
+            "post_receipt_before_connect_ns": 11442059,
+            "post_receipt_connect_overlap_ns": 6202009,
+            "post_receipt_after_connect_ns": 1112420,
+            "connect_overlap_exchanges": 13
+          },
+          "other_clients": {
+            "exchanges": 243,
+            "before_forward_us": 171729,
+            "upstream_first_byte_us": 214088,
+            "response_forward_us": 70522,
+            "to_downstream_first_byte_us": 456583,
+            "upstream_receipt_us": 22845,
+            "to_last_upstream_us": 408907,
+            "forward_during_receipt_us": 22845,
+            "forward_after_receipt_us": 47677,
+            "request_receipt_ns": 22752995,
+            "before_forward_during_receipt_ns": 22752995,
+            "before_forward_after_receipt_ns": 149099345,
+            "write_before_receipt_end": 0,
+            "write_at_receipt_end": 0,
+            "write_after_receipt_end": 243,
+            "upstream_connect_ns": 62575133,
+            "post_receipt_before_connect_ns": 80656078,
+            "post_receipt_connect_overlap_ns": 62575133,
+            "post_receipt_after_connect_ns": 5868134,
+            "connect_overlap_exchanges": 243
+          }
+        },
+        "success_events": {
+          "request": 272,
+          "response": 272
+        }
+      }
+    ],
+    [
+      {
+        "profile": "router_a",
+        "workers_total_us": 270370,
+        "workers_runqueue_us": 253364,
+        "worker_timeslices": 2529,
+        "cgroup_usage_us": 275691,
+        "p95_ms": 9.172,
+        "handshakes": {
+          "warmup_full": 16,
+          "warmup_resumed": 0,
+          "timed_resumed": 0,
+          "timed_full": 256
+        },
+        "cpu_throttling": {
+          "nr_periods": 5,
+          "nr_throttled": 0,
+          "throttled_usec": 0
+        },
+        "requests_per_second": 623.2,
+        "upstream_connections": 272,
+        "upstream_requests": 272,
+        "downstream_connections": 272,
+        "downstream_requests": 272,
+        "success_events": {
+          "request": 0,
+          "response": 0
+        }
+      },
+      {
+        "profile": "retained_a",
+        "workers_total_us": 324655,
+        "workers_runqueue_us": 282073,
+        "worker_timeslices": 3222,
+        "cgroup_usage_us": 330697,
+        "p95_ms": 9.996,
+        "handshakes": {
+          "warmup_full": 16,
+          "warmup_resumed": 0,
+          "timed_resumed": 0,
+          "timed_full": 256
+        },
+        "cpu_throttling": {
+          "nr_periods": 6,
+          "nr_throttled": 0,
+          "throttled_usec": 0
+        },
+        "requests_per_second": 545.65,
+        "upstream_connections": 272,
+        "upstream_requests": 272,
+        "downstream_connections": 272,
+        "downstream_requests": 272,
+        "success_events": {
+          "request": 272,
+          "response": 272
+        }
+      },
+      {
+        "profile": "retained_b",
+        "workers_total_us": 322205,
+        "workers_runqueue_us": 307062,
+        "worker_timeslices": 3606,
+        "cgroup_usage_us": 328011,
+        "p95_ms": 10.119,
+        "slowest_phases": {
+          "exchanges": 13,
+          "p95_ns": 10119474,
+          "minimum_ns": 10193307,
+          "total_ns": 145345810,
+          "tcp_ns": 3236382,
+          "tls_ns": 62038054,
+          "request_write_ns": 2841670,
+          "wait_for_headers_ns": 73247116,
+          "read_and_close_ns": 3982588,
+          "http_ns": 80071374
+        },
+        "handshakes": {
+          "warmup_full": 16,
+          "warmup_resumed": 0,
+          "timed_resumed": 0,
+          "timed_full": 256
+        },
+        "cpu_throttling": {
+          "nr_periods": 5,
+          "nr_throttled": 0,
+          "throttled_usec": 0
+        },
+        "requests_per_second": 551.28,
+        "upstream_connections": 272,
+        "upstream_requests": 272,
+        "downstream_connections": 272,
+        "downstream_requests": 272,
+        "completion": {
+          "slow_client": {
+            "exchanges": 13,
+            "before_forward_us": 19686,
+            "upstream_first_byte_us": 18942,
+            "response_forward_us": 9832,
+            "to_downstream_first_byte_us": 48473,
+            "upstream_receipt_us": 1123,
+            "to_last_upstream_us": 39763,
+            "forward_during_receipt_us": 1123,
+            "forward_after_receipt_us": 8709,
+            "request_receipt_ns": 2716547,
+            "before_forward_during_receipt_ns": 2716547,
+            "before_forward_after_receipt_ns": 16974819,
+            "write_before_receipt_end": 0,
+            "write_at_receipt_end": 0,
+            "write_after_receipt_end": 13,
+            "upstream_connect_ns": 10848351,
+            "post_receipt_before_connect_ns": 6006341,
+            "post_receipt_connect_overlap_ns": 10848351,
+            "post_receipt_after_connect_ns": 120127,
+            "connect_overlap_exchanges": 13
+          },
+          "other_clients": {
+            "exchanges": 243,
+            "before_forward_us": 170179,
+            "upstream_first_byte_us": 186055,
+            "response_forward_us": 75612,
+            "to_downstream_first_byte_us": 432086,
+            "upstream_receipt_us": 21262,
+            "to_last_upstream_us": 377743,
+            "forward_during_receipt_us": 21262,
+            "forward_after_receipt_us": 54350,
+            "request_receipt_ns": 25885330,
+            "before_forward_during_receipt_ns": 25885330,
+            "before_forward_after_receipt_ns": 144413182,
+            "write_before_receipt_end": 0,
+            "write_at_receipt_end": 0,
+            "write_after_receipt_end": 243,
+            "upstream_connect_ns": 56927630,
+            "post_receipt_before_connect_ns": 83269294,
+            "post_receipt_connect_overlap_ns": 56927630,
+            "post_receipt_after_connect_ns": 4216258,
+            "connect_overlap_exchanges": 243
+          }
+        },
+        "success_events": {
+          "request": 272,
+          "response": 272
+        }
+      },
+      {
+        "profile": "router_b",
+        "workers_total_us": 275700,
+        "workers_runqueue_us": 229597,
+        "worker_timeslices": 2178,
+        "cgroup_usage_us": 281273,
+        "p95_ms": 9.335,
+        "slowest_phases": {
+          "exchanges": 13,
+          "p95_ns": 9334932,
+          "minimum_ns": 9442390,
+          "total_ns": 134438129,
+          "tcp_ns": 3966715,
+          "tls_ns": 68938566,
+          "request_write_ns": 3059961,
+          "wait_for_headers_ns": 56331007,
+          "read_and_close_ns": 2141880,
+          "http_ns": 61532848
+        },
+        "handshakes": {
+          "warmup_full": 16,
+          "warmup_resumed": 0,
+          "timed_resumed": 0,
+          "timed_full": 256
+        },
+        "cpu_throttling": {
+          "nr_periods": 5,
+          "nr_throttled": 0,
+          "throttled_usec": 0
+        },
+        "requests_per_second": 600.25,
+        "upstream_connections": 272,
+        "upstream_requests": 272,
+        "downstream_connections": 272,
+        "downstream_requests": 272,
+        "completion": {
+          "slow_client": {
+            "exchanges": 13,
+            "before_forward_us": 6545,
+            "upstream_first_byte_us": 19086,
+            "response_forward_us": 81,
+            "to_downstream_first_byte_us": 25725,
+            "upstream_receipt_us": 184,
+            "to_last_upstream_us": 25827,
+            "forward_during_receipt_us": 81,
+            "forward_after_receipt_us": 0,
+            "request_receipt_ns": 4884381,
+            "before_forward_during_receipt_ns": 4854715,
+            "before_forward_after_receipt_ns": 1695878,
+            "write_before_receipt_end": 1,
+            "write_at_receipt_end": 0,
+            "write_after_receipt_end": 12,
+            "upstream_connect_ns": 3914382,
+            "post_receipt_before_connect_ns": 0,
+            "post_receipt_connect_overlap_ns": 1619127,
+            "post_receipt_after_connect_ns": 76751,
+            "connect_overlap_exchanges": 12
+          },
+          "other_clients": {
+            "exchanges": 243,
+            "before_forward_us": 79270,
+            "upstream_first_byte_us": 204096,
+            "response_forward_us": 3201,
+            "to_downstream_first_byte_us": 286786,
+            "upstream_receipt_us": 25689,
+            "to_last_upstream_us": 309284,
+            "forward_during_receipt_us": 3201,
+            "forward_after_receipt_us": 0,
+            "request_receipt_ns": 45595362,
+            "before_forward_during_receipt_ns": 38071183,
+            "before_forward_after_receipt_ns": 41317820,
+            "write_before_receipt_end": 17,
+            "write_at_receipt_end": 0,
+            "write_after_receipt_end": 226,
+            "upstream_connect_ns": 40625230,
+            "post_receipt_before_connect_ns": 0,
+            "post_receipt_connect_overlap_ns": 36922140,
+            "post_receipt_after_connect_ns": 4395680,
+            "connect_overlap_exchanges": 226
+          }
+        },
+        "success_events": {
+          "request": 0,
+          "response": 0
+        }
+      }
+    ]
+  ]
+}

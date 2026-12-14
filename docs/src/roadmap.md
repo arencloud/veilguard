@@ -455,9 +455,11 @@ forwarding (+1.068 ms per tail exchange). Ordinary timing passed 4/8 and
 instrumented timing passed 8/8. Splitting that interval at the final
 downstream byte found +0.816 ms per tail exchange after receipt and
 −0.067 ms during receipt. The ordinary release control passed 7/8.
-Next, measure the overlap of upstream TCP connection setup with the
-post-receipt interval.
-[Request receipt and forwarding](phase2-linux-controls.md#when-did-envoy-start-forwarding-the-request)
+On the next run, 75% of the additional post-receipt time on tail exchanges
+fell before upstream TCP setup. The median round gap for that interval
+was +0.557 ms. Ordinary timing passed 7/8. Next, measure the request-body
+callback and approval wait on those same exchanges to locate the pre-setup cost.
+[Upstream TCP setup measurements](phase2-linux-controls.md#how-much-of-the-post-receipt-wait-overlapped-tcp-setup)
 
 **Depends on:** proven callback, blocking, and memory semantics.
 

@@ -602,7 +602,8 @@ def summarize_release_controls(record, *, windows=False):
     if type(scored) is not bool or scored and (not connections or record["format"] not in (
             "veilguard.phase2.linux-window-cpu/1", "veilguard.phase2.linux-component-cpu/1")):
         raise ValueError("Invalid scored worker reporting mode")
-    request_receipt = record["format"] == "veilguard.phase2.request-receipt/1"
+    upstream_connect = record["format"] == "veilguard.phase2.upstream-connect/1"
+    request_receipt = upstream_connect or record["format"] == "veilguard.phase2.request-receipt/1"
     header_spans = request_receipt or record["format"] == "veilguard.phase2.client-header-spans/1"
     split_http = header_spans or record["format"] == "veilguard.phase2.client-http-tail-phases/1"
     tail_phases = split_http or record["format"] == "veilguard.phase2.client-tail-phases/1"
@@ -640,7 +641,8 @@ def summarize_release_controls(record, *, windows=False):
             raise ValueError("Expected ordinary batch counters on a Linux runner")
         result = summarize_client_tail(rounds, timed, record["target_added_p95_ms"], split_http=split_http)
         if header_spans:
-            result["joined_envoy_ms"] = summarize_joined_envoy(rounds, timed, request_receipt=request_receipt)
+            result["joined_envoy_ms"] = summarize_joined_envoy(rounds, timed, request_receipt=request_receipt,
+                                                            upstream_connect=upstream_connect)
         return {**runner_stats, **result}
 
     metrics = (("p95", "p95_ms", 1), ("worker_cpu", "workers_total_us", 1000),
@@ -933,13 +935,28 @@ def validate_request_receipt(row, n):
         raise ValueError("Request receipt durations or counts do not reconcile")
 
 
-def summarize_joined_envoy(rounds, timed, *, request_receipt=False):
+UPSTREAM_CONNECT_SPANS = ("upstream_connect", "post_receipt_before_connect", "post_receipt_connect_overlap",
+                          "post_receipt_after_connect")
+
+
+def validate_upstream_connect(row):
+    setup, before, overlap, after = (row[key + "_ns"] for key in UPSTREAM_CONNECT_SPANS)
+    count = row["connect_overlap_exchanges"]
+    if (before + overlap + after != row["before_forward_after_receipt_ns"] or overlap > setup
+            or count > row["write_after_receipt_end"] or count > overlap or bool(count) != bool(overlap)):
+        raise ValueError("Upstream TCP overlap does not reconcile")
+
+
+def summarize_joined_envoy(rounds, timed, *, request_receipt=False, upstream_connect=False):
     fast = timed * 95 // 100
     sizes = {"slow_client": timed - fast, "other_clients": fast}
     fields = {"exchanges", *(name + "_us" for name in ENVOY_SPANS)}
     if request_receipt:
         fields.update(key + "_ns" for key in REQUEST_RECEIPT_SPANS)
         fields.update(REQUEST_WRITE_ORDER)
+    if upstream_connect:
+        fields.update(key + "_ns" for key in UPSTREAM_CONNECT_SPANS)
+        fields.add("connect_overlap_exchanges")
     result = {}
     for group, n in sizes.items():
         by_role = {"router": [], "retained": []}
@@ -955,6 +972,8 @@ def summarize_joined_envoy(rounds, timed, *, request_receipt=False):
                 validate_client_spans(values, n)
                 if request_receipt:
                     validate_request_receipt(values, n)
+                if upstream_connect:
+                    validate_upstream_connect(values)
                 cohorts.append(values)
         result[group] = {key: paired_cohort_means(by_role, key + "_us", n, 1000) for key in ENVOY_SPANS}
         if request_receipt:
@@ -963,6 +982,12 @@ def summarize_joined_envoy(rounds, timed, *, request_receipt=False):
             result[group]["write_order_counts"] = {
                 role: {key: sum(row[key] for row in cohorts) for key in REQUEST_WRITE_ORDER}
                 for role, cohorts in by_role.items()
+            }
+        if upstream_connect:
+            result[group].update({key: paired_cohort_means(by_role, key + "_ns", n, 1_000_000)
+                                  for key in UPSTREAM_CONNECT_SPANS})
+            result[group]["connect_overlap_exchanges"] = {
+                role: sum(row["connect_overlap_exchanges"] for row in cohorts) for role, cohorts in by_role.items()
             }
     return result
 
@@ -2034,7 +2059,7 @@ def summarize(record):
         return summarize_alternating_windows(record)
     if record["format"] == "veilguard.phase2.release-windows/1":
         return summarize_release_controls(record, windows=True)
-    if record["format"] in ("veilguard.phase2.request-receipt/1", "veilguard.phase2.client-header-spans/1",
+    if record["format"] in ("veilguard.phase2.upstream-connect/1", "veilguard.phase2.request-receipt/1", "veilguard.phase2.client-header-spans/1",
                             "veilguard.phase2.client-http-tail-phases/1",
                             "veilguard.phase2.client-tail-phases/1",
                             "veilguard.phase2.release-controls/1", "veilguard.phase2.linux-window-cpu/1",

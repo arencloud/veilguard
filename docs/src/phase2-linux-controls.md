@@ -717,9 +717,9 @@ write and cannot attribute the gap to a particular Rust callback.
 All 8,192 timed exchanges passed byte verification. The runner verified
 8,704 full handshakes including warmups, matched 4,096 scored client
 exchanges to Envoy records, verified 4,352 redaction decisions in each
-direction and observed zero throttled quota periods. Next, measure how
-much of the post-receipt interval overlaps the fresh upstream TCP
-connection setup on the same exchanges.
+direction and observed zero throttled quota periods. The following run
+measured fresh upstream connection setup on each exchange.
+[Upstream TCP setup](#how-much-of-the-post-receipt-wait-overlapped-tcp-setup)
 
 ### How receipt and forwarding were measured
 
@@ -738,11 +738,67 @@ early write. Equal recorded timestamps count separately. The runner
 checks the sum against the existing microsecond forwarding counter before
 grouping exchanges by client latency.
 
+## How much of the post-receipt wait overlapped TCP setup?
+
+**Upstream TCP setup occupied 31% of VeilGuard’s post-receipt wait on
+the slowest exchanges, compared with 97% on the plain router.** Most of
+the difference accumulated before setup began. From the final downstream
+request byte until Envoy started connecting upstream, the filter averaged
+2.385 ms and the router averaged zero. This interval accounted for 75%
+of the additional post-receipt time across the eight rounds.
+
+| Mean per tail exchange | Plain router | VeilGuard | VeilGuard minus router |
+| --- | ---: | ---: | ---: |
+| Before upstream TCP setup | 0.000 ms | 2.385 ms | +2.385 ms |
+| During upstream TCP setup | 0.299 ms | 1.066 ms | +0.767 ms |
+| After setup until the first upstream write | 0.011 ms | 0.024 ms | +0.013 ms |
+| Entire post-receipt wait | 0.310 ms | 3.476 ms | +3.166 ms |
+
+The table pools the 13 slowest client exchanges per proxy per round,
+104 per role. One unusually slow instrumented filter in round three
+raised the pooled averages. Its pre-setup gap was 14.910 ms. Across
+rounds, the median pre-setup gap was **+0.557 ms**, and it was positive
+in all eight. Pre-setup time was also higher for the remaining 1,944
+filter exchanges, averaging 0.378 ms against zero on the router.
+
+![Post-receipt wait before, during and after TCP setup by round. The plain router spent zero time before setup. Round three had the longest pre-setup wait on VeilGuard.](assets/vmware-upstream-connect.svg)
+
+The **ordinary release control passed 7/8** rounds at the +2 ms added-p95
+target (median +1.371 ms). Round six missed at +2.172 ms. The instrumented
+pair passed 6/8 and missed in rounds three (+27.237 ms) and five
+(+2.224 ms). All 8,192 timed exchanges passed byte checks, all 4,096
+instrumented exchanges matched an Envoy record, and the runner verified
+4,352 redaction decisions in each direction including warmups.
+
+The Phase 2 latency gate remains open. Next, measure how much of the
+pre-setup interval the Rust request-body callback and approval wait occupy
+on the same exchanges. The TCP timestamps alone cannot attribute that
+time to either operation.
+
+### How to read the timing intervals
+
+The instrumented pair measured the beginning (`US_CX_BEG`) and end
+(`US_CX_END`) of upstream TCP connection setup on the same Envoy clock as
+final downstream receipt and the first upstream write. It checked the
+difference against Envoy’s independently formatted connection duration.
+The HTTP counters also had to show one fresh upstream connection per
+exchange. The measured connection is between Envoy and the synthetic
+upstream fixture. [Envoy timing definitions](https://www.envoyproxy.io/docs/envoy/v1.40.2/configuration/advanced/substitution_formatter)
+
+For each request, the runner split the interval from completed receipt
+to the first upstream write into time before, during and after TCP setup.
+Only the intersection of the two intervals contributes to **during**.
+A write at or before completed receipt contributes zero to all three
+parts. The runner preserved the entire TCP setup duration separately,
+including any portion outside the forwarding wait. It then grouped the
+results using the client’s end-to-end latency ranks. All cohort means
+include exchanges with zero overlap.
+
 ## Reproduce the comparison
 
 Read the checked-in records on any development machine. The final command
-reports the request-receipt split and write ordering for both groups
-of exchanges, alongside ordinary and instrumented p95 scores.
+reports upstream TCP setup, its overlap with the post-receipt forwarding
+wait in each client group, and ordinary and instrumented p95 scores.
 
 ```sh
 python3 scripts/summarize-rate-sweep.py tests/host/release-controls.json
@@ -761,6 +817,7 @@ python3 scripts/summarize-rate-sweep.py tests/host/vmware-client-tail-phases.jso
 python3 scripts/summarize-rate-sweep.py tests/host/vmware-http-tail-phases.json
 python3 scripts/summarize-rate-sweep.py tests/host/vmware-header-spans.json
 python3 scripts/summarize-rate-sweep.py tests/host/vmware-request-receipt.json
+python3 scripts/summarize-rate-sweep.py tests/host/vmware-upstream-connect.json
 ```
 
 For a fresh measurement, run the client directly on arm64 Linux with a local
@@ -921,4 +978,14 @@ add the request-receipt measurements to the instrumented pair.
   --repeat-both --linux-runner vm --bounded-proxy-log --request-receipt \
   --retained "$study/retained/dist/veilguard-wakeup.wasm" > "$study/request-receipt.json"
 python3 scripts/summarize-rate-sweep.py "$study/request-receipt.json"
+```
+
+To match the post-receipt forwarding wait to the fresh upstream
+connection on each instrumented exchange, use `--upstream-connect`.
+
+```sh
+.tools/host-tests/bin/python scripts/benchmark-sustained-release.py \
+  --repeat-both --linux-runner vm --bounded-proxy-log --upstream-connect \
+  --retained "$study/retained/dist/veilguard-wakeup.wasm" > "$study/upstream-connect.json"
+python3 scripts/summarize-rate-sweep.py "$study/upstream-connect.json"
 ```
