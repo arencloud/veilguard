@@ -169,10 +169,12 @@ def linux_runner_info(kind, fixture_image):
 
 def run(retained, diagnostic=None, *, trial=None, source_control=None, study="success-events", quota_comparison=False,
         linux_runner=None, window_cpu=False, component_cpu=False, bounded_proxy_log=False, per_worker=False,
-        worker_connections=False, scored_workers=False):
+        worker_connections=False, scored_workers=False, tail_phases=False):
     worker_connections = worker_connections or scored_workers
     per_worker = per_worker or worker_connections
     window_cpu = window_cpu or component_cpu or scored_workers
+    if tail_phases and (study != "release-controls" or not linux_runner or window_cpu or per_worker):
+        raise ValueError("Tail phases require duplicate Linux controls with ordinary worker counters")
     if not __debug__:
         raise ValueError("Enable assertions for timing and enforcement checks")
     if quota_comparison and (diagnostic is None or trial is not None):
@@ -273,6 +275,7 @@ def run(retained, diagnostic=None, *, trial=None, source_control=None, study="su
                 result = reuse.worker.measure(
                     lab, modules.get(lane, retained), profile, False, workers=2, throttling=True,
                     scheduler_wait=double_control, windows=windows, window_cpu=window_cpu, component_cpu=component_cpu,
+                    tail_phases=tail_phases and lane.endswith("_b"),
                     per_worker=per_worker, worker_connections=worker_connections, scored_workers=scored_workers,
                     collect=collectors.get(lane, reuse.connection_counts),
                     access_log=release.logger(True) if observe else None,
@@ -292,6 +295,8 @@ def run(retained, diagnostic=None, *, trial=None, source_control=None, study="su
     cpu = ({"release_period_us": 100000, "cpu_periods_us": [100000, 10000], "cpu_limit_cores": 1}
            if quota_comparison else {"cpu_quota_us": 100000, "cpu_period_us": 100000})
     schema = "linux-window-cpu" if window_cpu else study
+    if tail_phases:
+        schema = "client-tail-phases"
     if component_cpu:
         schema = "linux-component-cpu"
     return {"format": f"veilguard.phase2.{schema}/1", "synthetic_only": True, "envoy_image": pin["envoy_image"],
@@ -326,11 +331,15 @@ if __name__ == "__main__":
     parser.add_argument("--bounded-proxy-log", action="store_true", help="Use one 4 MiB json-file log per proxy, including preflight proxies")
     parser.add_argument("--per-worker", action="store_true", help="Keep each Envoy worker's CPU and runnable-wait deltas from the whole-batch snapshots")
     parser.add_argument("--worker-connections", action="store_true", help="Include per-worker batch deltas and count downstream connections on each worker")
+    parser.add_argument("--tail-phases", action="store_true", help="Compare ordinary timing (A) with TCP/TLS/HTTP timing (B) over the slowest scored exchanges")
     parser.add_argument("--scored-workers", action="store_true", help="Count connections, CPU and runnable wait per worker for the timed exchanges and the entire batch")
     parser.add_argument("--linux-runner", choices=("vm", "physical"), help="Record arm64 Linux environment and pre-round idle CPU with --repeat-both")
     parser.add_argument("--quota-comparison", action="store_true", help="Compare queue delivery at 100 and 10 ms quota periods")
     parser.add_argument("--source-control", type=Path, help="Ordinary module built at the trial revision")
     args = parser.parse_args()
+    if args.tail_phases and (not args.repeat_both or not args.linux_runner or args.window_cpu or args.component_cpu
+                             or args.per_worker or args.worker_connections or args.scored_workers):
+        parser.error("--tail-phases requires --repeat-both and --linux-runner with ordinary worker counters")
     if (args.per_worker or args.worker_connections) and not (args.repeat_both or args.four_windows):
         parser.error("Individual worker reporting requires --repeat-both or --four-windows")
     if (args.window_cpu or args.component_cpu or args.scored_workers) and not args.linux_runner:
@@ -372,4 +381,4 @@ if __name__ == "__main__":
                          study=study, quota_comparison=args.quota_comparison, linux_runner=args.linux_runner,
                          window_cpu=args.window_cpu, component_cpu=args.component_cpu,
                          bounded_proxy_log=args.bounded_proxy_log, per_worker=args.per_worker,
-                         worker_connections=args.worker_connections, scored_workers=args.scored_workers), indent=2))
+                         worker_connections=args.worker_connections, scored_workers=args.scored_workers, tail_phases=args.tail_phases), indent=2))

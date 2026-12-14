@@ -516,6 +516,53 @@ def summarize_workers(rounds, scores, target, *, connections=False, scored=False
     return pairs
 
 
+def summarize_client_tail(rounds, timed, target):
+    phases = ("tcp", "tls", "http")
+    fields = {"exchanges", "p95_ns", "minimum_ns", "total_ns", *(phase + "_ns" for phase in phases)}
+    cohort = timed - int(timed * 0.95)
+    by_round = []
+    totals = {role: dict.fromkeys(phases, 0) for role in ("router", "retained")}
+    for row in rounds:
+        means, shifts = {}, {}
+        for role in totals:
+            ordinary, instrumented = row[role + "_a"], row[role + "_b"]
+            tail = instrumented.get("slowest_phases")
+            if (not isinstance(tail, dict) or set(tail) != fields
+                    or any(type(n) is not int or n < 0 for n in tail.values()) or tail["exchanges"] != cohort
+                    or round(tail["p95_ns"] / 1_000_000, 3) != instrumented["p95_ms"]
+                    or not 0 < tail["p95_ns"] <= tail["minimum_ns"]
+                    or tail["minimum_ns"] * cohort > tail["total_ns"]
+                    or sum(tail[k + "_ns"] for k in phases) != tail["total_ns"]):
+                raise ValueError("Incomplete or inconsistent client tail phase evidence")
+            means[role] = {k: round(tail[k + "_ns"] / cohort / 1_000_000, 6) for k in phases}
+            for k in phases:
+                totals[role][k] += tail[k + "_ns"]
+            shifts[role] = round(instrumented["p95_ms"] - ordinary["p95_ms"], 3)
+        ordinary_gap = round(row["retained_a"]["p95_ms"] - row["router_a"]["p95_ms"], 3)
+        timed_gap = round(row["retained_b"]["p95_ms"] - row["router_b"]["p95_ms"], 3)
+        by_round.append(dict(ordinary_added_p95_ms=ordinary_gap, instrumented_added_p95_ms=timed_gap,
+                             change_in_added_p95_ms=round(timed_gap - ordinary_gap, 3),
+                             instrumented_minus_ordinary_p95_ms=shifts, slowest_mean_ms=means))
+
+    modes = {}
+    for mode in ("ordinary", "instrumented"):
+        gaps = [r[mode + "_added_p95_ms"] for r in by_round]
+        modes[mode] = dict(within_target=sum(g <= target for g in gaps), median_added_p95_ms=round(median(gaps), 4))
+    overhead = {}
+    for role in totals:
+        shifts = [r["instrumented_minus_ordinary_p95_ms"][role] for r in by_round]
+        overhead[role] = dict(median_ms=round(median(shifts), 4), max_absolute_ms=max(map(abs, shifts)),
+                              absolute_shift_above_margin=sum(abs(d) > target for d in shifts))
+    changed = sum((r["ordinary_added_p95_ms"] <= target) != (r["instrumented_added_p95_ms"] <= target) for r in by_round)
+    shares = {role: {k: round(100 * ns / sum(values.values()), 2) for k, ns in values.items()}
+              for role, values in totals.items()}
+    means = {role: {k: round(ns / (cohort * len(rounds)) / 1_000_000, 6) for k, ns in values.items()}
+             for role, values in totals.items()}
+    return dict(by_round=by_round, matched=modes, timing_shift=overhead, verdict_changes=changed,
+                median_change_in_added_p95_ms=round(median(r["change_in_added_p95_ms"] for r in by_round), 4),
+                pooled_tail_mean_ms=means, pooled_tail_percent=shares)
+
+
 def summarize_release_controls(record, *, windows=False):
     timed = 1024 if windows else 256
     exchanges = 16 + timed
@@ -544,9 +591,12 @@ def summarize_release_controls(record, *, windows=False):
     if type(scored) is not bool or scored and (not connections or record["format"] not in (
             "veilguard.phase2.linux-window-cpu/1", "veilguard.phase2.linux-component-cpu/1")):
         raise ValueError("Invalid scored worker reporting mode")
+    tail_phases = record["format"] == "veilguard.phase2.client-tail-phases/1"
     for row in rounds:
         for lane, run in row.items():
             decisions = exchanges if lane in filters else 0
+            if ("slowest_phases" in run) != (tail_phases and lane.endswith("_b")):
+                raise ValueError("Unexpected client tail phase reporting mode")
             if ("batch_workers" in run) != per_worker or ("scored_workers" in run) != scored:
                 raise ValueError("Incomplete individual worker reporting")
             if (run["success_events"] != dict(request=decisions, response=decisions)
@@ -558,6 +608,21 @@ def summarize_release_controls(record, *, windows=False):
                     or any(type(run[k]) is not int or run[k] < low for k, low in
                            (("workers_total_us", 1), ("workers_runqueue_us", 0), ("worker_timeslices", 2)))):
                 raise ValueError("Invalid latency or worker counters")
+
+    runner_stats = {}
+    if "runner" in record:
+        runner = record["runner"]
+        idle = runner["pre_round_idle_percent"]
+        if (windows or runner["os"] != "linux" or runner["arch"] != "arm64"
+                or runner["kind"] not in ("physical", "vm") or type(runner["logical_cpus"]) is not int
+                or runner["logical_cpus"] < 1 or len(idle) != len(rounds)
+                or any(type(p) not in (int, float) or not 0 <= p <= 100 for p in idle)):
+            raise ValueError("Invalid arm64 Linux runner observations")
+        runner_stats["runner_idle_percent"] = dict(minimum=min(idle), median=median(idle), maximum=max(idle))
+    if tail_phases:
+        if not runner_stats or per_worker:
+            raise ValueError("Expected ordinary batch counters on a Linux runner")
+        return {**runner_stats, **summarize_client_tail(rounds, timed, record["target_added_p95_ms"])}
 
     metrics = (("p95", "p95_ms", 1), ("worker_cpu", "workers_total_us", 1000),
                ("runqueue_wait", "workers_runqueue_us", 1000))
@@ -593,15 +658,7 @@ def summarize_release_controls(record, *, windows=False):
         result["batch_worker_comparisons"] = summarize_workers(rounds, scores, target, connections=connections)
     if scored:
         result["scored_worker_comparisons"] = summarize_workers(rounds, scores, target, connections=True, scored=True)
-    if "runner" in record:
-        runner = record["runner"]
-        idle = runner["pre_round_idle_percent"]
-        if (windows or runner["os"] != "linux" or runner["arch"] != "arm64"
-                or runner["kind"] not in ("physical", "vm") or type(runner["logical_cpus"]) is not int
-                or runner["logical_cpus"] < 1 or len(idle) != len(rounds)
-                or any(type(p) not in (int, float) or not 0 <= p <= 100 for p in idle)):
-            raise ValueError("Invalid arm64 Linux runner observations")
-        result["runner_idle_percent"] = dict(minimum=min(idle), median=median(idle), maximum=max(idle))
+    result.update(runner_stats)
     if record["format"] in ("veilguard.phase2.linux-window-cpu/1", "veilguard.phase2.linux-component-cpu/1"):
         result["scored_window_cpu"] = summarize_window_cpu(record, rounds, lanes)
     if windows:
@@ -1909,7 +1966,7 @@ def summarize(record):
         return summarize_alternating_windows(record)
     if record["format"] == "veilguard.phase2.release-windows/1":
         return summarize_release_controls(record, windows=True)
-    if record["format"] in ("veilguard.phase2.release-controls/1", "veilguard.phase2.linux-window-cpu/1",
+    if record["format"] in ("veilguard.phase2.client-tail-phases/1", "veilguard.phase2.release-controls/1", "veilguard.phase2.linux-window-cpu/1",
                             "veilguard.phase2.linux-component-cpu/1"):
         return summarize_release_controls(record)
     if record["format"] == "veilguard.phase2.request-value-controls/1":

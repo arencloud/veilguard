@@ -96,7 +96,9 @@ def measure(lab, module, profile, guest_timing, *, collect=None, workers=2, thro
             cpuset=None, expected_cpuset=None, scheduler_wait=False, observer=None, reuse_connections=False, scheduled_rate=None,
             attribute_delay=False, client_timing="ordinary", access_log=None, decoder_case=None, cpu_period_us=None,
             response_observer=None, cpu_limit=1, handshake_mode=None, request_headers=None, windows=1, window_cpu=False,
-            component_cpu=False, client_cpu=None, per_worker=False, worker_connections=False, scored_workers=False):
+            component_cpu=False, client_cpu=None, per_worker=False, worker_connections=False, scored_workers=False, tail_phases=False):
+    if tail_phases and (windows != 1 or handshake_mode != "full" or observer or scheduled_rate is not None or request_headers):
+        raise ValueError("Tail phases require the ordinary fresh full-handshake release profile")
     if scored_workers and not (window_cpu and worker_connections and per_worker and scheduler_wait):
         raise ValueError("Scored worker measurement requires window CPU and per-worker batch and connection counters")
     window_cpu = window_cpu or component_cpu
@@ -157,6 +159,10 @@ def measure(lab, module, profile, guest_timing, *, collect=None, workers=2, thro
                             read_connections=partial(lab.worker_connections, port) if scored_workers else None)
     with observer(lab, name) if observer else nullcontext() as probe:
         timed_batch = probe.timed_batch if probe else None
+        if tail_phases:
+            from client_phase_timing import slowest_phases, timed_phase_batch
+            observations = {client: [] for client in contexts}
+            timed_batch = partial(timed_phase_batch, batch=benchmark.request_batch, observations=observations)
         if worker_connections:
             assert per_worker and handshake_mode == "full" and not reuse_connections
             accepts_before = lab.worker_connections(port)
@@ -167,7 +173,7 @@ def measure(lab, module, profile, guest_timing, *, collect=None, workers=2, thro
               nullcontext(batch)) as batch_fn:
             args = (port, contexts, path, original, original if plain else edited)
             if windows > 1 or window_cpu:
-                samples = benchmark.measure_windows(*args, windows=windows, batch_fn=batch_fn, window_fn=window_fn)
+                samples = benchmark.measure_windows(*args, windows=windows, batch_fn=batch_fn, timed_batch_fn=timed_batch, window_fn=window_fn)
                 assert all(s["successful_requests"] == control.holder.COUNT for s in samples)
                 sample = samples[0]
             elif scheduled_rate is None:
@@ -201,6 +207,8 @@ def measure(lab, module, profile, guest_timing, *, collect=None, workers=2, thro
         "cgroup_usage_us": end_cpu["usage_usec"] - cpu["usage_usec"],
         "p95_ms": sample["latency_ms"]["p95"],
     }
+    if tail_phases:
+        result["slowest_phases"] = slowest_phases(observations, timed_count, result["p95_ms"])
     if worker_connections:
         details = result["batch_workers"]
         assert details.keys() == accepts_before.keys() == accepts_after.keys(), "Missing worker accept counters"

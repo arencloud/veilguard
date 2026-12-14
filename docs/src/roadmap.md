@@ -444,9 +444,12 @@ CPU and waited longer per connection. The largest miss was +167.035 ms.
 A repeat that separated the 256 timed connections from the 16 warmups
 passed 14/16. Both misses persisted against both routers, and both filter
 workers still accumulated excess CPU and runnable wait per timed connection.
-Next, compare TCP, TLS and HTTP time in the slowest 5% of scored exchanges
-with an ordinary-timing control.
-[Scored worker results](phase2-linux-controls.md#how-much-did-warmup-affect-the-worker-comparison)
+A client phase breakdown measured 1.619 ms more post-handshake HTTP time
+per filter tail exchange than per router tail exchange. Ordinary and
+instrumented timing each passed 7/8, with different rounds missing +2 ms.
+Next, split the HTTP interval at request write and response headers while
+retaining ordinary timing for release decisions.
+[Client tail phases](phase2-linux-controls.md#where-did-the-slowest-exchanges-spend-time)
 
 **Depends on:** proven callback, blocking, and memory semantics.
 

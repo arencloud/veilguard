@@ -4,6 +4,13 @@ Release history and development changes. Dates use ISO 8601.
 
 ## Unreleased · Phase 2
 
+- Added `--tail-phases` to compare TCP, TLS and HTTP time for the 13
+  slowest scored exchanges on each instrumented proxy. HTTP and close
+  accounted for 1.619 ms more per filter tail exchange than on the router.
+  Ordinary and instrumented clients each met +2 ms in seven of eight rounds,
+  with two verdict changes.
+  [Results, chart and reproduction](docs/src/phase2-linux-controls.md#where-did-the-slowest-exchanges-spend-time)
+
 - Added `--scored-workers` to measure worker CPU, runnable wait and
   accepted connections over the 256 exchanges used for client p95. All
   8,192 timed connections reconciled. Fourteen of 16 matched comparisons

@@ -497,15 +497,77 @@ the table come from this same instrumented session and include time around
 the measurement boundaries. The previous session’s +167.035 ms miss has
 only whole-batch measurements.
 
-The next diagnostic is to split client time for the slowest 5% of scored
-exchanges into TCP setup, TLS handshake and HTTP. Keep an ordinary-timing
-control so the measurement overhead can be checked against the +2 ms margin.
+The following session measured client time in TCP setup, TLS and HTTP for
+the slowest 5% of exchanges. [Client tail phases](#where-did-the-slowest-exchanges-spend-time)
+
+## Where did the slowest exchanges spend time?
+
+**The largest measured filter–router difference was in HTTP after the TLS
+handshake.** Across 104 tail exchanges per instrumented role, that interval
+averaged **7.10 ms** on the filter and **5.48 ms** on the router. HTTP took
+longer on the filter in seven of eight rounds. TLS accounted for a further
+0.13 ms of the pooled difference.
+
+| Client phase | Router mean per tail exchange | Filter mean per tail exchange | Filter minus router |
+| --- | ---: | ---: | ---: |
+| TCP and setup | 0.344 ms | 0.334 ms | −0.011 ms |
+| TLS | 5.934 ms | 6.060 ms | +0.125 ms |
+| HTTP and close | 5.483 ms | 7.102 ms | +1.619 ms |
+
+Each difference uses the original nanosecond sums before rounding. These
+are means for the slowest exchanges selected independently on each proxy.
+HTTP accounted for 52.63% of the measured filter tail time. It includes
+client scheduling, proxy and upstream processing, and delivery of the response.
+
+![TCP, TLS and HTTP means for the slowest exchanges in each round alongside ordinary and instrumented added p95. The timing modes cross the release threshold in different rounds.](assets/vmware-client-tail-phases.svg)
+
+**The ordinary client met the +2 ms target in 7/8 rounds** with median
+added p95 of +1.009 ms. The instrumented client also passed 7/8, with a
+median of +1.074 ms. Two verdicts changed. In round five, ordinary timing
+measured +1.073 ms and phase timing measured +2.236 ms. In round eight,
+ordinary timing measured **+11.855 ms** and phase timing measured −0.717 ms.
+The phase durations from the instrumented proxy cannot explain the ordinary
+proxy’s round-eight miss.
+
+Enabling phase timing shifted the router’s p95 by a paired median of
++0.052 ms and the filter’s by +0.386 ms. The largest absolute shifts were
+7.616 ms and 4.956 ms respectively. Each pair ran on separate fresh
+proxies, so these observed shifts include run-to-run variation as well as
+instrumentation overhead. The Phase 2 latency gate remains open.
+
+All 8,192 timed exchanges passed byte verification. The runner verified
+8,704 full handshakes including warmups, 4,352 redaction decisions in each
+direction and zero throttled quota periods. The next comparison should
+split post-handshake HTTP into request write, wait for response headers,
+and body read and close for the same tail exchanges, retaining the
+ordinary client as the release control.
+
+### How the phases were measured
+
+Each of eight rounds ran two fresh filter/router pairs in balanced order.
+Pair A used ordinary client timing. Pair B used the same HTTPS request
+and full TLS 1.3 handshake verification with two additional clock reads
+around the TLS wrapper on each scored exchange. All four clients used
+ordinary timing for their warmups.
+
+| Client interval | Work included |
+| --- | --- |
+| TCP and setup | Construct the connection, prepare the HTTP request and establish TCP, up to the call that wraps the socket in TLS. |
+| TLS | Wrap the connected socket, complete the handshake and verify its version and resumption status. |
+| HTTP and close | Send over TLS, read the response headers and body, verify the session ticket and close the connection. |
+
+The runner ranked all 256 scored exchanges on each instrumented proxy by
+their end-to-end duration. Rank 243 supplied the existing p95. Ranks
+244–256 supplied the 13 tail exchanges used for **all three** phase sums.
+This kept each exchange intact when calculating its contribution. The
+record contains aggregate durations in nanoseconds. The chart divides
+each sum by 13 to show mean milliseconds per tail exchange.
 
 ## Reproduce the comparison
 
 Read the checked-in records on any development machine. The final command
-reports each filter’s score against its assigned router, whether it met
-the target against both routers, and the two ranked worker differences.
+reports the phase breakdown, both matched latency scores and the change
+in p95 when client phase timing was enabled.
 
 ```sh
 python3 scripts/summarize-rate-sweep.py tests/host/release-controls.json
@@ -520,6 +582,7 @@ python3 scripts/summarize-rate-sweep.py tests/host/vmware-release-confirmation.j
 python3 scripts/summarize-rate-sweep.py tests/host/vmware-worker-balance.json
 python3 scripts/summarize-rate-sweep.py tests/host/vmware-worker-connections.json
 python3 scripts/summarize-rate-sweep.py tests/host/vmware-scored-workers.json
+python3 scripts/summarize-rate-sweep.py tests/host/vmware-client-tail-phases.json
 ```
 
 For a fresh measurement, run the client directly on arm64 Linux with a local
@@ -640,4 +703,14 @@ and the existing scored-window CPU measurements.
   --repeat-both --linux-runner vm --bounded-proxy-log --scored-workers \
   --retained "$study/retained/dist/veilguard-wakeup.wasm" > "$study/scored-workers.json"
 python3 scripts/summarize-rate-sweep.py "$study/scored-workers.json"
+```
+
+To compare ordinary and instrumented clients on fresh proxies in the same
+round, run the duplicate-control benchmark with `--tail-phases`.
+
+```sh
+.tools/host-tests/bin/python scripts/benchmark-sustained-release.py \
+  --repeat-both --linux-runner vm --bounded-proxy-log --tail-phases \
+  --retained "$study/retained/dist/veilguard-wakeup.wasm" > "$study/client-tail-phases.json"
+python3 scripts/summarize-rate-sweep.py "$study/client-tail-phases.json"
 ```
