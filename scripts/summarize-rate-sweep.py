@@ -602,7 +602,8 @@ def summarize_release_controls(record, *, windows=False):
     if type(scored) is not bool or scored and (not connections or record["format"] not in (
             "veilguard.phase2.linux-window-cpu/1", "veilguard.phase2.linux-component-cpu/1")):
         raise ValueError("Invalid scored worker reporting mode")
-    header_spans = record["format"] == "veilguard.phase2.client-header-spans/1"
+    request_receipt = record["format"] == "veilguard.phase2.request-receipt/1"
+    header_spans = request_receipt or record["format"] == "veilguard.phase2.client-header-spans/1"
     split_http = header_spans or record["format"] == "veilguard.phase2.client-http-tail-phases/1"
     tail_phases = split_http or record["format"] == "veilguard.phase2.client-tail-phases/1"
     for row in rounds:
@@ -639,7 +640,7 @@ def summarize_release_controls(record, *, windows=False):
             raise ValueError("Expected ordinary batch counters on a Linux runner")
         result = summarize_client_tail(rounds, timed, record["target_added_p95_ms"], split_http=split_http)
         if header_spans:
-            result["joined_envoy_ms"] = summarize_joined_envoy(rounds, timed)
+            result["joined_envoy_ms"] = summarize_joined_envoy(rounds, timed, request_receipt=request_receipt)
         return {**runner_stats, **result}
 
     metrics = (("p95", "p95_ms", 1), ("worker_cpu", "workers_total_us", 1000),
@@ -917,10 +918,28 @@ def paired_cohort_means(by_profile, field, n, units_per_ms):
     return stats
 
 
-def summarize_joined_envoy(rounds, timed):
+REQUEST_RECEIPT_SPANS = ("request_receipt", "before_forward_during_receipt", "before_forward_after_receipt")
+REQUEST_WRITE_ORDER = ("write_before_receipt_end", "write_at_receipt_end", "write_after_receipt_end")
+
+
+def validate_request_receipt(row, n):
+    receipt, during, after = (row[key + "_ns"] for key in REQUEST_RECEIPT_SPANS)
+    early, equal, late = (row[key] for key in REQUEST_WRITE_ORDER)
+    # before_forward_us truncates separately on each exchange.
+    truncated = row["before_forward_us"] * 1000
+    if (early + equal + late != n or not 0 <= during + after - truncated <= 999 * n
+            or receipt - during < early or after < late
+            or (early == 0 and during != receipt) or (late == 0 and after != 0)):
+        raise ValueError("Request receipt durations or counts do not reconcile")
+
+
+def summarize_joined_envoy(rounds, timed, *, request_receipt=False):
     fast = timed * 95 // 100
     sizes = {"slow_client": timed - fast, "other_clients": fast}
     fields = {"exchanges", *(name + "_us" for name in ENVOY_SPANS)}
+    if request_receipt:
+        fields.update(key + "_ns" for key in REQUEST_RECEIPT_SPANS)
+        fields.update(REQUEST_WRITE_ORDER)
     result = {}
     for group, n in sizes.items():
         by_role = {"router": [], "retained": []}
@@ -934,8 +953,17 @@ def summarize_joined_envoy(rounds, timed):
                 if not isinstance(values, dict) or set(values) != fields:
                     raise ValueError("Incomplete matched Envoy intervals")
                 validate_client_spans(values, n)
+                if request_receipt:
+                    validate_request_receipt(values, n)
                 cohorts.append(values)
         result[group] = {key: paired_cohort_means(by_role, key + "_us", n, 1000) for key in ENVOY_SPANS}
+        if request_receipt:
+            result[group].update({key: paired_cohort_means(by_role, key + "_ns", n, 1_000_000)
+                                  for key in REQUEST_RECEIPT_SPANS})
+            result[group]["write_order_counts"] = {
+                role: {key: sum(row[key] for row in cohorts) for key in REQUEST_WRITE_ORDER}
+                for role, cohorts in by_role.items()
+            }
     return result
 
 
@@ -2006,7 +2034,8 @@ def summarize(record):
         return summarize_alternating_windows(record)
     if record["format"] == "veilguard.phase2.release-windows/1":
         return summarize_release_controls(record, windows=True)
-    if record["format"] in ("veilguard.phase2.client-header-spans/1", "veilguard.phase2.client-http-tail-phases/1",
+    if record["format"] in ("veilguard.phase2.request-receipt/1", "veilguard.phase2.client-header-spans/1",
+                            "veilguard.phase2.client-http-tail-phases/1",
                             "veilguard.phase2.client-tail-phases/1",
                             "veilguard.phase2.release-controls/1", "veilguard.phase2.linux-window-cpu/1",
                             "veilguard.phase2.linux-component-cpu/1"):

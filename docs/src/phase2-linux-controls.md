@@ -652,10 +652,9 @@ remains open.
 All 8,192 timed exchanges passed byte verification. The runner verified
 8,704 full handshakes including warmups, matched 4,096 scored client
 exchanges to Envoy records, verified 4,352 redaction decisions in each
-direction, and observed zero throttled quota periods. Next, measure when
-Envoy receives the final request-body byte relative to its first upstream
-write. This separates time spent receiving the request from any subsequent
-wait before forwarding.
+direction, and observed zero throttled quota periods. The following run
+compared receipt of the final downstream byte with the first upstream
+write. [Request receipt and forwarding](#when-did-envoy-start-forwarding-the-request)
 
 ### How the client and Envoy records were matched
 
@@ -685,11 +684,65 @@ client and Envoy use different start and end events. Subtracting these
 durations cannot isolate network transit time.
 [Envoy interval definitions](phase2-client-spans.md)
 
+## When did Envoy start forwarding the request?
+
+**The extra time came after Envoy received the final downstream request
+byte.** Across the 104 slowest client exchanges per instrumented role,
+time from completed receipt to first upstream write averaged **1.351 ms
+with VeilGuard and 0.536 ms on the plain router**. The difference was
+positive in all eight rounds. Exchanges that began forwarding early
+contributed zero to this average.
+
+| Mean per tail exchange | Plain router | VeilGuard | VeilGuard minus router |
+| --- | ---: | ---: | ---: |
+| Time before the first upstream write spent receiving the request | 0.277 ms | 0.211 ms | −0.067 ms |
+| Time before the first upstream write after receipt finished | 0.536 ms | 1.351 ms | +0.816 ms |
+
+**All 2,048 instrumented filter exchanges started forwarding after
+receipt completed.** The router started early on 7 of its 104 tail
+exchanges and 113 of its remaining 1,944 exchanges. Neither role recorded
+any ties. Across the remaining exchanges, VeilGuard’s mean post-receipt
+interval was also higher, at 0.650 ms versus 0.208 ms. These measurements
+describe the synthetic 8 KiB workload.
+
+![Time before the first upstream write split into receipt and post-receipt intervals. The post-receipt component is larger with VeilGuard in every round.](assets/vmware-request-receipt.svg)
+
+The ordinary release control met the +2 ms added-p95 target in **7/8**
+rounds, with a median of +0.963 ms. Its miss was +8.476 ms in round eight.
+The instrumented pair passed **6/8**, missing in rounds six (+3.229 ms)
+and eight (+5.105 ms). The Phase 2 latency gate remains open. The
+post-receipt measurement includes all work before the first upstream
+write and cannot attribute the gap to a particular Rust callback.
+
+All 8,192 timed exchanges passed byte verification. The runner verified
+8,704 full handshakes including warmups, matched 4,096 scored client
+exchanges to Envoy records, verified 4,352 redaction decisions in each
+direction and observed zero throttled quota periods. Next, measure how
+much of the post-receipt interval overlaps the fresh upstream TCP
+connection setup on the same exchanges.
+
+### How receipt and forwarding were measured
+
+The B pair used Envoy’s `COMMON_DURATION` formatter to measure two elapsed
+times from the first downstream request byte (`DS_RX_BEG`), both in
+nanoseconds. One ended when Envoy finished receiving the request
+(`DS_RX_END`), the other when it began sending the request upstream
+(`US_TX_BEG`). The A pair used ordinary client timing. [Envoy access log
+formatter](https://www.envoyproxy.io/docs/envoy/v1.40.2/configuration/advanced/substitution_formatter)
+
+For each exchange, the earlier endpoint determines how much time before
+forwarding elapsed during receipt. When receipt finished first, the
+remaining time before the write is the post-receipt interval. When the
+write started first, that interval is zero and the exchange counts as an
+early write. Equal recorded timestamps count separately. The runner
+checks the sum against the existing microsecond forwarding counter before
+grouping exchanges by client latency.
+
 ## Reproduce the comparison
 
 Read the checked-in records on any development machine. The final command
-reports client phases, matched Envoy intervals for both groups of
-exchanges, and the ordinary and instrumented p95 scores.
+reports the request-receipt split and write ordering for both groups
+of exchanges, alongside ordinary and instrumented p95 scores.
 
 ```sh
 python3 scripts/summarize-rate-sweep.py tests/host/release-controls.json
@@ -707,6 +760,7 @@ python3 scripts/summarize-rate-sweep.py tests/host/vmware-scored-workers.json
 python3 scripts/summarize-rate-sweep.py tests/host/vmware-client-tail-phases.json
 python3 scripts/summarize-rate-sweep.py tests/host/vmware-http-tail-phases.json
 python3 scripts/summarize-rate-sweep.py tests/host/vmware-header-spans.json
+python3 scripts/summarize-rate-sweep.py tests/host/vmware-request-receipt.json
 ```
 
 For a fresh measurement, run the client directly on arm64 Linux with a local
@@ -857,4 +911,14 @@ comparison with `--header-spans`. The A pair uses ordinary client timing.
   --repeat-both --linux-runner vm --bounded-proxy-log --header-spans \
   --retained "$study/retained/dist/veilguard-wakeup.wasm" > "$study/header-spans.json"
 python3 scripts/summarize-rate-sweep.py "$study/header-spans.json"
+```
+
+To divide the time before forwarding at receipt of the final request byte,
+add the request-receipt measurements to the instrumented pair.
+
+```sh
+.tools/host-tests/bin/python scripts/benchmark-sustained-release.py \
+  --repeat-both --linux-runner vm --bounded-proxy-log --request-receipt \
+  --retained "$study/retained/dist/veilguard-wakeup.wasm" > "$study/request-receipt.json"
+python3 scripts/summarize-rate-sweep.py "$study/request-receipt.json"
 ```

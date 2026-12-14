@@ -452,9 +452,12 @@ in all eight rounds (+1.692 ms per tail exchange overall). Ordinary timing
 passed 7/8, with a +9.971 ms miss in round two. Matching client exchanges
 to Envoy records showed that the largest increase occurred before request
 forwarding (+1.068 ms per tail exchange). Ordinary timing passed 4/8 and
-instrumented timing passed 8/8. Next, split the interval before forwarding
-at receipt of the final downstream request byte.
-[Matched header waits](phase2-linux-controls.md#where-did-envoy-spend-time-on-those-exchanges)
+instrumented timing passed 8/8. Splitting that interval at the final
+downstream byte found +0.816 ms per tail exchange after receipt and
+−0.067 ms during receipt. The ordinary release control passed 7/8.
+Next, measure the overlap of upstream TCP connection setup with the
+post-receipt interval.
+[Request receipt and forwarding](phase2-linux-controls.md#when-did-envoy-start-forwarding-the-request)
 
 **Depends on:** proven callback, blocking, and memory semantics.
 

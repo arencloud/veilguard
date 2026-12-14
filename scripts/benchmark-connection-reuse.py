@@ -102,11 +102,13 @@ BODY_SPANS = {"upstream_receipt": ("US_RX_BEG", "US_RX_END"), "to_last_upstream"
 UPSTREAM_SPANS = {"upstream_send": ("US_TX_BEG", "US_TX_END"), "after_upstream_send": ("US_TX_END", "US_RX_BEG")}
 
 
-def completion_logger(body_end=False, *, lab_slots=False, upstream_split=False):
+def completion_logger(body_end=False, *, lab_slots=False, upstream_split=False, request_receipt=False):
     spans = COMPLETION_SPANS | BODY_SPANS if body_end else COMPLETION_SPANS
     if upstream_split:
         spans = spans | UPSTREAM_SPANS
     fields = [f"%COMMON_DURATION({begin}:{end}:us)%" for begin, end in spans.values()]
+    if request_receipt:
+        fields.extend(("%COMMON_DURATION(DS_RX_BEG:DS_RX_END:ns)%", "%COMMON_DURATION(DS_RX_BEG:US_TX_BEG:ns)%"))
     if lab_slots:
         fields.insert(0, "%REQ(X-VEILGUARD-LAB-SLOT)%")
     return {"name": "envoy.access_loggers.file", "typed_config": {
@@ -132,7 +134,15 @@ def completion_row(line, body_end):
     return values
 
 
-def join_client_spans(data, expected, groups, *, fixture_ns=None):
+def split_request_receipt(receipt_ns, first_write_ns, before_forward_us):
+    if first_write_ns // 1000 != before_forward_us:
+        raise ValueError("Request forwarding clocks do not reconcile")
+    during = min(first_write_ns, receipt_ns)
+    return (receipt_ns, during, first_write_ns - during, int(first_write_ns < receipt_ns),
+            int(first_write_ns == receipt_ns), int(first_write_ns > receipt_ns))
+
+
+def join_client_spans(data, expected, groups, *, fixture_ns=None, request_receipt=False):
     timed, warmups = profile.COUNT, profile.WARMUP
     slots = [slot for group in groups.values() for slot in group]
     if expected != timed + warmups or sorted(slots) != list(range(timed)):
@@ -143,10 +153,19 @@ def join_client_spans(data, expected, groups, *, fixture_ns=None):
                 or any(type(v) is not int or v < 0 for v in fixture_ns)):
             raise ValueError("Invalid or incomplete fixture handling sample")
         fields += tuple(UPSTREAM_SPANS)
+    keys = [field + "_us" for field in fields]
+    if request_receipt:
+        keys.extend(("request_receipt_ns", "before_forward_during_receipt_ns", "before_forward_after_receipt_ns",
+                     "write_before_receipt_end", "write_at_receipt_end", "write_after_receipt_end"))
     spans = {}
     untagged = 0
     for line in data.splitlines():
         token, _, timings = line.partition(b" ")
+        if request_receipt:
+            parts = timings.rsplit(b" ", 2)
+            if len(parts) != 3 or any(not re.fullmatch(rb"[0-9]{1,14}", v) for v in parts[1:]):
+                raise ValueError("Invalid downstream request timing")
+            timings, receipt, first_write = parts
         extra = ()
         if fixture_ns is not None:
             parts = timings.rsplit(b" ", 2)
@@ -159,6 +178,8 @@ def join_client_spans(data, expected, groups, *, fixture_ns=None):
         if extra and not 0 <= values[1] - sum(extra) <= 1:
             raise ValueError("Upstream request timings do not reconcile")
         values += extra
+        if request_receipt:
+            values += split_request_receipt(int(receipt), int(first_write), values[0])
         if token == b"-":
             untagged += 1
             continue
@@ -172,7 +193,7 @@ def join_client_spans(data, expected, groups, *, fixture_ns=None):
         raise ValueError("Incomplete downstream timing sample")
     result = {}
     for name, slots in groups.items():
-        totals = {field + "_us": sum(spans[s][i] for s in slots) for i, field in enumerate(fields)}
+        totals = {key: sum(spans[s][i] for s in slots) for i, key in enumerate(keys)}
         if fixture_ns is not None:
             totals["fixture_handling_ns"] = sum(fixture_ns[s] for s in slots)
         result[name] = {"exchanges": len(slots), **totals}

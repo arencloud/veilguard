@@ -4,6 +4,12 @@ Release history and development changes. Dates use ISO 8601.
 
 ## Unreleased · Phase 2
 
+- Added `--request-receipt` to measure the final downstream request byte
+  relative to the first upstream write. All 2,048 instrumented filter
+  exchanges began forwarding after receipt. The additional post-receipt
+  time averaged 0.816 ms per tail exchange. Ordinary timing passed 7/8.
+  [Results, chart and reproduction](docs/src/phase2-linux-controls.md#when-did-envoy-start-forwarding-the-request)
+
 - Added `--header-spans` to match client header waits with Envoy forwarding
   and response timings. All 4,096 instrumented exchanges matched. Time
   before request forwarding increased by 1.068 ms per tail exchange on

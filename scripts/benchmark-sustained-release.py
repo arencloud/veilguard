@@ -60,11 +60,12 @@ def load_wire_checks():
     return wire
 
 
-def collect_events(lab, port, *, wire, exchanges, filter_enabled, span_groups=None):
+def collect_events(lab, port, *, wire, exchanges, filter_enabled, span_groups=None, request_receipt=False):
     if span_groups is None:
         counts = reuse.connection_counts(lab, port)
     else:
-        counts = reuse.collect_stream_stats(lab, port, partial(reuse.join_client_spans, groups=span_groups))
+        join = partial(reuse.join_client_spans, groups=span_groups, request_receipt=request_receipt)
+        counts = reuse.collect_stream_stats(lab, port, join)
     n = exchanges if filter_enabled else 0
     expected = [wire.expected_event(side, "fields_removed") for side in ("request", "response")] * n
     # Four concurrent clients can interleave the records from different streams.
@@ -172,7 +173,9 @@ def linux_runner_info(kind, fixture_image):
 
 def run(retained, diagnostic=None, *, trial=None, source_control=None, study="success-events", quota_comparison=False,
         linux_runner=None, window_cpu=False, component_cpu=False, bounded_proxy_log=False, per_worker=False,
-        worker_connections=False, scored_workers=False, tail_phases=False, http_tail_phases=False, header_spans=False):
+        worker_connections=False, scored_workers=False, tail_phases=False, http_tail_phases=False, header_spans=False,
+        request_receipt=False):
+    header_spans = header_spans or request_receipt
     http_tail_phases = http_tail_phases or header_spans
     tail_phases = tail_phases or http_tail_phases
     worker_connections = worker_connections or scored_workers
@@ -282,8 +285,8 @@ def run(retained, diagnostic=None, *, trial=None, source_control=None, study="su
                 access_log = release.logger(True) if observe else None
                 if header_spans and lane.endswith("_b"):
                     span_groups = {}
-                    collect = partial(collect, span_groups=span_groups)
-                    access_log = reuse.completion_logger(body_end=True, lab_slots=True)
+                    collect = partial(collect, span_groups=span_groups, request_receipt=request_receipt)
+                    access_log = reuse.completion_logger(body_end=True, lab_slots=True, request_receipt=request_receipt)
                 result = reuse.worker.measure(
                     lab, modules.get(lane, retained), profile, False, workers=2, throttling=True,
                     scheduler_wait=double_control, windows=windows, window_cpu=window_cpu, component_cpu=component_cpu,
@@ -309,7 +312,7 @@ def run(retained, diagnostic=None, *, trial=None, source_control=None, study="su
     if tail_phases:
         schema = "client-http-tail-phases" if http_tail_phases else "client-tail-phases"
     if header_spans:
-        schema = "client-header-spans"
+        schema = "request-receipt" if request_receipt else "client-header-spans"
     if component_cpu:
         schema = "linux-component-cpu"
     return {"format": f"veilguard.phase2.{schema}/1", "synthetic_only": True, "envoy_image": pin["envoy_image"],
@@ -345,6 +348,7 @@ if __name__ == "__main__":
     parser.add_argument("--per-worker", action="store_true", help="Keep each Envoy worker's CPU and runnable-wait deltas from the whole-batch snapshots")
     parser.add_argument("--worker-connections", action="store_true", help="Include per-worker batch deltas and count downstream connections on each worker")
     phases = parser.add_mutually_exclusive_group()
+    phases.add_argument("--request-receipt", action="store_true", help="Split the joined Envoy time before forwarding at receipt of the final downstream request byte")
     phases.add_argument("--header-spans", action="store_true", help="Match timed client exchanges to Envoy forwarding and response intervals")
     phases.add_argument("--http-tail-phases", action="store_true", help="Split the instrumented post-handshake HTTP interval at request write and response headers")
     phases.add_argument("--tail-phases", action="store_true", help="Compare ordinary timing (A) with TCP/TLS/HTTP timing (B) over the slowest scored exchanges")
@@ -353,7 +357,7 @@ if __name__ == "__main__":
     parser.add_argument("--quota-comparison", action="store_true", help="Compare queue delivery at 100 and 10 ms quota periods")
     parser.add_argument("--source-control", type=Path, help="Ordinary module built at the trial revision")
     args = parser.parse_args()
-    if (args.tail_phases or args.http_tail_phases or args.header_spans) and (
+    if (args.tail_phases or args.http_tail_phases or args.header_spans or args.request_receipt) and (
             not args.repeat_both or not args.linux_runner or args.window_cpu or args.component_cpu
             or args.per_worker or args.worker_connections or args.scored_workers):
         parser.error("Client tail phase timing requires --repeat-both and --linux-runner with ordinary worker counters")
@@ -399,4 +403,5 @@ if __name__ == "__main__":
                          window_cpu=args.window_cpu, component_cpu=args.component_cpu,
                          bounded_proxy_log=args.bounded_proxy_log, per_worker=args.per_worker,
                          worker_connections=args.worker_connections, scored_workers=args.scored_workers, tail_phases=args.tail_phases,
-                         http_tail_phases=args.http_tail_phases, header_spans=args.header_spans), indent=2))
+                         http_tail_phases=args.http_tail_phases, header_spans=args.header_spans,
+                         request_receipt=args.request_receipt), indent=2))
