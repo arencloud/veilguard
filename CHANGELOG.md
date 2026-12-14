@@ -4,6 +4,12 @@ Release history and development changes. Dates use ISO 8601.
 
 ## Unreleased · Phase 2
 
+- Added `--scored-workers` to measure worker CPU, runnable wait and
+  accepted connections over the 256 exchanges used for client p95. All
+  8,192 timed connections reconciled. Fourteen of 16 matched comparisons
+  passed +2 ms. Both misses retained excess cost after excluding warmup.
+  [Scored results and reproduction](docs/src/phase2-linux-controls.md#how-much-did-warmup-affect-the-worker-comparison)
+
 - Added `--worker-connections` to measure Envoy worker CPU and runnable
   wait per accepted connection. All 8,704 connections reconciled across
   32 proxies. Eleven of 16 matched pairs passed the +2 ms target. Both

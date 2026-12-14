@@ -456,9 +456,50 @@ and subtract the assigned router value at the same rank. Connection counts
 in the table are sorted by volume, so their order can differ from either
 cost ranking. The averages include warmups. Client p95 covers only the
 256 timed exchanges, and a batch average cannot identify which connection
-was delayed. The Phase 2 latency gate remains open. The next comparison
-should isolate the timed exchanges and measure each worker’s CPU, wait and
-connection count over the same interval as client p95.
+was delayed. The Phase 2 latency gate remains open. The next session measured worker costs
+over the 256 timed exchanges. [Scored worker results](#how-much-did-warmup-affect-the-worker-comparison)
+
+## How much did warmup affect the worker comparison?
+
+**The two filter runs that missed the +2 ms target against both routers
+still showed excess CPU and runnable wait after warmup was excluded.** Both
+misses occurred in round one. The table compares each filter with its
+assigned router. Each value is the difference in milliseconds per connection
+at the lower and higher worker ranks, respectively.
+
+| Filter run | Added client p95 | CPU, whole batch | CPU, timed only | Runnable wait, whole batch | Runnable wait, timed only |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 1A | +14.890 ms | +1.72 / +1.70 | +1.73 / +1.72 | +1.67 / +1.70 | +1.70 / +1.65 |
+| 1B | +11.003 ms | +1.41 / +1.41 | +1.43 / +1.43 | +1.12 / +1.37 | +1.03 / +1.43 |
+
+Across all 16 comparisons, the largest change from excluding warmup was
+0.254 ms per connection, for the higher runnable-wait rank in round 2B.
+Filter A and filter B each passed **7/8** rounds, with median added p95 of
++0.385 ms and +1.089 ms respectively. Swapping the router changed zero
+verdicts. Twelve of the fourteen passing comparisons also had higher scored
+CPU and wait at both ranks. A positive worker average alone does not
+distinguish a tail-latency miss. The Phase 2 latency gate remains open.
+
+![Change in each ranked filter–router cost difference after excluding warmup. Round 2B has the largest change in runnable wait.](assets/vmware-scored-workers.svg)
+
+The four clients finished their warmups before the runner sampled the traffic
+listener. The runner read CPU and runnable wait from the same open Linux
+scheduler counter for each worker immediately around the timed workload,
+then read the listener again. Both listener queries were outside the client
+timer. Each scored worker’s deltas fit inside its whole-batch deltas, and
+the two worker CPU values summed exactly to the scored CPU total.
+
+All 32 proxies accounted for 256 timed connections each. All **8,192** timed
+exchanges passed byte verification. The full batches accounted for 8,704
+fresh TLS handshakes and 4,352 verified redaction decisions in each
+direction, with zero throttled quota periods. The whole-batch figures in
+the table come from this same instrumented session and include time around
+the measurement boundaries. The previous session’s +167.035 ms miss has
+only whole-batch measurements.
+
+The next diagnostic is to split client time for the slowest 5% of scored
+exchanges into TCP setup, TLS handshake and HTTP. Keep an ordinary-timing
+control so the measurement overhead can be checked against the +2 ms margin.
 
 ## Reproduce the comparison
 
@@ -478,6 +519,7 @@ python3 scripts/summarize-rate-sweep.py tests/host/vmware-default-vs-shared.json
 python3 scripts/summarize-rate-sweep.py tests/host/vmware-release-confirmation.json
 python3 scripts/summarize-rate-sweep.py tests/host/vmware-worker-balance.json
 python3 scripts/summarize-rate-sweep.py tests/host/vmware-worker-connections.json
+python3 scripts/summarize-rate-sweep.py tests/host/vmware-scored-workers.json
 ```
 
 For a fresh measurement, run the client directly on arm64 Linux with a local
@@ -587,4 +629,15 @@ profile with `--worker-connections`. This also enables `--per-worker`.
   --repeat-both --linux-runner vm --bounded-proxy-log --worker-connections \
   --retained "$study/retained/dist/veilguard-wakeup.wasm" > "$study/worker-connections.json"
 python3 scripts/summarize-rate-sweep.py "$study/worker-connections.json"
+```
+
+To compare worker costs with and without warmup in the same run, use
+`--scored-workers` on an arm64 Linux runner. It includes the batch counters
+and the existing scored-window CPU measurements.
+
+```sh
+.tools/host-tests/bin/python scripts/benchmark-sustained-release.py \
+  --repeat-both --linux-runner vm --bounded-proxy-log --scored-workers \
+  --retained "$study/retained/dist/veilguard-wakeup.wasm" > "$study/scored-workers.json"
+python3 scripts/summarize-rate-sweep.py "$study/scored-workers.json"
 ```

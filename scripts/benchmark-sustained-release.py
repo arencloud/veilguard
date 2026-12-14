@@ -169,9 +169,10 @@ def linux_runner_info(kind, fixture_image):
 
 def run(retained, diagnostic=None, *, trial=None, source_control=None, study="success-events", quota_comparison=False,
         linux_runner=None, window_cpu=False, component_cpu=False, bounded_proxy_log=False, per_worker=False,
-        worker_connections=False):
+        worker_connections=False, scored_workers=False):
+    worker_connections = worker_connections or scored_workers
     per_worker = per_worker or worker_connections
-    window_cpu = window_cpu or component_cpu
+    window_cpu = window_cpu or component_cpu or scored_workers
     if not __debug__:
         raise ValueError("Enable assertions for timing and enforcement checks")
     if quota_comparison and (diagnostic is None or trial is not None):
@@ -220,6 +221,8 @@ def run(retained, diagnostic=None, *, trial=None, source_control=None, study="su
         diagnostics["per_worker_batch_counters"] = True
     if worker_connections:
         diagnostics["per_worker_connection_counts"] = True
+    if scored_workers:
+        diagnostics["per_worker_scored_counters"] = True
     if bounded_proxy_log:
         diagnostics.update(proxy_log_driver="json-file", fixture_image=reuse.host.FIXTURE_IMAGE)
     if window_cpu and not linux_runner:
@@ -270,7 +273,7 @@ def run(retained, diagnostic=None, *, trial=None, source_control=None, study="su
                 result = reuse.worker.measure(
                     lab, modules.get(lane, retained), profile, False, workers=2, throttling=True,
                     scheduler_wait=double_control, windows=windows, window_cpu=window_cpu, component_cpu=component_cpu,
-                    per_worker=per_worker, worker_connections=worker_connections,
+                    per_worker=per_worker, worker_connections=worker_connections, scored_workers=scored_workers,
                     collect=collectors.get(lane, reuse.connection_counts),
                     access_log=release.logger(True) if observe else None,
                     cpu_period_us=period, handshake_mode="full" if full_handshake else None,
@@ -323,13 +326,14 @@ if __name__ == "__main__":
     parser.add_argument("--bounded-proxy-log", action="store_true", help="Use one 4 MiB json-file log per proxy, including preflight proxies")
     parser.add_argument("--per-worker", action="store_true", help="Keep each Envoy worker's CPU and runnable-wait deltas from the whole-batch snapshots")
     parser.add_argument("--worker-connections", action="store_true", help="Include per-worker batch deltas and count downstream connections on each worker")
+    parser.add_argument("--scored-workers", action="store_true", help="Count connections, CPU and runnable wait per worker for the timed exchanges and the entire batch")
     parser.add_argument("--linux-runner", choices=("vm", "physical"), help="Record arm64 Linux environment and pre-round idle CPU with --repeat-both")
     parser.add_argument("--quota-comparison", action="store_true", help="Compare queue delivery at 100 and 10 ms quota periods")
     parser.add_argument("--source-control", type=Path, help="Ordinary module built at the trial revision")
     args = parser.parse_args()
     if (args.per_worker or args.worker_connections) and not (args.repeat_both or args.four_windows):
         parser.error("Individual worker reporting requires --repeat-both or --four-windows")
-    if (args.window_cpu or args.component_cpu) and not args.linux_runner:
+    if (args.window_cpu or args.component_cpu or args.scored_workers) and not args.linux_runner:
         parser.error("Scored-window CPU measurement requires --repeat-both and --linux-runner")
     if args.linux_runner and not args.repeat_both:
         parser.error("--linux-runner requires --repeat-both")
@@ -368,4 +372,4 @@ if __name__ == "__main__":
                          study=study, quota_comparison=args.quota_comparison, linux_runner=args.linux_runner,
                          window_cpu=args.window_cpu, component_cpu=args.component_cpu,
                          bounded_proxy_log=args.bounded_proxy_log, per_worker=args.per_worker,
-                         worker_connections=args.worker_connections), indent=2))
+                         worker_connections=args.worker_connections, scored_workers=args.scored_workers), indent=2))

@@ -18,9 +18,10 @@ def cpu_ticks(stat=Path("/proc/stat")):
     return busy, idle, busy + idle + wait + steal
 
 
-def worker_runtime(stream):
+def worker_clocks(stream):
     stream.seek(0)
-    return int(stream.readline().split()[0])
+    runtime, wait, _ = stream.readline().split()
+    return int(runtime), int(wait)
 
 
 def fixture_cpu_stat(membership, container_id, root=Path("/sys/fs/cgroup")):
@@ -51,7 +52,7 @@ def check_client_placement(cpu, clients):
 
 
 def measure_cpu_window(pool, contexts, batch, *, timed_window, task_dir, workers, stat=Path("/proc/stat"),
-                       fixture_stat=None, client_cpu=None):
+                       fixture_stat=None, client_cpu=None, read_connections=None):
     expected = {f"wrk:worker_{i}" for i in range(workers)}
     with ExitStack() as stack:
         clocks = {}
@@ -70,8 +71,10 @@ def measure_cpu_window(pool, contexts, batch, *, timed_window, task_dir, workers
         fixture = stack.enter_context(fixture_stat.open()) if fixture_stat is not None else None
         if client_cpu is not None:
             check_client_placement(client_cpu, len(contexts))
+        if read_connections is not None:
+            accepts_before = read_connections()
         busy, _, total = cpu_ticks(stat)
-        before = {name: worker_runtime(stream) for name, stream in clocks.items()}
+        before = {name: worker_clocks(stream) for name, stream in clocks.items()}
         if fixture is not None:
             fixture_start = fixture_usage_us(fixture)
             client_start = process_time_ns()
@@ -81,15 +84,33 @@ def measure_cpu_window(pool, contexts, batch, *, timed_window, task_dir, workers
             fixture_us = fixture_usage_us(fixture) - fixture_start
             if client_ns <= 0 or fixture_us <= 0:
                 raise ValueError("Invalid client or fixture CPU interval")
-        deltas = [worker_runtime(stream) - before[name] for name, stream in clocks.items()]
+        after = {name: worker_clocks(stream) for name, stream in clocks.items()}
         end_busy, _, end_total = cpu_ticks(stat)
+        if read_connections is not None:
+            accepts_after = read_connections()
         if client_cpu is not None:
             check_client_placement(client_cpu, len(contexts))
+    runtimes = {name: end[0] - before[name][0] for name, end in after.items()}
+    if read_connections is not None:
+        ordinals = {name.removeprefix("wrk:") for name in clocks}
+        if accepts_before.keys() != ordinals or accepts_after.keys() != ordinals:
+            raise ValueError("Missing scored worker connection counters")
+        details = {}
+        for name, runtime in runtimes.items():
+            ordinal = name.removeprefix("wrk:")
+            count = accepts_after[ordinal] - accepts_before[ordinal]
+            wait = after[name][1] - before[name][1]
+            if count <= 0 or wait < 0:
+                raise ValueError("Invalid scored worker interval")
+            details[ordinal] = dict(runtime_ns=runtime, runqueue_ns=wait, downstream_connections=count)
+        if sum(w["downstream_connections"] for w in details.values()) != sample["successful_requests"]:
+            raise ValueError("Scored worker connections disagree with timed exchanges")
+        sample["scored_workers"] = details
     busy_ticks, total_ticks = end_busy - busy, end_total - total
-    if any(ns <= 0 for ns in deltas) or total_ticks <= 0 or not 0 <= busy_ticks <= total_ticks:
+    if any(ns <= 0 for ns in runtimes.values()) or total_ticks <= 0 or not 0 <= busy_ticks <= total_ticks:
         raise ValueError("Invalid timed CPU interval")
     sample["window_cpu"] = dict(guest_busy_ticks=busy_ticks, guest_total_ticks=total_ticks,
-                                workers_runtime_ns=sum(deltas))
+                                workers_runtime_ns=sum(runtimes.values()))
     if fixture is not None:
         sample["window_cpu"].update(client_process_ns=client_ns, fixture_usage_us=fixture_us)
     return sample

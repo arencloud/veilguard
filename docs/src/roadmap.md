@@ -441,9 +441,12 @@ accumulated excess CPU and runnable wait. The latency gate remains open.
 With per-worker connection counts, 11/16 matched pairs met +2 ms. In all
 three misses against both routers, both filter workers still used more
 CPU and waited longer per connection. The largest miss was +167.035 ms.
-Next, measure each worker over the scored interval to separate warmup
-cost from the 256 timed exchanges.
-[Cost per connection](phase2-linux-controls.md#what-did-each-connection-cost)
+A repeat that separated the 256 timed connections from the 16 warmups
+passed 14/16. Both misses persisted against both routers, and both filter
+workers still accumulated excess CPU and runnable wait per timed connection.
+Next, compare TCP, TLS and HTTP time in the slowest 5% of scored exchanges
+with an ordinary-timing control.
+[Scored worker results](phase2-linux-controls.md#how-much-did-warmup-affect-the-worker-comparison)
 
 **Depends on:** proven callback, blocking, and memory semantics.
 

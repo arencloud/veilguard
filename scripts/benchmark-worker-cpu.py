@@ -96,7 +96,9 @@ def measure(lab, module, profile, guest_timing, *, collect=None, workers=2, thro
             cpuset=None, expected_cpuset=None, scheduler_wait=False, observer=None, reuse_connections=False, scheduled_rate=None,
             attribute_delay=False, client_timing="ordinary", access_log=None, decoder_case=None, cpu_period_us=None,
             response_observer=None, cpu_limit=1, handshake_mode=None, request_headers=None, windows=1, window_cpu=False,
-            component_cpu=False, client_cpu=None, per_worker=False, worker_connections=False):
+            component_cpu=False, client_cpu=None, per_worker=False, worker_connections=False, scored_workers=False):
+    if scored_workers and not (window_cpu and worker_connections and per_worker and scheduler_wait):
+        raise ValueError("Scored worker measurement requires window CPU and per-worker batch and connection counters")
     window_cpu = window_cpu or component_cpu
     if windows != 1 and (windows != 4 or handshake_mode != "full" or scheduled_rate is not None
                          or reuse_connections or observer is not None):
@@ -151,7 +153,8 @@ def measure(lab, module, profile, guest_timing, *, collect=None, workers=2, thro
             fixture_stat = fixture_cpu_stat(Path(f"/proc/{int(fixture_pid)}/cgroup"), container_id)
         window_fn = partial(measure_cpu_window, timed_window=benchmark.timed_window,
                             task_dir=Path(f"/proc/{pid}/task"), workers=workers, fixture_stat=fixture_stat,
-                            client_cpu=client_cpu)
+                            client_cpu=client_cpu,
+                            read_connections=partial(lab.worker_connections, port) if scored_workers else None)
     with observer(lab, name) if observer else nullcontext() as probe:
         timed_batch = probe.timed_batch if probe else None
         if worker_connections:
@@ -206,6 +209,11 @@ def measure(lab, module, profile, guest_timing, *, collect=None, workers=2, thro
             assert connections > 0, "Each worker must accept traffic for normalization"
             counters["downstream_connections"] = connections
         assert sum(w["downstream_connections"] for w in details.values()) == timed_count + control.holder.WARMUP
+    if scored_workers:
+        result["scored_workers"] = sample["scored_workers"]
+        for ordinal, worker in result["scored_workers"].items():
+            batch_worker = result["batch_workers"][ordinal]
+            assert all(value <= batch_worker[key] for key, value in worker.items()), "Scored interval exceeds batch"
     if window_cpu:
         result["window_cpu"] = sample["window_cpu"]
     if windows > 1:

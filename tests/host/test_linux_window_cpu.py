@@ -28,21 +28,21 @@ class LinuxWindowCpu(unittest.TestCase):
                 (task / "comm").write_text(f"wrk:worker_{n}")
                 workers.append(task / "schedstat")
 
-            def set_counters(cpu, ns):
+            def set_counters(cpu, ns, wait):
                 stat.write_text("cpu " + cpu + "\ncpu0 123\n")
                 for path in workers:
-                    path.write_text(f"{ns} 0 1\n")
+                    path.write_text(f"{ns} {wait} 1\n")
 
             def warm(_port, _context, _path, _body, _expected, count):
                 self.assertEqual(count, 4)
                 fixture.write_text("usage_usec 207101\n")
-                set_counters("10 20 30 40 50 60 70 80 90 100", 100_000_000)
+                set_counters("10 20 30 40 50 60 70 80 90 100", 100_000_000, 321)
                 return [1.0] * count
 
             def timed(_port, _context, _path, _body, _expected, count):
                 self.assertEqual(count, 64)
                 fixture.write_text("usage_usec 210301\n")
-                set_counters("12 21 32 44 55 61 74 83 99 107", 121_000_000)
+                set_counters("12 21 32 44 55 61 74 83 99 107", 121_000_000, 1024)
                 return [1.0] * count
 
             window = partial(measure_cpu_window, timed_window=benchmark["timed_window"],
@@ -57,12 +57,42 @@ class LinuxWindowCpu(unittest.TestCase):
                                                         timed_batch_fn=timed, window_fn=partial(window, fixture_stat=fixture))
             self.assertEqual(sample["window_cpu"]["fixture_usage_us"], 3200)
             self.assertEqual(sample["window_cpu"]["client_process_ns"], 10_000_000)
+            def listener_counts():
+                # Warmup and timed callbacks advance distinct cumulative counters.
+                if workers[0].read_text().startswith("100000000 "):
+                    return {"worker_0": 3, "worker_1": 1}
+                return {"worker_0": 31, "worker_1": 37}
+
+            sample, = benchmark["measure_windows"](0, [None], "/", b"", b"", windows=1, batch_fn=warm,
+                                                    timed_batch_fn=timed, window_fn=partial(window, read_connections=listener_counts))
+            self.assertEqual(sample["scored_workers"], {
+                "worker_0": dict(runtime_ns=21_000_000, runqueue_ns=703, downstream_connections=28),
+                "worker_1": dict(runtime_ns=21_000_000, runqueue_ns=703, downstream_connections=36),
+            })
             workers[0].parent.joinpath("comm").write_text("unrelated")
             with self.assertRaisesRegex(ValueError, "expected live Envoy workers"):
                 window(None, None, None)
             stat.write_text("cpu0 1 1 1 1 1 1 1 1")
             with self.assertRaisesRegex(ValueError, "aggregate Linux CPU counters"):
                 cpu_ticks(stat)
+
+    def test_scored_workers_match_nested_intervals_and_timed_connections(self):
+        summarize = runpy.run_path(str(ROOT / "scripts/summarize-rate-sweep.py"))["summarize"]
+        record = json.loads((ROOT / "tests/host/vmware-scored-workers.json").read_bytes())
+        summary = summarize(record)
+        self.assertEqual(len(summary["scored_worker_comparisons"]), 16)
+        self.assertNotEqual(summary["scored_worker_comparisons"], summary["batch_worker_comparisons"])
+        run = record["rounds"][0][0]
+        workers = run["scored_workers"]
+        with patch.dict(workers["worker_0"], downstream_connections=0), self.assertRaisesRegex(ValueError, "connections"):
+            summarize(record)
+        with patch.dict(workers["worker_1"], runqueue_ns=run["batch_workers"]["worker_1"]["runqueue_ns"] + 1), \
+                self.assertRaisesRegex(ValueError, "exceeds its batch"):
+            summarize(record)
+        with patch.dict(run["window_cpu"], workers_runtime_ns=1), self.assertRaisesRegex(ValueError, "scored CPU total"):
+            summarize(record)
+        with patch.dict(record, per_worker_scored_counters=False), self.assertRaisesRegex(ValueError, "worker reporting"):
+            summarize(record)
 
     def test_fixture_counter_belongs_to_inspected_container(self):
         with TemporaryDirectory() as tmp:

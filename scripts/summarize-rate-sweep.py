@@ -457,36 +457,49 @@ def summarize_client_placement(record):
 
 
 def ranked_worker_difference(filtered, router, key, *, per_connection=False):
-    def ranked(run):
+    def ranked(workers):
         return sorted(w[key] / w["downstream_connections"] if per_connection else w[key]
-                      for w in run["batch_workers"].values())
+                      for w in workers.values())
 
     return {rank: round((a - b) / 1_000_000, 6)
             for rank, a, b in zip(("lower", "higher"), ranked(filtered), ranked(router))}
 
 
-def summarize_batch_workers(rounds, scores, target, *, connections=False):
+def validate_workers(workers, *, connection_count=None):
+    if not isinstance(workers, dict) or set(workers) != {"worker_0", "worker_1"}:
+        raise ValueError("Expected both Envoy worker ordinals")
     fields = {"runtime_ns", "runqueue_ns"}
-    if connections:
+    if connection_count is not None:
         fields.add("downstream_connections")
+    for worker in workers.values():
+        if (not isinstance(worker, dict) or set(worker) != fields
+                or any(type(n) is not int for n in worker.values())
+                or worker["runtime_ns"] <= 0 or worker["runqueue_ns"] < 0):
+            raise ValueError("Invalid individual worker counters")
+    if connection_count is not None:
+        counts = [w["downstream_connections"] for w in workers.values()]
+        if min(counts) <= 0 or sum(counts) != connection_count:
+            raise ValueError("Worker connections must be positive and account for all downstream connections")
+
+
+def summarize_workers(rounds, scores, target, *, connections=False, scored=False):
     pairs = []
+    field = "scored_workers" if scored else "batch_workers"
     for index, row in enumerate(rounds, 1):
         for run in row.values():
-            workers = run.get("batch_workers")
-            if not isinstance(workers, dict) or set(workers) != {"worker_0", "worker_1"}:
-                raise ValueError("Expected both Envoy worker ordinals")
-            for worker in workers.values():
-                if (not isinstance(worker, dict) or set(worker) != fields
-                        or any(type(n) is not int for n in worker.values())
-                        or worker["runtime_ns"] <= 0 or worker["runqueue_ns"] < 0):
-                    raise ValueError("Invalid individual worker counters")
-            if connections:
-                counts = [w["downstream_connections"] for w in workers.values()]
-                if min(counts) <= 0 or sum(counts) != run["downstream_connections"]:
-                    raise ValueError("Worker connections must be positive and account for all downstream connections")
-            for key, total in (("runtime_ns", "workers_total_us"), ("runqueue_ns", "workers_runqueue_us")):
-                if round(sum(w[key] for w in workers.values()) / 1000) != run[total]:
-                    raise ValueError("Individual worker counters disagree with batch total")
+            workers = run[field]
+            if scored:
+                validate_workers(workers, connection_count=run["handshakes"]["timed_full"])
+                for ordinal, worker in workers.items():
+                    if any(value > run["batch_workers"][ordinal][key] for key, value in worker.items()):
+                        raise ValueError("Scored worker exceeds its batch counters")
+                if sum(w["runtime_ns"] for w in workers.values()) != run.get("window_cpu", {}).get("workers_runtime_ns"):
+                    raise ValueError("Individual worker counters disagree with scored CPU total")
+            else:
+                validate_workers(workers, connection_count=run["downstream_connections"] if connections else None)
+                for key, total in (("runtime_ns", "workers_total_us"), ("runqueue_ns", "workers_runqueue_us")):
+                    if round(sum(w[key] for w in workers.values()) / 1000) != run[total]:
+                        raise ValueError("Individual worker counters disagree with batch total")
         for copy in ("a", "b"):
             lane, baseline = "retained_" + copy, "router_" + copy
             passed = sum(values[index - 1] <= target for values in scores[lane].values())
@@ -495,10 +508,10 @@ def summarize_batch_workers(rounds, scores, target, *, connections=False):
             # Separate proxies receive different connections. Compare ranks within each
             # metric rather than assuming worker_0 played the same role in both runs.
             for key, name in (("runtime_ns", "cpu"), ("runqueue_ns", "runnable_wait")):
-                pair[name + "_added_ms"] = ranked_worker_difference(row[lane], row[baseline], key)
+                pair[name + "_added_ms"] = ranked_worker_difference(row[lane][field], row[baseline][field], key)
                 if connections:
                     pair[name + "_per_connection_added_ms"] = ranked_worker_difference(
-                        row[lane], row[baseline], key, per_connection=True)
+                        row[lane][field], row[baseline][field], key, per_connection=True)
             pairs.append(pair)
     return pairs
 
@@ -527,10 +540,14 @@ def summarize_release_controls(record, *, windows=False):
     connections = record.get("per_worker_connection_counts", False)
     if type(per_worker) is not bool or type(connections) is not bool or (connections and not per_worker):
         raise ValueError("Invalid worker reporting mode")
+    scored = record.get("per_worker_scored_counters", False)
+    if type(scored) is not bool or scored and (not connections or record["format"] not in (
+            "veilguard.phase2.linux-window-cpu/1", "veilguard.phase2.linux-component-cpu/1")):
+        raise ValueError("Invalid scored worker reporting mode")
     for row in rounds:
         for lane, run in row.items():
             decisions = exchanges if lane in filters else 0
-            if ("batch_workers" in run) != per_worker:
+            if ("batch_workers" in run) != per_worker or ("scored_workers" in run) != scored:
                 raise ValueError("Incomplete individual worker reporting")
             if (run["success_events"] != dict(request=decisions, response=decisions)
                     or run["handshakes"] != dict(warmup_full=16, timed_full=timed, warmup_resumed=0, timed_resumed=0)
@@ -573,7 +590,9 @@ def summarize_release_controls(record, *, windows=False):
               "all_pairings_pass_rounds": counts.count(4), "all_pairings_miss_rounds": counts.count(0),
               "mixed_pairings_rounds": sum(0 < n < 4 for n in counts)}
     if per_worker:
-        result["batch_worker_comparisons"] = summarize_batch_workers(rounds, scores, target, connections=connections)
+        result["batch_worker_comparisons"] = summarize_workers(rounds, scores, target, connections=connections)
+    if scored:
+        result["scored_worker_comparisons"] = summarize_workers(rounds, scores, target, connections=True, scored=True)
     if "runner" in record:
         runner = record["runner"]
         idle = runner["pre_round_idle_percent"]
