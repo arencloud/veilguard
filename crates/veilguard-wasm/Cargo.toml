@@ -37,7 +37,7 @@ lab-header-control = ["lab-fixed-body"]
 
 [dependencies]
 veilguard-policy = { path = "../veilguard-policy" }
-serde = { version = "=1.0.229", features = ["derive"] }
+serde = { version = "=1.0.230", features = ["derive"] }
 serde_json = { version = "=1.0.154", features = ["raw_value"] }
 
 [target.'cfg(target_arch = "wasm32")'.dependencies]
